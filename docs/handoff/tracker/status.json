@@ -10,5 +10,9 @@
  "REPO-04": [
   "done",
   "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/3 (merge commit 82fd368). npm test: 42 pass, 3 todo, 1 expected fail, golden snapshot. Found: entry points under-deliver (60/min gives 6 in 10 s), now BUG-13."
+ ],
+ "BUG-13": [
+  "doing",
+  "PR https://github.com/ToastSeagers/traffic-simulator/pull/5 (entry backlog, safe entry speed, Waiting to enter row; 43 tests pass). Brief corrected: one 60 km/h lane carries about 38 veh/min, so checks use 30. Waiting for merge."
  ]
 }

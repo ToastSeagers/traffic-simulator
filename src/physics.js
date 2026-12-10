@@ -23,6 +23,9 @@ export class PhysicsEngine {
         // Spawn timers map: node.id -> time since last spawn (ms)
         this.spawnTimers = new Map();
 
+        // Entry backlogs: node.id -> vehicles waiting to enter the network
+        this.entryQueues = new Map();
+
         // Analytics
         this.totalJourneyTimesMs = 0;
         this.completedJourneys = 0;
@@ -113,6 +116,12 @@ export class PhysicsEngine {
         return this.despawnTimestamps.length;
     }
 
+    getVehiclesWaitingToEnter() {
+        let total = 0;
+        for (const n of this.entryQueues.values()) total += n;
+        return total;
+    }
+
     handleSpawning(dt, graph) {
         for (const node of graph.nodes.values()) {
             if (node.type !== 'inflow_outflow' || node.inflowRate <= 0) continue;
@@ -125,26 +134,40 @@ export class PhysicsEngine {
             let timer = this.spawnTimers.get(node.id) || 0;
             timer += (dt * 1000);
 
-            if (timer >= spawnIntervalMs) {
-                // Pick random outgoing edge
+            // Every elapsed interval adds one vehicle to the node's backlog. The
+            // remainder is kept, so waiting never lowers the long-run rate.
+            let waiting = this.entryQueues.get(node.id) || 0;
+            while (timer >= spawnIntervalMs) {
+                timer -= spawnIntervalMs;
+                waiting++;
+            }
+
+            // Release at most one vehicle per step, and only if the entry has room.
+            if (waiting > 0) {
                 const edge = outgoingEdges[Math.floor(Math.random() * outgoingEdges.length)];
 
-                // Check if there is space at the start of the edge
-                const spaceClear = this.vehicles.every(v => {
-                    if (v.edge !== edge) return true;
-                    return v.progress > 8; // 8 metres clearance
-                });
+                // Nearest vehicle to the start of the entry edge
+                let nearest = null;
+                for (const v of this.vehicles) {
+                    if (v.edge === edge && (nearest === null || v.progress < nearest.progress)) nearest = v;
+                }
 
-                if (spaceClear) {
+                if (nearest === null || nearest.progress > 8) { // 8 metres clearance
                     const vehicle = new Vehicle(edge);
-                    vehicle.speed = Math.min(5, vehicle.v0); 
+                    // Enter at the speed limit, unless the car ahead is close: then enter no faster
+                    // than a comfortable braking distance allows (so it can still stop behind it)
+                    vehicle.speed = vehicle.v0;
+                    if (nearest !== null) {
+                        const gap = Math.max(0, nearest.progress - nearest.length);
+                        const safeSpeed = Math.sqrt(nearest.speed ** 2 + 2 * vehicle.b * gap);
+                        vehicle.speed = Math.min(vehicle.v0, safeSpeed);
+                    }
                     this.vehicles.push(vehicle);
                     this.spawnTimestamps.push(performance.now());
-                    timer -= spawnIntervalMs; // Subtract instead of reset to 0 to keep rate accurate
-                } else {
-                    timer = spawnIntervalMs; // Max out
+                    waiting--;
                 }
             }
+            this.entryQueues.set(node.id, waiting);
             this.spawnTimers.set(node.id, timer);
         }
     }
