@@ -484,7 +484,7 @@ export class UIManager {
 
     openReadme() {
         this.readmeModal.classList.remove('hidden');
-        fetch('./README.md')
+        fetch('./help.md')
             .then(res => res.text())
             .then(text => {
                 let html = text
@@ -504,7 +504,7 @@ export class UIManager {
                 this.readmeContent.innerHTML = html;
             })
             .catch(err => {
-                this.readmeContent.innerHTML = '<p>Error loading README.md</p>';
+                this.readmeContent.innerHTML = '<p>Error loading help.md</p>';
             });
     }
 

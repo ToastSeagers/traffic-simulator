@@ -1,17 +1,3 @@
-# Traffic Simulator
-
-Welcome to the high-performance, web-based Traffic Simulator. This tool is designed to help you visually construct road networks, configure intersections, and simulate traffic flows to test infrastructure changes and identify bottlenecks.
-
-## Getting Started
-
-### How to Run the Project
-The project is built using Vanilla JavaScript and HTML5 Canvas, so it doesn't require any heavy build steps or server-side rendering.
-1. You can run the project using any local web server. If you have Node.js installed, you can use a package like `serve` or `http-server` from the root directory.
-2. Alternatively, if you're using an IDE like VS Code, simply use the "Live Server" extension on `index.html`.
-3. Open the provided local URL in a modern web browser.
-
----
-
 ## Operating Modes
 
 The application operates in two distinct modes, toggled via the buttons on the left-hand control panel:
