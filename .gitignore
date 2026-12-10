@@ -1,3 +1,13 @@
 node_modules/
 dist/
+coverage/
 .env
+.env.local
+.env.*.local
+*.log
+.DS_Store
+Thumbs.db
+*.tsbuildinfo
+.vscode/
+.idea/
+.claude/settings.local.json
