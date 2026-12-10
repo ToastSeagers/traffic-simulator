@@ -1,6 +1,10 @@
 {
  "REPO-01": [
   "done",
-  "Branch task/REPO-01-tidy-root (d3e4987, 38fab2e), on top of docs/handoff-briefs. All Done-when checks passed. Not pushed."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/1 (merge commit 7eebd25), with the docs. Not deployed."
+ ],
+ "REPO-10": [
+  "doing",
+  "PR https://github.com/ToastSeagers/traffic-simulator/pull/2 (Vite 5.4.21 to 8.4.2, npm audit clean). All Done-when checks passed in dev and preview. Waiting for merge."
  ]
 }
