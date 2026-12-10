@@ -23,7 +23,7 @@ Today a mistyped file wipes the map, the simulation keeps running on roads that 
 - Not in scope here (belongs to the simulation core tasks): amber treated as red, the stop sign doing nothing, leaders not seen across junctions, wall-clock `performance.now()` in metrics.
 
 **Suggested order and merge conflicts**
-Most of these touch `ui.js` and `graph.js`. If several agents work in parallel they will conflict. Recommended order: BUG-01, BUG-02, BUG-03, BUG-04, BUG-12, then BUG-05, 06, 07, 11 (all `ui.js`), then BUG-08, then BUG-10 (it edits the same function as BUG-08), BUG-09 any time.
+Most of these touch `ui.js` and `graph.js`. If several agents work in parallel they will conflict. Recommended order: BUG-01, BUG-02, BUG-03, BUG-04, BUG-12, then BUG-05, 06, 07, 11 (all `ui.js`), then BUG-08, then BUG-10 (it edits the same function as BUG-08), BUG-09 any time. BUG-13 (spawning, `physics.js`) can run any time after REPO-04, but not alongside BUG-03 (both touch the physics reset).
 
 ---
 
@@ -159,6 +159,21 @@ Most of these touch `ui.js` and `graph.js`. If several agents work in parallel t
 - **Suggested model:** haiku
 - **Depends on:** BUG-04
 - **Notes / pitfalls:** `engine.js` cannot be imported in Vitest (it builds the whole app at module load), so this is a manual check until REPO-09 separates the core.
+
+### BUG-13 Entry points deliver their full inflow rate (added)
+- **What to change:** Found by the REPO-04 tests on 10 December 2026: a spawn/exit node set to 60 veh/min lets in **6 vehicles in 10 s, not 10** (about 36 veh/min). Two causes, both in the spawn block of `PhysicsEngine.update` (`src/physics.js`, around lines 120-146; find it by `spawnTimers`):
+  1. A new vehicle enters at a fixed `Math.min(5, vehicle.v0)` m/s, so a second later it has covered about 6 m and is still inside the 8 m clearance the next spawn needs.
+  2. When the entry is blocked, `timer = spawnIntervalMs; // Max out` throws the waiting time away, so every blocked spawn lowers the rate for good.
+  This is a small stopgap on the current code. CORE-04 replaces this whole block with Poisson trip demand and per-origin queues, so build the same idea here, in the shape CORE-04 can keep:
+  - Keep a per-node backlog: `this.entryQueues = new Map()` (node id to the number of vehicles waiting to enter). Each time the timer passes the interval, add one to the backlog and subtract the interval (keep the remainder, as the unblocked path already does). Release one vehicle per step while the backlog is above 0 and the entry has room. Do not drop the waiting vehicles, and do not release more than one per step per edge.
+  - Enter at a speed that suits the gap, not a fixed 5 m/s: the speed limit `v0` when the nearest vehicle on the entry edge is more than about 30 m ahead (or there is none), otherwise that vehicle's current speed. Keep the 8 m clearance check.
+  - Add `getVehiclesWaitingToEnter()` (the sum of the backlogs) and show it on the dashboard as "Waiting to enter". Clear `entryQueues` wherever `spawnTimers` is cleared today (and in BUG-03's `PhysicsEngine.reset()` if it has landed).
+- **Files:** `src/physics.js`, `src/ui.js` (one dashboard row), `index.html` (the row's markup), `tests/spawning.test.js`, `tests/__snapshots__/golden.test.js.snap`
+- **Done when:** Vitest: the `it.fails('at 60 per minute, spawns 10 vehicles in 10 s (the nominal rate)')` test in `tests/spawning.test.js` becomes a plain `it` and passes (10 plus or minus 1); the pinned "6 vehicles" test is removed; a new test blocks the entry with a stopped vehicle for 5 s at 60 veh/min and asserts `getVehiclesWaitingToEnter()` is 5 (plus or minus 1) during the block and drops back to 0 within 10 s after the blocker is removed, with no two vehicles closer than 4.5 m on the entry edge at any step. The golden snapshot changes (more vehicles enter): update it with `npx vitest -u` and say `golden: entries now deliver their full rate (BUG-13)` in the commit message. Manual: in `npm run dev`, one straight road with a 60 veh/min entry: the dashboard's inflow reads close to 60 veh/min after a minute, and "Waiting to enter" stays at 0 or 1.
+- **Size:** S
+- **Suggested model:** sonnet
+- **Depends on:** REPO-04
+- **Notes / pitfalls:** At very high rates (over about 100 veh/min on one lane) the road physically cannot take the demand, and the backlog grows without limit. That is correct behaviour (it is what "waiting to enter" is for), but cap the release so it never stacks vehicles. The "Waiting to enter" number and the backlog idea carry over to CORE-04 and CORE-11, so keep the names. Do not change `inflowRate` units here; CORE-04 moves demand to veh/h.
 
 ---
 

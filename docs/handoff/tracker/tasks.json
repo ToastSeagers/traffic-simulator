@@ -7,7 +7,7 @@
    ["REPO-02","Choose and add a licence","S","haiku",[],true],
    ["REPO-03","Replace GEMINI.md with AGENTS.md","S","sonnet",["REPO-01"],false],
    ["REPO-04","Add Vitest and the first tests","M","sonnet",["REPO-01","REPO-10"],false],
-   ["REPO-05","Migrate to TypeScript (strict)","M","sonnet",["REPO-04","BUG-01","BUG-02","BUG-03","BUG-04","BUG-08","BUG-11","BUG-12","REPO-06"],false],
+   ["REPO-05","Migrate to TypeScript (strict)","M","sonnet",["REPO-04","BUG-01","BUG-02","BUG-03","BUG-04","BUG-08","BUG-11","BUG-12","BUG-13","REPO-06"],false],
    ["REPO-06","Bundle Leaflet from npm and add vite.config","S","haiku",["REPO-01"],false],
    ["REPO-07","ESLint and Prettier","S","haiku",["REPO-05"],false],
    ["REPO-08","GitHub Actions CI","S","haiku",["REPO-05"],false],
@@ -35,7 +35,8 @@
    ["BUG-09","Clamp the frame time (stopgap)","S","haiku",[],false],
    ["BUG-10","Correct bearings and headings for latitude","S","haiku",["BUG-08"],false],
    ["BUG-11","Validate numeric fields","S","haiku",["REPO-04"],false],
-   ["BUG-12","Pause and resume must not restart the traffic lights","S","haiku",["BUG-04"],false]
+   ["BUG-12","Pause and resume must not restart the traffic lights","S","haiku",["BUG-04"],false],
+   ["BUG-13","Entry points deliver their full inflow rate","S","sonnet",["REPO-04"],false]
   ]},
   {"id":"04","file":"04-simulation-core.md","title":"Simulation core: trustworthy numbers","goal":"Trips, junction conflicts, a simulation clock and repeatable runs, so results can be compared.","tasks":[
    ["CORE-01","Design the new simulation core","M","opus",[],false],
