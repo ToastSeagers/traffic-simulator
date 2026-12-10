@@ -1,0 +1,137 @@
+import { describe, it, expect } from 'vitest';
+import { PhysicsEngine } from '../src/physics.js';
+import { TrafficLightSystem } from '../src/trafficLights.js';
+import { makeGraph } from './helpers.js';
+
+const redLight = () => ({ getState: () => 'red', controllers: new Map() });
+const DT_MS = 50;
+
+// 300 m of due-north road: 300 / 111,195 degrees of latitude.
+const METRES_300 = 300 / 111194.93;
+
+function approachGraph(lengthDeg = METRES_300, speed = 50) {
+    return makeGraph({
+        nodes: [[0, 0], [0, lengthDeg]],
+        edges: [[0, 1, speed]],
+        types: { 0: 'inflow_outflow', 1: 'traffic_light' },
+    });
+}
+
+function withInflow(g, rate) {
+    g.nodes[0].inflowRate = rate;
+    return g;
+}
+
+describe('IDM at a red light', () => {
+    it('stops the first car just before the light (stub red light)', () => {
+        const g = withInflow(approachGraph(), 60);
+        const physics = new PhysicsEngine(redLight());
+        const length = physics.getEdgeLength(g.edges[0]);
+        for (let i = 0; i < 90 * (1000 / DT_MS); i++) physics.update(DT_MS, g.graph);
+
+        const first = physics.vehicles[0];
+        expect(first.speed).toBeLessThan(0.1);
+        expect(first.progress).toBeLessThan(length);
+        expect(first.progress).toBeGreaterThan(length - 8);
+        // The IDM stops about s0 = 2 m short (measured: 1.97 m); pin within about half a metre.
+        expect(length - first.progress).toBeGreaterThan(1.5);
+        expect(length - first.progress).toBeLessThan(2.5);
+    });
+
+    it('queues cars behind it without overlap (vehicle length 4.5 m)', () => {
+        const g = withInflow(approachGraph(), 60);
+        const physics = new PhysicsEngine(redLight());
+        let worst = Infinity;
+        for (let i = 0; i < 90 * (1000 / DT_MS); i++) {
+            physics.update(DT_MS, g.graph);
+            const sorted = [...physics.vehicles].sort((a, b) => b.progress - a.progress);
+            for (let k = 1; k < sorted.length; k++) {
+                worst = Math.min(worst, sorted[k - 1].progress - sorted[k].progress);
+            }
+        }
+        expect(physics.vehicles.length).toBeGreaterThan(3);
+        expect(worst).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it('stops at a real light system while it is red, then goes when it turns green', () => {
+        // Two approaches to one light. The side road (edge_0) is phase 0; our road
+        // (edge_1) is phase 1, so it is red for the first 20 s.
+        const d = 0.001;
+        const g = makeGraph({
+            nodes: [[0, 0], [-d, 0], [0, -150 / 111194.93]],
+            edges: [[1, 0], [2, 0, 50]],
+            types: { 0: 'traffic_light', 2: 'inflow_outflow' },
+        });
+        g.nodes[2].inflowRate = 60;
+        const lights = new TrafficLightSystem();
+        lights.init(g.graph);
+        const physics = new PhysicsEngine(lights);
+        const length = physics.getEdgeLength(g.edges[1]);
+        expect(lights.getState(g.edges[1])).toBe('red');
+
+        let first = null;
+        const step = () => {
+            lights.update(DT_MS);
+            physics.update(DT_MS, g.graph);
+            first ??= physics.vehicles[0];
+        };
+        for (let i = 0; i < 19.9 * (1000 / DT_MS); i++) step();
+        expect(lights.getState(g.edges[1])).toBe('red');
+        expect(first.speed).toBeLessThan(0.5); // still settling: the IDM stop is asymptotic
+        expect(first.progress).toBeGreaterThan(length - 8);
+        expect(first.progress).toBeLessThan(length);
+
+        for (let i = 0; i < 10 * (1000 / DT_MS); i++) step();
+        expect(lights.getState(g.edges[1])).toBe('green');
+        expect(physics.vehicles).not.toContain(first); // drove through and left the map
+    });
+});
+
+describe('IDM on a free road', () => {
+    it('accelerates towards v0, never exceeds it, and reaches 95 percent within 60 s', () => {
+        // 1.5 km, no light, so the car never has to stop.
+        const g = withInflow(
+            makeGraph({ nodes: [[0, 0], [0, 1500 / 111194.93]], edges: [[0, 1, 50]], types: { 0: 'inflow_outflow' } }),
+            60
+        );
+        const physics = new PhysicsEngine({ getState: () => 'green', controllers: new Map() });
+        let first = null;
+        let reachedAt = null;
+        let t = 0;
+        for (let i = 0; i < 120 * (1000 / DT_MS); i++) {
+            physics.update(DT_MS, g.graph);
+            t += DT_MS / 1000;
+            first ??= physics.vehicles[0];
+            if (!first) continue;
+            expect(first.speed).toBeLessThanOrEqual(first.v0 + 0.01);
+            if (reachedAt === null && first.speed >= 0.95 * first.v0) reachedAt = t;
+            if (first.markedForDespawn) break;
+        }
+        expect(reachedAt).not.toBeNull();
+        expect(reachedAt).toBeLessThan(61); // spawned at about 1 s, so within 60 s of spawning
+    });
+});
+
+describe('calculateIDM', () => {
+    function aVehicle() {
+        const g = withInflow(approachGraph(), 60);
+        const physics = new PhysicsEngine(redLight());
+        while (physics.vehicles.length === 0) physics.update(DT_MS, g.graph);
+        return { physics, vehicle: physics.vehicles[0] };
+    }
+
+    it('is about zero at v = v0 with no leader', () => {
+        const { physics, vehicle } = aVehicle();
+        vehicle.speed = vehicle.v0;
+        expect(physics.calculateIDM(vehicle, Infinity, 0)).toBeCloseTo(0, 6);
+    });
+
+    it('brakes behind a stationary leader 30 m ahead, capped at -2b', () => {
+        const { physics, vehicle } = aVehicle();
+        vehicle.speed = vehicle.v0;
+        const accel = physics.calculateIDM(vehicle, 30, 0);
+        expect(accel).toBeLessThan(0);
+        expect(accel).toBeGreaterThanOrEqual(-2 * vehicle.b);
+        expect(accel).toBe(-2 * vehicle.b); // the uncapped value is about -9 m/s^2
+    });
+});
