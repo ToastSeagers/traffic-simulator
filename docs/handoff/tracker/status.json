@@ -12,7 +12,11 @@
   "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/3 (merge commit 82fd368). npm test: 42 pass, 3 todo, 1 expected fail, golden snapshot. Found: entry points under-deliver (60/min gives 6 in 10 s), now BUG-13."
  ],
  "BUG-13": [
+  "done",
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/5 (merge commit f233819). Entry backlog, safe entry speed, Waiting to enter row; 43 tests pass. Brief corrected: one 60 km/h lane carries about 38 veh/min. Not deployed."
+ ],
+ "BUG-01": [
   "doing",
-  "PR https://github.com/ToastSeagers/traffic-simulator/pull/5 (entry backlog, safe entry speed, Waiting to enter row; 43 tests pass). Brief corrected: one 60 km/h lane carries about 38 veh/min, so checks use 30. Waiting for merge."
+  "PR https://github.com/ToastSeagers/traffic-simulator/pull/6 (validate before replacing, warnings, version 1, saved map view; 63 tests pass). Manual check passed. Waiting for merge."
  ]
 }
