@@ -1,0 +1,1282 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`golden run: Kenilworth Murray Road > matches the recorded state at 10, 30, 60 and 120 s 1`] = `
+{
+  "t=10s": {
+    "completedJourneys": 0,
+    "lights": {
+      "edge_0": "red",
+      "edge_1": "green",
+      "edge_3": "green",
+      "edge_5": "green",
+      "edge_6": "green",
+      "edge_7": "green",
+    },
+    "vehicleCount": 16,
+    "vehicles": [
+      {
+        "edge": "edge_5",
+        "progress": 98.359,
+        "speed": 14.871,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 83.57,
+        "speed": 14.517,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 83.57,
+        "speed": 14.517,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 67.597,
+        "speed": 12.89,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 42.936,
+        "speed": 10.503,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 53.295,
+        "speed": 12.218,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 53.295,
+        "speed": 12.218,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 23.913,
+        "speed": 7.83,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 30.05,
+        "speed": 9.798,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 30.05,
+        "speed": 9.798,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 10.564,
+        "speed": 5.161,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 12.586,
+        "speed": 7.29,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 12.586,
+        "speed": 7.29,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 2.052,
+        "speed": 3.675,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 0.252,
+        "speed": 5.046,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 0.252,
+        "speed": 5.046,
+      },
+    ],
+  },
+  "t=120s": {
+    "completedJourneys": 34,
+    "lights": {
+      "edge_0": "red",
+      "edge_1": "green",
+      "edge_3": "green",
+      "edge_5": "amber",
+      "edge_6": "green",
+      "edge_7": "amber",
+    },
+    "vehicleCount": 103,
+    "vehicles": [
+      {
+        "edge": "edge_1",
+        "progress": 186.795,
+        "speed": 15.946,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 344.233,
+        "speed": 0,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 337.762,
+        "speed": 0,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 331.289,
+        "speed": 0,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 324.814,
+        "speed": 0,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 318.337,
+        "speed": 0,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 311.858,
+        "speed": 0,
+      },
+      {
+        "edge": "edge_6",
+        "progress": 325.637,
+        "speed": 15.991,
+      },
+      {
+        "edge": "edge_6",
+        "progress": 276.493,
+        "speed": 15.651,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 305.374,
+        "speed": 0.023,
+      },
+      {
+        "edge": "edge_3",
+        "progress": 71.263,
+        "speed": 13.518,
+      },
+      {
+        "edge": "edge_6",
+        "progress": 71.255,
+        "speed": 13.514,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 298.733,
+        "speed": 0.255,
+      },
+      {
+        "edge": "edge_6",
+        "progress": 44.833,
+        "speed": 11.168,
+      },
+      {
+        "edge": "edge_6",
+        "progress": 16.653,
+        "speed": 5.277,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 291.573,
+        "speed": 0.776,
+      },
+      {
+        "edge": "edge_6",
+        "progress": 7.686,
+        "speed": 1.527,
+      },
+      {
+        "edge": "edge_6",
+        "progress": 7.626,
+        "speed": 1.323,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 283.603,
+        "speed": 1.435,
+      },
+      {
+        "edge": "edge_3",
+        "progress": 3.552,
+        "speed": 8.159,
+      },
+      {
+        "edge": "edge_1",
+        "progress": 3.552,
+        "speed": 8.159,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 274.89,
+        "speed": 1.889,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 182.55,
+        "speed": 5.551,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 180.565,
+        "speed": 5.551,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 265.922,
+        "speed": 1.89,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 169.614,
+        "speed": 3.7,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 167.629,
+        "speed": 3.7,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 257.248,
+        "speed": 1.542,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 159.235,
+        "speed": 2.298,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 157.25,
+        "speed": 2.298,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 249.136,
+        "speed": 1.087,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 150.535,
+        "speed": 1.299,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 148.55,
+        "speed": 1.299,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 241.587,
+        "speed": 0.676,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 142.914,
+        "speed": 0.639,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 140.929,
+        "speed": 0.639,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 234.486,
+        "speed": 0.367,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 135.934,
+        "speed": 0.25,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 227.696,
+        "speed": 0.162,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 129.289,
+        "speed": 0.059,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 133.949,
+        "speed": 0.25,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 221.092,
+        "speed": 0.047,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 122.783,
+        "speed": 0,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 127.304,
+        "speed": 0.059,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 214.58,
+        "speed": 0.002,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 116.301,
+        "speed": 0,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 120.798,
+        "speed": 0,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 208.091,
+        "speed": 0,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 109.796,
+        "speed": 0.061,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 114.315,
+        "speed": 0,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 201.602,
+        "speed": 0,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 103.075,
+        "speed": 0.336,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 107.811,
+        "speed": 0.061,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 195.112,
+        "speed": 0,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 95.814,
+        "speed": 0.874,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 101.09,
+        "speed": 0.336,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 188.62,
+        "speed": 0.011,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 87.698,
+        "speed": 1.62,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 93.829,
+        "speed": 0.874,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 182.068,
+        "speed": 0.104,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 175.322,
+        "speed": 0.315,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 78.586,
+        "speed": 2.383,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 85.713,
+        "speed": 1.62,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 168.234,
+        "speed": 0.635,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 76.601,
+        "speed": 2.383,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 160.704,
+        "speed": 1.003,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 68.651,
+        "speed": 2.888,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 152.74,
+        "speed": 1.315,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 66.666,
+        "speed": 2.888,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 144.485,
+        "speed": 1.471,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 136.167,
+        "speed": 1.44,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 58.384,
+        "speed": 2.951,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 56.399,
+        "speed": 2.951,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 127.998,
+        "speed": 1.264,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 120.107,
+        "speed": 1.016,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 48.328,
+        "speed": 2.644,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 46.343,
+        "speed": 2.644,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 112.54,
+        "speed": 0.757,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 105.279,
+        "speed": 0.523,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 38.824,
+        "speed": 2.161,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 36.839,
+        "speed": 2.161,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 98.279,
+        "speed": 0.331,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 91.483,
+        "speed": 0.186,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 84.834,
+        "speed": 0.085,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 78.281,
+        "speed": 0.024,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 71.777,
+        "speed": 0,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 65.282,
+        "speed": 0.01,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 29.976,
+        "speed": 1.649,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 58.739,
+        "speed": 0.081,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 27.991,
+        "speed": 1.649,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 52.055,
+        "speed": 0.232,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 45.136,
+        "speed": 0.443,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 21.757,
+        "speed": 1.18,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 19.772,
+        "speed": 1.18,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 37.951,
+        "speed": 0.651,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 14.085,
+        "speed": 0.782,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 30.561,
+        "speed": 0.788,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 12.099,
+        "speed": 0.782,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 23.078,
+        "speed": 0.847,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 6.858,
+        "speed": 0.465,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 4.874,
+        "speed": 0.465,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 15.549,
+        "speed": 0.919,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 7.798,
+        "speed": 1.109,
+      },
+    ],
+  },
+  "t=30s": {
+    "completedJourneys": 0,
+    "lights": {
+      "edge_0": "amber",
+      "edge_1": "green",
+      "edge_3": "green",
+      "edge_5": "red",
+      "edge_6": "green",
+      "edge_7": "red",
+    },
+    "vehicleCount": 45,
+    "vehicles": [
+      {
+        "edge": "edge_6",
+        "progress": 232.359,
+        "speed": 16.665,
+      },
+      {
+        "edge": "edge_1",
+        "progress": 32.031,
+        "speed": 15.005,
+      },
+      {
+        "edge": "edge_6",
+        "progress": 194.295,
+        "speed": 15.517,
+      },
+      {
+        "edge": "edge_1",
+        "progress": 189.195,
+        "speed": 16.657,
+      },
+      {
+        "edge": "edge_1",
+        "progress": 126.668,
+        "speed": 15.924,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 345.265,
+        "speed": 14.847,
+      },
+      {
+        "edge": "edge_3",
+        "progress": 169.861,
+        "speed": 16.653,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 192.04,
+        "speed": 0,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 310.4,
+        "speed": 14.47,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 194.026,
+        "speed": 0,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 185.523,
+        "speed": 0.136,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 276.133,
+        "speed": 14.476,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 187.559,
+        "speed": 0,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 177.855,
+        "speed": 1.367,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 242.765,
+        "speed": 14.444,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 180.798,
+        "speed": 0.477,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 166.607,
+        "speed": 4.05,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 210.705,
+        "speed": 14.273,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 172.006,
+        "speed": 2.286,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 150.02,
+        "speed": 7.482,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 180.022,
+        "speed": 14.014,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 159.111,
+        "speed": 5.209,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 128.006,
+        "speed": 10.514,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 150.633,
+        "speed": 13.696,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 141.249,
+        "speed": 8.403,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 102.442,
+        "speed": 12.058,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 122.479,
+        "speed": 13.299,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 119.108,
+        "speed": 10.847,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 95.639,
+        "speed": 12.745,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 94.674,
+        "speed": 11.893,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 76.117,
+        "speed": 11.954,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 70.441,
+        "speed": 11.899,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 70.215,
+        "speed": 11.668,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 51.693,
+        "speed": 10.621,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 47.543,
+        "speed": 10.609,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 47.497,
+        "speed": 10.558,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 31.152,
+        "speed": 8.484,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 27.829,
+        "speed": 8.849,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 27.82,
+        "speed": 8.839,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 15.592,
+        "speed": 5.96,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 12.038,
+        "speed": 6.819,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 12.036,
+        "speed": 6.816,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 5.355,
+        "speed": 3.7,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 0.252,
+        "speed": 5.031,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 0.252,
+        "speed": 5.031,
+      },
+    ],
+  },
+  "t=60s": {
+    "completedJourneys": 9,
+    "lights": {
+      "edge_0": "red",
+      "edge_1": "green",
+      "edge_3": "green",
+      "edge_5": "green",
+      "edge_6": "green",
+      "edge_7": "green",
+    },
+    "vehicleCount": 80,
+    "vehicles": [
+      {
+        "edge": "edge_6",
+        "progress": 241.048,
+        "speed": 16.211,
+      },
+      {
+        "edge": "edge_1",
+        "progress": 71.259,
+        "speed": 13.517,
+      },
+      {
+        "edge": "edge_6",
+        "progress": 311.332,
+        "speed": 16.648,
+      },
+      {
+        "edge": "edge_1",
+        "progress": 44.83,
+        "speed": 11.169,
+      },
+      {
+        "edge": "edge_6",
+        "progress": 56.602,
+        "speed": 11.424,
+      },
+      {
+        "edge": "edge_6",
+        "progress": 199.99,
+        "speed": 15.426,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 344.212,
+        "speed": 0.074,
+      },
+      {
+        "edge": "edge_6",
+        "progress": 144.429,
+        "speed": 15.302,
+      },
+      {
+        "edge": "edge_6",
+        "progress": 100.297,
+        "speed": 14.169,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 337.13,
+        "speed": 0.79,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 192.044,
+        "speed": 0.075,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 328.535,
+        "speed": 1.979,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 194.029,
+        "speed": 0.075,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 185.571,
+        "speed": 0,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 318.75,
+        "speed": 2.495,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 187.556,
+        "speed": 0,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 179.099,
+        "speed": 0,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 309.207,
+        "speed": 1.995,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 181.084,
+        "speed": 0,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 300.693,
+        "speed": 1.226,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 174.611,
+        "speed": 0,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 172.626,
+        "speed": 0,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 293.12,
+        "speed": 0.612,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 168.136,
+        "speed": 0,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 166.151,
+        "speed": 0,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 286.168,
+        "speed": 0.228,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 161.66,
+        "speed": 0,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 159.675,
+        "speed": 0,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 279.555,
+        "speed": 0.039,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 155.161,
+        "speed": 0.068,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 153.176,
+        "speed": 0.068,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 273.072,
+        "speed": 0,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 148.363,
+        "speed": 0.45,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 146.374,
+        "speed": 0.454,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 266.6,
+        "speed": 0.01,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 140.758,
+        "speed": 1.226,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 138.754,
+        "speed": 1.241,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 259.921,
+        "speed": 0.347,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 131.913,
+        "speed": 2.242,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 129.873,
+        "speed": 2.268,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 252.165,
+        "speed": 1.425,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 121.795,
+        "speed": 3.097,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 119.716,
+        "speed": 3.106,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 242.046,
+        "speed": 3.346,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 110.972,
+        "speed": 3.344,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 108.936,
+        "speed": 3.275,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 228.44,
+        "speed": 5.862,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 100.338,
+        "speed": 2.958,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 98.515,
+        "speed": 2.796,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 210.832,
+        "speed": 8.481,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 90.514,
+        "speed": 2.271,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 89.041,
+        "speed": 2.094,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 189.59,
+        "speed": 10.592,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 81.676,
+        "speed": 1.567,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 80.49,
+        "speed": 1.552,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 165.871,
+        "speed": 11.835,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 73.698,
+        "speed": 1.021,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 72.35,
+        "speed": 1.471,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 140.993,
+        "speed": 12.328,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 66.241,
+        "speed": 0.78,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 63.713,
+        "speed": 2.084,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 115.905,
+        "speed": 12.352,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 58.774,
+        "speed": 0.977,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 91.241,
+        "speed": 12.042,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 50.646,
+        "speed": 1.664,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 53.51,
+        "speed": 3.41,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 67.624,
+        "speed": 11.356,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 41.294,
+        "speed": 2.732,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 41.041,
+        "speed": 5.061,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 45.885,
+        "speed": 10.186,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 30.521,
+        "speed": 3.865,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 26.788,
+        "speed": 5.977,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 27.012,
+        "speed": 8.529,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 18.905,
+        "speed": 4.452,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 13.518,
+        "speed": 4.965,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 11.788,
+        "speed": 6.615,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 8.226,
+        "speed": 3.878,
+      },
+      {
+        "edge": "edge_5",
+        "progress": 4.222,
+        "speed": 3.186,
+      },
+      {
+        "edge": "edge_0",
+        "progress": 0.251,
+        "speed": 5.023,
+      },
+      {
+        "edge": "edge_7",
+        "progress": 0.24,
+        "speed": 4.8,
+      },
+    ],
+  },
+}
+`;

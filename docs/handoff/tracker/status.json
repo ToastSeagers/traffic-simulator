@@ -4,7 +4,11 @@
   "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/1 (merge commit 7eebd25), with the docs. Not deployed."
  ],
  "REPO-10": [
+  "done",
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/2 (merge commit 82dab21). Vite 8.4.2, npm audit clean. Browser baseline now Chrome/Edge 111, Firefox 114, Safari 16.4. Not deployed."
+ ],
+ "REPO-04": [
   "doing",
-  "PR https://github.com/ToastSeagers/traffic-simulator/pull/2 (Vite 5.4.21 to 8.4.2, npm audit clean). All Done-when checks passed in dev and preview. Waiting for merge."
+  "PR https://github.com/ToastSeagers/traffic-simulator/pull/3 (42 tests, 3 todo, 1 expected fail, golden snapshot). All Done-when checks passed. Found: entry points under-deliver (60/min gives 6 in 10 s), no task covers it yet. Waiting for merge."
  ]
 }
