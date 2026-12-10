@@ -66,6 +66,28 @@ export class MapManager {
         return { lat: latlng.lat, lng: latlng.lng };
     }
 
+    /**
+     * @returns {{lat: number, lng: number, zoom: number}} The view the user is looking at now.
+     */
+    getView() {
+        const c = this.map.getCenter();
+        return { lat: c.lat, lng: c.lng, zoom: this.map.getZoom() };
+    }
+
+    /**
+     * Moves the map to a saved view, or to the given bounds when there is no saved view.
+     * Does nothing when neither is available.
+     * @param {{lat: number, lng: number, zoom: number}|null} view
+     * @param {{south: number, west: number, north: number, east: number}|null} bounds
+     */
+    showView(view, bounds) {
+        if (view) {
+            this.map.flyTo([view.lat, view.lng], view.zoom);
+        } else if (bounds) {
+            this.map.flyToBounds([[bounds.south, bounds.west], [bounds.north, bounds.east]], { padding: [40, 40], maxZoom: 18 });
+        }
+    }
+
     onMapClick(callback) {
         this.onMapClickCallback = callback;
     }
