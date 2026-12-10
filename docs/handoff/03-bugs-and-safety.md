@@ -1,0 +1,167 @@
+# 03: Bugs and safety fixes on the current JavaScript
+
+**Goal**
+Fix the real bugs in the current editor and simulation shell, so that importing, editing, resetting and resuming a run behave predictably, and no ordinary action destroys the user's map. Each fix gets a Vitest regression test where the code can be tested without a browser, and an exact manual check where it cannot.
+
+**Why it matters**
+Today a mistyped file wipes the map, the simulation keeps running on roads that no longer exist, "Reset" leaves old averages on the dashboard, and a stuck mouse button can drag a node around by itself. None of it is hard to fix, but all of it makes the numbers and the editor untrustworthy. These fixes also unblock the TypeScript migration (REPO-05 waits for BUG-01, 02, 03, 04 and 08), so the data shapes are settled before types are written.
+
+**Current state** (all verified against commit `6bd969f`; line numbers are from the real files)
+- Run with `npm run dev` (Vite, usually http://localhost:5173). There are no tests yet; Vitest arrives in REPO-04. Follow the test location and `npm test` command that REPO-04 sets up. If it did not decide, put tests next to the module as `src/<module>.test.js`.
+- `src/graph.js:153-182` `fromJSON` calls `this.nodes.clear()` and `this.edges.clear()` (155-156) before it checks anything, then loops `data.nodes` (161), which throws on a file like `{"foo":1}`. Counters default to 0 (157-158). `new Node()` builds the name from `id.split('_')[1]` (14), giving "Intersection undefined" for ids without an underscore; line 163 then overwrites it with `n.name`, possibly `undefined`.
+- `src/ui.js:465-483` `importMap`: swaps the graph, calls `clearSelection()` and `draw()`, but does not touch `physics.vehicles`, the traffic-light controllers or the length cache. `fileImport.value = ''` (477) sits inside the `try`, so it is skipped on failure. Errors use `alert()` (479).
+- `src/physics.js:36-49` `getEdgeLength` caches by `edge.id` in `edgeLengthsCache`, and nothing clears it. After an import the new `edge_0` gets the old `edge_0` length. Dragging a node or control point (`ui.js:172-194`) never invalidates it either.
+- `src/engine.js:58-63` `reset()` clears `vehicles` and `spawnTimers` only. `totalJourneyTimesMs`, `completedJourneys`, `spawnTimestamps`, `despawnTimestamps` and `currentBottleneckName` (`physics.js:27-33`) survive, and the traffic-light controllers keep their phase and timer.
+- `src/engine.js:46-52` `start()` runs `trafficLights.init(graph)` every time it is called from a stopped state, including after Pause. So Pause then Start sends every light back to phase 0 with a full green timer.
+- `src/engine.js:65-67` `deltaTime = timestamp - this.lastTime` with no limit.
+- `src/ui.js:228-244` `setMode`: Edit mode does not pause the run, the edit tools stay live while `isRunning`, and nothing is cleared except the selection. `doubleClickZoom.disable()` only runs inside `setMode('edit')` (235), and nothing calls `setMode` at startup, so double-click zoom is ON in the starting Edit mode.
+- `src/ui.js:196-202` `mouseup` is bound to the Leaflet map only. `ui.js:125` the Delete/Backspace guard skips only `INPUT` and `SELECT`.
+- `src/ui.js:419-452` `updateSelectedEdge`: when `graph.addEdge` returns `null` (reverse road already exists as a separate road) nothing happens. `src/graph.js:109-115` `removeEdge` never clears the partner's `pairedEdgeId`.
+- `src/trafficLights.js:131-188` `groupEdgesIntoPhases` returns groups in the order of the input edges, and `node.phaseTimings` (`graph.js:17`) is indexed by position in that list, so adding a road can move a timing to a different approach.
+- Bearings: `src/physics.js:72,84` and `src/trafficLights.js:144-146` use `atan2(dLat, dLng)` with no latitude correction.
+- Review points that I checked and that are wrong or overstated: the review says the heading error is "up to roughly 5-10 degrees". At -34 degrees latitude the maximum error is about 5.6 degrees (at roughly 40 degrees bearing). The fix is the same. The review's B8 "pause on entering Edit mode" is correct but not enough on its own; see BUG-04.
+- Not in scope here (belongs to the simulation core tasks): amber treated as red, the stop sign doing nothing, leaders not seen across junctions, wall-clock `performance.now()` in metrics.
+
+**Suggested order and merge conflicts**
+Most of these touch `ui.js` and `graph.js`. If several agents work in parallel they will conflict. Recommended order: BUG-01, BUG-02, BUG-03, BUG-04, BUG-12, then BUG-05, 06, 07, 11 (all `ui.js`), then BUG-08, then BUG-10 (it edits the same function as BUG-08), BUG-09 any time.
+
+---
+
+## Tasks
+
+### BUG-01 Import validates before replacing the map
+- **What to change:**
+  1. In `graph.js` add `export class MapFileError extends Error {}` and rewrite `fromJSON(jsonStr)` so it builds everything into local `Map`s first and only assigns `this.nodes`, `this.edges`, `this.nodeCounter`, `this.edgeCounter` at the very end, after every check has passed. The `Graph` object identity must not change (renderer, physics and UI all hold a reference to it). Return `{ warnings: string[] }`.
+  2. Hard errors (throw `MapFileError` with a plain-English message, graph untouched): not valid JSON; top level not an object; `nodes` or `edges` not an array; file longer than 5 MB (check `jsonStr.length`); more than 5000 nodes or 20000 edges; `version` greater than the supported version (add `version: 1` to `toJSON()` output; a missing `version` means a legacy file and is accepted).
+  3. Soft problems (skip or repair the entry, add one line to `warnings`): node with non-string or duplicate `id`, or non-finite or out-of-range `lat` (-90..90) or `lng` (-180..180), is skipped. Unknown `type` becomes `'none'` (allowed: `none`, `traffic_light`, `stop_sign`, `inflow_outflow`). `inflowRate` clamped to 0..100 (non-finite becomes 0). `name` not a string gets the default name `Intersection <numeric suffix or id>`. `phaseTimings` not an array of numbers becomes `[15,15,15,15]`, entries clamped to 5..120 (BUG-08 later changes this shape). Edge whose `startNodeId` or `endNodeId` does not exist, a self-loop, or a repeat of an existing start/end pair, is skipped. `speedLimit` clamped to 10..120 (non-finite becomes 60). `controlPoints` not an array of `{lat,lng}` finite pairs becomes `[]`. `pairedEdgeId` is kept only if the partner exists, points back, and has swapped endpoints; otherwise `null`.
+  4. Counters: `nodeCounter = max(file value or 0, 1 + highest N among ids matching /^node_(\d+)$/)`; same for `edgeCounter` with `/^edge_(\d+)$/`. This stops new nodes overwriting imported ones.
+  5. Fix `Node` constructor default name: `` `Intersection ${id.split('_')[1] ?? id}` ``.
+  6. In `ui.js` `importMap`: if the current graph has any nodes, ask `confirm('Replace the current map with the imported file?')` first (UX-01 undo and UX-09 messages will later replace this). Put `this.fileImport.value = ''` in a `finally`. Show the error with the existing `alert` for now, and if there were warnings show "Loaded with N warnings: ..." in `selectionDetails` (first three, then "and N more").
+- **Files:** `src/graph.js`, `src/ui.js`, new `src/graph.test.js` (location per REPO-04)
+- **Done when:** Vitest tests pass (`npm test`): `rejects {"foo":1} and leaves the graph unchanged`, `rejects invalid JSON`, `rejects nodes that is not an array`, `skips edge with missing endpoint and reports a warning`, `skips duplicate edge and self-loop`, `unknown node type becomes none`, `clamps speed limit and inflow rate`, `derives counters so addNode after load does not reuse an id` (load a file with no counters and nodes `node_0..node_4`, then `addNode` must return `node_5`), `drops pairedEdgeId when partner does not point back`, `round-trips toJSON then fromJSON`, `version greater than supported is rejected`. Manual check (UI): save `{"foo":1}` as `bad.json`; in the app draw two connected nodes; click Import Map and choose `bad.json`, accept the confirm. Expected: an error message, and the two nodes are still on the map. Choose `bad.json` again: the error appears again (before the fix nothing happened the second time).
+- **Size:** S (the validation list makes it a solid S, a short M at worst)
+- **Suggested model:** sonnet
+- **Depends on:** REPO-04
+- **Notes / pitfalls:** `Node.edges` (outgoing list) must be rebuilt for imported edges, as the current code does (`startNode.edges.push`). Do not export or import anything not in the current field lists. Do not change the file shape other than adding `version`; BUG-08 and UX-02 add fields later. Also save the map view with the file in the same version bump: `view: { lat, lng, zoom }` from Leaflet on export, and on import fly to it (or fit the bounds of the nodes when it is missing), so an opened map shows its area instead of wherever the user was looking.
+
+### BUG-02 Clear stale road lengths on import and edit
+- **What to change:** Move the cached length onto the edge itself so it dies with the edge. Add `this.lengthMetres = null` to the `Edge` constructor (`graph.js:32`) and a method `Graph.invalidateEdge(edge)` that sets it to `null`, plus `Graph.invalidateNode(node)` that invalidates `node.edges` and every edge whose `endNode === node`. In `physics.js` change `getEdgeLength` to `edge.lengthMetres ??= <computed>` and delete `edgeLengthsCache`. Call `invalidate` from the code that changes geometry: in `ui.js` node drag (172-178, invalidate the node), control-point drag (179-192, invalidate the edge and its paired edge), double-click insert (204-225, both edges), and `exportMap`/`toJSON` must not write `lengthMetres` (the field list is explicit, so just do not add it). Imported edges are new `Edge` objects, so they start with `null`: that alone fixes the import case.
+- **Files:** `src/graph.js`, `src/physics.js`, `src/ui.js`, test file
+- **Done when:** Vitest: `edge length is recomputed after a control point moves` (build a graph with `Graph`, call `new PhysicsEngine(...).getEdgeLength(edge)`, move a control point, call `graph.invalidateEdge(edge)`, length differs and matches the haversine sum); `a new graph with the same edge ids gets its own lengths` (load two different graphs through `fromJSON` that both contain `edge_0`, lengths differ). Manual: import `traffic_map.json`, Start, then import a different map with an `edge_0` of a different length; vehicles must travel the full length of each road (no jumping to the next road early).
+- **Size:** S
+- **Suggested model:** haiku
+- **Depends on:** REPO-04
+- **Notes / pitfalls:** `PhysicsEngine` has no DOM dependency, so it is testable in Node (`performance.now()` exists there). Do not forget the node drag: moving a node changes the length of every road touching it.
+
+### BUG-03 Reset clears every statistic; import resets the run
+- **What to change:** Add `PhysicsEngine.reset()` that clears `vehicles`, `spawnTimers`, `totalJourneyTimesMs`, `completedJourneys`, `spawnTimestamps`, `despawnTimestamps` and sets `currentBottleneckName = 'None'`. Add `TrafficLightSystem.reset(graph)` that simply calls `init(graph)` (which rebuilds each controller at phase 0). `Engine.reset()` (`engine.js:58-63`) becomes: `isRunning = false; physics.reset(); trafficLights.init(graph); updateDashboard(); renderer.draw()`. Give `UIManager` an `onGraphReplaced` callback property (default no-op), call it at the end of a successful import, and set it in `Engine` to `() => this.reset()`. That kills the vehicles and the old controllers on import.
+- **Files:** `src/physics.js`, `src/trafficLights.js`, `src/engine.js`, `src/ui.js`, test file
+- **Done when:** Vitest: `PhysicsEngine.reset clears vehicles, journey totals and throughput windows` (set the fields to non-zero, call `reset`, assert all empty or zero); `TrafficLightSystem.reset restarts controllers at phase 0`. Manual: load the sample map, Start, wait until "Avg Journey" shows a value above 0s and vehicles are on the road, press Reset: Avg Journey must read `0.0s`, Active Vehicles 0, System Inflow and Outflow `0 veh/min`, Bottleneck `None`. Then Start again: the traffic lights start on their first phase. Import a map while vehicles exist: they all disappear.
+- **Size:** S
+- **Suggested model:** haiku
+- **Depends on:** REPO-04
+- **Notes / pitfalls:** CORE-02 will replace the loop and CORE-11 the metrics; keep this fix small and do not rename fields.
+
+### BUG-04 Editing pauses and resets the simulation
+- **What to change:** Add a change hook to `Graph`: `onChange(callback)` stores callbacks, and `addNode`, `addEdge`, `removeNode`, `removeEdge`, `fromJSON` (on success) and a new `graph.notifyChanged()` call them. In `ui.js` call `graph.notifyChanged()` after every edit that does not go through those methods: node drag end and control-point drag end (on mouseup, not on every mousemove), control-point insert, `updateSelectedNode`, `updateSelectedEdge`. In `Engine` subscribe: on change, if the run has vehicles or controllers (`physics.vehicles.length > 0 || isRunning`), call `reset()` (BUG-03) and show "Simulation reset because the map changed" in `selectionDetails`; otherwise only `trafficLights.init(graph)` so a new traffic light is coloured straight away instead of a grey dot. Also give `UIManager` an `onEnterEdit` callback (set by `Engine` to `() => this.pause()`) that `setMode('edit')` calls, and make `setMode` tidy up stale state: set `drawingStartNode`, `draggingNode`, `draggingControlPoint` to `null`, `renderer.hoveredEdges = null`, and call `map.dragging.enable()`. Call `setMode('edit')` once at the end of the `UIManager` constructor so the initial state is consistent (this also fixes double-click zoom at startup; BUG-05 covers the rest of that).
+- **Decision (recommended, no need to ask Toast):** pausing on entering Edit mode plus resetting on the first change is better than disabling edit tools while running, because a Sim-mode user cannot see the edit tools anyway, and editing a road under live traffic has no meaningful result.
+- **Files:** `src/graph.js`, `src/ui.js`, `src/engine.js`, test file
+- **Done when:** Vitest: `graph.onChange fires for addNode, addEdge, removeEdge, removeNode and fromJSON` and `onChange does not fire when fromJSON throws`. Manual: load the sample map, Start, switch to Edit Mode: vehicles stop moving (paused). Delete a road: the vehicles disappear and the status line says the simulation was reset; switch to Simulation Mode and Start: no vehicle drives on the deleted road. Set a node to Traffic Light in Edit mode, switch to Simulation Mode: it shows coloured wedges immediately, not a grey dot.
+- **Size:** S (tasks.json says S; with the hook and the callbacks it is a full S, watch it does not grow)
+- **Suggested model:** sonnet
+- **Depends on:** REPO-04
+- **Notes / pitfalls:** `mousemove` during drag fires dozens of times a second: notify once on mouseup. The hook is reused by UX-01 (history), UX-02 (autosave) and UX-14 (unsaved warning), so keep its name and signature simple.
+
+### BUG-05 Drag no longer sticks; double-click zoom off at start
+- **What to change:**
+  1. Stuck drag (`ui.js:148-202`): make one `endDrag()` method (clears `draggingNode` and `draggingControlPoint`, calls `map.dragging.enable()`, and calls `graph.notifyChanged()` if BUG-04 exists). Call it from the map `mouseup`, from `window.addEventListener('mouseup', ...)` and from `window.addEventListener('blur', ...)`. In `mousemove`, if a drag is active and `(e.originalEvent.buttons & 1) === 0`, call `endDrag()` and return.
+  2. Double-click: initialise the map with `doubleClickZoom: false` in `map.js:13` (so it is off at startup, in Draw mode and in Edit mode) and keep `setMode('sim')` enabling it. In Draw mode a double-click fires two `click` events, which creates two nodes on top of each other with a road between them (`ui.js:289-297`). In `handleMapClick`, ignore a click when it is within 5 px and 300 ms of the previous click in Draw mode (store `lastClickPixel` and `lastClickTime`).
+  3. Remove `L.DomEvent.stopPropagation(e)` at `ui.js:206`: it is applied to a Leaflet event object, so it does nothing.
+  4. Clear `renderer.hoveredEdges` in `clearSelection()` and at the start of `renderPhaseInputs()` so the cyan highlight cannot stick when a phase row is removed while hovered.
+  5. `selectNode` (`ui.js:311-312`): if `node.type` is not one of the four allowed values, show `none` in the dropdown.
+- **Files:** `src/ui.js`, `src/map.js`
+- **Done when:** UI-only, manual checks (no unit test possible without a DOM). (a) Stuck drag: Select tool, press the mouse on a node, move the cursor off the map onto the left panel and release there, then move the cursor back over the map with no button held: the node must NOT follow the cursor, and dragging the map background must work. Do the same by pressing on a node and Alt-Tabbing away before releasing. (b) Fresh page load, do not click any button, double-click the map: the map does not zoom. (c) Draw Road tool, double-click on empty ground: exactly one node is created, not two. (d) Switch to Simulation Mode and double-click the map: it zooms. (e) Select a traffic-light node, hover a phase row (a cyan highlight appears on the roads), then press Esc: the node is deselected and the cyan highlight is gone.
+- **Size:** S
+- **Suggested model:** haiku
+- **Depends on:** none
+- **Notes / pitfalls:** UX-05 later replaces mouse events with Pointer Events, so keep this a small patch. If BUG-04 has not landed yet, skip the `notifyChanged()` call.
+
+### BUG-06 Safer delete (focus check and confirm)
+- **What to change:** In the key handler (`ui.js:115-142`) change the guard to `if (e.target.closest('input, select, textarea, button, [contenteditable]')) return;` for the Delete and Backspace branch (Escape keeps working everywhere in Edit mode), and also return when the Help modal is open (`!this.readmeModal.classList.contains('hidden')`). Make the three duplicated delete blocks (button handlers at 89-111 and the key branch at 127-141) call one `deleteSelection()` method. In it: if a node is selected and it has connected roads, or if a two-way road is selected, ask `confirm('Delete this ...? This cannot be undone.')`; an unconnected node or a one-way road deletes without a prompt. Also call `e.preventDefault()` on Backspace when it deletes, so the browser does not navigate back in old browsers. Add a code comment that the `confirm` goes away once UX-01 (undo) lands.
+- **Files:** `src/ui.js`
+- **Done when:** UI-only, manual. Select a node, change its name in the field, click "Update Node" (the button now has focus), press Backspace: nothing is deleted. Click the map to focus it, press Delete on a selected node that has roads: a confirm appears, Cancel keeps it. Press Delete with the Help modal open: nothing is deleted.
+- **Size:** S
+- **Suggested model:** haiku
+- **Depends on:** none
+- **Notes / pitfalls:** The key guard must not break typing in the Name field: Backspace inside an `input` must still erase characters.
+
+### BUG-07 Two-way toggle and paired-road clean-up
+- **What to change:**
+  1. `Graph.removeEdge(edge)`: if `edge.pairedEdgeId`, look up the partner and set its `pairedEdgeId = null`. This also covers `removeNode`.
+  2. New `Graph.pairEdges(a, b)`: checks that `a.startNode === b.endNode && a.endNode === b.startNode` and neither is paired with a third edge, sets both `pairedEdgeId`s, copies `a.controlPoints` reversed into `b.controlPoints` (deep copies of the `{lat,lng}` objects, not shared references), copies `a.speedLimit` to `b`, and returns `true`/`false`.
+  3. `updateSelectedEdge` (`ui.js:425-433`): when the user picks Two-Way and `addEdge` returns `null`, find the existing reverse edge (`selectedEdge.endNode.edges.find(e => e.endNode === selectedEdge.startNode)`) and call `pairEdges(selectedEdge, existing)`. If that fails, show a message and put the dropdown back to One-Way. The selected road's geometry wins.
+  4. Draw mode (`ui.js:279-297`): when a new road is drawn and the opposite road already exists unpaired, auto-pair them with `pairEdges`. (Hand-drawn opposite roads are otherwise unselectable as a pair: `findEdgeAt` returns only the first, `renderer.js:264-274`.) The existing opposite road keeps its curve; the new road takes the reversed control points of the old one.
+  5. `selectEdge` already sets the dropdown from `pairedEdgeId`; keep that in sync after the changes above.
+- **Files:** `src/graph.js`, `src/ui.js`, test file
+- **Done when:** Vitest: `removeEdge clears the partner's pairedEdgeId`, `removeNode clears pairedEdgeId on surviving edges`, `pairEdges links two opposite edges and reverses control points`, `pairEdges refuses edges that are not opposite`, `pairEdges refuses an edge that is already paired`. Manual: Draw Road, draw A to B, then draw B to A (a second road). Select A to B: the dropdown reads Two-Way. Delete one of them with the Delete Road button: select the survivor, the dropdown reads One-Way. Draw A to B and B to A, un-pair by choosing One-Way and Update Road, then choose Two-Way and Update Road: it re-pairs (before the fix nothing happened and the status still said "updated").
+- **Size:** S
+- **Suggested model:** haiku
+- **Depends on:** none (tests wait for REPO-04)
+- **Notes / pitfalls:** Keep the existing `addEdge` rule (no duplicate in the same direction). `pairedEdgeId` is exported in the file, so BUG-01's pairing validation must stay consistent with `pairEdges`.
+
+### BUG-08 Phase timings keyed by approach, not position
+- **What to change:** Today `node.phaseTimings` is an array indexed by the position of a phase group, and the group order depends on the order of `graph.edges`. Change the data so each incoming road keeps its own green time:
+  1. New shape: `node.phaseTimings` becomes an object `{ [incomingEdgeId]: seconds }`. A phase's green time is the value of the first edge (lowest angle) in that group, defaulting to 15 when absent. When the user types a time for a phase in the UI, write it to every edge in that group.
+  2. Make the order of phases deterministic: in `groupEdgesIntoPhases` (`trafficLights.js:131`) sort `edgeAngles` by angle ascending (ties by edge id) before grouping, then sort the resulting phases by the smallest angle among their edges.
+  3. `TrafficLightController.getGreenTimeForCurrentPhase` (`trafficLights.js:69-74`) reads the new shape. `renderPhaseInputs` (`ui.js:336-373`) reads and writes it; `updateSelectedNode` (`ui.js:381-387`) writes it.
+  4. `Graph.removeEdge` deletes the removed edge's id from `startNode`'s and `endNode`'s `phaseTimings`.
+  5. File format: write `version: 2` and the object form in `toJSON`. In `fromJSON`, if a node's `phaseTimings` is an array (version 1 or legacy), convert it once after the edges have been built: group the node's incoming edges with `groupEdgesIntoPhases` and assign `array[i] ?? 15` to every edge in group `i`. Both `traffic_map.json` (timings 5, 10, 15, 15 on `node_1`) and files exported before this change must still load with their timings on the right approaches. Update BUG-01's validation to accept both shapes, with values clamped 5..120.
+  6. `node.phaseTimings` default for a new node is `{}`.
+- **Files:** `src/trafficLights.js`, `src/graph.js`, `src/ui.js`, test file
+- **Done when:** Vitest: `phase timing stays with its road when another road is added` (build a 4-way junction, set the north road to 30 s, add a fifth road, the north phase still reads 30); `phases are in a stable order whatever order edges were created`; `legacy array timings are converted onto the matching groups on import` (use the real `traffic_map.json` content as a fixture); `removing a road removes its timing entry`; `export then import keeps timings`. Manual: sample map, select the traffic light `Intersection 1`, note the three phase times, add a road into it, the original approaches keep their times.
+- **Size:** M (tasks.json says S; the file migration and sorting make it an M)
+- **Suggested model:** sonnet
+- **Depends on:** REPO-04
+- **Notes / pitfalls:** CORE-10 (signal plans) builds on this shape, so keep it simple and documented in a comment above `Node`. Do this before BUG-10, which edits the angle code in the same function.
+
+### BUG-09 Clamp the frame time (stopgap)
+- **What to change:** This is a stopgap until CORE-02 replaces the loop with a fixed time step. In a new tiny module `src/loopTiming.js` export `clampFrameDelta(rawMs, maxMs = 100)` returning `0` for a negative or non-finite input, otherwise `Math.min(rawMs, maxMs)`. In `engine.js:65-67` use it: `const deltaTime = clampFrameDelta(timestamp - this.lastTime)`. Also set `this.lastTime` in the constructor from `performance.now()` so the first frame is not `timestamp - 0`. Add a comment: "Stopgap, replaced by the fixed step in CORE-02".
+- **Files:** `src/loopTiming.js` (new), `src/engine.js`, test file
+- **Done when:** Vitest: `clampFrameDelta passes small values through`, `caps a 30 second gap at 100 ms`, `returns 0 for negative or NaN`. Manual: Start the sample map, switch to another browser tab for 30 seconds, come back: vehicles continue from where they were with no teleporting through queues, and the traffic lights have not jumped several phases.
+- **Size:** S
+- **Suggested model:** haiku
+- **Depends on:** none (the test waits for REPO-04)
+- **Notes / pitfalls:** Journey times and the per-minute throughput still use `performance.now()` (wall clock, `physics.js:97,142,217`), so a hidden tab still distorts the dashboard. That is CORE-02 and CORE-11, do not fix it here. On a very slow device (under 10 frames per second) the sim runs in slow motion; that is accepted for the stopgap.
+
+### BUG-10 Correct bearings and headings for latitude
+- **What to change:** One degree of longitude is shorter than one degree of latitude (by `cos(latitude)`, about 17% at Cape Town). Add `export function bearingRadians(lat1, lng1, lat2, lng2)` in a new `src/geo.js`: `Math.atan2(lat2 - lat1, (lng2 - lng1) * Math.cos(((lat1 + lat2) / 2) * Math.PI / 180))`. Use it in `physics.js:72` and `84` (`heading`) and in `trafficLights.js:144-146` (`groupEdgesIntoPhases`). Because the map projection is conformal, this angle is also the on-screen angle, so `renderer.js:139` `ctx.rotate(-pos.heading)` stays correct; delete the two stale comments there (131-138). Move the haversine `getDistanceInMetres` into `geo.js` too and import it in `physics.js` (the same helper is needed for UX-04), but do not change its maths.
+- **Files:** new `src/geo.js`, `src/physics.js`, `src/trafficLights.js`, `src/renderer.js` (comments only), test file
+- **Done when:** Vitest: `bearingRadians for a true 45 degree ground bearing at -34 degrees latitude is pi/4` (use dLat = 0.001 and dLng = 0.001 / cos(34 degrees), assert within 1e-3 rad); `due east is 0, due north is pi/2`; `groupEdgesIntoPhases pairs two roads that are truly opposite in ground terms even though their raw lat/lng angles differ by more than 45 degrees` (construct a case where the raw angle test would fail and the corrected one passes). Manual: in the sample map, Start, zoom to level 18 on a diagonal road: the vehicle rectangles are parallel to the road line.
+- **Size:** S
+- **Suggested model:** haiku
+- **Depends on:** BUG-08 (proposed change from "none": both edit `groupEdgesIntoPhases`, so do them one after the other), REPO-04 for tests
+- **Notes / pitfalls:** The error is largest (about 5.6 degrees) for roads near 40 degrees from east or west; it is zero for due north-south and east-west roads. Vehicle size on screen (pixels versus metres) is a separate problem, handled in UX-04.
+
+### BUG-11 Validate numeric fields (added)
+- **What to change:** The review's item B7 had no task. `parseInt('')` gives `NaN`, and the `min`/`max` attributes are not enforced when the code reads `.value`. So `speedLimit` (`ui.js:421-422`), `inflowRate` (`ui.js:379`) and each phase time (`ui.js:385`) can become `NaN`, which is saved as `null` and then feeds the physics and the light timers. Add `readNumber(input, { min, max, fallback, integer = true })` in a new `src/ui/validate.js` (or `src/validate.js` if `src/ui/` does not exist yet): parse, return `fallback` when not finite, otherwise clamp to `[min, max]`. Use it in the three places with the limits already in `index.html` (speed 10..120, inflow 0..100, phase 5..120), with the object's current value as the fallback. After clamping, write the clamped value back into the input and, if it was changed, say so in `selectionDetails` ("Speed limit set to 120, the maximum").
+- **Files:** `src/validate.js` (new), `src/ui.js`, test file
+- **Done when:** Vitest: `readNumber returns the fallback for empty string and NaN`, `clamps below min and above max`, `rounds when integer is true`, `accepts a valid in-range value unchanged`. Manual: select a road, clear the speed limit field, click Update Road: the speed stays at its previous value (not NaN); type 500, click Update Road: it becomes 120 and the message says so. Select a Spawn/Exit node, type -5 in Inflow, Update Node: it becomes 0.
+- **Size:** S
+- **Suggested model:** haiku
+- **Depends on:** REPO-04
+- **Notes / pitfalls:** BUG-01 already clamps on import; use the same limits (put them in one exported constants object, for example `LIMITS`, and import it in both places).
+
+### BUG-12 Pause and resume must not restart the traffic lights (added)
+- **What to change:** `Engine.start()` (`engine.js:46-52`) calls `trafficLights.init(graph)` on every start from a stopped state, including after Pause. Reproduction: Start the sample map, wait about 20 seconds until the light changes phase, press Pause, then Start: the lights are back on phase 0 with a full timer. Fix: only call `init` when the controllers are stale. After BUG-03 and BUG-04, `init` already runs on reset and on every graph change, so `start()` should not call it at all, except as a safety net when `trafficLights.controllers.size === 0` and the graph has a traffic-light node.
+- **Files:** `src/engine.js`
+- **Done when:** Manual: sample map, Start, wait until the lights have changed phase, note which approach is green, Pause for 5 seconds, Start: the same approach is still green with the timer continuing (it does not restart at the first phase). Press Reset then Start: it does restart at the first phase.
+- **Size:** S
+- **Suggested model:** haiku
+- **Depends on:** BUG-04
+- **Notes / pitfalls:** `engine.js` cannot be imported in Vitest (it builds the whole app at module load), so this is a manual check until REPO-09 separates the core.
+
+---
+
+## Tasks from the list that I checked
+- All ten tasks BUG-01 to BUG-10 are real and still needed. Two changes to the list: BUG-08 is an M, not an S, and BUG-10 should depend on BUG-08.
+- Two review items are deliberately not here because other tasks own them: vehicle size in metres (UX-04) and the render loop doing a full redraw every frame (UX-03).
