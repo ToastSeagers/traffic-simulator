@@ -33,23 +33,50 @@ describe('spawning', () => {
         expect(Math.abs(n - 5)).toBeLessThanOrEqual(1);
     });
 
-    it('at 60 per minute, the 8 m clearance holds the rate below 1 per second', () => {
-        // CHARACTERISATION: the brief expects 10 in 10.05 s. A new car enters at 5 m/s
-        // and has only covered about 6 m one second later, which is under the 8 m
-        // clearance, so every spawn waits and the timer is maxed out (not carried over).
-        // Pin what happens today; CORE work on spawning will change this on purpose.
-        const g = road(2000, 60);
-        const physics = new PhysicsEngine(green());
-        const n = countSpawns(physics, g.graph, 10.0);
-        expect(n).toBeLessThan(10);
-        expect(n).toBe(6);
-    });
-
-    it.fails('at 60 per minute, spawns 10 vehicles in 10 s (the nominal rate)', () => {
+    it('at 60 per minute, spawns 10 vehicles in 10 s (the nominal rate)', () => {
         const g = road(2000, 60);
         const physics = new PhysicsEngine(green());
         const n = countSpawns(physics, g.graph, 10.0);
         expect(Math.abs(n - 10)).toBeLessThanOrEqual(1);
+    });
+
+    // 60 per minute is more than one 60 km/h lane can carry with the current car-following
+    // model (about 35 per minute), so a backlog could never clear at that rate. 30 per minute
+    // and a 10 s block gives the same 5 waiting vehicles and a backlog that can clear.
+    const RATE = 30;
+    const BLOCK_S = 10;
+
+    it('queues blocked entries, releases them once clear, and keeps vehicles apart', () => {
+        const g = road(2000, RATE);
+        const physics = new PhysicsEngine(green());
+        const edge = g.edges[0];
+        const step = () => {
+            physics.update(DT_MS, g.graph);
+            const onEdge = physics.vehicles.filter((v) => v.edge === edge).map((v) => v.progress).sort((a, b) => a - b);
+            for (let i = 1; i < onEdge.length; i++) {
+                expect(onEdge[i] - onEdge[i - 1]).toBeGreaterThanOrEqual(4.5);
+            }
+        };
+
+        // Let the first vehicle in, then hold it still near the start for 5 s.
+        let guard = 0;
+        while (physics.vehicles.length === 0 && guard++ < 1000) step();
+        const blocker = physics.vehicles[0];
+        for (let i = 0; i < BLOCK_S * 20; i++) {
+            blocker.progress = 3;
+            blocker.speed = 0;
+            step();
+        }
+        expect(Math.abs(physics.getVehiclesWaitingToEnter() - 5)).toBeLessThanOrEqual(1);
+
+        // Remove the blocker: the backlog clears within 10 s.
+        physics.vehicles = physics.vehicles.filter((v) => v !== blocker);
+        let cleared = false;
+        for (let i = 0; i < 200; i++) {
+            step();
+            if (physics.getVehiclesWaitingToEnter() === 0) cleared = true;
+        }
+        expect(cleared).toBe(true);
     });
 
     it('delays a spawn while a vehicle sits within 8 m of the start, without stacking', () => {

@@ -59,6 +59,7 @@ class Engine {
         this.isRunning = false;
         this.physics.vehicles = [];
         this.physics.spawnTimers.clear();
+        this.physics.entryQueues.clear();
         this.updateDashboard();
     }
 
@@ -81,6 +82,7 @@ class Engine {
     updateDashboard() {
         document.getElementById('metric-vehicles').innerText = this.physics.vehicles.length;
         document.getElementById('metric-inflow').innerText = this.physics.getSystemInflow() + ' veh/min';
+        document.getElementById('metric-waiting').innerText = this.physics.getVehiclesWaitingToEnter();
         document.getElementById('metric-outflow').innerText = this.physics.getSystemOutflow() + ' veh/min';
         
         let avgJourney = 0;
