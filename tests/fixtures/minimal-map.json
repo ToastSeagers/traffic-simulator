@@ -7,12 +7,7 @@
       "name": "Intersection 0",
       "type": "inflow_outflow",
       "inflowRate": 60,
-      "phaseTimings": [
-        15,
-        15,
-        15,
-        15
-      ]
+      "phaseTimings": [15, 15, 15, 15]
     },
     {
       "id": "node_1",
@@ -21,12 +16,7 @@
       "name": "Intersection 1",
       "type": "none",
       "inflowRate": 0,
-      "phaseTimings": [
-        15,
-        15,
-        15,
-        15
-      ]
+      "phaseTimings": [15, 15, 15, 15]
     }
   ],
   "edges": [

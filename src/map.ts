@@ -8,10 +8,11 @@ import type { Bounds, LatLng, MapView } from './types';
 
 // Initial coordinates for Kenilworth area around Murray Road
 const INITIAL_LAT = -33.9958;
-const INITIAL_LNG = 18.4750;
+const INITIAL_LNG = 18.475;
 const INITIAL_ZOOM = 16;
 
-const TILE_NOTICE_TEXT = 'Map tiles could not load. Check your connection. The simulation still works.';
+const TILE_NOTICE_TEXT =
+    'Map tiles could not load. Check your connection. The simulation still works.';
 const TILE_ERROR_LIMIT = 3;
 const TILE_ERROR_WINDOW_MS = 10000;
 
@@ -24,7 +25,7 @@ export class MapManager {
     constructor(containerId: string) {
         // Zoom buttons sit bottom-right (touch users have no scroll wheel).
         this.map = L.map(containerId, {
-            zoomControl: true
+            zoomControl: true,
         }).setView([INITIAL_LAT, INITIAL_LNG], INITIAL_ZOOM);
         this.map.zoomControl.setPosition('bottomright');
 
@@ -32,7 +33,8 @@ export class MapManager {
         // https://operations.osmfoundation.org/policies/tiles/
         this.tileLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
             maxZoom: 19,
-            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            attribution:
+                '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
         }).addTo(this.map);
 
         this.setupTileNotice();
@@ -88,7 +90,7 @@ export class MapManager {
 
         this.tileLayer.on('tileerror', () => {
             const now = Date.now();
-            errorTimes = errorTimes.filter(t => now - t < TILE_ERROR_WINDOW_MS);
+            errorTimes = errorTimes.filter((t) => now - t < TILE_ERROR_WINDOW_MS);
             errorTimes.push(now);
             if (errorTimes.length >= TILE_ERROR_LIMIT) show();
         });
@@ -99,8 +101,8 @@ export class MapManager {
 
     /**
      * Converts Latitude and Longitude to X and Y pixel coordinates on the canvas.
-     * @param lat 
-     * @param lng 
+     * @param lat
+     * @param lng
      */
     latLngToPixel(lat: number, lng: number): { x: number; y: number } {
         const point = this.map.latLngToContainerPoint([lat, lng]);
@@ -109,8 +111,8 @@ export class MapManager {
 
     /**
      * Converts a specific pixel coordinate back to lat/lng.
-     * @param x 
-     * @param y 
+     * @param x
+     * @param y
      */
     pixelToLatLng(x: number, y: number): LatLng {
         const latlng = this.map.containerPointToLatLng([x, y]);
@@ -135,7 +137,13 @@ export class MapManager {
         if (view) {
             this.map.flyTo([view.lat, view.lng], view.zoom);
         } else if (bounds) {
-            this.map.flyToBounds([[bounds.south, bounds.west], [bounds.north, bounds.east]], { padding: [40, 40], maxZoom: 18 });
+            this.map.flyToBounds(
+                [
+                    [bounds.south, bounds.west],
+                    [bounds.north, bounds.east],
+                ],
+                { padding: [40, 40], maxZoom: 18 }
+            );
         }
     }
 

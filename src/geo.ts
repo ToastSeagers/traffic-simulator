@@ -1,17 +1,22 @@
 // Geometry helpers shared by the physics and the traffic lights.
 
 // Haversine formula to calculate distance in metres between two lat/lng points
-export function getDistanceInMetres(lat1: number, lon1: number, lat2: number, lon2: number): number {
+export function getDistanceInMetres(
+    lat1: number,
+    lon1: number,
+    lat2: number,
+    lon2: number
+): number {
     const R = 6371e3; // metres
-    const φ1 = lat1 * Math.PI/180;
-    const φ2 = lat2 * Math.PI/180;
-    const Δφ = (lat2-lat1) * Math.PI/180;
-    const Δλ = (lon2-lon1) * Math.PI/180;
+    const φ1 = (lat1 * Math.PI) / 180;
+    const φ2 = (lat2 * Math.PI) / 180;
+    const Δφ = ((lat2 - lat1) * Math.PI) / 180;
+    const Δλ = ((lon2 - lon1) * Math.PI) / 180;
 
-    const a = Math.sin(Δφ/2) * Math.sin(Δφ/2) +
-              Math.cos(φ1) * Math.cos(φ2) *
-              Math.sin(Δλ/2) * Math.sin(Δλ/2);
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+    const a =
+        Math.sin(Δφ / 2) * Math.sin(Δφ / 2) +
+        Math.cos(φ1) * Math.cos(φ2) * Math.sin(Δλ / 2) * Math.sin(Δλ / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 
     return R * c;
 }
@@ -25,5 +30,5 @@ export function getDistanceInMetres(lat1: number, lon1: number, lat2: number, lo
  * conformal, so this is also the on-screen angle.
  */
 export function bearingRadians(lat1: number, lng1: number, lat2: number, lng2: number): number {
-    return Math.atan2(lat2 - lat1, (lng2 - lng1) * Math.cos(((lat1 + lat2) / 2) * Math.PI / 180));
+    return Math.atan2(lat2 - lat1, (lng2 - lng1) * Math.cos((((lat1 + lat2) / 2) * Math.PI) / 180));
 }

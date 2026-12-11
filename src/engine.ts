@@ -21,11 +21,17 @@ class Engine {
     constructor() {
         this.graph = new Graph();
         this.mapManager = new MapManager('leaflet-map');
-        
+
         this.trafficLights = new TrafficLightSystem();
         this.physics = new PhysicsEngine(this.trafficLights);
-        
-        this.renderer = new Renderer('simulation-canvas', this.mapManager, this.graph, this.physics, this.trafficLights);
+
+        this.renderer = new Renderer(
+            'simulation-canvas',
+            this.mapManager,
+            this.graph,
+            this.physics,
+            this.trafficLights
+        );
         this.uiManager = new UIManager(this.graph, this.renderer, this.mapManager);
         // A loaded map starts a fresh run: old vehicles and light timings must not carry over.
         this.uiManager.onGraphReplaced = () => this.reset();
@@ -56,7 +62,7 @@ class Engine {
 
         // Start rendering loop (always running to draw the canvas, physics updates only when isRunning=true)
         requestAnimationFrame((t) => this.loop(t));
-        
+
         // Initial draw
         this.renderer.draw();
     }
@@ -115,7 +121,7 @@ class Engine {
 
         // Render continuously to ensure canvas stays responsive even when sim is paused
         this.renderer.draw();
-        
+
         requestAnimationFrame((t) => this.loop(t));
     }
 
@@ -124,13 +130,13 @@ class Engine {
         byId('metric-inflow').innerText = this.physics.getSystemInflow() + ' veh/min';
         byId('metric-waiting').innerText = String(this.physics.getVehiclesWaitingToEnter());
         byId('metric-outflow').innerText = this.physics.getSystemOutflow() + ' veh/min';
-        
+
         let avgJourney = 0;
         if (this.physics.completedJourneys > 0) {
-            avgJourney = (this.physics.totalJourneyTimesMs / this.physics.completedJourneys) / 1000;
+            avgJourney = this.physics.totalJourneyTimesMs / this.physics.completedJourneys / 1000;
         }
         byId('metric-journey').innerText = avgJourney.toFixed(1) + 's';
-        
+
         byId('metric-bottleneck').innerText = this.physics.currentBottleneckName;
     }
 }

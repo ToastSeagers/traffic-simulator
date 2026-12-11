@@ -7,7 +7,7 @@ export class TrafficLightSystem {
 
     /**
      * Rebuilds the controllers based on the current graph state.
-     * @param graph 
+     * @param graph
      */
     init(graph: Graph): void {
         this.controllers.clear();
@@ -19,7 +19,7 @@ export class TrafficLightSystem {
                         incomingEdges.push(edge);
                     }
                 }
-                
+
                 if (incomingEdges.length > 0) {
                     this.controllers.set(node.id, new TrafficLightController(node, incomingEdges));
                 }
@@ -78,7 +78,7 @@ export class TrafficLightController {
 
         // Group edges into phases (opposite pairs)
         const phaseObjects = groupEdgesIntoPhases(incomingEdges);
-        this.phases = phaseObjects.map(p => p.edges);
+        this.phases = phaseObjects.map((p) => p.edges);
         this.currentPhaseIndex = 0;
 
         // Configuration (in milliseconds)
@@ -154,10 +154,15 @@ export const DEFAULT_GREEN_SECONDS = 15;
  * @param node
  * @param phaseEdges The roads of one phase, as groupEdgesIntoPhases lists them.
  */
-export function getPhaseGreenSeconds(node: { phaseTimings?: Record<string, number> } | null, phaseEdges: Array<{ id: string }> | undefined): number {
+export function getPhaseGreenSeconds(
+    node: { phaseTimings?: Record<string, number> } | null,
+    phaseEdges: Array<{ id: string }> | undefined
+): number {
     const first = phaseEdges && phaseEdges[0];
     const seconds = node && node.phaseTimings && first ? node.phaseTimings[first.id] : undefined;
-    return typeof seconds === 'number' && Number.isFinite(seconds) && seconds > 0 ? seconds : DEFAULT_GREEN_SECONDS;
+    return typeof seconds === 'number' && Number.isFinite(seconds) && seconds > 0
+        ? seconds
+        : DEFAULT_GREEN_SECONDS;
 }
 
 /** Sets the green time of one phase by writing it to every road in that phase. */
@@ -186,11 +191,14 @@ export function getCardinalDirection(angle: number): string {
  * @param options keepInputOrder skips the sort. Only the loader of old maps (positional
  *   timings) needs it, to rebuild the old phase order.
  */
-export function groupEdgesIntoPhases(edges: Edge[], { keepInputOrder = false }: { keepInputOrder?: boolean } = {}): PhaseGroup[] {
+export function groupEdgesIntoPhases(
+    edges: Edge[],
+    { keepInputOrder = false }: { keepInputOrder?: boolean } = {}
+): PhaseGroup[] {
     if (edges.length === 0) return [];
-    
+
     // Calculate incoming angle for each edge (using the last segment before the node)
-    const edgeAngles = edges.map(edge => {
+    const edgeAngles = edges.map((edge) => {
         let startP;
         if (edge.controlPoints.length > 0) {
             startP = edge.controlPoints[edge.controlPoints.length - 1];
@@ -198,13 +206,14 @@ export function groupEdgesIntoPhases(edges: Edge[], { keepInputOrder = false }: 
             startP = edge.startNode;
         }
         const endP = edge.endNode;
-        
+
         let angle = bearingRadians(startP.lat, startP.lng, endP.lat, endP.lng) * (180 / Math.PI); // -180 to 180
         if (angle < 0) angle += 360; // 0 to 360
         return { edge, angle, cardinal: getCardinalDirection(angle) };
     });
 
-    const byAngle = (a: { angle: number; edge: Edge }, b: { angle: number; edge: Edge }): number => a.angle - b.angle || (a.edge.id < b.edge.id ? -1 : a.edge.id > b.edge.id ? 1 : 0);
+    const byAngle = (a: { angle: number; edge: Edge }, b: { angle: number; edge: Edge }): number =>
+        a.angle - b.angle || (a.edge.id < b.edge.id ? -1 : a.edge.id > b.edge.id ? 1 : 0);
     if (!keepInputOrder) edgeAngles.sort(byAngle);
 
     const phases: Array<PhaseGroup & { minAngle: number }> = [];
@@ -238,12 +247,13 @@ export function groupEdgesIntoPhases(edges: Edge[], { keepInputOrder = false }: 
 
         if (!keepInputOrder) members.sort(byAngle);
         phases.push({
-            minAngle: Math.min(...members.map(m => m.angle)),
-            edges: members.map(m => m.edge),
-            label: members.map(m => m.cardinal).join('/')
+            minAngle: Math.min(...members.map((m) => m.angle)),
+            edges: members.map((m) => m.edge),
+            label: members.map((m) => m.cardinal).join('/'),
         });
     }
 
-    if (!keepInputOrder) phases.sort((a, b) => a.minAngle - b.minAngle || (a.edges[0].id < b.edges[0].id ? -1 : 1));
+    if (!keepInputOrder)
+        phases.sort((a, b) => a.minAngle - b.minAngle || (a.edges[0].id < b.edges[0].id ? -1 : 1));
     return phases.map(({ edges, label }) => ({ edges, label }));
 }

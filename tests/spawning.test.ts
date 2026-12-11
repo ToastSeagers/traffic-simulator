@@ -4,12 +4,15 @@ import type { NodeType } from '../src/types';
 import { PhysicsEngine, Vehicle } from '../src/physics';
 import { makeGraph, StubLights } from './helpers';
 
-const green = () => (new StubLights('green'));
+const green = () => new StubLights('green');
 const DT_MS = 50;
 
 function road(lengthM: number, rate: number, endType: NodeType = 'none') {
     const g = makeGraph({
-        nodes: [[0, 0], [0, lengthM / 111194.93]],
+        nodes: [
+            [0, 0],
+            [0, lengthM / 111194.93],
+        ],
         edges: [[0, 1, 60]],
         types: { 0: 'inflow_outflow', 1: endType },
     });
@@ -54,7 +57,10 @@ describe('spawning', () => {
         const edge = g.edges[0];
         const step = () => {
             physics.update(DT_MS, g.graph);
-            const onEdge = physics.vehicles.filter((v) => v.edge === edge).map((v) => v.progress).sort((a, b) => a - b);
+            const onEdge = physics.vehicles
+                .filter((v) => v.edge === edge)
+                .map((v) => v.progress)
+                .sort((a, b) => a - b);
             for (let i = 1; i < onEdge.length; i++) {
                 expect(onEdge[i] - onEdge[i - 1]).toBeGreaterThanOrEqual(4.5);
             }
@@ -85,7 +91,8 @@ describe('spawning', () => {
         const g = road(500, 60);
         const physics = new PhysicsEngine(green());
         let guard = 0;
-        while (physics.vehicles.length === 0 && guard++ < 1000) physics.handleSpawning(DT_MS / 1000, g.graph);
+        while (physics.vehicles.length === 0 && guard++ < 1000)
+            physics.handleSpawning(DT_MS / 1000, g.graph);
         expect(physics.vehicles).toHaveLength(1);
 
         const blocker = physics.vehicles[0];

@@ -21,7 +21,9 @@ describe('bearingRadians', () => {
         const lng1 = 18.5;
         const dLat = 0.001;
         const dLng = 0.001 / COS_LAT;
-        expect(Math.abs(bearingRadians(lat1, lng1, lat1 + dLat, lng1 + dLng) - Math.PI / 4)).toBeLessThan(1e-3);
+        expect(
+            Math.abs(bearingRadians(lat1, lng1, lat1 + dLat, lng1 + dLng) - Math.PI / 4)
+        ).toBeLessThan(1e-3);
         // The raw lat/lng angle is the bug: it is about 5 degrees out here.
         expect(Math.abs(Math.atan2(dLat, dLng) - Math.PI / 4)).toBeGreaterThan(0.05);
     });
@@ -42,7 +44,13 @@ describe('getDistanceInMetres', () => {
 describe('vehicle heading', () => {
     it('is pi/4 on a road that is truly north-east on the ground', () => {
         const [dx, dy] = trueOffset(45);
-        const { edges } = makeGraph({ nodes: [[0, 0], [dx, dy]], edges: [[0, 1]] });
+        const { edges } = makeGraph({
+            nodes: [
+                [0, 0],
+                [dx, dy],
+            ],
+            edges: [[0, 1]],
+        });
         const physics = new PhysicsEngine(new StubLights('green'));
         const pos = physics.getVehiclePosition(vehicleAt(edges[0], 10));
         expect(Math.abs(pos.heading - Math.PI / 4)).toBeLessThan(1e-3);
@@ -64,7 +72,8 @@ describe('groupEdgesIntoPhases with ground bearings', () => {
         });
         const made = makeGraph({ nodes, edges, types: { 0: 'traffic_light' } });
 
-        const rawAngle = (e: Edge) => deg(Math.atan2(e.endNode.lat - e.startNode.lat, e.endNode.lng - e.startNode.lng));
+        const rawAngle = (e: Edge) =>
+            deg(Math.atan2(e.endNode.lat - e.startNode.lat, e.endNode.lng - e.startNode.lng));
         const raw = made.edges.map((e) => ((rawAngle(e) % 360) + 360) % 360);
         expect(Math.abs(raw[1] - ((raw[0] + 180) % 360))).toBeGreaterThan(45);
 

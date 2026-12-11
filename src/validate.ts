@@ -26,7 +26,10 @@ export type NumberResult = { ok: true; value: number } | { ok: false; message: s
  * Checks the text of a number field. Nothing is clamped or repaired: a bad value is
  * refused, so the caller can leave everything as it was and show the message.
  */
-export function validateNumber(raw: string | number | null | undefined, { label, min, max, unit = '', integer = true }: NumberRules): NumberResult {
+export function validateNumber(
+    raw: string | number | null | undefined,
+    { label, min, max, unit = '', integer = true }: NumberRules
+): NumberResult {
     const range = `${integer ? 'a whole number' : 'a number'} from ${min} to ${max}${unit ? ' ' + unit : ''}`;
     const text = raw === null || raw === undefined ? '' : String(raw).trim();
     if (text === '') {

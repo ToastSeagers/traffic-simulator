@@ -1,7 +1,20 @@
 import { describe, it, expect } from 'vitest';
 import type { Edge } from '../src/graph';
-import { getCardinalDirection, groupEdgesIntoPhases, TrafficLightSystem } from '../src/trafficLights';
-import { makeGraph, junction, crossroads, tJunction, skewed, yJunction, BASE, must } from './helpers';
+import {
+    getCardinalDirection,
+    groupEdgesIntoPhases,
+    TrafficLightSystem,
+} from '../src/trafficLights';
+import {
+    makeGraph,
+    junction,
+    crossroads,
+    tJunction,
+    skewed,
+    yJunction,
+    BASE,
+    must,
+} from './helpers';
 
 // Phases as a sorted list of sorted edge-id lists, so input order does not matter.
 const phaseSets = (edges: Edge[]) =>
@@ -61,8 +74,15 @@ describe('groupEdgesIntoPhases', () => {
         // (heading south on its own, 90 degrees off opposite) ...
         const d = 0.001;
         const { edges } = makeGraph({
-            nodes: [[0, 0], [-d, 0], [0, 3 * d]],
-            edges: [[1, 0], [2, 0]],
+            nodes: [
+                [0, 0],
+                [-d, 0],
+                [0, 3 * d],
+            ],
+            edges: [
+                [1, 0],
+                [2, 0],
+            ],
         });
         expect(phaseSets(edges)).toEqual([['edge_0'], ['edge_1']]);
         // ... but a control point east of the junction makes its last segment head west.

@@ -3,11 +3,22 @@ import { makeGraph, must } from './helpers';
 
 // A to B and B to A as two separate, unpaired roads, plus a third node C.
 function twoOpposite() {
-    return makeGraph({ nodes: [[0, 0], [0.01, 0], [0.01, 0.01]], edges: [[0, 1, 40], [1, 0, 70], [1, 2]] });
+    return makeGraph({
+        nodes: [
+            [0, 0],
+            [0.01, 0],
+            [0.01, 0.01],
+        ],
+        edges: [
+            [0, 1, 40],
+            [1, 0, 70],
+            [1, 2],
+        ],
+    });
 }
 
 describe('two-way pairing', () => {
-    it('removeEdge clears the partner\'s pairedEdgeId', () => {
+    it("removeEdge clears the partner's pairedEdgeId", () => {
         const { graph, edges } = twoOpposite();
         expect(graph.pairEdges(edges[0], edges[1])).toBe(true);
         graph.removeEdge(edges[0]);
@@ -68,10 +79,16 @@ describe('two-way pairing', () => {
     it('pairEdges refuses an edge that is already paired', () => {
         const { graph, edges } = twoOpposite();
         expect(graph.pairEdges(edges[0], edges[1])).toBe(true);
-        const before = JSON.stringify([edges[0], edges[1]].map((e) => [e.pairedEdgeId, e.controlPoints, e.speedLimit]));
+        const before = JSON.stringify(
+            [edges[0], edges[1]].map((e) => [e.pairedEdgeId, e.controlPoints, e.speedLimit])
+        );
         expect(graph.pairEdges(edges[0], edges[1])).toBe(false);
         expect(graph.pairEdges(edges[1], edges[0])).toBe(false);
-        expect(JSON.stringify([edges[0], edges[1]].map((e) => [e.pairedEdgeId, e.controlPoints, e.speedLimit]))).toBe(before);
+        expect(
+            JSON.stringify(
+                [edges[0], edges[1]].map((e) => [e.pairedEdgeId, e.controlPoints, e.speedLimit])
+            )
+        ).toBe(before);
     });
 
     it('un-pairing and pairing again leaves one road each way and no orphan', () => {
@@ -82,8 +99,11 @@ describe('two-way pairing', () => {
         expect(edges[0].pairedEdgeId).toBeNull();
         const rev = must(graph.addEdge(edges[0].endNode, edges[0].startNode));
         expect(graph.pairEdges(edges[0], rev)).toBe(true);
-        const between = [...graph.edges.values()].filter((e) => e.startNode === edges[0].startNode && e.endNode === edges[0].endNode
-            || e.startNode === edges[0].endNode && e.endNode === edges[0].startNode);
+        const between = [...graph.edges.values()].filter(
+            (e) =>
+                (e.startNode === edges[0].startNode && e.endNode === edges[0].endNode) ||
+                (e.startNode === edges[0].endNode && e.endNode === edges[0].startNode)
+        );
         expect(between).toHaveLength(2);
         expect(graph.edges.get(must(rev.pairedEdgeId))).toBe(edges[0]);
     });

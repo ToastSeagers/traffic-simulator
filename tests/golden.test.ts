@@ -25,7 +25,10 @@ describe('golden run: Kenilworth Murray Road', () => {
 
         const graph = new Graph();
         graph.fromJSON(
-            readFileSync(new URL('../examples/kenilworth-murray-road.json', import.meta.url), 'utf8')
+            readFileSync(
+                new URL('../examples/kenilworth-murray-road.json', import.meta.url),
+                'utf8'
+            )
         );
         const lights = new TrafficLightSystem();
         lights.init(graph);

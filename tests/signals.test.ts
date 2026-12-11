@@ -63,7 +63,13 @@ describe('traffic light cycle (default 15 s greens)', () => {
 
 describe('getState', () => {
     it('is green for an edge that ends at a node that is not a traffic light', () => {
-        const { graph, edges } = makeGraph({ nodes: [[0, 0], [0.01, 0]], edges: [[0, 1]] });
+        const { graph, edges } = makeGraph({
+            nodes: [
+                [0, 0],
+                [0.01, 0],
+            ],
+            edges: [[0, 1]],
+        });
         const lights = new TrafficLightSystem();
         lights.init(graph);
         expect(lights.getState(edges[0])).toBe('green');

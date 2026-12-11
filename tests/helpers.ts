@@ -53,7 +53,9 @@ export function makeGraph(spec: GraphSpec): { graph: Graph; nodes: Node[]; edges
     for (const [i, type] of Object.entries(spec.types || {})) {
         must(nodes[Number(i)]).type = type;
     }
-    const edges = spec.edges.map(([a, b, speed]) => must(graph.addEdge(must(nodes[a]), must(nodes[b]), speed), 'a new edge'));
+    const edges = spec.edges.map(([a, b, speed]) =>
+        must(graph.addEdge(must(nodes[a]), must(nodes[b]), speed), 'a new edge')
+    );
     return { graph, nodes, edges };
 }
 
