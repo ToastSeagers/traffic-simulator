@@ -73,6 +73,8 @@ export class Graph {
         this.view = null;
         /** @type {Array<(reason: string) => void>} */
         this.changeCallbacks = [];
+        this.batchDepth = 0;
+        this.batchPending = null;
     }
 
     /**
@@ -90,7 +92,30 @@ export class Graph {
      * @param {string} [reason]
      */
     notifyChanged(reason = 'edit') {
+        if (this.batchDepth > 0) {
+            this.batchPending = reason;
+            return;
+        }
         for (const callback of this.changeCallbacks) callback(reason);
+    }
+
+    /**
+     * Runs several edits that make up one user action and tells the listeners once, after
+     * the last of them (and only if something changed).
+     * @param {() => void} fn
+     */
+    batch(fn) {
+        this.batchDepth++;
+        try {
+            fn();
+        } finally {
+            this.batchDepth--;
+        }
+        if (this.batchDepth === 0 && this.batchPending !== null) {
+            const reason = this.batchPending;
+            this.batchPending = null;
+            this.notifyChanged(reason);
+        }
     }
 
     /**
@@ -155,8 +180,34 @@ export class Graph {
         this.notifyChanged();
     }
 
+    /**
+     * Links two opposite roads into one two-way road. The first road wins: the second takes its
+     * bend points (reversed, as copies) and its speed limit.
+     * @param {Edge} a
+     * @param {Edge} b
+     * @returns {boolean} false, with nothing changed, when they are not opposite or either is already paired.
+     */
+    pairEdges(a, b) {
+        if (!a || !b || a === b) return false;
+        if (a.startNode !== b.endNode || a.endNode !== b.startNode) return false;
+        if (a.pairedEdgeId || b.pairedEdgeId) return false;
+        a.pairedEdgeId = b.id;
+        b.pairedEdgeId = a.id;
+        b.controlPoints = a.controlPoints.map((p) => ({ lat: p.lat, lng: p.lng })).reverse();
+        b.speedLimit = a.speedLimit;
+        this.invalidateEdge(b);
+        this.notifyChanged();
+        return true;
+    }
+
     /** Removes an edge without telling the listeners (the caller does that once). */
     _detachEdge(edge) {
+        // Its partner is no longer half of a two-way road.
+        if (edge.pairedEdgeId) {
+            const partner = this.edges.get(edge.pairedEdgeId);
+            if (partner && partner.pairedEdgeId === edge.id) partner.pairedEdgeId = null;
+            edge.pairedEdgeId = null;
+        }
         const index = edge.startNode.edges.indexOf(edge);
         if (index > -1) {
             edge.startNode.edges.splice(index, 1);

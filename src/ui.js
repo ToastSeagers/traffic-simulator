@@ -323,7 +323,7 @@ export class UIManager {
             if (clickedNode) {
                 if (this.drawingStartNode && this.drawingStartNode !== clickedNode) {
                     // Create road
-                    this.graph.addEdge(this.drawingStartNode, clickedNode);
+                    this.connectNodes(this.drawingStartNode, clickedNode);
                     this.drawingStartNode = clickedNode; 
                 } else {
                     this.drawingStartNode = clickedNode;
@@ -332,10 +332,13 @@ export class UIManager {
                 this.renderer.setSelection(this.drawingStartNode, null);
             } else {
                 // Clicked empty space: Create a new node
-                const newNode = this.graph.addNode(lat, lng);
-                if (this.drawingStartNode) {
-                    this.graph.addEdge(this.drawingStartNode, newNode);
-                }
+                let newNode;
+                this.graph.batch(() => {
+                    newNode = this.graph.addNode(lat, lng);
+                    if (this.drawingStartNode) {
+                        this.connectNodes(this.drawingStartNode, newNode);
+                    }
+                });
                 this.drawingStartNode = newNode;
                 this.renderer.setSelection(this.drawingStartNode, null);
             }
@@ -345,6 +348,19 @@ export class UIManager {
         if (this.editSubMode === 'select') {
             this.renderer.setSelection(this.selectedNode, this.selectedEdge);
         }
+    }
+
+    /**
+     * Draws a road from one node to another. If the opposite road already exists on its own, the
+     * two are joined into one two-way road (the older road keeps its curve).
+     */
+    connectNodes(from, to) {
+        this.graph.batch(() => {
+            const edge = this.graph.addEdge(from, to);
+            if (!edge) return;
+            const opposite = to.edges.find((e) => e.endNode === from);
+            if (opposite && !opposite.pairedEdgeId) this.graph.pairEdges(opposite, edge);
+        });
     }
 
     /**
@@ -488,33 +504,36 @@ export class UIManager {
             const newSpeed = parseInt(this.inputSpeedLimit.value, 10);
             this.selectedEdge.speedLimit = newSpeed;
             
+            const edge = this.selectedEdge;
             const dir = this.inputEdgeDirection.value;
-            if (dir === 'two-way' && !this.selectedEdge.pairedEdgeId) {
-                // Create reverse edge
-                const rev = this.graph.addEdge(this.selectedEdge.endNode, this.selectedEdge.startNode, newSpeed);
-                if (rev) {
-                    // Copy control points in reverse
-                    rev.controlPoints = [...this.selectedEdge.controlPoints].reverse();
-                    this.selectedEdge.pairedEdgeId = rev.id;
-                    rev.pairedEdgeId = this.selectedEdge.id;
+            // One user action, so the listeners hear about it once, after the message below.
+            this.graph.batch(() => {
+                let message = `Edge ${edge.id} updated.`;
+                if (dir === 'two-way' && !edge.pairedEdgeId) {
+                    // Use the road that already runs the other way, or make one. This road's shape wins.
+                    const reverse = this.graph.addEdge(edge.endNode, edge.startNode, newSpeed)
+                        ?? edge.endNode.edges.find((e) => e.endNode === edge.startNode);
+                    if (!reverse || !this.graph.pairEdges(edge, reverse)) {
+                        this.inputEdgeDirection.value = 'one-way';
+                        message = `Edge ${edge.id} updated, but it stays one-way because the road coming back could not be joined to it.`;
+                    }
+                } else if (dir === 'one-way' && edge.pairedEdgeId) {
+                    // Remove the reverse road. removeEdge clears this road's pairedEdgeId.
+                    const paired = this.graph.edges.get(edge.pairedEdgeId);
+                    if (paired) this.graph.removeEdge(paired);
+                    edge.pairedEdgeId = null;
                 }
-            } else if (dir === 'one-way' && this.selectedEdge.pairedEdgeId) {
-                // Remove reverse edge
-                const paired = this.graph.edges.get(this.selectedEdge.pairedEdgeId);
-                if (paired) {
-                    this.graph.removeEdge(paired);
+
+                // Sync paired edge speed
+                if (edge.pairedEdgeId) {
+                    const paired = this.graph.edges.get(edge.pairedEdgeId);
+                    if (paired) paired.speedLimit = newSpeed;
                 }
-                this.selectedEdge.pairedEdgeId = null;
-            }
 
-            // Sync paired edge speed
-            if (this.selectedEdge.pairedEdgeId) {
-                const paired = this.graph.edges.get(this.selectedEdge.pairedEdgeId);
-                if (paired) paired.speedLimit = newSpeed;
-            }
-
-            this.updateSelectionUI(`Edge ${this.selectedEdge.id} updated.`);
-            this.graph.notifyChanged();
+                this.updateSelectionUI(message);
+                // Make sure a notification goes out even when only the speed changed.
+                this.graph.notifyChanged();
+            });
             this.renderer.draw();
         }
     }
