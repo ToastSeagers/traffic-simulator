@@ -63,6 +63,36 @@ export interface OsmSource {
 /** Green seconds per incoming road: `{ [incomingEdgeId]: seconds }`. */
 export type PhaseTimings = Record<string, number>;
 
+/** One way through a junction: from the road that enters it to the road that leaves it (CORE-10). */
+export interface PlanMovement {
+    inEdgeId: string;
+    outEdgeId: string;
+}
+
+/** One stage of a signal plan (CORE-10): which movements get green, and for how long. */
+export interface SignalPhase {
+    id: string;
+    name: string;
+    /** Every movement that has green in this phase. A movement may be in more than one phase. */
+    movements: PlanMovement[];
+    /** Seconds of green, 5 to 120. */
+    green: number;
+    /** Seconds of amber after the green, 1 to 10. */
+    amber: number;
+    /** Seconds with every road red after the amber, 0 to 10. */
+    allRed: number;
+}
+
+/**
+ * The plan a traffic light runs (CORE-10): the phases in the order they run, and an offset, the
+ * seconds of the cycle that have already gone by when the run starts (so two lights can be
+ * staggered). A junction with no plan runs the automatic one, built from where its roads point.
+ */
+export interface SignalPlan {
+    offset: number;
+    phases: SignalPhase[];
+}
+
 /** One node in a saved map file. (Version 3 and older also had `inflowRate`, vehicles per minute; it became trips in version 4.) */
 export interface NodeJSON {
     id: string;
@@ -71,6 +101,8 @@ export interface NodeJSON {
     name: string;
     type: NodeType;
     phaseTimings: PhaseTimings;
+    /** Added in version 7 (CORE-10): the junction's own signal plan. Absent means the automatic plan. */
+    signalPlan?: SignalPlan;
     /** OpenStreetMap node ids this junction came from (imports only). */
     osmIds?: number[];
 }
@@ -141,6 +173,11 @@ export interface GraphJSON {
 export interface ScenarioOverrides {
     /** Per junction id: the green time (seconds) of the roads whose time differs from the base, keyed by road id. */
     lights: Record<string, PhaseTimings>;
+    /**
+     * Per junction id: a whole signal plan that replaces the base's (CORE-10), or null for the
+     * automatic plan. Absent in files from before version 7 and when nothing differs.
+     */
+    plans?: Record<string, SignalPlan | null>;
     /** Per road id: a speed limit (km/h) that differs from the base. */
     speeds: Record<string, number>;
     /** Road ids that are closed (the road is taken out of the network). */

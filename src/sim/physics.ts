@@ -114,7 +114,7 @@ export class PhysicsEngine {
             occupancy: (edge) => this.occupancy.get(edge.id),
             edgeLength: (edge) => this.getEdgeLength(edge),
             edgeById: (id) => this.syncedGraph?.edges.get(id),
-            lightState: (edge) => this.trafficLights.getState(edge),
+            lightState: (edge, outEdgeId) => this.trafficLights.getState(edge, outEdgeId),
             maxDecel: DEFAULT_PARAMS.vehicle.maxDecel,
         };
         this.scanContext = {
@@ -131,7 +131,7 @@ export class PhysicsEngine {
      */
     private proceedsAtSignal(w: Vehicle, edge: Edge): boolean {
         if (w.committed || w.clearingUntil > this.nowMs / 1000) return true;
-        const state = this.trafficLights.getState(edge);
+        const state = this.trafficLights.getState(edge, w.route[w.routeIndex + 1]);
         if (state === 'green') return true;
         if (state === 'amber') return w.amberDecision !== 'stop';
         return w.amberDecision === 'go';
@@ -543,9 +543,9 @@ export class PhysicsEngine {
             if (controller.state !== 'amber') continue;
             if (this.clearingSeen.get(controller) === controller.amberCount) continue;
             this.clearingSeen.set(controller, controller.amberCount);
-            const phase = controller.phases[controller.currentPhaseIndex];
+            const phase = controller.steps[controller.currentPhaseIndex];
             if (!phase) continue;
-            for (const edge of phase) {
+            for (const edge of phase.edges) {
                 const length = this.getEdgeLength(edge);
                 let place = 0;
                 for (
@@ -559,7 +559,9 @@ export class PhysicsEngine {
                         next === undefined
                             ? undefined
                             : this.junctions.lookup.get(edge.id)?.get(next);
-                    if (!m || m.cls !== 'majorRight') break;
+                    // Only a right turn this phase lets go: a through car ahead of it would block it
+                    // anyway, and one the phase holds at red is not clearing.
+                    if (!m || m.cls !== 'majorRight' || !phase.allows(edge.id, next ?? '')) break;
                     const permissive = m.conflicts.some((c) => {
                         const other = this.junctions.junctions
                             .get(m.nodeId)
@@ -567,7 +569,7 @@ export class PhysicsEngine {
                         return (
                             other !== undefined &&
                             other.rank < m.rank &&
-                            phase.includes(other.inEdge)
+                            phase.allows(other.inEdge.id, other.outEdge.id)
                         );
                     });
                     if (!permissive) break;
@@ -601,7 +603,7 @@ export class PhysicsEngine {
             const edgeLength = this.getEdgeLength(v.edge);
             const distanceToIntersection = edgeLength - v.progress;
 
-            const lightState = this.trafficLights.getState(v.edge);
+            const lightState = this.trafficLights.getState(v.edge, v.route[v.routeIndex + 1]);
             if (lightState === 'green') v.amberDecision = null; // a new decision at the next amber
 
             // If we are close to the intersection and there's no vehicle closer than the light

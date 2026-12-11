@@ -372,7 +372,7 @@ export function applyControls(graph: Graph, ctx: ImportContext, summary: ImportS
     if (sig.lights > 0) {
         summary.warnings.push({
             code: 'signalTimings',
-            message: `${sig.lights} traffic light${sig.lights === 1 ? '' : 's'} imported with the default timings (15 s green, no right-turn arrows, no offsets): OpenStreetMap does not hold the real phasing. Please check them.`,
+            message: `${sig.lights} traffic light${sig.lights === 1 ? '' : 's'} imported with the default timings (15 s green, no right-turn arrows, no offsets): OpenStreetMap does not hold the real phasing. Please check them, and set a plan in the light's panel where it matters.`,
         });
     }
     if (sig.ambiguous > 0) {

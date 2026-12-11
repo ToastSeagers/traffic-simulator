@@ -43,6 +43,31 @@ export {
     DEFAULT_GREEN_SECONDS,
 } from './signals';
 export type { PhaseGroup } from './signals';
+export {
+    DEFAULT_AMBER_SECONDS,
+    DEFAULT_ALL_RED_SECONDS,
+    MAX_PHASES,
+    addMovement,
+    addPhase,
+    approachHeading,
+    autoPlan,
+    clonePlan,
+    cycleSeconds,
+    describeMovement,
+    effectivePlan,
+    incomingEdgesOf,
+    movePhase,
+    moveMovement,
+    movementKey,
+    planKey,
+    planProblems,
+    possibleMovements,
+    removeMovement,
+    removePhase,
+    samePlan,
+} from './signalPlan';
+export type { ClashSource, MovementEdges, PlanProblem } from './signalPlan';
+export { buildJunctions } from './junctions';
 export { findRoute, RouteCache, classifyTurn } from './routing';
 export type { Route, TurnKind } from './routing';
 export { checkDemand, validateDemand, isValidRate, ArrivalGenerator } from './demand';
@@ -78,6 +103,9 @@ export type {
     HighwayClass,
     OsmSource,
     PhaseTimings,
+    PlanMovement,
+    SignalPhase,
+    SignalPlan,
     NodeJSON,
     EdgeJSON,
     GraphJSON,
@@ -126,3 +154,12 @@ export type {
     MeasureUnit,
     MeasureGroup,
 } from './compare';
+export {
+    buildProvenance,
+    canonicalJson,
+    sha256Hex,
+    shortHash,
+    provenanceDifferences,
+    sameFigures,
+} from './provenance';
+export type { Provenance, ProvenanceInput, ProvenanceScenario } from './provenance';

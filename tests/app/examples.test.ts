@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
-import { Graph, Simulation } from '../../src/sim';
+import { Graph, MAP_FILE_VERSION, Simulation } from '../../src/sim';
 import { parseExampleIndex } from '../../src/app/io/examples';
 
 const dir = new URL('../../public/examples/', import.meta.url);
@@ -47,7 +47,12 @@ describe('example maps', () => {
             graph.fromJSON(read(file));
             const { meta, ...saved } = JSON.parse(read(file));
             expect(meta).toBeDefined();
-            expect(JSON.parse(graph.toJSON()), file).toEqual(saved);
+            // The examples were saved before version 7 and are not rewritten: they must still load and
+            // save to the same map, apart from the version number (CORE-10).
+            expect(JSON.parse(graph.toJSON()), file).toEqual({
+                ...saved,
+                version: MAP_FILE_VERSION,
+            });
         }
     });
 

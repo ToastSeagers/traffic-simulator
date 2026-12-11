@@ -154,6 +154,17 @@
                             </button>
                             <button id="btn-fast-print" type="button">Print report</button>
                         </div>
+                        <details id="fast-trace" class="trace" hidden>
+                            <summary>Details and how to repeat this run</summary>
+                            <dl id="fast-trace-list" class="trace-list"></dl>
+                            <p id="fast-trace-note" class="trace-note"></p>
+                            <div class="export-actions">
+                                <button id="btn-fast-rerun" type="button">Re-run this</button>
+                                <button id="btn-fast-map" type="button">
+                                    Save the map as it was
+                                </button>
+                            </div>
+                        </details>
                     </div>
                     <div class="compare-run" id="compare-run">
                         <h2 class="compare-title">Compare scenarios</h2>
@@ -675,6 +686,15 @@
                     <button id="btn-compare-print" type="button">Print report</button>
                 </div>
                 <div id="compare-results" class="compare-results"></div>
+                <details id="compare-trace" class="trace">
+                    <summary>Details and how to repeat this comparison</summary>
+                    <dl id="compare-trace-list" class="trace-list"></dl>
+                    <p id="compare-trace-note" class="trace-note"></p>
+                    <div class="export-actions">
+                        <button id="btn-compare-rerun" type="button">Re-run this</button>
+                        <button id="btn-compare-map" type="button">Save the map as it was</button>
+                    </div>
+                </details>
             </div>
         </dialog>
 

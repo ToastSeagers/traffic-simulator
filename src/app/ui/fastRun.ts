@@ -1,6 +1,7 @@
 import './fastRun.css';
 import { DEFAULT_SCENARIO_RUN } from '../../sim';
-import type { Graph, RunProgress, RunResult } from '../../sim';
+import { sameFigures } from '../../sim';
+import type { Graph, Provenance, RunProgress, RunRequest, RunResult } from '../../sim';
 import { formatDuration, gridlockLine, resultRows } from './metricsText';
 
 export { formatDuration };
@@ -17,6 +18,14 @@ import { runFiguresCsv, runSeriesCsv } from '../export/runExport';
 import { runReport } from '../export/reportData';
 import type { ScenarioChanges } from '../export/reportData';
 import { printReport } from '../export/reportView';
+import {
+    mapFileOfRecord,
+    provenanceOfRun,
+    runRequestFromRecord,
+    stampOfProjectText,
+} from '../export/traceability';
+import type { RunRecord } from '../export/traceability';
+import { fillTrace, traceNote } from './traceBox';
 
 /** The line shown once a run is done: how much was simulated and how fast. */
 export function summaryLine(result: RunResult, realSeconds: number): string {
@@ -49,8 +58,21 @@ export class FastRunPanel {
     private shownFor: string | null = null;
     private openId: string | null | undefined;
     private readonly exportBox = byId('fast-export');
-    /** The finished run the export buttons use, with the scenario's name and changes as they were. */
-    private last: { result: RunResult; name: string; changes: ScenarioChanges[] } | null = null;
+    private readonly trace = byId<HTMLDetailsElement>('fast-trace');
+    private readonly traceList = byId('fast-trace-list');
+    private readonly traceNoteEl = byId('fast-trace-note');
+    /**
+     * The finished run the export buttons use, with the scenario's name and changes as they were,
+     * and the exact map text and provenance it came from (EXP-08). It stays after the map is
+     * edited: "Re-run this" uses the stored map, not the open one.
+     */
+    private last: {
+        result: RunResult;
+        name: string;
+        changes: ScenarioChanges[];
+        record: RunRecord;
+        mapSize: string;
+    } | null = null;
 
     constructor(
         private readonly controller: ScenarioController,
@@ -61,6 +83,8 @@ export class FastRunPanel {
         byId('btn-fast-csv').addEventListener('click', () => this.download('figures'));
         byId('btn-fast-csv-series').addEventListener('click', () => this.download('series'));
         byId('btn-fast-print').addEventListener('click', () => this.print());
+        byId('btn-fast-rerun').addEventListener('click', () => this.rerun());
+        byId('btn-fast-map').addEventListener('click', () => this.saveMap());
         controller.subscribe(() => this.onProjectChanged());
         graph.onChange(() => this.onProjectChanged());
         this.onProjectChanged();
@@ -75,15 +99,14 @@ export class FastRunPanel {
             this.warmup.value = String(Math.round(run.warmupSeconds / 60));
             this.duration.value = String(Math.max(1, Math.round(run.durationSeconds / 60)));
         }
-        if (this.shownFor !== null && this.handle === null) {
-            if (this.controller.toProjectText(true) !== this.shownFor) this.clearResult();
-        }
+        if (this.shownFor !== null && this.handle === null) this.showTraceNote();
     }
 
     private clearResult(): void {
         this.shownFor = null;
         this.last = null;
         this.exportBox.hidden = true;
+        this.trace.hidden = true;
         this.list.hidden = true;
         this.list.replaceChildren();
         this.chartsBox.hidden = true;
@@ -108,29 +131,83 @@ export class FastRunPanel {
             this.setMessage('Run length must be between 1 and 1440 minutes.', true);
             return;
         }
-        this.clearResult();
-        const projectText = this.controller.toProjectText();
-        const stamp = this.controller.toProjectText(true);
-        const started = performance.now();
-        this.setBusy(true);
-        this.setMessage('Running...');
-        const handle = runHeadless(
+        const active = this.controller.active;
+        this.launch(
             {
-                projectText,
-                scenarioId: this.controller.active?.id ?? null,
+                projectText: this.controller.toProjectText(),
+                scenarioId: active?.id ?? null,
                 seed: this.graph.run.seed,
                 warmupSeconds: Math.round(warmupMin * 60),
                 durationSeconds: Math.round(durationMin * 60),
             },
-            (p) => this.showProgress(p)
+            active?.name ?? 'Base map',
+            active
+                ? [{ name: active.name, lines: this.controller.changeLines().map((l) => l.text) }]
+                : [],
+            null
         );
+    }
+
+    /** Runs the stored settings of the shown result again, on the stored map (EXP-08). */
+    private rerun(): void {
+        if (this.handle || !this.last) return;
+        const { record, name, changes, result } = this.last;
+        const request = runRequestFromRecord(record);
+        this.warmup.value = String(request.warmupSeconds / 60);
+        this.duration.value = String(request.durationSeconds / 60);
+        this.launch(request, name, changes, result);
+    }
+
+    private saveMap(): void {
+        if (!this.last) return;
+        const meta = exportMeta(this.graph);
+        downloadText(
+            fileName(meta, 'map-as-run', 'json'),
+            mapFileOfRecord(this.last.record),
+            'application/json;charset=utf-8'
+        );
+    }
+
+    /** Starts a run. `earlier` is the result being repeated, so the new figures can be checked against it. */
+    private launch(
+        request: RunRequest,
+        name: string,
+        changes: ScenarioChanges[],
+        earlier: RunResult | null
+    ): void {
+        const mapSize =
+            earlier === null ? exportMeta(this.graph).mapSize : (this.last?.mapSize ?? '');
+        const provenance: Provenance = provenanceOfRun(request, name);
+        this.clearResult();
+        const started = performance.now();
+        this.setBusy(true);
+        this.setMessage('Running...');
+        const handle = runHeadless(request, (p) => this.showProgress(p));
         this.handle = handle;
         handle.promise.then(
             (result) => {
                 const real = (performance.now() - started) / 1000;
                 this.finish();
-                this.shownFor = stamp;
+                this.shownFor = stampOfProjectText(request.projectText);
+                this.last = {
+                    result,
+                    name,
+                    changes,
+                    record: { projectText: request.projectText, provenance },
+                    mapSize,
+                };
                 this.showResult(result, real);
+                if (earlier !== null) {
+                    const same = sameFigures(earlier.metrics, result.metrics);
+                    this.setMessage(
+                        `${this.message.textContent ?? ''} ${
+                            same
+                                ? 'Run again from the saved settings: the figures are identical to the first run.'
+                                : 'Run again from the saved settings, but the figures differ from the first run. Report this.'
+                        }`,
+                        !same
+                    );
+                }
             },
             (error: unknown) => {
                 this.finish();
@@ -149,35 +226,48 @@ export class FastRunPanel {
 
     private download(kind: 'figures' | 'series'): void {
         if (!this.last) return;
-        const { result, name } = this.last;
-        const meta = exportMeta(this.graph);
+        const { result, name, record } = this.last;
+        const meta = this.exportMetaForResult();
+        const p = record.provenance;
         if (kind === 'figures') {
-            downloadText(fileName(meta, 'run-figures'), runFiguresCsv(result, name, meta));
+            downloadText(fileName(meta, 'run-figures'), runFiguresCsv(result, name, meta, p));
         } else {
-            downloadText(fileName(meta, 'run-by-minute'), runSeriesCsv(result, name, meta));
+            downloadText(fileName(meta, 'run-by-minute'), runSeriesCsv(result, name, meta, p));
         }
     }
 
     private print(): void {
         if (!this.last) return;
-        const { result, name, changes } = this.last;
-        const meta = exportMeta(this.graph);
+        const { result, name, changes, record } = this.last;
+        const meta = this.exportMetaForResult();
         printReport(
-            runReport(result, name, { meta, scenarios: changes }),
+            runReport(result, name, { meta, scenarios: changes, provenance: record.provenance }),
             fileName(meta, 'run-report', 'pdf').replace(/\.pdf$/, '')
         );
     }
 
+    /** The export facts, with the map size from when the result was made. */
+    private exportMetaForResult(): ReturnType<typeof exportMeta> {
+        const meta = exportMeta(this.graph);
+        return this.last ? { ...meta, mapSize: this.last.mapSize } : meta;
+    }
+
+    /** Fills the Details box and says whether the open map still matches the result. */
+    private showTraceNote(): void {
+        if (!this.last) return;
+        const changed =
+            this.controller.toProjectText(true) !==
+            stampOfProjectText(this.last.record.projectText);
+        this.traceNoteEl.textContent = traceNote(this.last.record.provenance, changed);
+    }
+
     private showResult(result: RunResult, realSeconds: number): void {
-        const active = this.controller.active;
-        this.last = {
-            result,
-            name: active?.name ?? 'Base map',
-            changes: active
-                ? [{ name: active.name, lines: this.controller.changeLines().map((l) => l.text) }]
-                : [],
-        };
         this.exportBox.hidden = false;
+        if (this.last) {
+            fillTrace(this.traceList, this.last.record.provenance);
+            this.showTraceNote();
+            this.trace.hidden = false;
+        }
         const problems = result.demandProblems.length;
         const note =
             problems > 0

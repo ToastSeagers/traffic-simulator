@@ -7,6 +7,11 @@
 declare const __APP_VERSION__: string | undefined;
 declare const __APP_COMMIT__: string | undefined;
 
+import type { Provenance } from '../../sim';
+import { provenanceLines, runNumbersText } from './provenanceText';
+
+export { runNumbersText };
+
 export interface ExportMeta {
     appVersion: string;
     commit: string;
@@ -76,15 +81,8 @@ export interface RunFacts {
     runNumbers: string;
     warmupSeconds: number;
     durationSeconds: number;
-}
-
-/** "1 to 10", "3", or "1, 2, 5" for run numbers. */
-export function runNumbersText(seeds: readonly number[]): string {
-    if (seeds.length === 0) return 'none';
-    if (seeds.length === 1) return String(seeds[0]);
-    const first = seeds[0] as number;
-    const consecutive = seeds.every((s, i) => s === first + i);
-    return consecutive ? `${first} to ${seeds[seeds.length - 1]}` : seeds.join(', ');
+    /** Where the figures came from, for repeating them (EXP-08). */
+    provenance?: Provenance;
 }
 
 /** The comment lines at the top of a CSV file (without "# "). `what` says which file it is. */
@@ -105,6 +103,7 @@ export function metaLines(
         `Warm-up: ${facts.warmupSeconds} s (left out of the figures)`,
         `Measured length: ${facts.durationSeconds} s`,
         `Units: ${units}`,
+        ...(facts.provenance ? provenanceLines(facts.provenance) : []),
         'These are simulated results, not measurements. The trips and rates are inputs.',
     ];
 }

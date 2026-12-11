@@ -2,6 +2,7 @@ import { Graph } from './graph';
 import { isValidRate, pairKey } from './demand';
 import { isValidSeed } from './rng';
 import { LIMITS } from './validate';
+import { clonePlan, cycleSeconds, planKey, readSignalPlan, withoutRoads } from './signalPlan';
 import type {
     DemandEntry,
     GraphJSON,
@@ -9,11 +10,12 @@ import type {
     ScenarioJSON,
     ScenarioOverrides,
     ScenarioRun,
+    SignalPlan,
 } from './types';
 
 /**
  * Scenarios (EXP-01): variants of one base map. A scenario stores only what it changes, as
- * overrides on the base: green times, speed limits, closed roads and trips. Everything here is
+ * overrides on the base: green times, signal plans, speed limits, closed roads and trips. Everything here is
  * plain data in, plain data out, so it runs in Node and is tested without a browser. This module is
  * the only place that knows how an override is applied to a map.
  *
@@ -52,6 +54,7 @@ export function countChanges(overrides: ScenarioOverrides): number {
     let count = overrides.closed.length + overrides.demand.length;
     count += Object.keys(overrides.speeds).length;
     for (const timings of Object.values(overrides.lights)) count += Object.keys(timings).length;
+    count += Object.keys(overrides.plans ?? {}).length;
     return count;
 }
 
@@ -73,10 +76,17 @@ export function applyScenarioJSON(
         // The other half of a two-way road is no longer part of one.
         if (edge.pairedEdgeId !== null && closed.has(edge.pairedEdgeId)) edge.pairedEdgeId = null;
     }
+    const plans = scenario.overrides.plans ?? {};
     for (const node of out.nodes) {
         const timings = lights[node.id];
         if (timings) node.phaseTimings = { ...node.phaseTimings, ...timings };
         for (const id of closed) delete node.phaseTimings[id];
+        // A scenario's signal plan replaces the whole plan of the junction (null: the automatic one).
+        const plan = plans[node.id];
+        if (plan === null) delete node.signalPlan;
+        else if (plan !== undefined) node.signalPlan = clonePlan(plan);
+        if (node.signalPlan && closed.size > 0)
+            node.signalPlan = withoutRoads(node.signalPlan, closed);
     }
 
     const trips = new Map<string, DemandEntry>();
@@ -112,6 +122,7 @@ export function diffAgainstBase(base: GraphJSON, live: GraphJSON): DiffResult {
     if (base.nodes.length !== live.nodes.length) return blocked;
     const baseNodes = new Map(base.nodes.map((n) => [n.id, n]));
     const lights: Record<string, PhaseTimings> = {};
+    const liveNodes = new Map<string, SignalPlan | undefined>();
     for (const node of live.nodes) {
         const was = baseNodes.get(node.id);
         if (!was) return blocked;
@@ -126,6 +137,7 @@ export function diffAgainstBase(base: GraphJSON, live: GraphJSON): DiffResult {
         for (const [edgeId, seconds] of Object.entries(node.phaseTimings)) {
             if (was.phaseTimings[edgeId] !== seconds) (lights[node.id] ??= {})[edgeId] = seconds;
         }
+        liveNodes.set(node.id, node.signalPlan);
     }
 
     // Roads: every live road is a base road with the same shape; base roads that are gone are closed.
@@ -159,6 +171,15 @@ export function diffAgainstBase(base: GraphJSON, live: GraphJSON): DiffResult {
         if (now.pairedEdgeId !== expected) return blocked;
     }
 
+    // Signal plans. A road closed in the scenario is also taken out of the base's plan, as applying
+    // the scenario does, so a closed road alone does not count as a plan change.
+    const plans: Record<string, SignalPlan | null> = {};
+    for (const [nodeId, plan] of liveNodes) {
+        const wasPlan = baseNodes.get(nodeId)?.signalPlan;
+        const expected = wasPlan ? withoutRoads(wasPlan, closedSet) : undefined;
+        if (planKey(plan) !== planKey(expected)) plans[nodeId] = plan ? clonePlan(plan) : null;
+    }
+
     // Trips.
     const baseTrips = new Map((base.demand ?? []).map((d) => [pairKey(d.from, d.to), d]));
     const liveTrips = new Map((live.demand ?? []).map((d) => [pairKey(d.from, d.to), d]));
@@ -172,7 +193,9 @@ export function diffAgainstBase(base: GraphJSON, live: GraphJSON): DiffResult {
         if (!liveTrips.has(key)) demand.push({ from: d.from, to: d.to, vehPerHour: 0 });
     }
 
-    return { ok: true, overrides: { lights, speeds, closed, demand } };
+    const overrides: ScenarioOverrides = { lights, speeds, closed, demand };
+    if (Object.keys(plans).length > 0) overrides.plans = plans;
+    return { ok: true, overrides };
 }
 
 /** One line of the "what this scenario changes" list. */
@@ -205,6 +228,13 @@ export function listChanges(base: GraphJSON, overrides: ScenarioOverrides): Chan
                 ? `Lights at ${name(nodeId)}: green ${values[0]} s`
                 : `Lights at ${name(nodeId)}: green times changed`;
         lines.push({ text });
+    }
+    for (const [nodeId, plan] of Object.entries(overrides.plans ?? {})) {
+        lines.push({
+            text: plan
+                ? `Signal plan at ${name(nodeId)}: ${plan.phases.length} ${plan.phases.length === 1 ? 'phase' : 'phases'}, ${cycleSeconds(plan)} s cycle`
+                : `Signal plan at ${name(nodeId)}: automatic`,
+        });
     }
     for (const [edgeId, speed] of Object.entries(overrides.speeds)) {
         lines.push({ text: `${road(edgeId)}: speed limit ${speed} km/h` });
@@ -252,6 +282,20 @@ export function sanitiseOverrides(
                 ) {
                     (overrides.lights[nodeId] ??= {})[edgeId] = seconds;
                 } else dropped++;
+            }
+        }
+    }
+    if (isObject(raw.plans)) {
+        for (const [nodeId, plan] of Object.entries(raw.plans)) {
+            if (!nodeIds.has(nodeId)) {
+                dropped++;
+            } else if (plan === null) {
+                (overrides.plans ??= {})[nodeId] = null;
+            } else {
+                // Which roads belong to which junction is checked when the map is built from it.
+                const read = readSignalPlan(plan, { inEdgeIds: edgeIds, outEdgeIds: edgeIds }, []);
+                if (read) (overrides.plans ??= {})[nodeId] = read;
+                else dropped++;
             }
         }
     }
