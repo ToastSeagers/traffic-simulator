@@ -16,7 +16,19 @@
   "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/5 (merge commit f233819). Entry backlog, safe entry speed, Waiting to enter row; 43 tests pass. Brief corrected: one 60 km/h lane carries about 38 veh/min. Not deployed."
  ],
  "BUG-01": [
-  "doing",
-  "PR https://github.com/ToastSeagers/traffic-simulator/pull/6 (validate before replacing, warnings, version 1, saved map view; 63 tests pass). Manual check passed. Waiting for merge."
+  "done",
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/6 (merge commit 8f37913). Validate before replacing, warnings, version 1, saved map view; 63 tests pass. Not deployed."
+ ],
+ "REPO-03": [
+  "done",
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/7 (merge commit ab55b4e). AGENTS.md keeps GEMINI.md's history (rename commit, then rewrite). No CLAUDE.md needed."
+ ],
+ "BUG-02": [
+  "done",
+  "Merged with BUG-02/BUG-03 PR (task/BUG-02-03-stale-state). Lengths live on the edge; Reset clears every statistic; import resets the run. Checked on the two-junction network."
+ ],
+ "BUG-03": [
+  "done",
+  "Merged with BUG-02/BUG-03 PR (task/BUG-02-03-stale-state). Lengths live on the edge; Reset clears every statistic; import resets the run. Checked on the two-junction network."
  ]
 }

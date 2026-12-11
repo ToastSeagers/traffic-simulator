@@ -1,0 +1,238 @@
+{
+  "version": 1,
+  "view": {
+    "lat": -33.995,
+    "lng": 18.472,
+    "zoom": 16
+  },
+  "nodes": [
+    {
+      "id": "node_0",
+      "lat": -33.995,
+      "lng": 18.465500000000002,
+      "name": "Main Rd west",
+      "type": "inflow_outflow",
+      "inflowRate": 12,
+      "phaseTimings": [
+        15,
+        15,
+        15,
+        15
+      ]
+    },
+    {
+      "id": "node_1",
+      "lat": -33.995,
+      "lng": 18.469,
+      "name": "Junction A (lights)",
+      "type": "traffic_light",
+      "inflowRate": 0,
+      "phaseTimings": [
+        15,
+        15,
+        15,
+        15
+      ]
+    },
+    {
+      "id": "node_2",
+      "lat": -33.995,
+      "lng": 18.475,
+      "name": "Junction B (no control)",
+      "type": "none",
+      "inflowRate": 0,
+      "phaseTimings": [
+        15,
+        15,
+        15,
+        15
+      ]
+    },
+    {
+      "id": "node_3",
+      "lat": -33.995,
+      "lng": 18.4785,
+      "name": "Main Rd east",
+      "type": "inflow_outflow",
+      "inflowRate": 12,
+      "phaseTimings": [
+        15,
+        15,
+        15,
+        15
+      ]
+    },
+    {
+      "id": "node_4",
+      "lat": -33.992,
+      "lng": 18.469,
+      "name": "A north",
+      "type": "inflow_outflow",
+      "inflowRate": 8,
+      "phaseTimings": [
+        15,
+        15,
+        15,
+        15
+      ]
+    },
+    {
+      "id": "node_5",
+      "lat": -33.998,
+      "lng": 18.469,
+      "name": "A south",
+      "type": "inflow_outflow",
+      "inflowRate": 8,
+      "phaseTimings": [
+        15,
+        15,
+        15,
+        15
+      ]
+    },
+    {
+      "id": "node_6",
+      "lat": -33.992,
+      "lng": 18.475,
+      "name": "B north",
+      "type": "inflow_outflow",
+      "inflowRate": 6,
+      "phaseTimings": [
+        15,
+        15,
+        15,
+        15
+      ]
+    },
+    {
+      "id": "node_7",
+      "lat": -33.998,
+      "lng": 18.475,
+      "name": "B south",
+      "type": "inflow_outflow",
+      "inflowRate": 6,
+      "phaseTimings": [
+        15,
+        15,
+        15,
+        15
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge_0",
+      "startNodeId": "node_0",
+      "endNodeId": "node_1",
+      "speedLimit": 60,
+      "controlPoints": [],
+      "pairedEdgeId": "edge_1"
+    },
+    {
+      "id": "edge_1",
+      "startNodeId": "node_1",
+      "endNodeId": "node_0",
+      "speedLimit": 60,
+      "controlPoints": [],
+      "pairedEdgeId": "edge_0"
+    },
+    {
+      "id": "edge_2",
+      "startNodeId": "node_1",
+      "endNodeId": "node_2",
+      "speedLimit": 60,
+      "controlPoints": [],
+      "pairedEdgeId": "edge_3"
+    },
+    {
+      "id": "edge_3",
+      "startNodeId": "node_2",
+      "endNodeId": "node_1",
+      "speedLimit": 60,
+      "controlPoints": [],
+      "pairedEdgeId": "edge_2"
+    },
+    {
+      "id": "edge_4",
+      "startNodeId": "node_2",
+      "endNodeId": "node_3",
+      "speedLimit": 60,
+      "controlPoints": [],
+      "pairedEdgeId": "edge_5"
+    },
+    {
+      "id": "edge_5",
+      "startNodeId": "node_3",
+      "endNodeId": "node_2",
+      "speedLimit": 60,
+      "controlPoints": [],
+      "pairedEdgeId": "edge_4"
+    },
+    {
+      "id": "edge_6",
+      "startNodeId": "node_4",
+      "endNodeId": "node_1",
+      "speedLimit": 50,
+      "controlPoints": [],
+      "pairedEdgeId": "edge_7"
+    },
+    {
+      "id": "edge_7",
+      "startNodeId": "node_1",
+      "endNodeId": "node_4",
+      "speedLimit": 50,
+      "controlPoints": [],
+      "pairedEdgeId": "edge_6"
+    },
+    {
+      "id": "edge_8",
+      "startNodeId": "node_5",
+      "endNodeId": "node_1",
+      "speedLimit": 50,
+      "controlPoints": [],
+      "pairedEdgeId": "edge_9"
+    },
+    {
+      "id": "edge_9",
+      "startNodeId": "node_1",
+      "endNodeId": "node_5",
+      "speedLimit": 50,
+      "controlPoints": [],
+      "pairedEdgeId": "edge_8"
+    },
+    {
+      "id": "edge_10",
+      "startNodeId": "node_6",
+      "endNodeId": "node_2",
+      "speedLimit": 40,
+      "controlPoints": [],
+      "pairedEdgeId": "edge_11"
+    },
+    {
+      "id": "edge_11",
+      "startNodeId": "node_2",
+      "endNodeId": "node_6",
+      "speedLimit": 40,
+      "controlPoints": [],
+      "pairedEdgeId": "edge_10"
+    },
+    {
+      "id": "edge_12",
+      "startNodeId": "node_7",
+      "endNodeId": "node_2",
+      "speedLimit": 40,
+      "controlPoints": [],
+      "pairedEdgeId": "edge_13"
+    },
+    {
+      "id": "edge_13",
+      "startNodeId": "node_2",
+      "endNodeId": "node_7",
+      "speedLimit": 40,
+      "controlPoints": [],
+      "pairedEdgeId": "edge_12"
+    }
+  ],
+  "nodeCounter": 8,
+  "edgeCounter": 14
+}

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { PhysicsEngine } from '../src/physics.js';
+import { Graph } from '../src/graph.js';
 import { makeGraph, BASE } from './helpers.js';
 
 const physics = () => new PhysicsEngine({ getState: () => 'green', controllers: new Map() });
@@ -45,7 +46,53 @@ describe('edge length', () => {
         expect(Number.isNaN(pos.heading)).toBe(false);
     });
 
-    it.todo('edge length is recalculated after a control point moves'); // BUG-02
+    it('edge length is recalculated after a control point moves', () => {
+        const { graph, nodes, edges } = makeGraph({ nodes: [[0, 0], [0.002, 0]], edges: [[0, 1]] });
+        const p = physics();
+        p.getEdgeLength(edges[0]); // cache the straight length first
+
+        const cp = { lat: BASE.lat + 0.01, lng: BASE.lng + 0.001 };
+        edges[0].controlPoints = [cp];
+        graph.invalidateEdge(edges[0]);
+
+        // Expected: the two legs, each measured as its own straight edge.
+        const a = graph.addNode(nodes[0].lat, nodes[0].lng);
+        const b = graph.addNode(cp.lat, cp.lng);
+        const legs = [graph.addEdge(a, b), graph.addEdge(b, nodes[1])];
+        const expected = legs.reduce((total, e) => total + p.getEdgeLength(e), 0);
+        expect(p.getEdgeLength(edges[0])).toBeCloseTo(expected, 6);
+        expect(expected).toBeGreaterThan(p.getEdgeLength(legs[0]));
+    });
+
+    it('moving a node drops the cached length of every road touching it', () => {
+        const { graph, nodes, edges } = makeGraph({
+            nodes: [[0, 0], [0.001, 0], [0.002, 0]],
+            edges: [[0, 1], [1, 2]],
+        });
+        const p = physics();
+        const before = [p.getEdgeLength(edges[0]), p.getEdgeLength(edges[1])];
+
+        nodes[1].lat = BASE.lat + 0.001; // drag the middle node north, off the straight line
+        graph.invalidateNode(nodes[1]);
+
+        const after = [p.getEdgeLength(edges[0]), p.getEdgeLength(edges[1])];
+        expect(after[0]).toBeGreaterThan(before[0]);
+        expect(after[1]).toBeGreaterThan(before[1]);
+    });
+
+    it('a new graph with the same edge ids gets its own lengths', () => {
+        const short = makeGraph({ nodes: [[0, 0], [0.001, 0]], edges: [[0, 1]] }).graph.toJSON();
+        const long = makeGraph({ nodes: [[0, 0], [0.01, 0]], edges: [[0, 1]] }).graph.toJSON();
+        const p = physics(); // one engine, as in the app: it is reused across imports
+
+        const g1 = new Graph();
+        g1.fromJSON(short);
+        expect(p.getEdgeLength(g1.edges.get('edge_0'))).toBeLessThan(200);
+
+        const g2 = new Graph();
+        g2.fromJSON(long);
+        expect(p.getEdgeLength(g2.edges.get('edge_0'))).toBeCloseTo(922, 0);
+    });
 });
 
 describe('getVehiclePosition', () => {

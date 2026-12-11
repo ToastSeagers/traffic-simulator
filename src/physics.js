@@ -18,8 +18,7 @@ export class PhysicsEngine {
     constructor(trafficLights) {
         this.trafficLights = trafficLights;
         this.vehicles = [];
-        this.edgeLengthsCache = new Map();
-        
+
         // Spawn timers map: node.id -> time since last spawn (ms)
         this.spawnTimers = new Map();
 
@@ -36,19 +35,30 @@ export class PhysicsEngine {
         this.despawnTimestamps = [];
     }
 
+    /** Clears every vehicle, spawn timer, backlog and statistic, as at the start of a run. */
+    reset() {
+        this.vehicles = [];
+        this.spawnTimers.clear();
+        this.entryQueues.clear();
+        this.totalJourneyTimesMs = 0;
+        this.completedJourneys = 0;
+        this.currentBottleneckName = 'None';
+        this.spawnTimestamps = [];
+        this.despawnTimestamps = [];
+    }
+
     getEdgeLength(edge) {
-        if (this.edgeLengthsCache.has(edge.id)) {
-            return this.edgeLengthsCache.get(edge.id);
-        }
-
-        const points = [edge.startNode, ...edge.controlPoints, edge.endNode];
-        let length = 0;
-        for (let i = 0; i < points.length - 1; i++) {
-            length += getDistanceInMetres(points[i].lat, points[i].lng, points[i+1].lat, points[i+1].lng);
-        }
-
-        this.edgeLengthsCache.set(edge.id, length);
-        return length;
+        // The length is cached on the edge itself, so it is dropped with the edge and
+        // never shared with another map that happens to use the same id.
+        edge.lengthMetres ??= (() => {
+            const points = [edge.startNode, ...edge.controlPoints, edge.endNode];
+            let length = 0;
+            for (let i = 0; i < points.length - 1; i++) {
+                length += getDistanceInMetres(points[i].lat, points[i].lng, points[i+1].lat, points[i+1].lng);
+            }
+            return length;
+        })();
+        return edge.lengthMetres;
     }
 
     /**

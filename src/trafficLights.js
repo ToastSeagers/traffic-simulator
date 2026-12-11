@@ -26,6 +26,14 @@ export class TrafficLightSystem {
         }
     }
 
+    /**
+     * Rebuilds every controller from the graph, so each light starts again at its first phase.
+     * @param {Graph} graph
+     */
+    reset(graph) {
+        this.init(graph);
+    }
+
     update(deltaTimeMs) {
         for (const controller of this.controllers.values()) {
             controller.update(deltaTimeMs);
