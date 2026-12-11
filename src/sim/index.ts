@@ -71,3 +71,20 @@ export type {
     ScenarioOverrides,
     ScenarioRun,
 } from './types';
+export {
+    runSimulation,
+    buildRunGraph,
+    RunError,
+    CHUNK_SECONDS,
+    SERIES_SECONDS,
+    MAX_RUN_SECONDS,
+} from './runner';
+export type {
+    RunRequest,
+    RunResult,
+    RunProgress,
+    RunHooks,
+    SeriesPoint,
+    WorkerRequest,
+    WorkerResponse,
+} from './runner';

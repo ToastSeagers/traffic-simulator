@@ -1,0 +1,80 @@
+/* The Fast run block in the panel (EXP-02). Colours come from the variables in index.css. */
+
+.fast-run {
+    margin-top: 10px;
+    padding: 10px;
+    border: 1px solid var(--border-colour);
+    border-left: 3px solid var(--accent-colour);
+    border-radius: 4px;
+}
+
+.fast-run-title {
+    margin: 0 0 8px;
+    font-size: 0.95rem;
+}
+
+.fast-run-fields {
+    display: flex;
+    gap: 8px;
+}
+
+.fast-run-fields > div {
+    flex: 1;
+    min-width: 0;
+}
+
+.fast-run-fields input {
+    width: 100%;
+    box-sizing: border-box;
+    font-variant-numeric: tabular-nums;
+}
+
+.fast-run-actions {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.fast-run-actions button {
+    flex: 1;
+    padding: 7px 8px;
+}
+
+.fast-progress {
+    display: block;
+    width: 100%;
+    margin-top: 8px;
+}
+
+.fast-message {
+    margin: 8px 0 0;
+    font-size: 0.8rem;
+    line-height: 1.4;
+    color: #bbb;
+}
+
+.fast-message:empty {
+    display: none;
+}
+
+.fast-message.is-error {
+    color: var(--warn-colour);
+}
+
+.fast-result {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 3px 8px;
+    margin: 8px 0 0;
+    font-size: 0.85rem;
+}
+
+.fast-result dt {
+    color: #ccc;
+}
+
+.fast-result dd {
+    margin: 0;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}

@@ -99,6 +99,9 @@ Once your network is built, click **Simulation Mode** in the top-left panel.
 - **Reset:** Clears all vehicles from the network and resets the traffic light cycles, allowing you to start fresh. The same run number gives the same traffic again.
 - **Run number:** The number under the speed buttons decides when each car starts its trip. Same number, same traffic, every time. Type another number or press Pick random to see a different run; this restarts the run. The number is saved with your map.
 
+### Fast run: numbers without watching
+The **Fast run** box under Scenario runs the open map (the Base map or a scenario) without drawing it, so an hour of traffic takes seconds. Set the **Warm-up** and **Run length** in minutes (a scenario remembers its own), then press **Run now (fast)**. A bar shows the progress and **Cancel** stops it. The run uses the run number shown under the speed buttons, and the same number always gives the same figures as watching that run to the same moment. The page stays usable while it runs. When it finishes you see how long it simulated, how fast, and the main figures for the whole run, warm-up included. Changing the map or a scenario clears the result, because it no longer matches.
+
 ### Dashboard Metrics
 While the simulation is running, the dashboard provides live data:
 - **Active Vehicles:** The total number of vehicles currently navigating the network.
