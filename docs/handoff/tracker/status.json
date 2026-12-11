@@ -269,6 +269,10 @@
  ],
  "CORE-12": [
   "done",
-  "Merged (task/CORE-12-performance). npm run bench (16 junctions, 36 roads, about 1,500 vehicles, 600 s) goes from about 4,050 to about 6,770 steps/s, about 1.7x, with a bit-identical result digest; the 3x target was not met. The rest of the step time is spread thinly; Math.pow(v/v0, 4) in IDM is about 25% but cannot be replaced without changing seeded results. Items 2 to 5 of the brief were already done on main."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/55. npm run bench (16 junctions, 36 roads, about 1,500 vehicles, 600 s) goes from about 4,050 to about 6,770 steps/s, about 1.7x, with a bit-identical result digest; the 3x target was not met. The rest of the step time is spread thinly; Math.pow(v/v0, 4) in IDM is about 25% but cannot be replaced without changing seeded results. Items 2 to 5 of the brief were already done on main."
+ ],
+ "UX-15": [
+  "done",
+  "Merged (task/UX-15-smooth-curves). Roads with bend points follow one smooth path (centripetal Catmull-Rom, sampled every 2.5 m) for drawing, arrowheads, two-way offset, picking, vehicle positions, road length and bend speeds. Straight roads are bit-identical. A guard scaled to the leg lengths stops loops: a segment that strays more than 20% of the shortest leg, or overshoots a corner by more than 10%, is retried tighter, then drawn straight. Golden regenerated in its own commit (counts unchanged). Browser: an 11 degree bend on 280 m legs rounds off and cars follow it; 10 min, 0 overlaps."
  ]
 }
