@@ -90,6 +90,13 @@ export const DEFAULT_PARAMS = {
          * this to the vehicle already there. A last-resort guard behind the leader search. Unsourced.
          */
         minEntryGap: 0.1,
+        /**
+         * A queued vehicle enters a road once the gap to the vehicle ahead is the equilibrium gap
+         * for the leader's speed, capped at this fraction of the limit, and enters at that speed
+         * (CORE-16). At 0.8 a fed lane carries about 1,800 veh/h. Unsourced; 0.8 is the brief's
+         * suggestion.
+         */
+        entrySpeedFraction: 0.8,
     },
     signal: {
         /**

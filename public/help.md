@@ -131,6 +131,9 @@ The dashboard updates four times a second while the simulation runs. It first sa
 - **Avg journey:** for cars that finished, the time from when the trip started (including waiting to enter) to arriving. The Fast run list also gives the time on the roads only.
 - **Gridlock:** a red warning appears if for 5 minutes cars were on the roads and none crossed a junction or finished. It stays up for the rest of the run, and the averages are still shown.
 
+### Charts
+Under the Dashboard, **Charts** opens three small graphs of the run so far: **Cars over time** (on the map and waiting to enter), **Queues over time** (all approaches, plus the three busiest roads) and **Mean delay, last 5 minutes** (the delay of cars crossing a stop line in the last 5 simulated minutes). The bottom axis is simulated time, so pausing stops the lines and Reset clears them. The grey band at the start is the warm-up. Lines differ by colour and by dash pattern, and the key above each graph names them. Move the pointer over a graph to read the values at that time, or open **Show the numbers** under it for a table. The charts update four times a second, and only while the box is open. After a Fast run, **Charts for this run** shows the same graphs with one point a minute (queues as one line).
+
 Pausing changes none of these figures, because they run on simulated time only. The same run number gives the same figures every time.
 
 ---

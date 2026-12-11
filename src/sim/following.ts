@@ -49,6 +49,8 @@ export interface FollowingContext {
     edgeById(id: string): Edge | undefined;
     /** The signal facing traffic that leaves this road. */
     lightState(edge: Edge): LightState;
+    /** The hardest a vehicle can brake, in m/s squared. */
+    maxDecel: number;
 }
 
 export interface LeaderResult {
@@ -72,7 +74,11 @@ const NONE: LeaderResult = { gap: Infinity, speed: 0, kind: 'none' };
  * CORE-15 adds one). Two obstacles are checked on the way:
  *
  * - `exit-full`: the road after this one has a vehicle whose rear is less than `s0` from its
- *   start, so this vehicle may not enter. It is an obstacle at the end of its own road.
+ *   start, and this vehicle could no longer stop short of the line if that gap closed (its
+ *   distance to the line is under its braking distance at `maxDecel` plus `s0`). It is then an
+ *   obstacle at the end of its own road. A vehicle with room to stop is not held back: it follows
+ *   the vehicle ahead on the next road as the ordinary leader (CORE-16; the old rule made queues
+ *   leave a light 2.6 s apart instead of 2.0 s). `routeVehicle`'s `minEntryGap` is the last guard.
  * - `red`: a signal showing red at the end of a later road within reach. (The signal at the end
  *   of the vehicle's own road is the physics loop's job, because of the once-only amber decision.)
  *
@@ -95,7 +101,11 @@ export function findLeader(v: Vehicle, ctx: FollowingContext, lookAhead: number)
         if (!edge) break; // the end of the route
         const last = ctx.occupancy(edge)?.last;
         if (last) {
-            if (idx === v.routeIndex + 1 && last.progress < last.length + v.s0) {
+            if (
+                idx === v.routeIndex + 1 &&
+                last.progress < last.length + v.s0 &&
+                dist < (v.speed * v.speed) / (2 * ctx.maxDecel) + v.s0
+            ) {
                 return { gap: dist, speed: 0, kind: 'exit-full' };
             }
             return { gap: dist + last.progress - last.length, speed: last.speed, kind: 'vehicle' };

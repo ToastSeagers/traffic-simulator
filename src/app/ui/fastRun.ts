@@ -6,6 +6,8 @@ import type { ScenarioController } from '../scenarios';
 import { runHeadless } from '../headless';
 import type { RunHandle } from '../headless';
 import { byId } from '../dom';
+import { ChartSet } from './chart';
+import { fastRunChartSpecs } from './chartData';
 
 /** A duration in seconds as "32 min 10 s" style words. */
 export function formatDuration(seconds: number): string {
@@ -43,6 +45,8 @@ export class FastRunPanel {
     private readonly progress = byId<HTMLProgressElement>('fast-progress');
     private readonly message = byId('fast-message');
     private readonly list = byId('fast-result');
+    private readonly chartsBox = byId<HTMLDetailsElement>('fast-charts-box');
+    private readonly charts = new ChartSet(byId('fast-charts'));
     private handle: RunHandle<RunResult> | null = null;
     private shownFor: string | null = null;
     private openId: string | null | undefined;
@@ -76,6 +80,8 @@ export class FastRunPanel {
         this.shownFor = null;
         this.list.hidden = true;
         this.list.replaceChildren();
+        this.chartsBox.hidden = true;
+        this.charts.clear();
         this.setMessage('');
     }
 
@@ -154,6 +160,10 @@ export class FastRunPanel {
             this.list.append(dt, dd);
         }
         this.list.hidden = false;
+        if (result.series.length > 0) {
+            this.charts.update(fastRunChartSpecs(result.series, result.warmupSeconds));
+            this.chartsBox.hidden = false;
+        }
     }
 
     private finish(): void {
