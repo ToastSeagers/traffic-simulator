@@ -10,17 +10,26 @@ const INITIAL_LAT = -33.9958;
 const INITIAL_LNG = 18.4750;
 const INITIAL_ZOOM = 16;
 
+const TILE_NOTICE_TEXT = 'Map tiles could not load. Check your connection. The simulation still works.';
+const TILE_ERROR_LIMIT = 3;
+const TILE_ERROR_WINDOW_MS = 10000;
+
 export class MapManager {
     constructor(containerId) {
+        // Zoom buttons sit bottom-right (touch users have no scroll wheel).
         this.map = L.map(containerId, {
-            zoomControl: false // Disable default zoom control if we want a cleaner UI, or keep it.
+            zoomControl: true
         }).setView([INITIAL_LAT, INITIAL_LNG], INITIAL_ZOOM);
+        this.map.zoomControl.setPosition('bottomright');
 
-        // Add OpenStreetMap tiles
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        // OpenStreetMap tiles. Attribution is required by the tile usage policy:
+        // https://operations.osmfoundation.org/policies/tiles/
+        this.tileLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
             maxZoom: 19,
-            attribution: '© OpenStreetMap'
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         }).addTo(this.map);
+
+        this.setupTileNotice();
 
         // State callbacks
         this.onMapClickCallback = null;
@@ -44,6 +53,42 @@ export class MapManager {
                 this.onMapChangeCallback();
             }
         });
+    }
+
+    /**
+     * Shows a calm notice when map tiles cannot load. Tile errors are debounced:
+     * the notice appears after three errors within 10 seconds (or when the browser
+     * goes offline), once only, and clears on the next successful tile or when the
+     * browser comes back online.
+     */
+    setupTileNotice() {
+        const el = document.getElementById('map-notice');
+        let errorTimes = [];
+        let shown = false;
+
+        const show = () => {
+            if (shown || !el) return;
+            shown = true;
+            el.textContent = TILE_NOTICE_TEXT;
+            el.hidden = false;
+        };
+        const clear = () => {
+            errorTimes = [];
+            if (!shown || !el) return;
+            shown = false;
+            el.hidden = true;
+            el.textContent = '';
+        };
+
+        this.tileLayer.on('tileerror', () => {
+            const now = Date.now();
+            errorTimes = errorTimes.filter(t => now - t < TILE_ERROR_WINDOW_MS);
+            errorTimes.push(now);
+            if (errorTimes.length >= TILE_ERROR_LIMIT) show();
+        });
+        this.tileLayer.on('tileload', clear);
+        window.addEventListener('offline', show);
+        window.addEventListener('online', clear);
     }
 
     /**

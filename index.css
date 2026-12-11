@@ -244,6 +244,30 @@ select.dropdown-input {
     pointer-events: none; /* Let Leaflet handle panning/zooming */
 }
 
+/* Calm notice when map tiles cannot load (UX-12) */
+.map-notice {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 3; /* Above the canvas, below the panel and modal */
+    max-width: min(480px, calc(100% - 24px));
+    padding: 8px 14px;
+    background-color: var(--panel-bg);
+    color: var(--text-colour);
+    border: 1px solid var(--border-colour);
+    border-left: 3px solid var(--accent-colour);
+    border-radius: 4px;
+    font-size: 0.85rem;
+    line-height: 1.4;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+    pointer-events: none;
+}
+
+.map-notice[hidden] {
+    display: none;
+}
+
 /* Modal */
 .modal {
     position: fixed;
