@@ -1,7 +1,7 @@
 import { getPhaseGreenSeconds, groupEdgesIntoPhases, LIMITS } from '../../sim';
 import type { Edge, Graph, Node } from '../../sim';
 import type { Renderer } from '../renderer';
-import { readField } from './fields';
+import { readSnapped } from './fields';
 
 /**
  * Fills the container with one green-time row per signal phase of the node. Hovering a row
@@ -70,23 +70,29 @@ export function renderPhaseInputs(
 export interface PhaseChanges {
     valid: boolean;
     changes: Array<[Edge[], number]>;
+    /** What was moved into range, one line per row. */
+    notes: string[];
 }
 
 /** Checks every phase row. Bad values get a message under them and make `valid` false. */
 export function readPhaseInputs(container: HTMLElement, graph: Graph): PhaseChanges {
-    const result: PhaseChanges = { valid: true, changes: [] };
+    const result: PhaseChanges = { valid: true, changes: [], notes: [] };
     for (const input of container.querySelectorAll<HTMLInputElement>('.phase-input')) {
         const phaseEdges = (input.getAttribute('data-edge-ids') ?? '')
             .split(',')
             .map((id) => graph.edges.get(id))
             .filter((e): e is Edge => e !== undefined);
-        const v = readField(input, {
+        const read = readSnapped(input, {
             label: `Phase ${input.getAttribute('data-phase')} green time`,
             ...LIMITS.phaseTime,
             unit: 'seconds',
         });
-        if (v === null) result.valid = false;
-        else result.changes.push([phaseEdges, v]);
+        if (read === null) {
+            result.valid = false;
+            continue;
+        }
+        if (read.note) result.notes.push(read.note);
+        result.changes.push([phaseEdges, read.value]);
     }
     return result;
 }

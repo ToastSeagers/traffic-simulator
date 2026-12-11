@@ -57,7 +57,7 @@ Using the **Select** tool, you can click on Nodes or Roads to modify their prope
   - *4-Way Stop:* Vehicles will treat this intersection as a stop sign.
 
 ### Undoing mistakes
-Made a mistake? Press **Undo** at the top of the Edit Tools (or **Ctrl+Z**, **Cmd+Z** on a Mac). **Redo** (or **Ctrl+Shift+Z**, or **Ctrl+Y**) puts it back. Each step is one finished action: placing a node, drawing a road, one whole drag of a node or bend point, pressing **Update Node** or **Update Road**, deleting, or importing a map. Deleting and importing no longer ask first, because you can undo them. Undo remembers your last 100 steps, until you close or refresh the page. It does not change the run number or the map view, and it restarts the run, because the map changed.
+Made a mistake? Press **Undo** at the top of the Edit Tools (or **Ctrl+Z**, **Cmd+Z** on a Mac). **Redo** (or **Ctrl+Shift+Z**, or **Ctrl+Y**) puts it back. Each step is one finished action: placing a node, drawing a road, one whole drag of a node or bend point, changing a field in the Selection panel, deleting, or importing a map. Deleting and importing no longer ask first, because you can undo them. Undo remembers your last 100 steps, until you close or refresh the page. It does not change the run number or the map view, and it restarts the run, because the map changed.
 
 ---
 
@@ -69,7 +69,7 @@ When you set a Node's type to **Traffic Light**, the simulator intelligently ana
 2. Ensure the type is set to **Traffic Light**.
 3. A list of dynamically generated **Phases** will appear in the panel. Hovering over a phase input will highlight the corresponding incoming roads on the map.
 4. Adjust the green-light duration (in seconds) for each phase. 
-5. Click **Update Node** to save your changes.
+5. Your changes save as soon as you leave the box (press Tab or Enter, or click elsewhere). There is no Update button. If you type a number that is too big or too small, it is moved to the nearest allowed value and a message says so.
 
 *Visual Indicator:* In simulation mode, the intersection node will display coloured wedges pointing towards each incoming road, indicating whether that specific approach currently has a green, amber, or red light.
 

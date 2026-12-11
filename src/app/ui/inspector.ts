@@ -1,15 +1,21 @@
-import { isNodeType, LIMITS, setPhaseGreenSeconds } from '../../sim';
-import type { Graph } from '../../sim';
+import { getPhaseGreenSeconds, isNodeType, LIMITS, setPhaseGreenSeconds } from '../../sim';
+import type { DemandEntry, Edge, Graph, Node } from '../../sim';
 import { byId } from '../dom';
 import { readDemandInputs, renderDemandRows, withNodeTrips } from './demand';
 import type { Renderer } from '../renderer';
-import { clearFieldErrors, readField } from './fields';
+import { clearFieldErrors, readSnapped } from './fields';
 import { describeNode, describeRoad, nodeName } from './names';
 import { readPhaseInputs, renderPhaseInputs } from './phases';
 import type { SelectionModel } from './selection';
 import { shortcutText } from './shortcuts';
 import { onMac } from './shortcutsDialog';
 import { showMessage } from './status';
+
+/** True when two lists of trips hold the same trips, in any order. */
+function sameTrips(a: readonly DemandEntry[], b: readonly DemandEntry[]): boolean {
+    if (a.length !== b.length) return false;
+    return a.every((x) => b.some((y) => y.to === x.to && y.vehPerHour === x.vehPerHour));
+}
 
 /**
  * The Selection panel: the message line, the node form and the road form. It shows whatever the
@@ -33,12 +39,13 @@ export class Inspector {
         private readonly selection: SelectionModel
     ) {
         selection.subscribe(() => this.render());
-        this.nodeType.addEventListener('change', () => {
-            this.toggleNodeFields();
-            showMessage('Not applied yet: press Update Node.');
-        });
-        byId('btn-update-node').addEventListener('click', () => this.updateNode());
-        byId('btn-update-edge').addEventListener('click', () => this.updateEdge());
+        // Live apply: a value is saved when the user finishes with a field (`change`, or leaving
+        // it), never on every keystroke. Each apply method does nothing when nothing differs, so
+        // `change` followed by leaving the field saves once and makes one undo step.
+        for (const type of ['change', 'focusout']) {
+            this.nodeControls.addEventListener(type, (e) => this.onNodeFieldChange(e.target));
+            this.edgeControls.addEventListener(type, (e) => this.onEdgeFieldChange(e.target));
+        }
         byId('btn-delete-node').addEventListener('click', () => this.deleteSelection());
         byId('btn-delete-edge').addEventListener('click', () => this.deleteSelection());
     }
@@ -91,94 +98,135 @@ export class Inspector {
         }
     }
 
-    private updateNode(): void {
-        const node = this.selection.node;
-        if (!node) return;
-        const type = this.nodeType.value;
-
-        // Check every number first: if any is bad, refuse the whole update and change nothing.
-        let trips: ReturnType<typeof readDemandInputs> = { valid: true, trips: [] };
-        let phaseChanges: ReturnType<typeof readPhaseInputs>['changes'] = [];
-        let valid = true;
-        if (type === 'inflow_outflow') {
-            trips = readDemandInputs(this.demandBox, node);
-            if (!trips.valid) valid = false;
-        }
-        if (type === 'traffic_light') {
-            const phases = readPhaseInputs(this.phasesBox, this.graph);
-            if (!phases.valid) valid = false;
-            phaseChanges = phases.changes;
-        }
-        if (!valid) {
-            showMessage('Nothing was changed. Fix the highlighted fields and try again.', 'error');
-            return;
-        }
-
-        node.name = this.nodeName.value;
-        // The dropdown only offers real types; the guard is for the compiler.
-        if (isNodeType(type)) node.type = type;
-        // A spawn/exit point sets its own trips; any other type takes the node out of every trip.
-        this.graph.demand = withNodeTrips(
-            this.graph.demand,
-            node,
-            trips.trips,
-            node.type === 'inflow_outflow'
-        );
-        for (const [phaseEdges, seconds] of phaseChanges)
-            setPhaseGreenSeconds(node, phaseEdges, seconds);
-
-        this.describeSelection();
-        showMessage(`${nodeName(node)} updated.`);
-        // After the message above, so a reset notice from the engine is not overwritten.
+    /** Shows "Saved: ..." with any snapped-value notes in front, then tells the map it changed. */
+    private commit(what: string, notes: readonly string[] = []): void {
+        // The message goes first, so a reset notice from the engine is not overwritten.
+        showMessage([...notes, `Saved: ${what}.`].join(' '));
         this.graph.notifyChanged();
         this.renderer.draw();
     }
 
-    private updateEdge(): void {
+    /** Sends a finished edit in the node form to the right apply method. */
+    private onNodeFieldChange(target: EventTarget | null): void {
+        if (!(target instanceof HTMLElement) || !this.selection.node) return;
+        if (target === this.nodeName) this.applyName(this.selection.node);
+        else if (target === this.nodeType) this.applyType(this.selection.node);
+        else if (this.demandBox.contains(target)) this.applyDemand(this.selection.node);
+        else if (this.phasesBox.contains(target)) this.applyPhases(this.selection.node);
+    }
+
+    private applyName(node: Node): void {
+        if (node.name === this.nodeName.value) return;
+        node.name = this.nodeName.value;
+        this.describeSelection();
+        this.commit('name');
+    }
+
+    private applyType(node: Node): void {
+        const type = this.nodeType.value;
+        // The dropdown only offers real types; the guard is for the compiler.
+        if (!isNodeType(type) || node.type === type) return;
+        node.type = type;
+        // A spawn/exit point keeps its own trips; any other type takes the node out of every trip.
+        this.graph.demand = withNodeTrips(
+            this.graph.demand,
+            node,
+            this.graph.demand.filter((d) => d.from === node.id),
+            type === 'inflow_outflow'
+        );
+        this.toggleNodeFields();
+        this.describeSelection();
+        this.commit(describeNode(node));
+    }
+
+    private applyDemand(node: Node): void {
+        if (node.type !== 'inflow_outflow') return;
+        const trips = readDemandInputs(this.demandBox, node);
+        if (!trips.valid) {
+            showMessage('Not saved. Fix the highlighted field.', 'error');
+            return;
+        }
+        const before = this.graph.demand.filter((d) => d.from === node.id);
+        if (sameTrips(before, trips.trips)) {
+            if (trips.notes.length > 0) showMessage(trips.notes.join(' '));
+            return;
+        }
+        this.graph.demand = withNodeTrips(this.graph.demand, node, trips.trips, true);
+        this.commit('trips', trips.notes);
+    }
+
+    private applyPhases(node: Node): void {
+        if (node.type !== 'traffic_light') return;
+        const phases = readPhaseInputs(this.phasesBox, this.graph);
+        if (!phases.valid) {
+            showMessage('Not saved. Fix the highlighted field.', 'error');
+            return;
+        }
+        const changed = phases.changes.filter(
+            ([edges, seconds]) => getPhaseGreenSeconds(node, edges) !== seconds
+        );
+        if (changed.length === 0) {
+            if (phases.notes.length > 0) showMessage(phases.notes.join(' '));
+            return;
+        }
+        for (const [edges, seconds] of changed) setPhaseGreenSeconds(node, edges, seconds);
+        this.commit('green times', phases.notes);
+    }
+
+    /** Sends a finished edit in the road form to the right apply method. */
+    private onEdgeFieldChange(target: EventTarget | null): void {
         const edge = this.selection.edge;
         if (!edge) return;
-        const newSpeed = readField(this.speedLimit, {
+        if (target === this.speedLimit) this.applySpeed(edge);
+        else if (target === this.edgeDirection) this.applyDirection(edge);
+    }
+
+    private applySpeed(edge: Edge): void {
+        const read = readSnapped(this.speedLimit, {
             label: 'Speed limit',
             ...LIMITS.speedLimit,
             unit: 'km/h',
         });
-        if (newSpeed === null) {
-            showMessage('Nothing was changed. Fix the highlighted field and try again.', 'error');
+        if (read === null) {
+            showMessage('Not saved. Fix the highlighted field.', 'error');
             return;
         }
-        edge.speedLimit = newSpeed;
+        if (read.value === edge.speedLimit) {
+            if (read.note) showMessage(read.note);
+            return;
+        }
+        edge.speedLimit = read.value;
+        // A two-way road has the same limit both ways.
+        const paired = edge.pairedEdgeId ? this.graph.edges.get(edge.pairedEdgeId) : undefined;
+        if (paired) paired.speedLimit = read.value;
+        this.commit('speed limit', read.note ? [read.note] : []);
+    }
 
+    private applyDirection(edge: Edge): void {
         const dir = this.edgeDirection.value;
+        if ((dir === 'two-way') === (edge.pairedEdgeId !== null)) return;
+        let message = `Saved: ${describeRoad(edge)}.`;
+        let kind: 'info' | 'warning' = 'info';
         // One user action, so the listeners hear about it once, after the message below.
         this.graph.batch(() => {
-            let message = `${describeRoad(edge)} updated.`;
-            let kind: 'info' | 'warning' = 'info';
-            if (dir === 'two-way' && !edge.pairedEdgeId) {
+            if (dir === 'two-way') {
                 // Use the road that already runs the other way, or make one. This road's shape wins.
                 const reverse =
-                    this.graph.addEdge(edge.endNode, edge.startNode, newSpeed) ??
+                    this.graph.addEdge(edge.endNode, edge.startNode, edge.speedLimit) ??
                     edge.endNode.edges.find((e) => e.endNode === edge.startNode);
                 if (!reverse || !this.graph.pairEdges(edge, reverse)) {
                     this.edgeDirection.value = 'one-way';
                     kind = 'warning';
-                    message = `${describeRoad(edge)} updated, but it stays one-way because the road coming back could not be joined to it.`;
+                    message = `${describeRoad(edge)} stays one-way because the road coming back could not be joined to it.`;
                 }
-            } else if (dir === 'one-way' && edge.pairedEdgeId) {
+            } else {
                 // Remove the reverse road. removeEdge clears this road's pairedEdgeId.
-                const paired = this.graph.edges.get(edge.pairedEdgeId);
+                const paired = edge.pairedEdgeId ? this.graph.edges.get(edge.pairedEdgeId) : null;
                 if (paired) this.graph.removeEdge(paired);
                 edge.pairedEdgeId = null;
             }
-
-            // Sync paired edge speed
-            if (edge.pairedEdgeId) {
-                const paired = this.graph.edges.get(edge.pairedEdgeId);
-                if (paired) paired.speedLimit = newSpeed;
-            }
-
             this.describeSelection();
             showMessage(message, kind);
-            // Make sure a notification goes out even when only the speed changed.
             this.graph.notifyChanged();
         });
         this.renderer.draw();

@@ -7,6 +7,7 @@ import type { MapManager } from './map';
 import type { Renderer } from './renderer';
 import { clearFieldErrorOnInput } from './ui/fields';
 import { HelpDialog } from './ui/help';
+import { ContentsList } from './ui/contentsList';
 import { Inspector } from './ui/inspector';
 import { MapInput } from './ui/mapInput';
 import type { EditorState } from './ui/mapInput';
@@ -58,6 +59,7 @@ export class UIManager {
     ) {
         this.selection = renderer.selection;
         this.inspector = new Inspector(graph, renderer, this.selection);
+        new ContentsList(graph, renderer, mapManager, this.selection);
         this.mapInput = new MapInput(graph, renderer, mapManager, this.selection, this.state);
         this.help = new HelpDialog();
         this.shortcuts = new ShortcutsDialog();
