@@ -770,11 +770,11 @@ export class UIManager {
         fetch('./help.md')
             .then((res) => res.text())
             .then((text) => {
-                let html = text
+                const html = text
                     .replace(/^### (.*$)/gim, '<h3>$1</h3>')
                     .replace(/^## (.*$)/gim, '<h2>$1</h2>')
                     .replace(/^# (.*$)/gim, '<h1>$1</h1>')
-                    .replace(/^\- (.*$)/gim, '<ul><li>$1</li></ul>')
+                    .replace(/^- (.*$)/gim, '<ul><li>$1</li></ul>')
                     .replace(/<\/ul>\r?\n<ul>/gim, '')
                     .replace(/^\d+\. (.*$)/gim, '<ol><li>$1</li></ol>')
                     .replace(/<\/ol>\r?\n<ol>/gim, '')
@@ -785,7 +785,7 @@ export class UIManager {
                         '<code style="background:#333;padding:2px 4px;border-radius:3px;color:#eee;">$1</code>'
                     )
                     .replace(
-                        /\[([^\]]+)\]\((https?:\/\/[^\)]+)\)/gim,
+                        /\[([^\]]+)\]\((https?:\/\/[^)]+)\)/gim,
                         '<a href="$2" target="_blank" rel="noopener">$1</a>'
                     )
                     .replace(/^---/gim, '<hr>')
