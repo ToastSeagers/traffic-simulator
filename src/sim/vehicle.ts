@@ -45,7 +45,7 @@ export class Vehicle {
 
     /**
      * The lane it drives in on its current road (ADV-01), 0 = the kerb lane. Chosen when it enters
-     * the network and carried on at each junction (lanes.ts); nothing changes it along a road yet.
+     * the network and carried on at each junction (lanes.ts); it changes only by a MOBIL lane change (mobil.ts).
      */
     lane = 0;
     /**
@@ -150,6 +150,8 @@ export class Vehicle {
     edgeEnteredAt: number;
     /** Stops so far (see the definition in metrics.ts). */
     stops = 0;
+    /** The stops that started after the warm-up: the ones the stops-per-car figure counts (BUG-17). */
+    stopsMeasured = 0;
     /** True once it has reached 1.4 m/s since its last stop. */
     hasMoved = false;
 

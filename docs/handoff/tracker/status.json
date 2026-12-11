@@ -361,6 +361,30 @@
  ],
  "OPS-02": [
   "done",
-  "Merged (task/OPS-02-deploy). scripts/deploy.mjs: FTPS (explicit, port 21) upload of only the files that changed, using a hash manifest on the server; index.html and .htaccess go last; --prune deletes only files it uploaded before. A real deploy runs tests and type check, needs a clean main that matches origin/main, and refuses a folder that looks like the main website (_next, wp-config.php, public_html, sitemap.xml). npm run deploy:dry builds and lists the plan without reading .env.local or connecting (35 files, 922 KB on 12 Dec). No deploy has been run: the first one needs Toast's FTP account and his go."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/75. scripts/deploy.mjs: FTPS (explicit, port 21) upload of only the files that changed, using a hash manifest on the server; index.html and .htaccess go last; --prune deletes only files it uploaded before. A real deploy runs tests and type check, needs a clean main that matches origin/main, and refuses a folder that looks like the main website (_next, wp-config.php, public_html, sitemap.xml). npm run deploy:dry builds and lists the plan without reading .env.local or connecting (35 files, 922 KB on 12 Dec). No deploy has been run: the first one needs Toast's FTP account and his go."
+ ],
+ "DOC-13": [
+  "done",
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/76. npm run build now also builds the user guide: scripts/build-docs.mjs turns docs/user/*.md into dist/docs/ (44 pages, about 415 KB) with a contents list, heading anchors, banners from status, print styles, light and dark, previous and next links and a small search; works without JavaScript. npm run docs builds only the guide; npm run docs:serve previews it at localhost:4174/docs/. Broken page links or bad front matter fail the build. Assets carry a content hash; .htaccess caches /docs/assets/ for a year."
+ ],
+ "DOC-03": [
+  "doing",
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/77. Pages 06 (every control, grouped by panel, with shortcuts and gotchas), 07 (every number the app shows, with status chips) and 08 (the version-14 map and project file, field by field) are written and merged. A test checks every id in index.html is documented in 06 or 07, and another loads page 08's example through the loader. Still to do under DOC-03: pages 12 (lanes and turn arrows), 13 (vehicle types and stops) and 15 (actuated lights and green waves)."
+ ],
+ "DOC-04": [
+  "done",
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/78. Pages 09 (how the simulation works, in plain words with a \"for the curious\" part per topic), 10 (limits and known issues: what it must not be used for, model limits, open issues, fixed in recent versions) and 11 (what the numbers mean) written from src/sim on main, every behavioural sentence with a verified comment. Real experiment numbers from the two-junction fixture: run-to-run spread, how many runs are needed (10 runs: plus or minus 9 s at half demand), run length, warm-up, and paired comparisons (3 runs could not tell a 40% demand rise apart; 10 could)."
+ ],
+ "DOC-02": [
+  "doing",
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/79. Pages index, 01 quick start (a T-junction with a light and trips in about 12 minutes, tested on a blank map in the browser), 02 tour of the screen (partial: the light theme waits for UX-11), 03 building a network (a two-junction recipe, tested), 04 junctions and lights (Corridor example with offsets) and 05 running a simulation, written for the app as it is now. Stumbles from the test were fixed in the text; the panel order (Edit Tools and Simulation Controls far down the panel) is raised as UX-15."
+ ],
+ "BUG-18": [
+  "done",
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/80. Added 12 Dec 2026, found by the DOC-02 quick-start test: loading an example, importing a map file or opening a shared link kept the old map's view and run number, because ScenarioController.loadProjectText reused show(), which keeps them for scenario switching. Now a loaded file brings its own view and seed; undo and redo still keep the user's. Test fails before the fix and passes after; checked in the browser by loading examples one after another."
+ ],
+ "BUG-17": [
+  "done",
+  "Merged (task/BUG-17-stale-text-and-stops). Added 12 Dec 2026 from the DOC-03 and DOC-04 reviews. Stops per car now counts only stops after the warm-up (two-junction fixture, seed 1: 5.70 before, 5.38 after; same 559 cars). The footer reads \"Version 0.5.0, built <date>\" from the build instead of a fixed April date. Stale comments fixed (map version history, all-way stops, lane changes, roundabout warning, metrics header), two stale it.todo tests resolved, AGENTS.md corrected (deploy exists; only single-light and t-junction examples are at or over capacity). Golden and bench unchanged."
  ]
 }

@@ -574,12 +574,8 @@ describe('conservation', () => {
     });
 });
 
-describe('waiting for other tasks', () => {
-    // Case 7 (amber dilemma) is tests/sim/amberStartup.test.ts (CORE-09). Case 10 (determinism)
-    // is tests/sim/determinism.test.ts (CORE-03) and case 11 (phase grouping) is
-    // tests/sim/phases.test.ts. Case 8 needs the all-way stop (CORE-07) and clearing right
-    // turns (CORE-08), which are not merged yet.
-    it.todo(
-        'no two conflicting movements are in the node at once: 1 hour at a 4-way stop and at a signalised crossroads, 3 seeds (CORE-07, CORE-08)'
-    );
-});
+// Other cases live in their own files: case 7 (amber dilemma) is tests/sim/amberStartup.test.ts
+// (CORE-09), case 10 (determinism) is tests/sim/determinism.test.ts (CORE-03), case 11 (phase
+// grouping) is tests/sim/phases.test.ts, and case 8 (no two conflicting movements in the node at
+// once) is covered at a 4-way stop for 1 hour on 3 seeds in tests/sim/stopsign.test.ts (CORE-07)
+// and at signals by the conflict checks in tests/sim/rightOnGreen.test.ts (CORE-08).

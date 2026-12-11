@@ -74,8 +74,6 @@ describe('getState', () => {
         lights.init(graph);
         expect(lights.getState(edges[0])).toBe('green');
     });
-
-    it.todo('timings follow the approach, not its position in the list'); // BUG-08
 });
 
 describe('pausing and resetting the lights (BUG-12)', () => {

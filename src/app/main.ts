@@ -20,6 +20,7 @@ import { byId } from './dom';
 import { LiveCharts } from './ui/liveCharts';
 import { startSession } from './startup';
 import { initAnalytics } from './analytics';
+import { showVersion } from './footer';
 import { initTheme } from './ui/theme';
 
 class Engine {
@@ -210,3 +211,4 @@ new Engine();
 
 // Counts visits with Cloudflare Web Analytics, only in a production build that has a token.
 initAnalytics();
+showVersion();
