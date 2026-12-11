@@ -1,71 +1,113 @@
-import { groupEdgesIntoPhases, getPhaseGreenSeconds, setPhaseGreenSeconds } from './trafficLights.js';
-import { LIMITS, validateNumber } from './validate.js';
+import { groupEdgesIntoPhases, getPhaseGreenSeconds, setPhaseGreenSeconds } from './trafficLights';
+import { LIMITS, validateNumber } from './validate';
+import type { NumberRules } from './validate';
+import { byId } from './dom';
+import { isNodeType } from './graph';
+import type { Edge, Graph, Node } from './graph';
+import type { MapManager } from './map';
+import type { ControlPointHit, Renderer } from './renderer';
 
 export class UIManager {
-    constructor(graph, renderer, mapManager) {
+    graph: Graph;
+    renderer: Renderer;
+    mapManager: MapManager;
+    /** Called after a map file has replaced the graph. Engine sets it to reset the run. */
+    onGraphReplaced: () => void = () => {};
+    /** Called when the user switches to Edit Mode. Engine sets it to pause the run. */
+    onEnterEdit: () => void = () => {};
+
+    /** 'edit' or 'sim' */
+    mode: 'edit' | 'sim' = 'edit';
+    /** 'select' or 'draw' */
+    editSubMode: 'select' | 'draw' = 'select';
+
+    // Edit mode state
+    selectedNode: Node | null = null;
+    selectedEdge: Edge | null = null;
+    /** Used in 'draw' submode */
+    drawingStartNode: Node | null = null;
+
+    draggingNode: Node | null = null;
+    draggingControlPoint: ControlPointHit | null = null;
+    /** The last Draw-mode click, so the second click of a double-click can be ignored. */
+    lastClickPixel: { x: number; y: number } | null = null;
+    lastClickTime = 0;
+
+    // DOM Elements
+    btnEditMode: HTMLButtonElement;
+    btnSimMode: HTMLButtonElement;
+    editTools: HTMLElement;
+    simTools: HTMLElement;
+    btnToolSelect: HTMLButtonElement;
+    btnToolDraw: HTMLButtonElement;
+    toolInstruction: HTMLElement;
+    btnExport: HTMLButtonElement;
+    btnImportTrigger: HTMLButtonElement;
+    fileImport: HTMLInputElement;
+    selectionDetails: HTMLElement;
+    nodeControls: HTMLElement;
+    inputNodeName: HTMLInputElement;
+    inputNodeType: HTMLSelectElement;
+    nodeInflowContainer: HTMLElement;
+    inputNodeInflowRate: HTMLInputElement;
+    nodePhasesContainer: HTMLElement;
+    btnUpdateNode: HTMLButtonElement;
+    btnDeleteNode: HTMLButtonElement;
+    edgeControls: HTMLElement;
+    inputSpeedLimit: HTMLInputElement;
+    inputEdgeDirection: HTMLSelectElement;
+    btnUpdateEdge: HTMLButtonElement;
+    btnDeleteEdge: HTMLButtonElement;
+    btnReadme: HTMLButtonElement;
+    readmeModal: HTMLElement;
+    btnCloseModal: HTMLElement;
+    readmeContent: HTMLElement;
+
+    constructor(graph: Graph, renderer: Renderer, mapManager: MapManager) {
         this.graph = graph;
         this.renderer = renderer;
         this.mapManager = mapManager;
-        /** Called after a map file has replaced the graph. Engine sets it to reset the run. */
-        this.onGraphReplaced = () => {};
-        /** Called when the user switches to Edit Mode. Engine sets it to pause the run. */
-        this.onEnterEdit = () => {};
-
-        // Modes: 'edit' or 'sim'
-        this.mode = 'edit';
-        this.editSubMode = 'select'; // 'select' or 'draw'
-        
-        // Edit mode state
-        this.selectedNode = null; 
-        this.selectedEdge = null; 
-        this.drawingStartNode = null; // Used in 'draw' submode
-
-        this.draggingNode = null;
-        this.draggingControlPoint = null; 
-        // The last Draw-mode click, so the second click of a double-click can be ignored.
-        this.lastClickPixel = null;
-        this.lastClickTime = 0;
 
         // DOM Elements
-        this.btnEditMode = document.getElementById('btn-edit-mode');
-        this.btnSimMode = document.getElementById('btn-sim-mode');
-        this.editTools = document.getElementById('edit-tools');
-        this.simTools = document.getElementById('sim-tools');
+        this.btnEditMode = byId<HTMLButtonElement>('btn-edit-mode');
+        this.btnSimMode = byId<HTMLButtonElement>('btn-sim-mode');
+        this.editTools = byId('edit-tools');
+        this.simTools = byId('sim-tools');
         
         // Edit Sub-modes
-        this.btnToolSelect = document.getElementById('btn-tool-select');
-        this.btnToolDraw = document.getElementById('btn-tool-draw');
-        this.toolInstruction = document.getElementById('tool-instruction');
+        this.btnToolSelect = byId<HTMLButtonElement>('btn-tool-select');
+        this.btnToolDraw = byId<HTMLButtonElement>('btn-tool-draw');
+        this.toolInstruction = byId('tool-instruction');
 
         // File Actions
-        this.btnExport = document.getElementById('btn-export');
-        this.btnImportTrigger = document.getElementById('btn-import-trigger');
-        this.fileImport = document.getElementById('file-import');
+        this.btnExport = byId<HTMLButtonElement>('btn-export');
+        this.btnImportTrigger = byId<HTMLButtonElement>('btn-import-trigger');
+        this.fileImport = byId<HTMLInputElement>('file-import');
 
-        this.selectionDetails = document.getElementById('selection-details');
+        this.selectionDetails = byId('selection-details');
         
         // Node Properties
-        this.nodeControls = document.getElementById('node-controls');
-        this.inputNodeName = document.getElementById('node-name');
-        this.inputNodeType = document.getElementById('node-type');
-        this.nodeInflowContainer = document.getElementById('node-inflow-container');
-        this.inputNodeInflowRate = document.getElementById('node-inflow-rate');
-        this.nodePhasesContainer = document.getElementById('node-phases-container');
-        this.btnUpdateNode = document.getElementById('btn-update-node');
-        this.btnDeleteNode = document.getElementById('btn-delete-node');
+        this.nodeControls = byId('node-controls');
+        this.inputNodeName = byId<HTMLInputElement>('node-name');
+        this.inputNodeType = byId<HTMLSelectElement>('node-type');
+        this.nodeInflowContainer = byId('node-inflow-container');
+        this.inputNodeInflowRate = byId<HTMLInputElement>('node-inflow-rate');
+        this.nodePhasesContainer = byId('node-phases-container');
+        this.btnUpdateNode = byId<HTMLButtonElement>('btn-update-node');
+        this.btnDeleteNode = byId<HTMLButtonElement>('btn-delete-node');
 
         // Edge Properties
-        this.edgeControls = document.getElementById('edge-controls');
-        this.inputSpeedLimit = document.getElementById('speed-limit');
-        this.inputEdgeDirection = document.getElementById('edge-direction');
-        this.btnUpdateEdge = document.getElementById('btn-update-edge');
-        this.btnDeleteEdge = document.getElementById('btn-delete-edge');
+        this.edgeControls = byId('edge-controls');
+        this.inputSpeedLimit = byId<HTMLInputElement>('speed-limit');
+        this.inputEdgeDirection = byId<HTMLSelectElement>('edge-direction');
+        this.btnUpdateEdge = byId<HTMLButtonElement>('btn-update-edge');
+        this.btnDeleteEdge = byId<HTMLButtonElement>('btn-delete-edge');
 
         // Readme Modal
-        this.btnReadme = document.getElementById('btn-readme');
-        this.readmeModal = document.getElementById('readme-modal');
-        this.btnCloseModal = document.getElementById('btn-close-modal');
-        this.readmeContent = document.getElementById('readme-content');
+        this.btnReadme = byId<HTMLButtonElement>('btn-readme');
+        this.readmeModal = byId('readme-modal');
+        this.btnCloseModal = byId('btn-close-modal');
+        this.readmeContent = byId('readme-content');
 
         this.initEventListeners();
         this.initMapEvents();
@@ -73,7 +115,7 @@ export class UIManager {
         this.setMode('edit');
     }
 
-    initEventListeners() {
+    initEventListeners(): void {
         this.btnEditMode.addEventListener('click', () => this.setMode('edit'));
         this.btnSimMode.addEventListener('click', () => this.setMode('sim'));
 
@@ -83,7 +125,7 @@ export class UIManager {
         // Save / Load
         this.btnExport.addEventListener('click', () => this.exportMap());
         this.btnImportTrigger.addEventListener('click', () => this.fileImport.click());
-        this.fileImport.addEventListener('change', (e) => this.importMap(e));
+        this.fileImport.addEventListener('change', () => this.importMap());
 
         // Readme Modal
         this.btnReadme.addEventListener('click', () => this.openReadme());
@@ -96,7 +138,7 @@ export class UIManager {
 
         // A message under a field goes away as soon as the user edits that field.
         document.addEventListener('input', (e) => {
-            if (e.target instanceof Element && e.target.matches('input[aria-invalid]')) this.clearFieldError(e.target);
+            if (e.target instanceof HTMLInputElement && e.target.matches('input[aria-invalid]')) this.clearFieldError(e.target);
         });
 
         // Edge properties
@@ -133,7 +175,7 @@ export class UIManager {
         });
     }
 
-    initMapEvents() {
+    initMapEvents(): void {
         const map = this.mapManager.map;
         
         map.on('mousedown', (e) => {
@@ -229,7 +271,7 @@ export class UIManager {
      * or a two-way road; an unconnected node or a one-way road goes without a prompt.
      * Returns true when something was deleted.
      */
-    deleteSelection() {
+    deleteSelection(): boolean {
         const node = this.selectedNode;
         const edge = this.selectedEdge;
         if (!node && !edge) return false;
@@ -238,7 +280,7 @@ export class UIManager {
         if (node) {
             const hasRoads = [...this.graph.edges.values()].some((e) => e.startNode === node || e.endNode === node);
             if (hasRoads && !window.confirm('Delete this node and the roads connected to it? This cannot be undone.')) return false;
-        } else if (edge.pairedEdgeId && !window.confirm('Delete this two-way road, both directions? This cannot be undone.')) {
+        } else if (edge && edge.pairedEdgeId && !window.confirm('Delete this two-way road, both directions? This cannot be undone.')) {
             return false;
         }
 
@@ -246,7 +288,7 @@ export class UIManager {
         this.clearSelection();
         if (node) {
             this.graph.removeNode(node);
-        } else {
+        } else if (edge) {
             // A two-way road goes in both directions.
             const paired = edge.pairedEdgeId ? this.graph.edges.get(edge.pairedEdgeId) : null;
             if (paired) this.graph.removeEdge(paired);
@@ -257,7 +299,7 @@ export class UIManager {
     }
 
     /** Ends a node or bend-point drag, however it ended. Safe to call when nothing is being dragged. */
-    endDrag() {
+    endDrag(): void {
         if (!this.draggingNode && !this.draggingControlPoint) return;
         this.draggingNode = null;
         this.draggingControlPoint = null;
@@ -266,7 +308,7 @@ export class UIManager {
         this.graph.notifyChanged();
     }
 
-    setMode(mode) {
+    setMode(mode: 'edit' | 'sim'): void {
         this.mode = mode;
         // Drop half-finished gestures and highlights so nothing stale carries across modes.
         this.drawingStartNode = null;
@@ -291,7 +333,7 @@ export class UIManager {
         }
     }
 
-    setEditSubMode(subMode) {
+    setEditSubMode(subMode: 'select' | 'draw'): void {
         this.editSubMode = subMode;
         if (subMode === 'select') {
             this.btnToolSelect.classList.add('active');
@@ -306,7 +348,7 @@ export class UIManager {
         }
     }
 
-    handleMapClick(lat, lng) {
+    handleMapClick(lat: number, lng: number): void {
         if (this.mode !== 'edit') return;
         if (this.draggingNode || this.draggingControlPoint) return;
 
@@ -338,7 +380,7 @@ export class UIManager {
                 this.renderer.setSelection(this.drawingStartNode, null);
             } else {
                 // Clicked empty space: Create a new node
-                let newNode;
+                let newNode: Node | null = null;
                 this.graph.batch(() => {
                     newNode = this.graph.addNode(lat, lng);
                     if (this.drawingStartNode) {
@@ -360,7 +402,7 @@ export class UIManager {
      * Draws a road from one node to another. If the opposite road already exists on its own, the
      * two are joined into one two-way road (the older road keeps its curve).
      */
-    connectNodes(from, to) {
+    connectNodes(from: Node, to: Node): void {
         this.graph.batch(() => {
             const edge = this.graph.addEdge(from, to);
             if (!edge) return;
@@ -373,7 +415,7 @@ export class UIManager {
      * True when this click is the second half of a double-click (within 5 px and 300 ms of the
      * last one), which would otherwise place two nodes on top of each other. Records the click.
      */
-    isRepeatClick(lat, lng) {
+    isRepeatClick(lat: number, lng: number): boolean {
         const pixel = this.mapManager.latLngToPixel(lat, lng);
         const now = performance.now();
         const last = this.lastClickPixel;
@@ -385,7 +427,7 @@ export class UIManager {
         return repeat;
     }
 
-    selectNode(node) {
+    selectNode(node: Node): void {
         this.clearFieldErrors();
         this.selectedNode = node;
         this.selectedEdge = null;
@@ -397,13 +439,13 @@ export class UIManager {
         this.inputNodeType.value = knownType ? node.type : 'none';
         
         this.toggleNodePropertyFields();
-        this.inputNodeInflowRate.value = node.inflowRate;
+        this.inputNodeInflowRate.value = String(node.inflowRate);
 
         this.nodeControls.classList.remove('hidden');
         this.edgeControls.classList.add('hidden');
     }
 
-    toggleNodePropertyFields() {
+    toggleNodePropertyFields(): void {
         const type = this.inputNodeType.value;
         if (type === 'inflow_outflow') {
             this.nodeInflowContainer.classList.remove('hidden');
@@ -418,13 +460,13 @@ export class UIManager {
         }
     }
 
-    renderPhaseInputs() {
+    renderPhaseInputs(): void {
         // The rows below are about to be replaced, so a hovered row can no longer fire mouseleave.
         this.renderer.hoveredEdges = null;
         this.nodePhasesContainer.innerHTML = '';
         if (!this.selectedNode) return;
         
-        const incomingEdges = [];
+        const incomingEdges: Edge[] = [];
         for (const edge of this.graph.edges.values()) {
             if (edge.endNode === this.selectedNode) {
                 incomingEdges.push(edge);
@@ -460,7 +502,7 @@ export class UIManager {
     }
 
     /** Shows a message under a number field and marks it invalid. */
-    showFieldError(input, message) {
+    showFieldError(input: HTMLElement, message: string): void {
         let note = input.nextElementSibling;
         if (!note || !note.classList.contains('field-error')) {
             note = document.createElement('p');
@@ -472,21 +514,21 @@ export class UIManager {
         input.setAttribute('aria-invalid', 'true');
     }
 
-    clearFieldError(input) {
+    clearFieldError(input: HTMLElement): void {
         input.removeAttribute('aria-invalid');
         const note = input.nextElementSibling;
         if (note && note.classList.contains('field-error')) note.remove();
     }
 
-    clearFieldErrors() {
-        for (const input of document.querySelectorAll('input[aria-invalid]')) this.clearFieldError(input);
+    clearFieldErrors(): void {
+        for (const input of document.querySelectorAll<HTMLInputElement>('input[aria-invalid]')) this.clearFieldError(input);
     }
 
     /**
      * Checks a number field. On a bad value the message goes under the field and null comes back,
      * so the caller can stop before changing anything. Otherwise returns the number.
      */
-    readField(input, rules) {
+    readField(input: HTMLInputElement, rules: NumberRules): number | null {
         const result = validateNumber(input.value, rules);
         if (result.ok) {
             this.clearFieldError(input);
@@ -496,22 +538,22 @@ export class UIManager {
         return null;
     }
 
-    updateSelectedNode() {
+    updateSelectedNode(): void {
         if (this.selectedNode) {
             const node = this.selectedNode;
             const type = this.inputNodeType.value;
 
             // Check every number first: if any is bad, refuse the whole update and change nothing.
             let inflowRate = node.inflowRate;
-            const phaseChanges = [];
+            const phaseChanges: Array<[Edge[], number]> = [];
             let valid = true;
             if (type === 'inflow_outflow') {
                 const v = this.readField(this.inputNodeInflowRate, { label: 'Inflow', ...LIMITS.inflowRate, unit: 'vehicles per minute' });
                 if (v === null) valid = false; else inflowRate = v;
             }
             if (type === 'traffic_light') {
-                for (const input of this.nodePhasesContainer.querySelectorAll('.phase-input')) {
-                    const phaseEdges = input.getAttribute('data-edge-ids').split(',').map((id) => this.graph.edges.get(id)).filter(Boolean);
+                for (const input of this.nodePhasesContainer.querySelectorAll<HTMLInputElement>('.phase-input')) {
+                    const phaseEdges = (input.getAttribute('data-edge-ids') ?? '').split(',').map((id) => this.graph.edges.get(id)).filter((e): e is Edge => e !== undefined);
                     const v = this.readField(input, { label: `Phase ${input.getAttribute('data-phase')} green time`, ...LIMITS.phaseTime, unit: 'seconds' });
                     if (v === null) valid = false; else phaseChanges.push([phaseEdges, v]);
                 }
@@ -522,7 +564,8 @@ export class UIManager {
             }
 
             node.name = this.inputNodeName.value;
-            node.type = type;
+            // The dropdown only offers real types; the guard is for the compiler.
+            if (isNodeType(type)) node.type = type;
             node.inflowRate = inflowRate;
             for (const [phaseEdges, seconds] of phaseChanges) setPhaseGreenSeconds(node, phaseEdges, seconds);
             
@@ -533,20 +576,20 @@ export class UIManager {
         }
     }
 
-    selectEdge(edge) {
+    selectEdge(edge: Edge): void {
         this.clearFieldErrors();
         this.selectedEdge = edge;
         this.selectedNode = null;
         this.updateSelectionUI(`Edge selected: ${edge.id}`);
         
-        this.inputSpeedLimit.value = edge.speedLimit;
+        this.inputSpeedLimit.value = String(edge.speedLimit);
         this.inputEdgeDirection.value = edge.pairedEdgeId ? 'two-way' : 'one-way';
         
         this.edgeControls.classList.remove('hidden');
         this.nodeControls.classList.add('hidden');
     }
 
-    clearSelection() {
+    clearSelection(): void {
         this.selectedNode = null;
         this.selectedEdge = null;
         this.clearFieldErrors();
@@ -557,11 +600,11 @@ export class UIManager {
         this.renderer.setSelection(null, null);
     }
 
-    updateSelectionUI(text) {
+    updateSelectionUI(text: string): void {
         this.selectionDetails.innerText = text;
     }
 
-    updateSelectedEdge() {
+    updateSelectedEdge(): void {
         if (this.selectedEdge) {
             const newSpeed = this.readField(this.inputSpeedLimit, { label: 'Speed limit', ...LIMITS.speedLimit, unit: 'km/h' });
             if (newSpeed === null) {
@@ -604,7 +647,7 @@ export class UIManager {
         }
     }
 
-    exportMap() {
+    exportMap(): void {
         this.graph.view = this.mapManager.getView();
         const json = this.graph.toJSON();
         const blob = new Blob([json], { type: 'application/json' });
@@ -616,8 +659,8 @@ export class UIManager {
         URL.revokeObjectURL(url);
     }
 
-    importMap(event) {
-        const file = event.target.files[0];
+    importMap(): void {
+        const file = this.fileImport.files?.[0];
         if (!file) return;
 
         if (this.graph.nodes.size > 0 && !confirm('Replace the current map with the imported file?')) {
@@ -626,9 +669,11 @@ export class UIManager {
         }
 
         const reader = new FileReader();
-        reader.onload = (e) => {
+        reader.onload = () => {
             try {
-                const { warnings } = this.graph.fromJSON(e.target.result);
+                const text = reader.result;
+                if (typeof text !== 'string') throw new Error('the file could not be read as text.');
+                const { warnings } = this.graph.fromJSON(text);
                 this.onGraphReplaced();
                 this.clearSelection();
                 this.mapManager.showView(this.graph.view, this.graph.getBounds());
@@ -640,7 +685,7 @@ export class UIManager {
                     this.updateSelectionUI(`Loaded with ${count}: ${shown}${more}`);
                 }
             } catch (err) {
-                alert('Failed to load map: ' + err.message);
+                alert('Failed to load map: ' + (err instanceof Error ? err.message : String(err)));
             } finally {
                 // Reset file input so the same file can be chosen again
                 this.fileImport.value = '';
@@ -653,7 +698,7 @@ export class UIManager {
         reader.readAsText(file);
     }
 
-    openReadme() {
+    openReadme(): void {
         this.readmeModal.classList.remove('hidden');
         fetch('./help.md')
             .then(res => res.text())
@@ -674,12 +719,12 @@ export class UIManager {
                     .replace(/\n\n/gim, '<p></p>');
                 this.readmeContent.innerHTML = html;
             })
-            .catch(err => {
+            .catch(() => {
                 this.readmeContent.innerHTML = '<p>Error loading help.md</p>';
             });
     }
 
-    closeReadme() {
+    closeReadme(): void {
         this.readmeModal.classList.add('hidden');
     }
 }

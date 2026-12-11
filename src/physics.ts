@@ -1,28 +1,39 @@
-import { getDistanceInMetres, bearingRadians } from './geo.js';
+import { getDistanceInMetres, bearingRadians } from './geo';
+import type { Edge, Graph, Node } from './graph';
+import type { TrafficLightSystem } from './trafficLights';
+
+/** Where a vehicle is on the ground, and which way it faces (radians anticlockwise from east, see geo.ts). */
+export interface VehiclePosition {
+    lat: number;
+    lng: number;
+    heading: number;
+}
 
 export class PhysicsEngine {
-    constructor(trafficLights) {
+    trafficLights: TrafficLightSystem;
+    vehicles: Vehicle[] = [];
+
+    /** Spawn timers map: node.id -> time since last spawn (ms) */
+    spawnTimers: Map<string, number> = new Map();
+
+    /** Entry backlogs: node.id -> vehicles waiting to enter the network */
+    entryQueues: Map<string, number> = new Map();
+
+    // Analytics
+    totalJourneyTimesMs = 0;
+    completedJourneys = 0;
+    currentBottleneckName = 'None';
+
+    /** Throughput sliding windows (1 minute): when each vehicle entered and left. */
+    spawnTimestamps: number[] = [];
+    despawnTimestamps: number[] = [];
+
+    constructor(trafficLights: TrafficLightSystem) {
         this.trafficLights = trafficLights;
-        this.vehicles = [];
-
-        // Spawn timers map: node.id -> time since last spawn (ms)
-        this.spawnTimers = new Map();
-
-        // Entry backlogs: node.id -> vehicles waiting to enter the network
-        this.entryQueues = new Map();
-
-        // Analytics
-        this.totalJourneyTimesMs = 0;
-        this.completedJourneys = 0;
-        this.currentBottleneckName = 'None';
-
-        // Throughput Sliding Windows (1 minute)
-        this.spawnTimestamps = [];
-        this.despawnTimestamps = [];
     }
 
     /** Clears every vehicle, spawn timer, backlog and statistic, as at the start of a run. */
-    reset() {
+    reset(): void {
         this.vehicles = [];
         this.spawnTimers.clear();
         this.entryQueues.clear();
@@ -33,10 +44,10 @@ export class PhysicsEngine {
         this.despawnTimestamps = [];
     }
 
-    getEdgeLength(edge) {
+    getEdgeLength(edge: Edge): number {
         // The length is cached on the edge itself, so it is dropped with the edge and
         // never shared with another map that happens to use the same id.
-        edge.lengthMetres ??= (() => {
+        const length = edge.lengthMetres ??= (() => {
             const points = [edge.startNode, ...edge.controlPoints, edge.endNode];
             let length = 0;
             for (let i = 0; i < points.length - 1; i++) {
@@ -44,13 +55,13 @@ export class PhysicsEngine {
             }
             return length;
         })();
-        return edge.lengthMetres;
+        return length;
     }
 
     /**
      * Finds the lat/lng position of a vehicle given its progress along an edge.
      */
-    getVehiclePosition(vehicle) {
+    getVehiclePosition(vehicle: Vehicle): VehiclePosition {
         const edge = vehicle.edge;
         const points = [edge.startNode, ...edge.controlPoints, edge.endNode];
         
@@ -84,7 +95,7 @@ export class PhysicsEngine {
         };
     }
 
-    update(deltaTimeMs, graph) {
+    update(deltaTimeMs: number, graph: Graph): void {
         const dt = deltaTimeMs / 1000; // seconds
 
         this.handleSpawning(dt, graph);
@@ -92,7 +103,7 @@ export class PhysicsEngine {
         this.filterThroughputWindows();
     }
 
-    filterThroughputWindows() {
+    filterThroughputWindows(): void {
         const now = performance.now();
         const oneMinuteAgo = now - 60000;
         
@@ -104,21 +115,21 @@ export class PhysicsEngine {
         }
     }
 
-    getSystemInflow() {
+    getSystemInflow(): number {
         return this.spawnTimestamps.length;
     }
 
-    getSystemOutflow() {
+    getSystemOutflow(): number {
         return this.despawnTimestamps.length;
     }
 
-    getVehiclesWaitingToEnter() {
+    getVehiclesWaitingToEnter(): number {
         let total = 0;
         for (const n of this.entryQueues.values()) total += n;
         return total;
     }
 
-    handleSpawning(dt, graph) {
+    handleSpawning(dt: number, graph: Graph): void {
         for (const node of graph.nodes.values()) {
             if (node.type !== 'inflow_outflow' || node.inflowRate <= 0) continue;
 
@@ -143,7 +154,7 @@ export class PhysicsEngine {
                 const edge = outgoingEdges[Math.floor(Math.random() * outgoingEdges.length)];
 
                 // Nearest vehicle to the start of the entry edge
-                let nearest = null;
+                let nearest: Vehicle | null = null;
                 for (const v of this.vehicles) {
                     if (v.edge === edge && (nearest === null || v.progress < nearest.progress)) nearest = v;
                 }
@@ -168,14 +179,16 @@ export class PhysicsEngine {
         }
     }
 
-    updateVehicles(dt, graph) {
+    updateVehicles(dt: number, graph: Graph): void {
         // Group vehicles by edge and sort by progress (descending) to find leaders
-        const edgeVehicles = new Map();
+        const edgeVehicles = new Map<string, Vehicle[]>();
         for (const v of this.vehicles) {
-            if (!edgeVehicles.has(v.edge.id)) {
-                edgeVehicles.set(v.edge.id, []);
+            let onEdge = edgeVehicles.get(v.edge.id);
+            if (!onEdge) {
+                onEdge = [];
+                edgeVehicles.set(v.edge.id, onEdge);
             }
-            edgeVehicles.get(v.edge.id).push(v);
+            onEdge.push(v);
         }
 
         for (const list of edgeVehicles.values()) {
@@ -186,15 +199,15 @@ export class PhysicsEngine {
         for (let i = 0; i < this.vehicles.length; i++) {
             const v = this.vehicles[i];
             const list = edgeVehicles.get(v.edge.id);
+            if (!list) continue; // Cannot happen: every vehicle was grouped above.
             const vIndex = list.indexOf(v);
             
-            let leader = null;
             let distanceToLeader = Infinity;
             let leaderSpeed = 0;
 
             if (vIndex > 0) {
                 // There is a vehicle ahead on the same edge
-                leader = list[vIndex - 1];
+                const leader = list[vIndex - 1];
                 distanceToLeader = leader.progress - v.progress - leader.length;
                 leaderSpeed = leader.speed;
             }
@@ -245,7 +258,7 @@ export class PhysicsEngine {
         this.calculateBottleneck(graph);
     }
 
-    calculateIDM(vehicle, distanceToLeader, leaderSpeed) {
+    calculateIDM(vehicle: Vehicle, distanceToLeader: number, leaderSpeed: number): number {
         // Intelligent Driver Model (IDM) equation
         const v = vehicle.speed;
         const v0 = vehicle.v0; // Desired speed
@@ -267,7 +280,7 @@ export class PhysicsEngine {
         return accel;
     }
 
-    routeVehicle(v) {
+    routeVehicle(v: Vehicle): void {
         const currentNode = v.edge.endNode;
 
         if (currentNode.type === 'inflow_outflow' || currentNode.edges.length === 0) {
@@ -295,9 +308,9 @@ export class PhysicsEngine {
         v.v0 = nextEdge.speedLimit / 3.6;
     }
 
-    calculateBottleneck(graph) {
+    calculateBottleneck(graph: Graph): void {
         let maxStationary = -1;
-        let bottleneckNode = null;
+        let bottleneckNode: Node | null = null;
 
         for (const node of graph.nodes.values()) {
             let stationaryCount = 0;
@@ -320,8 +333,33 @@ export class PhysicsEngine {
     }
 }
 
-class Vehicle {
-    constructor(edge) {
+export class Vehicle {
+    edge: Edge;
+    /** Metres along the current edge. */
+    progress: number;
+    /** m/s */
+    speed: number;
+    /** m/s^2 */
+    acceleration: number;
+    /** Average car length, in metres. */
+    length: number;
+
+    // IDM parameters
+    /** Desired speed, m/s. */
+    v0: number;
+    /** Minimum gap, m. */
+    s0: number;
+    /** Safe time headway, s. */
+    T: number;
+    /** Max acceleration, m/s^2. */
+    a: number;
+    /** Comfortable deceleration, m/s^2. */
+    b: number;
+
+    spawnTime: number;
+    markedForDespawn: boolean;
+
+    constructor(edge: Edge) {
         this.edge = edge;
         this.progress = 0; // Metres
         this.speed = 0; // m/s

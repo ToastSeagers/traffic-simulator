@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { validateNumber, LIMITS } from '../src/validate.js';
+import { validateNumber, LIMITS } from '../src/validate';
 
 const speed = { label: 'Speed limit', ...LIMITS.speedLimit, unit: 'km/h' };
 
@@ -7,8 +7,7 @@ describe('validateNumber', () => {
     it('refuses blank and whitespace-only values', () => {
         for (const raw of ['', '   ', null, undefined]) {
             const r = validateNumber(raw, speed);
-            expect(r.ok).toBe(false);
-            expect(r.message).toBe('Speed limit is blank. Enter a whole number from 10 to 120 km/h.');
+            expect(r).toEqual({ ok: false, message: 'Speed limit is blank. Enter a whole number from 10 to 120 km/h.' });
         }
     });
 
@@ -30,8 +29,7 @@ describe('validateNumber', () => {
 
     it('refuses absurd values above the maximum', () => {
         const r = validateNumber('500', speed);
-        expect(r.ok).toBe(false);
-        expect(r.message).toBe('Speed limit must be a whole number from 10 to 120 km/h.');
+        expect(r).toEqual({ ok: false, message: 'Speed limit must be a whole number from 10 to 120 km/h.' });
         expect(validateNumber('99999999999', speed).ok).toBe(false);
     });
 

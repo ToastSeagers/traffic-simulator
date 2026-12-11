@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { clampFrameDelta, MAX_FRAME_DELTA_MS } from '../src/loopTiming.js';
+import { clampFrameDelta, MAX_FRAME_DELTA_MS } from '../src/loopTiming';
 
 describe('clampFrameDelta', () => {
     it('clampFrameDelta passes small values through', () => {

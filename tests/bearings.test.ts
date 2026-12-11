@@ -1,15 +1,16 @@
 import { describe, it, expect } from 'vitest';
-import { bearingRadians, getDistanceInMetres } from '../src/geo.js';
-import { PhysicsEngine } from '../src/physics.js';
-import { groupEdgesIntoPhases } from '../src/trafficLights.js';
-import { makeGraph, BASE } from './helpers.js';
+import { bearingRadians, getDistanceInMetres } from '../src/geo';
+import type { Edge } from '../src/graph';
+import { PhysicsEngine } from '../src/physics';
+import { groupEdgesIntoPhases } from '../src/trafficLights';
+import { makeGraph, StubLights, vehicleAt } from './helpers';
 
 const COS_LAT = Math.cos((34 * Math.PI) / 180);
-const deg = (r) => (r * 180) / Math.PI;
+const deg = (r: number) => (r * 180) / Math.PI;
 
 // Node offsets (raw degrees) that put a point about 0.001 degrees of latitude away on the ground at a true
 // angle (degrees, 0 = east, counter-clockwise).
-const trueOffset = (angleDeg, size = 0.001) => {
+const trueOffset = (angleDeg: number, size = 0.001): [number, number] => {
     const r = (angleDeg * Math.PI) / 180;
     return [(Math.cos(r) * size) / COS_LAT, Math.sin(r) * size];
 };
@@ -42,8 +43,8 @@ describe('vehicle heading', () => {
     it('is pi/4 on a road that is truly north-east on the ground', () => {
         const [dx, dy] = trueOffset(45);
         const { edges } = makeGraph({ nodes: [[0, 0], [dx, dy]], edges: [[0, 1]] });
-        const physics = new PhysicsEngine({ getState: () => 'green', controllers: new Map() });
-        const pos = physics.getVehiclePosition({ edge: edges[0], progress: 10 });
+        const physics = new PhysicsEngine(new StubLights('green'));
+        const pos = physics.getVehiclePosition(vehicleAt(edges[0], 10));
         expect(Math.abs(pos.heading - Math.PI / 4)).toBeLessThan(1e-3);
     });
 });
@@ -54,8 +55,8 @@ describe('groupEdgesIntoPhases with ground bearings', () => {
         // degrees from exactly opposite (inside the 45 degree tolerance). Their raw
         // lat/lng angles are 39.7 and 267.6, which is 47.9 from opposite (outside it).
         const heads = [45, 268];
-        const nodes = [[0, 0]];
-        const edges = [];
+        const nodes: [number, number][] = [[0, 0]];
+        const edges: [number, number][] = [];
         heads.forEach((h, i) => {
             const [dx, dy] = trueOffset(h);
             nodes.push([-dx, -dy]);
@@ -63,7 +64,7 @@ describe('groupEdgesIntoPhases with ground bearings', () => {
         });
         const made = makeGraph({ nodes, edges, types: { 0: 'traffic_light' } });
 
-        const rawAngle = (e) => deg(Math.atan2(e.endNode.lat - e.startNode.lat, e.endNode.lng - e.startNode.lng));
+        const rawAngle = (e: Edge) => deg(Math.atan2(e.endNode.lat - e.startNode.lat, e.endNode.lng - e.startNode.lng));
         const raw = made.edges.map((e) => ((rawAngle(e) % 360) + 360) % 360);
         expect(Math.abs(raw[1] - ((raw[0] + 180) % 360))).toBeGreaterThan(45);
 

@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { Graph } from '../src/graph.js';
-import { PhysicsEngine } from '../src/physics.js';
-import { TrafficLightSystem } from '../src/trafficLights.js';
-import { seededRandom } from './helpers.js';
+import { Graph } from '../src/graph';
+import { PhysicsEngine } from '../src/physics';
+import { TrafficLightSystem } from '../src/trafficLights';
+import { seededRandom } from './helpers';
 
 // Characterisation snapshot of the whole simulation on the Kenilworth example.
 // REPO-05 (TypeScript) and REPO-09 (sim/UI split) must keep it green WITHOUT editing
@@ -11,7 +11,7 @@ import { seededRandom } from './helpers.js';
 // "golden: <why>" in its commit message.
 
 const DT_MS = 50;
-const round = (n) => Math.round(n * 1000) / 1000;
+const round = (n: number) => Math.round(n * 1000) / 1000;
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -31,7 +31,7 @@ describe('golden run: Kenilworth Murray Road', () => {
         lights.init(graph);
         const physics = new PhysicsEngine(lights);
 
-        const snapshots = {};
+        const snapshots: Record<string, unknown> = {};
         const marks = new Set([10, 30, 60, 120]);
         for (let step = 1; step <= (120 * 1000) / DT_MS; step++) {
             simMs = step * DT_MS; // advance the mocked clock with simulated time

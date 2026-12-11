@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { PhysicsEngine } from '../src/physics.js';
-import { Graph } from '../src/graph.js';
-import { makeGraph, BASE } from './helpers.js';
+import { PhysicsEngine } from '../src/physics';
+import { Graph } from '../src/graph';
+import { makeGraph, BASE, must, StubLights, vehicleAt } from './helpers';
 
-const physics = () => new PhysicsEngine({ getState: () => 'green', controllers: new Map() });
+const physics = () => new PhysicsEngine(new StubLights('green'));
 
 describe('edge length', () => {
     it('measures 0.001 degrees of latitude as 111.19 m', () => {
@@ -30,7 +30,7 @@ describe('edge length', () => {
         const a = graph.addNode(BASE.lat, BASE.lng);
         const b = graph.addNode(cp1.lat, cp1.lng);
         const c = graph.addNode(cp2.lat, cp2.lng);
-        const legs = [graph.addEdge(a, b), graph.addEdge(b, c), graph.addEdge(c, nodes[1])];
+        const legs = [must(graph.addEdge(a, b)), must(graph.addEdge(b, c)), must(graph.addEdge(c, nodes[1]))];
         const p = physics();
         const sum = legs.reduce((total, e) => total + p.getEdgeLength(e), 0);
         expect(p.getEdgeLength(edges[0])).toBeCloseTo(sum, 6);
@@ -40,7 +40,7 @@ describe('edge length', () => {
         const { edges } = makeGraph({ nodes: [[0, 0], [0, 0]], edges: [[0, 1]] });
         const p = physics();
         expect(p.getEdgeLength(edges[0])).toBe(0);
-        const pos = p.getVehiclePosition({ edge: edges[0], progress: 0 });
+        const pos = p.getVehiclePosition(vehicleAt(edges[0], 0));
         expect(Number.isNaN(pos.lat)).toBe(false);
         expect(Number.isNaN(pos.lng)).toBe(false);
         expect(Number.isNaN(pos.heading)).toBe(false);
@@ -58,7 +58,7 @@ describe('edge length', () => {
         // Expected: the two legs, each measured as its own straight edge.
         const a = graph.addNode(nodes[0].lat, nodes[0].lng);
         const b = graph.addNode(cp.lat, cp.lng);
-        const legs = [graph.addEdge(a, b), graph.addEdge(b, nodes[1])];
+        const legs = [must(graph.addEdge(a, b)), must(graph.addEdge(b, nodes[1]))];
         const expected = legs.reduce((total, e) => total + p.getEdgeLength(e), 0);
         expect(p.getEdgeLength(edges[0])).toBeCloseTo(expected, 6);
         expect(expected).toBeGreaterThan(p.getEdgeLength(legs[0]));
@@ -87,11 +87,11 @@ describe('edge length', () => {
 
         const g1 = new Graph();
         g1.fromJSON(short);
-        expect(p.getEdgeLength(g1.edges.get('edge_0'))).toBeLessThan(200);
+        expect(p.getEdgeLength(must(g1.edges.get('edge_0')))).toBeLessThan(200);
 
         const g2 = new Graph();
         g2.fromJSON(long);
-        expect(p.getEdgeLength(g2.edges.get('edge_0'))).toBeCloseTo(922, 0);
+        expect(p.getEdgeLength(must(g2.edges.get('edge_0')))).toBeCloseTo(922, 0);
     });
 });
 
@@ -104,14 +104,14 @@ describe('getVehiclePosition', () => {
 
     it('progress 0 is the start node', () => {
         const { p, edge, nodes } = setup();
-        const pos = p.getVehiclePosition({ edge, progress: 0 });
+        const pos = p.getVehiclePosition(vehicleAt(edge, 0));
         expect(pos.lat).toBeCloseTo(nodes[0].lat, 9);
         expect(pos.lng).toBeCloseTo(nodes[0].lng, 9);
     });
 
     it('half the length is the midpoint (within 1 m)', () => {
         const { p, edge, nodes, length } = setup();
-        const pos = p.getVehiclePosition({ edge, progress: length / 2 });
+        const pos = p.getVehiclePosition(vehicleAt(edge, length / 2));
         const midLat = (nodes[0].lat + nodes[1].lat) / 2;
         // 1 m is about 9e-6 degrees of latitude.
         expect(Math.abs(pos.lat - midLat)).toBeLessThan(9e-6);
@@ -119,7 +119,7 @@ describe('getVehiclePosition', () => {
 
     it('clamps progress beyond the length to the end node', () => {
         const { p, edge, nodes, length } = setup();
-        const pos = p.getVehiclePosition({ edge, progress: length + 500 });
+        const pos = p.getVehiclePosition(vehicleAt(edge, length + 500));
         expect(pos.lat).toBeCloseTo(nodes[1].lat, 9);
         expect(pos.lng).toBeCloseTo(nodes[1].lng, 9);
     });

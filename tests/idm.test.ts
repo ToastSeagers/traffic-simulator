@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { PhysicsEngine } from '../src/physics.js';
-import { TrafficLightSystem } from '../src/trafficLights.js';
-import { makeGraph } from './helpers.js';
+import { PhysicsEngine, Vehicle } from '../src/physics';
+import { TrafficLightSystem } from '../src/trafficLights';
+import { makeGraph, StubLights, must } from './helpers';
 
-const redLight = () => ({ getState: () => 'red', controllers: new Map() });
+const redLight = () => (new StubLights('red'));
 const DT_MS = 50;
 
 // 300 m of due-north road: 300 / 111,195 degrees of latitude.
@@ -17,7 +17,7 @@ function approachGraph(lengthDeg = METRES_300, speed = 50) {
     });
 }
 
-function withInflow(g, rate) {
+function withInflow(g: ReturnType<typeof approachGraph>, rate: number) {
     g.nodes[0].inflowRate = rate;
     return g;
 }
@@ -69,7 +69,7 @@ describe('IDM at a red light', () => {
         const length = physics.getEdgeLength(g.edges[1]);
         expect(lights.getState(g.edges[1])).toBe('red');
 
-        let first = null;
+        let first: Vehicle | undefined;
         const step = () => {
             lights.update(DT_MS);
             physics.update(DT_MS, g.graph);
@@ -77,9 +77,10 @@ describe('IDM at a red light', () => {
         };
         for (let i = 0; i < 19.9 * (1000 / DT_MS); i++) step();
         expect(lights.getState(g.edges[1])).toBe('red');
-        expect(first.speed).toBeLessThan(0.5); // still settling: the IDM stop is asymptotic
-        expect(first.progress).toBeGreaterThan(length - 8);
-        expect(first.progress).toBeLessThan(length);
+        const car = must(first);
+        expect(car.speed).toBeLessThan(0.5); // still settling: the IDM stop is asymptotic
+        expect(car.progress).toBeGreaterThan(length - 8);
+        expect(car.progress).toBeLessThan(length);
 
         for (let i = 0; i < 10 * (1000 / DT_MS); i++) step();
         expect(lights.getState(g.edges[1])).toBe('green');
@@ -94,8 +95,8 @@ describe('IDM on a free road', () => {
             makeGraph({ nodes: [[0, 0], [0, 1500 / 111194.93]], edges: [[0, 1, 50]], types: { 0: 'inflow_outflow' } }),
             60
         );
-        const physics = new PhysicsEngine({ getState: () => 'green', controllers: new Map() });
-        let first = null;
+        const physics = new PhysicsEngine(new StubLights('green'));
+        let first: Vehicle | undefined;
         let reachedAt = null;
         let t = 0;
         for (let i = 0; i < 120 * (1000 / DT_MS); i++) {

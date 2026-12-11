@@ -77,6 +77,18 @@
  ],
  "BUG-10": [
   "done",
-  "Merged (task/BUG-10-bearings). src/geo.js bearingRadians; a car on a diagonal road matches the road on screen to 0.02 degrees (old maths was 5.3 off)."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/16 (merge commit 4a3b4dc). src/geo.js; headings match the road to 0.02 degrees."
+ ],
+ "DOC-12": [
+  "done",
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/17 (merge commit de63fcd). Documentation rule, PR template, docs/user/whats-new.md."
+ ],
+ "OSM-01": [
+  "done",
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/18 (merge commit b069bd7). docs/design/osm-import.md and two Overpass fixtures. Four \"Needs Toast\" items with recommendations in place."
+ ],
+ "REPO-05": [
+  "done",
+  "Merged (task/REPO-05-typescript). Strict TypeScript, npm run typecheck exits 0, no any; golden snapshot only renamed. Checked in the browser."
  ]
 }

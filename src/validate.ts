@@ -1,21 +1,32 @@
+/** An allowed range, both ends included. */
+export interface NumberLimits {
+    min: number;
+    max: number;
+}
+
 /**
  * Limits for the numbers a user can type, in one place. The editor fields, the
  * map file loader and index.html all use these.
  */
-export const LIMITS = {
+export const LIMITS: Record<'speedLimit' | 'inflowRate' | 'phaseTime', NumberLimits> = {
     speedLimit: { min: 10, max: 120 }, // km/h
     inflowRate: { min: 0, max: 100 }, // vehicles per minute
     phaseTime: { min: 5, max: 120 }, // seconds of green
 };
 
+export interface NumberRules extends NumberLimits {
+    label: string;
+    unit?: string;
+    integer?: boolean;
+}
+
+export type NumberResult = { ok: true; value: number } | { ok: false; message: string };
+
 /**
  * Checks the text of a number field. Nothing is clamped or repaired: a bad value is
  * refused, so the caller can leave everything as it was and show the message.
- * @param {string|number|null|undefined} raw What the field holds (an input's .value).
- * @param {{ label: string, min: number, max: number, unit?: string, integer?: boolean }} rules
- * @returns {{ ok: true, value: number } | { ok: false, message: string }}
  */
-export function validateNumber(raw, { label, min, max, unit = '', integer = true }) {
+export function validateNumber(raw: string | number | null | undefined, { label, min, max, unit = '', integer = true }: NumberRules): NumberResult {
     const range = `${integer ? 'a whole number' : 'a number'} from ${min} to ${max}${unit ? ' ' + unit : ''}`;
     const text = raw === null || raw === undefined ? '' : String(raw).trim();
     if (text === '') {

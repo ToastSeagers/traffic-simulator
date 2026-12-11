@@ -1,9 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { getCardinalDirection, groupEdgesIntoPhases, TrafficLightSystem } from '../src/trafficLights.js';
-import { makeGraph, junction, crossroads, tJunction, skewed, yJunction, BASE } from './helpers.js';
+import type { Edge } from '../src/graph';
+import { getCardinalDirection, groupEdgesIntoPhases, TrafficLightSystem } from '../src/trafficLights';
+import { makeGraph, junction, crossroads, tJunction, skewed, yJunction, BASE, must } from './helpers';
 
 // Phases as a sorted list of sorted edge-id lists, so input order does not matter.
-const phaseSets = (edges) =>
+const phaseSets = (edges: Edge[]) =>
     groupEdgesIntoPhases(edges)
         .map((p) => p.edges.map((e) => e.id).sort())
         .sort();
@@ -75,7 +76,7 @@ describe('TrafficLightSystem.reset', () => {
         const { graph } = crossroads();
         const lights = new TrafficLightSystem();
         lights.init(graph);
-        const controller = () => lights.controllers.get('node_0');
+        const controller = () => must(lights.controllers.get('node_0'));
 
         // 15 s green, 3 s amber and 2 s all red bring the light to its second phase.
         for (let i = 0; i < 250; i++) lights.update(100);
