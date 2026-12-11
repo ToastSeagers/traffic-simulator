@@ -41,8 +41,12 @@ export function formatWorst(metrics: SimMetrics): string {
         : `${bottleneck.label} (${bottleneck.meanDelay.toFixed(1)} s)`;
 }
 
-/** Queue now and the longest seen, "3 now, longest 9". */
+/**
+ * Queue now and the longest seen after the warm-up, "3 now, longest 9". During the warm-up the
+ * longest is not measured yet, so it says so rather than showing 0 next to a real queue.
+ */
 export function formatQueues(metrics: SimMetrics): string {
+    if (!metrics.measuring) return `${metrics.queueNow} now, longest not measured yet`;
     const longest = metrics.approaches.reduce((max, a) => Math.max(max, a.maxQueue), 0);
     return `${metrics.queueNow} now, longest ${longest}`;
 }

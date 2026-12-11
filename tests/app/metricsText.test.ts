@@ -37,6 +37,11 @@ describe('metrics in words', () => {
         for (const [, value] of resultRows(metricsAfter(10))) expect(value).not.toMatch(/NaN/);
     });
 
+    it('does not show a longest queue of 0 while warming up', () => {
+        expect(dashboardRows(metricsAfter(30)).queues).toMatch(/now, longest not measured yet$/);
+        expect(dashboardRows(metricsAfter(600)).queues).toMatch(/now, longest \d+$/);
+    });
+
     it('formats times and shows the figures once measuring', () => {
         expect(formatClock(187)).toBe('3:07');
         expect(formatJourney(45)).toBe('45 s');
