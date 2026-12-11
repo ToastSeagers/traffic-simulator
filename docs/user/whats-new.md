@@ -14,6 +14,8 @@ This page lists the changes you can see in the Traffic Simulator, newest first. 
 
 ## 11 December 2026
 
+- **Amber and start-up at traffic lights.** On amber, a car now goes through if it cannot stop comfortably before the line, and stops if it can. It no longer slams on the brakes right at the line. When a light turns green, stopped cars take a moment to react before moving off, one after another, so a queue pulls away like a real one: about one car every 2 seconds. Traffic that used to clear instantly now clears a little slower, so journey times and queues on signalised roads will be somewhat longer.
+
 - **Run number.** Under the speed buttons, the run number decides the traffic's random choices. Use the same number and you get exactly the same run, on any computer. Change it, or press Pick random, to see a different run. It is saved with your map, and older maps open with number 1.
 
 - **Speed control.** Choose 1x, 5x, 20x or Max under Simulation Controls. The simulation now runs in fixed 0.1 second steps, so a run gives the same numbers whatever your computer or speed. Pausing, or switching to another tab, no longer makes traffic jump when you come back, and the one-minute flow counts and signal timings follow simulated time. The page tells you when your computer cannot keep up with the speed you asked for.

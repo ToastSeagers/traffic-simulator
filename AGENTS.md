@@ -67,6 +67,7 @@ src/
     graph.ts              Graph, Node, Edge; JSON save and load; MapFileError
     geometry.ts           distances in metres, bearings (radians anticlockwise from east), edge length and position along an edge
     validate.ts           limits for typed numbers and the editor fields
+    params.ts             DEFAULT_PARAMS: tunable values with their sources (amber deceleration, start-up reaction time so far)
     rng.ts                seeded random numbers: createRng (mulberry32), named streams (deriveStream, RngStreams), hashSeed
     types.ts              shared types: LatLng, NodeType, LightState, MapView, Bounds and the map file (NodeJSON, EdgeJSON, GraphJSON)
   app/                    the browser app: needs a DOM; may import from ../sim (index.ts) only
@@ -109,7 +110,7 @@ A saved map is JSON written by `Graph.toJSON()` and read by `Graph.fromJSON()`:
 
 ## What the simulation does today (and does not)
 
-- Vehicles follow the Intelligent Driver Model (IDM) in `physics.ts`. Traffic lights run phases with amber and an all-red gap. Phases are grouped from approach geometry.
+- Vehicles follow the Intelligent Driver Model (IDM) in `physics.ts`. Traffic lights run phases with amber and an all-red gap. Phases are grouped from approach geometry. On amber a driver decides once: stop if `v^2 / (2 * 3.7) <= distance to the line - 0.75 m`, otherwise go through (CORE-09). A stopped vehicle that is free to move off waits 0.3 s first, so a queue starts as a wave and loses about 1.5 s at the start of green.
 - `inflow_outflow` nodes spawn vehicles at their rate; a blocked entry puts the vehicle in an entry queue ("Waiting to enter" on the dashboard) instead of stacking cars.
 - Vehicles pick a **random** outgoing edge at each junction. There is no routing or trip planning yet (tracked in brief 04).
 - `stop_sign` is stored and drawn but **never read** by the physics: a 4-way stop does nothing. Junctions have no conflict handling (cars can drive through each other).
