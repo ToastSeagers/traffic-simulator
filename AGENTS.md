@@ -72,7 +72,15 @@ src/
   app/                    the browser app: needs a DOM; may import from ../sim (index.ts) only
     main.ts               app start and the requestAnimationFrame loop (index.html loads this)
     dashboard.ts          renderDashboard(metrics): writes the numbers into the page
-    ui.ts                 DOM, panels and event listeners
+    ui.ts                 UIManager: wires the panel (mode and tool buttons, Export / Import, keyboard) to the modules below
+    ui/                   one job per file (UX-10)
+      selection.ts        SelectionModel: the selected node or road, the road start while drawing, subscribe(); the renderer reads it
+      inspector.ts        the Selection panel: node and road forms, message line, deleteSelection()
+      phases.ts           the green-time rows for a traffic light
+      fields.ts           number field checks and the messages under them
+      mapInput.ts         pointer handling on the map: select, drag, bend points, draw roads
+      help.ts             the Help dialog (loads public/help.md)
+    io/mapFile.ts         export to and import from a map file in the browser
     map.ts                Leaflet setup and lat/lng to screen conversion
     renderer.ts           Canvas drawing only
     loop.ts               pure loop maths: planSteps/planFrame (accumulator, step cap), SpeedMeter
@@ -89,7 +97,7 @@ The boundary is one-way: `src/app` imports `src/sim`, never the other way. `tsco
 
 ## Architecture rules
 
-1. **Separation of concerns by module** (table above). Canvas code stays in `renderer.ts`, DOM code in `ui.ts`, `dashboard.ts` and `main.ts` (all in `src/app/`), maths in `src/sim/` (`physics.ts`, `idm.ts`, `signals.ts`).
+1. **Separation of concerns by module** (table above). Canvas code stays in `renderer.ts`, DOM code in `ui.ts` and `ui/` (panel code), `dashboard.ts` and `main.ts` (all in `src/app/`), maths in `src/sim/` (`physics.ts`, `idm.ts`, `signals.ts`).
 2. **The simulation runs independently of the frame rate.** `Simulation.step()` advances exactly 0.1 s (`SimClock`). The app loop (`src/app/loop.ts`) keeps an accumulator: real frame time (clamped to 0.25 s) times the speed (1, 5, 20, or max) gives the steps owed, capped at 200 a frame. Pausing runs no steps. Do not add code that depends on the frame time.
 3. **No new objects in the render loop.** Pre-calculate complex maths. Use object pooling for vehicles if counts pass about 1000 (not done yet).
 4. **The road network is a directed graph.** Nodes are intersections, edges are road segments. A two-way road is two edges linked by `pairedEdgeId`.
@@ -121,7 +129,7 @@ A saved map is JSON written by `Graph.toJSON()` and read by `Graph.fromJSON()`:
 - Write or update a test with every behaviour change. A simulation change needs a test that shows the behaviour, not just that the code runs.
 - `tests/golden.test.ts` pins the whole simulation against `tests/__snapshots__/golden.test.ts.snap`. **The golden snapshot only changes in a commit whose message says `golden: <why>`.** Refactors (REPO-05, REPO-09) must keep it green without editing it.
 - Known wrong behaviour is pinned with clearly marked tests, and fixed behaviour is waiting as `it.todo`. A BUG task flips them.
-- `src/app/main.ts` and `src/app/ui.ts` need a DOM, so Vitest does not import them (the environment is `node`). Test logic by keeping it out of those files, in `src/sim/`. `tests/sim/boundary.test.ts` runs the whole simulation headless.
+- `src/app/main.ts`, `src/app/ui.ts` and the DOM modules in `src/app/ui/` need a DOM, so Vitest does not import them (the environment is `node`); `ui/selection.ts` has none and is tested in `tests/app/selection.test.ts`. Test logic by keeping it out of those files, in `src/sim/`. `tests/sim/boundary.test.ts` runs the whole simulation headless.
 - Vitest config key names change between majors: check https://vitest.dev/guide/ before editing the `test` block.
 
 ## Coding conventions

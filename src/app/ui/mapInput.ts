@@ -1,0 +1,211 @@
+import type { Edge, Graph, LatLng, Node } from '../../sim';
+import type { MapManager } from '../map';
+import type { ControlPointHit, Renderer } from '../renderer';
+import type { SelectionModel } from './selection';
+
+/** The editor's current mode and tool. UIManager changes it; the map input only reads it. */
+export interface EditorState {
+    mode: 'edit' | 'sim';
+    editSubMode: 'select' | 'draw';
+}
+
+/**
+ * Everything the pointer does on the map in Edit Mode: select, drag nodes and bend points,
+ * add a bend point with a double-click, and draw roads. Hit tests come from the renderer.
+ */
+export class MapInput {
+    private draggingNode: Node | null = null;
+    private draggingControlPoint: ControlPointHit | null = null;
+    /** The last Draw-mode click, so the second click of a double-click can be ignored. */
+    private lastClickPixel: { x: number; y: number } | null = null;
+    private lastClickTime = 0;
+
+    constructor(
+        private readonly graph: Graph,
+        private readonly renderer: Renderer,
+        private readonly mapManager: MapManager,
+        private readonly selection: SelectionModel,
+        private readonly state: EditorState
+    ) {
+        this.bindMapEvents();
+    }
+
+    /** Escape: drop the selection and any half-drawn road, then redraw. */
+    dismiss(): void {
+        this.selection.clear();
+        this.selection.setDrawingStart(null);
+        this.renderer.draw();
+    }
+
+    /** Drops half-finished gestures (a road being drawn, a drag) when the mode changes. */
+    abortGestures(): void {
+        this.selection.setDrawingStart(null);
+        this.draggingNode = null;
+        this.draggingControlPoint = null;
+        this.mapManager.map.dragging.enable();
+    }
+
+    /** A click on the map (not a drag): select, or place nodes and roads, depending on the tool. */
+    handleClick(lat: number, lng: number): void {
+        if (this.state.mode !== 'edit') return;
+        if (this.draggingNode || this.draggingControlPoint) return;
+        if (this.state.editSubMode === 'draw' && this.isRepeatClick(lat, lng)) return;
+
+        const clickedNode = this.renderer.findNodeAt(lat, lng);
+        if (this.state.editSubMode === 'select') {
+            this.selectAt(clickedNode, lat, lng);
+        } else {
+            this.drawAt(clickedNode, lat, lng);
+        }
+    }
+
+    private selectAt(clickedNode: Node | null, lat: number, lng: number): void {
+        if (clickedNode) {
+            this.selection.selectNode(clickedNode);
+            return;
+        }
+        const clickedEdge = this.renderer.findEdgeAt(lat, lng);
+        if (clickedEdge) this.selection.selectEdge(clickedEdge);
+        else this.selection.clear();
+    }
+
+    private drawAt(clickedNode: Node | null, lat: number, lng: number): void {
+        const start = this.selection.drawingStart;
+        if (clickedNode) {
+            if (start && start !== clickedNode) this.connectNodes(start, clickedNode);
+            // The renderer highlights the node the next road starts from.
+            this.selection.setDrawingStart(clickedNode);
+            return;
+        }
+        // Clicked empty space: create a new node, joined to the road being drawn.
+        let newNode: Node | null = null;
+        this.graph.batch(() => {
+            newNode = this.graph.addNode(lat, lng);
+            if (start) this.connectNodes(start, newNode);
+        });
+        this.selection.setDrawingStart(newNode);
+    }
+
+    /**
+     * Draws a road from one node to another. If the opposite road already exists on its own, the
+     * two are joined into one two-way road (the older road keeps its curve).
+     */
+    private connectNodes(from: Node, to: Node): void {
+        this.graph.batch(() => {
+            const edge = this.graph.addEdge(from, to);
+            if (!edge) return;
+            const opposite = to.edges.find((e) => e.endNode === from);
+            if (opposite && !opposite.pairedEdgeId) this.graph.pairEdges(opposite, edge);
+        });
+    }
+
+    /**
+     * True when this click is the second half of a double-click (within 5 px and 300 ms of the
+     * last one), which would otherwise place two nodes on top of each other. Records the click.
+     */
+    private isRepeatClick(lat: number, lng: number): boolean {
+        const pixel = this.mapManager.latLngToPixel(lat, lng);
+        const now = performance.now();
+        const last = this.lastClickPixel;
+        const repeat =
+            last !== null &&
+            now - this.lastClickTime < 300 &&
+            Math.hypot(pixel.x - last.x, pixel.y - last.y) <= 5;
+        this.lastClickPixel = pixel;
+        this.lastClickTime = now;
+        return repeat;
+    }
+
+    private bindMapEvents(): void {
+        const map = this.mapManager.map;
+
+        map.on('mousedown', (e) => {
+            if (this.state.mode !== 'edit' || this.state.editSubMode !== 'select') return;
+            const { lat, lng } = e.latlng;
+            // Grab a node first, then a bend point of the selected road.
+            const node = this.renderer.findNodeAt(lat, lng);
+            const bend = node ? null : this.renderer.findControlPointAt(lat, lng);
+            if (node) this.draggingNode = node;
+            else if (bend) this.draggingControlPoint = bend;
+            else return;
+            map.dragging.disable();
+        });
+
+        map.on('mousemove', (e) => {
+            if (this.state.mode !== 'edit') return;
+            // The button was released somewhere we did not hear about (outside the window, say).
+            if (
+                (this.draggingNode || this.draggingControlPoint) &&
+                (e.originalEvent.buttons & 1) === 0
+            ) {
+                this.endDrag();
+                return;
+            }
+            if (this.draggingNode) {
+                this.draggingNode.lat = e.latlng.lat;
+                this.draggingNode.lng = e.latlng.lng;
+                this.graph.invalidateNode(this.draggingNode);
+                this.renderer.draw();
+            } else if (this.draggingControlPoint) {
+                this.moveBendPoint(this.draggingControlPoint, e.latlng);
+                this.renderer.draw();
+            }
+        });
+
+        map.on('mouseup', () => this.endDrag());
+        // Releasing the button over the panel, outside the page, or switching window must end the drag too.
+        window.addEventListener('mouseup', () => this.endDrag());
+        window.addEventListener('blur', () => this.endDrag());
+
+        map.on('dblclick', (e) => {
+            if (this.state.mode !== 'edit') return;
+            this.addBendPoint(e.latlng);
+        });
+    }
+
+    /** Moves a bend point, and the matching one on the road coming back (they mirror each other). */
+    private moveBendPoint({ edge, index }: ControlPointHit, to: LatLng): void {
+        edge.controlPoints[index].lat = to.lat;
+        edge.controlPoints[index].lng = to.lng;
+        this.graph.invalidateEdge(edge);
+        if (!edge.pairedEdgeId) return;
+        const paired = this.graph.edges.get(edge.pairedEdgeId);
+        if (paired && paired.controlPoints.length === edge.controlPoints.length) {
+            const pairedIdx = paired.controlPoints.length - 1 - index;
+            paired.controlPoints[pairedIdx].lat = to.lat;
+            paired.controlPoints[pairedIdx].lng = to.lng;
+            this.graph.invalidateEdge(paired);
+        }
+    }
+
+    /** Double-clicking the selected road adds a bend point there (and on the road coming back). */
+    private addBendPoint(at: LatLng): void {
+        const selected: Edge | null = this.selection.edge;
+        if (this.state.editSubMode !== 'select' || !selected) return;
+        const clicked = this.renderer.findEdgeAt(at.lat, at.lng);
+        if (clicked !== selected && clicked?.pairedEdgeId !== selected.id) return;
+
+        const index = this.renderer.findBestControlPointInsertion(selected, at.lat, at.lng);
+        selected.controlPoints.splice(index, 0, { lat: at.lat, lng: at.lng });
+        this.graph.invalidateEdge(selected);
+
+        const paired = selected.pairedEdgeId ? this.graph.edges.get(selected.pairedEdgeId) : null;
+        if (paired) {
+            const pairedIdx = paired.controlPoints.length - index;
+            paired.controlPoints.splice(pairedIdx, 0, { lat: at.lat, lng: at.lng });
+            this.graph.invalidateEdge(paired);
+        }
+        this.graph.notifyChanged();
+        this.renderer.draw();
+    }
+
+    /** Ends a node or bend-point drag, however it ended. Safe to call when nothing is being dragged. */
+    private endDrag(): void {
+        if (!this.draggingNode && !this.draggingControlPoint) return;
+        this.draggingNode = null;
+        this.draggingControlPoint = null;
+        this.mapManager.map.dragging.enable();
+        // Once per drag, not on every mousemove.
+        this.graph.notifyChanged();
+    }
+}
