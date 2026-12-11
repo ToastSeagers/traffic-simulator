@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - main
-      - task/REPO-07-08-lint-ci # TEMPORARY: remove before merging
   pull_request:
 
 permissions:
