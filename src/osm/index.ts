@@ -14,6 +14,17 @@ import type { ImportContext, ImportOptions, ImportResult, ImportSummary } from '
 export { convertOverpass, validateResponse } from './convert';
 export { applyControls } from './controls';
 export { simplifyGeometry, simplifyTopology } from './simplify';
+export { mergeGraphs, MERGE } from './merge';
+export type { MergeSummary, MergeResult } from './merge';
+export {
+    ROAD_KINDS,
+    AREA_CHOICES,
+    NO_KINDS_MESSAGE,
+    classesForKinds,
+    defaultKinds,
+    isAreaChoice,
+} from './filters';
+export type { RoadKind, RoadKindId, AreaChoice } from './filters';
 export { buildQuery, boxAreaKm2, cacheKey, checkBox, roundBox } from './query';
 export type { BoxCheck } from './query';
 export { OsmImportError } from './types';

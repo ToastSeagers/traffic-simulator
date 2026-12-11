@@ -56,6 +56,8 @@ export class Renderer {
     hoveredEdges: Edge[] | null = null;
     /** The Draw Road preview, or null when the tool is not in use. Set through setDrawPreview. */
     drawPreview: DrawPreview | null = null;
+    /** The roads an import would bring in, drawn over the map (OSM-07), or null. Set through setImportPreview. */
+    private importPreview: Graph | null = null;
 
     // Colors
     NODE_RADIUS = 8;
@@ -64,6 +66,8 @@ export class Renderer {
 
     EDGE_COLOR = '#888888';
     EDGE_SELECTED_COLOR = '#ffeb3b'; // Yellow
+    /** Roads an import would add. Matches --preview-colour in index.css, which the legend swatch uses. */
+    IMPORT_PREVIEW_COLOR = '#ff8a3d';
 
     CP_RADIUS = 5;
     CP_COLOR = '#03a9f4'; // Blue
@@ -198,6 +202,7 @@ export class Renderer {
             this.drawNode(node);
         }
 
+        this.drawImportPreview();
         this.drawDrawPreview();
 
         // Draw vehicles if physics exists
@@ -206,6 +211,39 @@ export class Renderer {
                 this.drawVehicle(vehicle);
             }
         }
+    }
+
+    /** Shows (or clears, with null) the roads an import would bring in, and redraws. */
+    setImportPreview(graph: Graph | null): void {
+        this.importPreview = graph;
+        this.requestDraw();
+    }
+
+    /** The roads of the import preview as one line each (a two-way road once), with its boundary points as rings. */
+    private drawImportPreview(): void {
+        const preview = this.importPreview;
+        if (!preview) return;
+        const ctx = this.ctx;
+        const width = Math.max(3, roadStyle(this.mapManager.pixelsPerMetre(), true).width);
+        ctx.save();
+        ctx.strokeStyle = this.IMPORT_PREVIEW_COLOR;
+        ctx.lineWidth = width;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        for (const edge of preview.edges.values()) {
+            if (edge.pairedEdgeId !== null && edge.id > edge.pairedEdgeId) continue;
+            this.tracePath(this.centrePixels(edge));
+            ctx.stroke();
+        }
+        ctx.lineWidth = 2;
+        for (const node of preview.nodes.values()) {
+            if (node.type !== 'inflow_outflow') continue;
+            const at = this.mapManager.latLngToPixel(node.lat, node.lng);
+            ctx.beginPath();
+            ctx.arc(at.x, at.y, 5, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+        ctx.restore();
     }
 
     /** Sets (or clears, with null) the Draw Road preview and redraws. */

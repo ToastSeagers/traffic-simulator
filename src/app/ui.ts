@@ -111,6 +111,8 @@ export class UIManager {
             onViewChanged: (fn) => mapManager.map.on('moveend', fn),
             hasContent: () => graph.nodes.size > 0 || this.scenarios.scenarios.length > 0,
             hasScenarios: () => this.scenarios.scenarios.length > 0,
+            getProjectText: () => this.scenarios.toProjectText(),
+            showPreview: (preview) => this.renderer.setImportPreview(preview),
             // The view stays where it is: the box that was imported is the box on screen.
             apply: (text) =>
                 this.loadMapText(text, {

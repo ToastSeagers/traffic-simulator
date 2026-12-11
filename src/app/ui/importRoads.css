@@ -103,3 +103,110 @@
 .osm-credit a {
     color: var(--accent-colour);
 }
+
+/* Road kinds and the speed guess (OSM-07). */
+.osm-kinds {
+    min-width: 0;
+    margin: 0 0 10px;
+    padding: 0;
+    border: 0;
+}
+
+.osm-kinds legend {
+    margin-bottom: 6px;
+    padding: 0;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.osm-kind {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 8px;
+    align-items: start;
+    margin-bottom: 8px;
+    cursor: pointer;
+}
+
+.osm-kind input {
+    margin-top: 3px;
+    accent-color: var(--accent-fill);
+}
+
+.osm-kind-name {
+    display: block;
+    font-size: 0.85rem;
+    color: var(--text-colour);
+}
+
+.osm-kind-hint {
+    display: block;
+    font-size: 0.78rem;
+    line-height: 1.35;
+    color: #bbb;
+}
+
+.osm-area-label {
+    font-size: 0.85rem;
+}
+
+.osm-import select.dropdown-input {
+    margin-bottom: 10px;
+}
+
+.osm-size[hidden] {
+    display: none;
+}
+
+/* The preview: what would come in, and the choice. */
+.osm-preview-title {
+    margin-bottom: 6px;
+    font-size: 0.9rem;
+}
+
+.osm-legend {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.osm-swatch {
+    flex: none;
+    width: 22px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--preview-colour);
+}
+
+.osm-subhead {
+    margin-top: 10px;
+    font-weight: 600;
+}
+
+.osm-lines[hidden],
+.osm-subhead[hidden],
+.osm-choices button[hidden] {
+    display: none;
+}
+
+.osm-choices {
+    flex-wrap: wrap;
+}
+
+.osm-choices button {
+    flex: 1 1 auto;
+}
+
+.osm-choices .osm-merge {
+    background-color: var(--accent-fill);
+    border-color: var(--accent-fill);
+    color: #fff;
+}
+
+.osm-choices .osm-merge:hover {
+    background-color: var(--accent-hover);
+}
+
+.osm-choices .osm-replace {
+    border-color: var(--danger-fill);
+}
