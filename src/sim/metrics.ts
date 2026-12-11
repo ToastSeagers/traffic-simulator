@@ -141,6 +141,10 @@ export interface MetricSeries {
     completed: number[];
     /** m/s over the vehicles present in that second. */
     meanSpeed: (number | null)[];
+    /** s, the total delay of the vehicles served in that second (after the warm-up; 0 before). */
+    delaySum: number[];
+    /** How many vehicles were served in that second. With `delaySum` it gives a rolling mean delay. */
+    delayCount: number[];
     /** Approach road id to its queue count each second. */
     queue: Record<string, number[]>;
 }
@@ -204,6 +208,8 @@ export class MetricsCollector {
     private series: MetricSeries = emptySeries();
     private lastSampleSecond = 0;
     private completedThisSecond = 0;
+    private delaySumThisSecond = 0;
+    private delayCountThisSecond = 0;
 
     constructor(run: RunConfig = {}) {
         this.run = { ...run };
@@ -233,6 +239,7 @@ export class MetricsCollector {
         this.series = emptySeries();
         this.lastSampleSecond = 0;
         this.completedThisSecond = 0;
+        this.delaySumThisSecond = this.delayCountThisSecond = 0;
     }
 
     get warmupSeconds(): number {
@@ -317,6 +324,8 @@ export class MetricsCollector {
             approach.delaySum += delay;
             this.served++;
             this.delaySum += delay;
+            this.delaySumThisSecond += delay;
+            this.delayCountThisSecond++;
         }
         v.edgeEnteredAt = t;
     }
@@ -411,7 +420,10 @@ export class MetricsCollector {
         s.waitingToEnter.push(waitingToEnter);
         s.completed.push(this.completedThisSecond);
         s.meanSpeed.push(vehicles.length > 0 ? speedSum / vehicles.length : null);
+        s.delaySum.push(this.delaySumThisSecond);
+        s.delayCount.push(this.delayCountThisSecond);
         this.completedThisSecond = 0;
+        this.delaySumThisSecond = this.delayCountThisSecond = 0;
         for (const [id, a] of this.approaches) {
             let column = s.queue[id];
             if (!column) {
@@ -435,6 +447,8 @@ export class MetricsCollector {
         s.waitingToEnter.splice(0, cut);
         s.completed.splice(0, cut);
         s.meanSpeed.splice(0, cut);
+        s.delaySum.splice(0, cut);
+        s.delayCount.splice(0, cut);
         for (const column of Object.values(s.queue)) column.splice(0, cut);
     }
 
@@ -450,6 +464,8 @@ export class MetricsCollector {
             waitingToEnter: s.waitingToEnter.slice(from),
             completed: s.completed.slice(from),
             meanSpeed: s.meanSpeed.slice(from),
+            delaySum: s.delaySum.slice(from),
+            delayCount: s.delayCount.slice(from),
             queue: Object.fromEntries(
                 Object.entries(s.queue).map(([id, column]) => [id, column.slice(from)])
             ),
@@ -557,5 +573,14 @@ export class MetricsCollector {
 }
 
 function emptySeries(): MetricSeries {
-    return { t: [], inNetwork: [], waitingToEnter: [], completed: [], meanSpeed: [], queue: {} };
+    return {
+        t: [],
+        inNetwork: [],
+        waitingToEnter: [],
+        completed: [],
+        meanSpeed: [],
+        delaySum: [],
+        delayCount: [],
+        queue: {},
+    };
 }

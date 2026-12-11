@@ -1,0 +1,146 @@
+/* Charts (EXP-04). Colours come from the --chart-* variables in index.css. */
+
+.chart {
+    margin: 10px 0 0;
+}
+
+.chart-title {
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-bottom: 4px;
+}
+
+.chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+    list-style: none;
+    margin-bottom: 2px;
+    font-size: 0.75rem;
+}
+
+.chart-legend li {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+}
+
+.chart-swatch {
+    width: 24px;
+    height: 8px;
+    flex: none;
+}
+
+.chart-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    touch-action: pan-y;
+}
+
+.chart-line {
+    fill: none;
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+
+.chart-line-0 {
+    stroke: var(--chart-1);
+}
+
+.chart-line-1 {
+    stroke: var(--chart-2);
+}
+
+.chart-line-2 {
+    stroke: var(--chart-3);
+}
+
+.chart-line-3 {
+    stroke: var(--chart-4);
+}
+
+.chart-grid {
+    stroke: var(--chart-grid);
+    stroke-width: 1;
+}
+
+.chart-axis {
+    stroke: var(--chart-text);
+    stroke-width: 1;
+}
+
+.chart-cursor {
+    stroke: var(--text-colour);
+    stroke-width: 1;
+    stroke-dasharray: 2 2;
+}
+
+.chart-warmup {
+    fill: var(--chart-grid);
+    opacity: 0.6;
+}
+
+.chart-tick,
+.chart-axis-title,
+.chart-note {
+    fill: var(--chart-text);
+    font-family: var(--font-family);
+    font-size: 9px;
+}
+
+.chart-readout {
+    margin-top: 2px;
+    font-size: 0.75rem;
+    min-height: 1.2em;
+    font-variant-numeric: tabular-nums;
+}
+
+.chart-details {
+    margin-top: 4px;
+    font-size: 0.75rem;
+}
+
+.chart-details summary {
+    cursor: pointer;
+}
+
+.chart-table {
+    margin-top: 4px;
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+}
+
+.chart-table th,
+.chart-table td {
+    padding: 2px 4px;
+    text-align: right;
+    border-bottom: 1px solid var(--border-colour);
+    font-weight: normal;
+}
+
+.chart-table thead th,
+.chart-table tr:first-child th {
+    font-weight: 600;
+}
+
+.chart-table th:first-child {
+    text-align: left;
+}
+
+.live-charts {
+    margin-top: 10px;
+}
+
+.live-charts > summary {
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+
+.fast-charts {
+    margin-top: 6px;
+}

@@ -11,6 +11,14 @@
     --border-colour: #333333;
     --control-border: #777777; /* edges of boxes you type in: 3.2:1 on the field, 1.1:1 before */
     --warn-colour: #ffb74d;
+    /* Chart lines on the panel: blue, orange, aqua, yellow. CVD-safe in this order (checked with the
+       dataviz validator against #1e1e1e). Lines also differ by dash pattern. */
+    --chart-1: #338ced;
+    --chart-2: #e76624;
+    --chart-3: #00a888;
+    --chart-4: #d28e05;
+    --chart-grid: #3a3a3a;
+    --chart-text: #b8b8b8;
 
     --font-family: 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
 }
