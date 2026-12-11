@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { Graph, Simulation } from '../../src/sim';
-import { BASE, must } from './helpers';
+import { addTrip, BASE, must } from './helpers';
 
 // CORE-03: a seed makes a run repeatable, and named streams keep unrelated parts of a map from
 // disturbing each other.
@@ -76,18 +76,19 @@ function yMap(extra: boolean) {
     const up = at(0.004, 0.004);
     const down = at(0.004, -0.004);
     origin.type = 'inflow_outflow';
-    origin.inflowRate = 20;
     up.type = 'inflow_outflow';
     down.type = 'inflow_outflow';
     g.addEdge(origin, up, 50);
     g.addEdge(origin, down, 50);
+    addTrip(g, origin.id, up.id, 600);
+    addTrip(g, origin.id, down.id, 600);
     if (extra) {
         const far = at(0.5, 0.5);
         const farEnd = at(0.504, 0.5);
         far.type = 'inflow_outflow';
-        far.inflowRate = 30;
         farEnd.type = 'inflow_outflow';
         g.addEdge(far, farEnd, 60);
+        addTrip(g, far.id, farEnd.id, 1800);
     }
     return g;
 }

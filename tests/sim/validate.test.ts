@@ -23,11 +23,11 @@ describe('validateNumber', () => {
     it('refuses zero and negative values when the minimum is above them', () => {
         expect(validateNumber('0', speed).ok).toBe(false);
         expect(validateNumber('-5', speed).ok).toBe(false);
-        expect(validateNumber('-5', { label: 'Inflow', ...LIMITS.inflowRate }).ok).toBe(false);
+        expect(validateNumber('-5', { label: 'Inflow', ...LIMITS.demandRate }).ok).toBe(false);
     });
 
     it('accepts zero when zero is in range', () => {
-        expect(validateNumber('0', { label: 'Inflow', ...LIMITS.inflowRate })).toEqual({
+        expect(validateNumber('0', { label: 'Inflow', ...LIMITS.demandRate })).toEqual({
             ok: true,
             value: 0,
         });

@@ -1,6 +1,7 @@
 import { isNodeType, LIMITS, setPhaseGreenSeconds } from '../../sim';
 import type { Graph } from '../../sim';
 import { byId } from '../dom';
+import { readDemandInputs, renderDemandRows, withNodeTrips } from './demand';
 import type { Renderer } from '../renderer';
 import { clearFieldErrors, readField } from './fields';
 import { describeNode, describeRoad, nodeName } from './names';
@@ -20,8 +21,7 @@ export class Inspector {
     private readonly nodeControls = byId('node-controls');
     private readonly nodeName = byId<HTMLInputElement>('node-name');
     private readonly nodeType = byId<HTMLSelectElement>('node-type');
-    private readonly inflowBox = byId('node-inflow-container');
-    private readonly inflowRate = byId<HTMLInputElement>('node-inflow-rate');
+    private readonly demandBox = byId('node-demand-container');
     private readonly phasesBox = byId('node-phases-container');
     private readonly edgeControls = byId('edge-controls');
     private readonly speedLimit = byId<HTMLInputElement>('speed-limit');
@@ -62,7 +62,6 @@ export class Inspector {
             const knownType = [...this.nodeType.options].some((o) => o.value === node.type);
             this.nodeType.value = knownType ? node.type : 'none';
             this.toggleNodeFields();
-            this.inflowRate.value = String(node.inflowRate);
             this.nodeControls.classList.remove('hidden');
             this.edgeControls.classList.add('hidden');
         } else if (edge) {
@@ -79,10 +78,13 @@ export class Inspector {
         }
     }
 
-    /** Shows the inflow field, the phase rows or neither, depending on the chosen node type. */
+    /** Shows the trip rows, the phase rows or neither, depending on the chosen node type. */
     private toggleNodeFields(): void {
         const type = this.nodeType.value;
-        this.inflowBox.classList.toggle('hidden', type !== 'inflow_outflow');
+        this.demandBox.classList.toggle('hidden', type !== 'inflow_outflow');
+        if (type === 'inflow_outflow') {
+            renderDemandRows(this.demandBox, this.selection.node, this.graph, this.renderer);
+        }
         this.phasesBox.classList.toggle('hidden', type !== 'traffic_light');
         if (type === 'traffic_light') {
             renderPhaseInputs(this.phasesBox, this.selection.node, this.graph, this.renderer);
@@ -95,17 +97,12 @@ export class Inspector {
         const type = this.nodeType.value;
 
         // Check every number first: if any is bad, refuse the whole update and change nothing.
-        let inflowRate = node.inflowRate;
+        let trips: ReturnType<typeof readDemandInputs> = { valid: true, trips: [] };
         let phaseChanges: ReturnType<typeof readPhaseInputs>['changes'] = [];
         let valid = true;
         if (type === 'inflow_outflow') {
-            const v = readField(this.inflowRate, {
-                label: 'Inflow',
-                ...LIMITS.inflowRate,
-                unit: 'vehicles per minute',
-            });
-            if (v === null) valid = false;
-            else inflowRate = v;
+            trips = readDemandInputs(this.demandBox, node);
+            if (!trips.valid) valid = false;
         }
         if (type === 'traffic_light') {
             const phases = readPhaseInputs(this.phasesBox, this.graph);
@@ -120,7 +117,13 @@ export class Inspector {
         node.name = this.nodeName.value;
         // The dropdown only offers real types; the guard is for the compiler.
         if (isNodeType(type)) node.type = type;
-        node.inflowRate = inflowRate;
+        // A spawn/exit point sets its own trips; any other type takes the node out of every trip.
+        this.graph.demand = withNodeTrips(
+            this.graph.demand,
+            node,
+            trips.trips,
+            node.type === 'inflow_outflow'
+        );
         for (const [phaseEdges, seconds] of phaseChanges)
             setPhaseGreenSeconds(node, phaseEdges, seconds);
 

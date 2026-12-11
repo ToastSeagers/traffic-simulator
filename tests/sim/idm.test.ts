@@ -3,7 +3,7 @@ import { PhysicsEngine } from '../../src/sim/physics';
 import { Vehicle } from '../../src/sim/vehicle';
 import { calculateIDM } from '../../src/sim/idm';
 import { TrafficLightSystem } from '../../src/sim/signals';
-import { makeGraph, StubLights, must } from './helpers';
+import { addTrip, makeGraph, StubLights, must } from './helpers';
 
 const redLight = () => new StubLights('red');
 const DT_MS = 50;
@@ -19,12 +19,12 @@ function approachGraph(lengthDeg = METRES_300, speed = 50) {
             [0, lengthDeg],
         ],
         edges: [[0, 1, speed]],
-        types: { 0: 'inflow_outflow', 1: 'traffic_light' },
+        types: { 0: 'inflow_outflow', 1: 'inflow_outflow' },
     });
 }
 
 function withInflow(g: ReturnType<typeof approachGraph>, rate: number) {
-    g.nodes[0].inflowRate = rate;
+    addTrip(g.graph, 'node_0', 'node_1', rate * 60); // rate is vehicles per minute
     return g;
 }
 
@@ -69,14 +69,16 @@ describe('IDM at a red light', () => {
                 [0, 0],
                 [-d, 0],
                 [0, -150 / 111194.93],
+                [0, 0.0003],
             ],
             edges: [
                 [1, 0],
                 [2, 0, 50],
+                [0, 3, 50],
             ],
-            types: { 0: 'traffic_light', 2: 'inflow_outflow' },
+            types: { 0: 'traffic_light', 2: 'inflow_outflow', 3: 'inflow_outflow' },
         });
-        g.nodes[2].inflowRate = 60;
+        addTrip(g.graph, 'node_2', 'node_3', 3600);
         const lights = new TrafficLightSystem();
         lights.init(g.graph);
         const physics = new PhysicsEngine(lights);
@@ -112,7 +114,7 @@ describe('IDM on a free road', () => {
                     [0, 1500 / 111194.93],
                 ],
                 edges: [[0, 1, 50]],
-                types: { 0: 'inflow_outflow' },
+                types: { 0: 'inflow_outflow', 1: 'inflow_outflow' },
             }),
             60
         );

@@ -1,21 +1,25 @@
+import { ArrivalGenerator, demandStream, validateDemand } from './demand';
+import type { DemandProblem } from './demand';
 import { computeEdgeLength, positionAlongEdge } from './geometry';
 import type { VehiclePosition } from './geometry';
 import type { Edge, Graph, Node } from './graph';
-import { calculateIDM } from './idm';
+import { calculateIDM, equilibriumSpeedForGap } from './idm';
 import { DEFAULT_PARAMS } from './params';
 import { RngStreams } from './rng';
+import { RouteCache } from './routing';
 import type { TrafficLightSystem } from './signals';
 import { Vehicle } from './vehicle';
 
 /**
  * Names of the random streams (rng.ts). The names are part of the contract: renaming one changes
- * every seeded result. Each is per junction, so adding a road elsewhere moves no other draw.
+ * every seeded result. Each is per origin and destination pair, so adding or removing one trip
+ * never moves the arrivals of another.
  */
 export const STREAMS = {
-    /** Which road a new vehicle enters on, at one entry junction. */
-    entry: (nodeId: string): string => `entry:${nodeId}`,
-    /** Which road a vehicle takes onward at one junction (until trips arrive in CORE-04). */
-    turn: (nodeId: string): string => `turn:${nodeId}`,
+    /** When cars of one origin and destination pair arrive (exponential gaps). */
+    demand: demandStream,
+    /** Reserved for choosing between equal routes at random. Nothing draws from it yet: ties break by road order. */
+    routing: 'routing',
 } as const;
 
 /** Options for `PhysicsEngine`. */
@@ -28,11 +32,20 @@ export class PhysicsEngine {
     trafficLights: TrafficLightSystem;
     vehicles: Vehicle[] = [];
 
-    /** Spawn timers map: node.id -> time since last spawn (ms) */
-    spawnTimers: Map<string, number> = new Map();
+    /** Entry queues, first in first out: entry road id -> vehicles waiting to enter that road. */
+    entryQueues: Map<string, Vehicle[]> = new Map();
 
-    /** Entry backlogs: node.id -> vehicles waiting to enter the network */
-    entryQueues: Map<string, number> = new Map();
+    /** Vehicles made so far this run (generated = completed + abandoned + on the roads + waiting). */
+    generatedCount = 0;
+    /** Vehicles removed because the next road of their route no longer exists. */
+    abandonedCount = 0;
+
+    private arrivals: ArrivalGenerator;
+    private routes: RouteCache | null = null;
+    private syncedGraph: Graph | null = null;
+    private syncedRevision = -1;
+    private started = false;
+    private problems: DemandProblem[] = [];
 
     // Analytics
     totalJourneyTimesMs = 0;
@@ -61,13 +74,18 @@ export class PhysicsEngine {
     ) {
         this.trafficLights = trafficLights;
         this.streams = streams;
+        this.arrivals = new ArrivalGenerator(streams);
     }
 
-    /** Clears every vehicle, spawn timer, backlog and statistic, as at the start of a run. */
+    /** Clears every vehicle, backlog and statistic, as at the start of a run. */
     reset(): void {
         this.vehicles = [];
-        this.spawnTimers.clear();
         this.entryQueues.clear();
+        this.arrivals.reset();
+        this.started = false;
+        this.syncedGraph = null; // the next step starts the trips afresh
+        this.generatedCount = 0;
+        this.abandonedCount = 0;
         this.totalJourneyTimesMs = 0;
         this.completedJourneys = 0;
         this.currentBottleneckName = 'None';
@@ -126,59 +144,85 @@ export class PhysicsEngine {
 
     getVehiclesWaitingToEnter(): number {
         let total = 0;
-        for (const n of this.entryQueues.values()) total += n;
+        for (const queue of this.entryQueues.values()) total += queue.length;
         return total;
     }
 
+    /** Trips that cannot run (no road to the destination, a node that is no longer a spawn/exit point). */
+    getDemandProblems(): readonly DemandProblem[] {
+        return this.problems;
+    }
+
+    /** Brings the routes and the trips up to date when the map or the trips have changed. */
+    private syncDemand(graph: Graph, dt: number): void {
+        if (this.syncedGraph === graph && this.syncedRevision === graph.revision) return;
+        if (this.syncedGraph !== graph || this.routes === null) this.routes = new RouteCache(graph);
+        else this.routes.clear();
+        const { usable, problems } = validateDemand(graph, this.routes, graph.demand);
+        this.problems = problems;
+        // The first sync of a run starts the clock at the beginning of this step.
+        const nowSeconds = this.nowMs / 1000;
+        this.arrivals.sync(usable, this.started ? nowSeconds : nowSeconds - dt);
+        this.started = true;
+        this.syncedGraph = graph;
+        this.syncedRevision = graph.revision;
+    }
+
+    /**
+     * Makes this step's new trips and lets queued vehicles onto their entry roads. A trip's
+     * vehicle gets its whole route when it is made and joins the queue of its first road.
+     */
     handleSpawning(dt: number, graph: Graph): void {
-        for (const node of graph.nodes.values()) {
-            if (node.type !== 'inflow_outflow' || node.inflowRate <= 0) continue;
+        this.syncDemand(graph, dt);
+        const routes = this.routes;
+        if (routes === null) return;
 
-            const outgoingEdges = node.edges;
-            if (outgoingEdges.length === 0) continue;
-
-            const spawnIntervalMs = (60 / node.inflowRate) * 1000;
-
-            let timer = this.spawnTimers.get(node.id) || 0;
-            timer += dt * 1000;
-
-            // Every elapsed interval adds one vehicle to the node's backlog. The
-            // remainder is kept, so waiting never lowers the long-run rate.
-            let waiting = this.entryQueues.get(node.id) || 0;
-            while (timer >= spawnIntervalMs) {
-                timer -= spawnIntervalMs;
-                waiting++;
+        for (const { od } of this.arrivals.generate(this.nowMs / 1000)) {
+            const route = routes.get(od.from, od.to);
+            const first = route ? graph.edges.get(route.edgeIds[0]) : undefined;
+            if (!route || !first) continue; // cannot happen for a usable trip
+            const vehicle = new Vehicle(first, this.nowMs);
+            vehicle.route = route.edgeIds;
+            let queue = this.entryQueues.get(first.id);
+            if (!queue) {
+                queue = [];
+                this.entryQueues.set(first.id, queue);
             }
+            queue.push(vehicle);
+            this.generatedCount++;
+        }
 
-            // Release at most one vehicle per step, and only if the entry has room.
-            if (waiting > 0) {
-                const edge = this.streams.get(STREAMS.entry(node.id)).pick(outgoingEdges);
-
-                // Nearest vehicle to the start of the entry edge
-                let nearest: Vehicle | null = null;
-                for (const v of this.vehicles) {
-                    if (v.edge === edge && (nearest === null || v.progress < nearest.progress))
-                        nearest = v;
-                }
-
-                if (nearest === null || nearest.progress > 8) {
-                    // 8 metres clearance
-                    const vehicle = new Vehicle(edge, this.nowMs);
-                    // Enter at the speed limit, unless the car ahead is close: then enter no faster
-                    // than a comfortable braking distance allows (so it can still stop behind it)
-                    vehicle.speed = vehicle.v0;
-                    if (nearest !== null) {
-                        const gap = Math.max(0, nearest.progress - nearest.length);
-                        const safeSpeed = Math.sqrt(nearest.speed ** 2 + 2 * vehicle.b * gap);
-                        vehicle.speed = Math.min(vehicle.v0, safeSpeed);
-                    }
-                    this.vehicles.push(vehicle);
-                    this.spawnTimestamps.push(this.nowMs);
-                    waiting--;
-                }
+        // At most one vehicle per entry road per step, and only if there is room.
+        for (const [edgeId, queue] of this.entryQueues) {
+            const edge = graph.edges.get(edgeId);
+            const vehicle = queue[0];
+            if (!edge) {
+                // The road went away under a queue (only possible if a map is edited mid-run).
+                this.abandonedCount += queue.length;
+                this.entryQueues.delete(edgeId);
+                continue;
             }
-            this.entryQueues.set(node.id, waiting);
-            this.spawnTimers.set(node.id, timer);
+            // The vehicle nearest the start of the entry road
+            let last: Vehicle | null = null;
+            for (const v of this.vehicles) {
+                if (v.edge === edge && (last === null || v.progress < last.progress)) last = v;
+            }
+            const gap = last === null ? Infinity : last.progress - last.length;
+            if (gap >= vehicle.s0) {
+                // Enter at the speed that suits the gap, and no faster than lets it stop behind the leader.
+                vehicle.speed = Math.min(
+                    vehicle.v0,
+                    equilibriumSpeedForGap(gap, vehicle),
+                    last === null
+                        ? Infinity
+                        : Math.sqrt(last.speed ** 2 + 2 * vehicle.b * Math.max(0, gap - vehicle.s0))
+                );
+                vehicle.spawnTime = this.nowMs;
+                this.vehicles.push(vehicle);
+                this.spawnTimestamps.push(this.nowMs);
+                queue.shift();
+            }
+            if (queue.length === 0) this.entryQueues.delete(edgeId);
         }
     }
 
@@ -302,13 +346,17 @@ export class PhysicsEngine {
             const edgeLength = this.getEdgeLength(v.edge);
 
             if (v.progress >= edgeLength) {
-                // Route to next edge
-                this.routeVehicle(v);
+                // Take the next road of the route, or leave at the destination
+                this.routeVehicle(v, graph);
                 if (v.markedForDespawn) {
                     const now = this.nowMs;
-                    this.totalJourneyTimesMs += now - v.spawnTime;
-                    this.completedJourneys++;
-                    this.despawnTimestamps.push(now);
+                    if (!v.abandoned) {
+                        this.totalJourneyTimesMs += now - v.spawnTime;
+                        this.completedJourneys++;
+                        this.despawnTimestamps.push(now);
+                    } else {
+                        this.abandonedCount++;
+                    }
                     this.vehicles.splice(i, 1);
                 }
             }
@@ -317,31 +365,27 @@ export class PhysicsEngine {
         this.calculateBottleneck(graph);
     }
 
-    routeVehicle(v: Vehicle): void {
+    /**
+     * A vehicle has come to the end of its road: it takes the next road of its route, carrying on
+     * the distance it overshot. At the end of the route it has arrived and is removed. Vehicles
+     * leave only at their own destination, never at a spawn/exit point they merely pass.
+     */
+    routeVehicle(v: Vehicle, graph: Graph): void {
         v.amberDecision = null; // a decision belongs to one line; the next junction decides afresh
-        const currentNode = v.edge.endNode;
-
-        if (currentNode.type === 'inflow_outflow' || currentNode.edges.length === 0) {
-            // Reached destination or dead end
-            v.markedForDespawn = true;
+        const nextId = v.route[v.routeIndex + 1];
+        if (nextId === undefined) {
+            v.markedForDespawn = true; // arrived
             return;
         }
-
-        const availableEdges = currentNode.edges;
-
-        // Prohibit U-turns (going back to the node we just came from) unless it's the only option
-        const previousNode = v.edge.startNode;
-        let validEdges = availableEdges.filter((e) => e.endNode !== previousNode);
-
-        if (validEdges.length === 0) {
-            validEdges = availableEdges;
+        const nextEdge = graph.edges.get(nextId);
+        if (!nextEdge) {
+            v.markedForDespawn = true; // the road was removed under it
+            v.abandoned = true;
+            return;
         }
-
-        // Pick random edge
-        const nextEdge = this.streams.get(STREAMS.turn(currentNode.id)).pick(validEdges);
-
         const overshot = v.progress - this.getEdgeLength(v.edge);
         v.edge = nextEdge;
+        v.routeIndex++;
         v.progress = overshot; // Transfer momentum to next edge
         v.v0 = nextEdge.speedLimit / 3.6;
     }
