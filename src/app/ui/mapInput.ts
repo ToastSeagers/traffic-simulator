@@ -2,6 +2,8 @@ import type { Edge, Graph, LatLng, Node } from '../../sim';
 import type { MapManager } from '../map';
 import type { ControlPointHit, Renderer } from '../renderer';
 import { pairedBendIndex } from './curveGeometry';
+import type { DrawTarget } from './drawSnap';
+import { describeRoad, nodeName } from './names';
 import type { SelectionModel } from './selection';
 import { showMessage } from './status';
 
@@ -26,13 +28,22 @@ export class MapInput {
     private lastClickTime = 0;
     /** When a "+" handle last made a bend point. */
     private lastHandleInsert = -Infinity;
+    /** Where the pointer last was over the map, for the Draw Road preview. */
+    private lastPointer: LatLng | null = null;
+    /**
+     * The junction a click on a road just made, while no road has left it yet. The next click
+     * joins the same undo step, so the split and the side road undo together.
+     */
+    private splitStart: Node | null = null;
 
     constructor(
         private readonly graph: Graph,
         private readonly renderer: Renderer,
         private readonly mapManager: MapManager,
         private readonly selection: SelectionModel,
-        private readonly state: EditorState
+        private readonly state: EditorState,
+        /** Runs an edit as part of the latest undo step (GraphHistory.amendLastStep). */
+        private readonly amendLastStep: (edit: () => void) => void = (edit) => edit()
     ) {
         this.bindMapEvents();
     }
@@ -40,13 +51,28 @@ export class MapInput {
     /** Escape: drop the selection and any half-drawn road, then redraw. */
     dismiss(): void {
         this.selection.clear();
-        this.selection.setDrawingStart(null);
+        this.finishRoad();
         this.renderer.draw();
+    }
+
+    /**
+     * Ends the road being drawn (Enter, Esc or a double-click), so the next click starts a new
+     * one. Returns true when there was a road to end.
+     */
+    finishRoad(): boolean {
+        const drawing = this.selection.drawingStart !== null;
+        this.selection.setDrawingStart(null);
+        this.splitStart = null;
+        this.refreshPreview();
+        return drawing;
     }
 
     /** Drops half-finished gestures (a road being drawn, a drag) when the mode changes. */
     abortGestures(): void {
         this.selection.setDrawingStart(null);
+        this.splitStart = null;
+        this.lastPointer = null;
+        this.renderer.setDrawPreview(null);
         this.draggingNode = null;
         this.draggingControlPoint = null;
         this.mapManager.map.dragging.enable();
@@ -58,11 +84,12 @@ export class MapInput {
         if (this.draggingNode || this.draggingControlPoint) return;
         if (this.state.editSubMode === 'draw' && this.isRepeatClick(lat, lng)) return;
 
-        const clickedNode = this.renderer.findNodeAt(lat, lng);
         if (this.state.editSubMode === 'select') {
-            this.selectAt(clickedNode, lat, lng);
+            this.selectAt(this.renderer.findNodeAt(lat, lng), lat, lng);
         } else {
-            this.drawAt(clickedNode, lat, lng);
+            this.lastPointer = { lat, lng };
+            this.drawAt(this.renderer.pickDrawTarget(lat, lng), lat, lng);
+            this.refreshPreview();
         }
     }
 
@@ -82,33 +109,87 @@ export class MapInput {
         else this.selection.clear();
     }
 
-    private drawAt(clickedNode: Node | null, lat: number, lng: number): void {
+    /**
+     * One click in the Draw Road tool. On a junction it starts or ends a road there (no second
+     * junction on top of it); on a road it splits the road with a new junction and carries on
+     * from there; on open ground it places a new junction joined to the road being drawn.
+     */
+    private drawAt(target: DrawTarget<Node, Edge>, lat: number, lng: number): void {
         const start = this.selection.drawingStart;
-        if (clickedNode) {
-            if (start && start !== clickedNode) this.connectNodes(start, clickedNode);
+        // The click after a split joins the split's undo step (unless the map changed under it).
+        const joinsSplit =
+            start !== null && start === this.splitStart && this.graph.nodes.get(start.id) === start;
+        const run = (edit: () => void): void => (joinsSplit ? this.amendLastStep(edit) : edit());
+        this.splitStart = null;
+
+        if (target.kind === 'node') {
+            if (start === target.node) {
+                showMessage(
+                    `${nodeName(start)} is where this road starts. Click somewhere else to carry on.`
+                );
+                return;
+            }
+            if (start) run(() => this.connectOrSay(start, target.node));
             // The renderer highlights the node the next road starts from.
-            this.selection.setDrawingStart(clickedNode);
+            this.selection.setDrawingStart(target.node);
             return;
         }
-        // Clicked empty space: create a new node, joined to the road being drawn.
-        let newNode: Node | null = null;
-        this.graph.batch(() => {
-            newNode = this.graph.addNode(lat, lng);
-            if (start) this.connectNodes(start, newNode);
+
+        let node: Node | null = null;
+        run(() => {
+            this.graph.batch(() => {
+                node =
+                    target.kind === 'road'
+                        ? this.graph.splitEdge(target.edge, lat, lng)
+                        : this.graph.addNode(lat, lng);
+                if (start) this.connectNodes(start, node);
+            });
         });
-        this.selection.setDrawingStart(newNode);
+        this.selection.setDrawingStart(node);
+        // A split on its own is a step; the road drawn from it next joins that step.
+        if (target.kind === 'road' && !start) this.splitStart = node;
+    }
+
+    /** Draws a road, and says so when one already runs that way. */
+    private connectOrSay(from: Node, to: Node): void {
+        if (!this.connectNodes(from, to)) {
+            const existing = from.edges.find((e) => e.endNode === to);
+            showMessage(
+                existing
+                    ? `${describeRoad(existing)} already exists.`
+                    : 'That road could not be drawn.'
+            );
+        }
     }
 
     /**
      * Draws a road from one node to another. If the opposite road already exists on its own, the
-     * two are joined into one two-way road (the older road keeps its curve).
+     * two are joined into one two-way road (the older road keeps its curve). Returns false when a
+     * road already runs that way.
      */
-    private connectNodes(from: Node, to: Node): void {
+    private connectNodes(from: Node, to: Node): boolean {
+        let drawn = false;
         this.graph.batch(() => {
             const edge = this.graph.addEdge(from, to);
             if (!edge) return;
+            drawn = true;
             const opposite = to.edges.find((e) => e.endNode === from);
             if (opposite && !opposite.pairedEdgeId) this.graph.pairEdges(opposite, edge);
+        });
+        return drawn;
+    }
+
+    /** Redraws the dashed line and the ring for what a click at the pointer would hit. */
+    private refreshPreview(): void {
+        const pointer = this.lastPointer;
+        if (!pointer || this.state.mode !== 'edit' || this.state.editSubMode !== 'draw') {
+            this.renderer.setDrawPreview(null);
+            return;
+        }
+        this.renderer.setDrawPreview({
+            from: this.selection.drawingStart,
+            cursor: pointer,
+            target: this.renderer.pickDrawTarget(pointer.lat, pointer.lng),
         });
     }
 
@@ -152,6 +233,11 @@ export class MapInput {
 
         map.on('mousemove', (e) => {
             if (this.state.mode !== 'edit') return;
+            if (this.state.editSubMode === 'draw') {
+                this.lastPointer = { lat: e.latlng.lat, lng: e.latlng.lng };
+                this.refreshPreview();
+                return;
+            }
             // The button was released somewhere we did not hear about (outside the window, say).
             if (
                 (this.draggingNode || this.draggingControlPoint) &&
@@ -171,13 +257,22 @@ export class MapInput {
             }
         });
 
+        map.on('mouseout', () => {
+            this.lastPointer = null;
+            this.refreshPreview();
+        });
         map.on('mouseup', () => this.endDrag());
         // Releasing the button over the panel, outside the page, or switching window must end the drag too.
         window.addEventListener('mouseup', () => this.endDrag());
         window.addEventListener('blur', () => this.endDrag());
 
         map.on('dblclick', (e) => {
-            if (this.state.mode !== 'edit' || this.state.editSubMode !== 'select') return;
+            if (this.state.mode !== 'edit') return;
+            // Double-click while drawing ends the road. (Its first click already placed the point.)
+            if (this.state.editSubMode === 'draw') {
+                if (this.finishRoad()) showMessage('Road finished. Click to start another.');
+                return;
+            }
             const bend = this.renderer.findControlPointAt(e.latlng.lat, e.latlng.lng);
             if (bend) {
                 if (performance.now() - this.lastHandleInsert > HANDLE_DOUBLE_CLICK_MS) {

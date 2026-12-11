@@ -65,7 +65,7 @@ src/
     following.ts          per-road vehicle lists (EdgeOccupancy) and findLeader: the leader search along the route (CORE-05)
     idm.ts                calculateIDM: the IDM car-following formula
     signals.ts            signal controllers and phase grouping
-    graph.ts              Graph, Node, Edge; JSON save and load; MapFileError
+    graph.ts              Graph, Node, Edge; JSON save and load; MapFileError; splitEdge (joins a side road onto a road)
     geometry.ts           distances in metres, bearings (radians anticlockwise from east), edge length and position along an edge
     validate.ts           limits for typed numbers and the editor fields
     params.ts             DEFAULT_PARAMS: tunable values with their sources (look-ahead, braking limit, amber deceleration, start-up reaction time so far)
@@ -86,7 +86,8 @@ src/
       phases.ts           the green-time rows for a traffic light
       demand.ts           "Where do cars from here go?": the trip rows of a spawn/exit point
       fields.ts           number field checks and the messages under them
-      mapInput.ts         pointer handling on the map: select, drag, bend points, draw roads
+      mapInput.ts         pointer handling on the map: select, drag, bend points, draw roads (preview line, snapping, joining onto a road: UX-17)
+      drawSnap.ts         pure: what a Draw Road click would hit (junction, road or ground) within 12 px
       status.ts           showMessage(): the status line under Help (replaces alert); tool hints
       names.ts            junction and road names in words for messages and the Selection line
       startCheck.ts       the warning when Start is pressed on a map with no roads or no spawn point

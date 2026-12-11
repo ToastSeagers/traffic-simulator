@@ -123,3 +123,52 @@ export function edgeEndHeading(edge: Edge): number {
     const b = points[points.length - 1];
     return bearingRadians(a.lat, a.lng, b.lat, b.lng);
 }
+
+/** The point on a path nearest to a spot, and which segment of the path it lies on. */
+export interface NearestOnPath {
+    /** Segment number: the point lies between `points[index]` and `points[index + 1]`. */
+    index: number;
+    lat: number;
+    lng: number;
+}
+
+/**
+ * The point on a path (a list of points joined by straight lines) that is nearest to a spot.
+ * Over the length of a road a degree of longitude is shorter than a degree of latitude by the
+ * cosine of the latitude, so the longitude difference is scaled by it before measuring.
+ * @param points The path, at least two points.
+ * @param lat Latitude of the spot, degrees.
+ * @param lng Longitude of the spot, degrees.
+ * @returns The nearest point (degrees) and its segment number; ties go to the earlier segment.
+ */
+export function nearestPointOnPath(
+    points: readonly LatLng[],
+    lat: number,
+    lng: number
+): NearestOnPath {
+    const scale = Math.cos((lat * Math.PI) / 180);
+    let best: NearestOnPath = { index: 0, lat: points[0].lat, lng: points[0].lng };
+    let bestDistance = Infinity;
+    for (let i = 0; i < points.length - 1; i++) {
+        const a = points[i];
+        const b = points[i + 1];
+        const dx = (b.lng - a.lng) * scale;
+        const dy = b.lat - a.lat;
+        const lengthSq = dx * dx + dy * dy;
+        const t =
+            lengthSq === 0
+                ? 0
+                : Math.max(
+                      0,
+                      Math.min(1, ((lng - a.lng) * scale * dx + (lat - a.lat) * dy) / lengthSq)
+                  );
+        const pLat = a.lat + t * (b.lat - a.lat);
+        const pLng = a.lng + t * (b.lng - a.lng);
+        const distance = Math.hypot((lng - pLng) * scale, lat - pLat);
+        if (distance < bestDistance) {
+            bestDistance = distance;
+            best = { index: i, lat: pLat, lng: pLng };
+        }
+    }
+    return best;
+}

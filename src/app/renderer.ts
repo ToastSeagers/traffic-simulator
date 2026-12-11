@@ -1,5 +1,5 @@
 import { byId } from './dom';
-import type { Edge, Graph, Node, PhysicsEngine, TrafficLightSystem, Vehicle } from '../sim';
+import type { Edge, Graph, LatLng, Node, PhysicsEngine, TrafficLightSystem, Vehicle } from '../sim';
 import type { MapManager } from './map';
 import { SelectionModel } from './ui/selection';
 import { backingStoreSize, DrawScheduler } from './canvasSize';
@@ -9,11 +9,21 @@ import {
     nearestSegmentIndex,
     pointToSegmentDistance,
 } from './ui/curveGeometry';
+import { MIN_NODE_GAP_PX, pickDrawTarget } from './ui/drawSnap';
+import type { DrawTarget } from './ui/drawSnap';
 
 /** A bend point of a road, found under the pointer. */
 export interface ControlPointHit {
     edge: Edge;
     index: number;
+}
+
+/** What the Draw Road tool shows under the pointer: the dashed line and what a click would hit. */
+export interface DrawPreview {
+    /** The node the road being drawn starts from, or null before the first click. */
+    from: Node | null;
+    cursor: LatLng;
+    target: DrawTarget<Node, Edge>;
 }
 
 interface Pixel {
@@ -42,6 +52,8 @@ export class Renderer {
     /** What the editor has selected. The renderer only reads it. */
     selection: SelectionModel;
     hoveredEdges: Edge[] | null = null;
+    /** The Draw Road preview, or null when the tool is not in use. Set through setDrawPreview. */
+    drawPreview: DrawPreview | null = null;
 
     // Colors
     NODE_RADIUS = 8;
@@ -175,12 +187,101 @@ export class Renderer {
             this.drawNode(node);
         }
 
+        this.drawDrawPreview();
+
         // Draw vehicles if physics exists
         if (this.physics && this.physics.vehicles) {
             for (const vehicle of this.physics.vehicles) {
                 this.drawVehicle(vehicle);
             }
         }
+    }
+
+    /** Sets (or clears, with null) the Draw Road preview and redraws. */
+    setDrawPreview(preview: DrawPreview | null): void {
+        this.drawPreview = preview;
+        this.requestDraw();
+    }
+
+    /** What a click at this spot would hit in the Draw Road tool: a node, a road or the ground. */
+    pickDrawTarget(lat: number, lng: number): DrawTarget<Node, Edge> {
+        const nodes = function* (r: Renderer) {
+            for (const node of r.graph.nodes.values()) {
+                yield { item: node, at: r.mapManager.latLngToPixel(node.lat, node.lng) };
+            }
+        };
+        const roads = function* (r: Renderer) {
+            for (const edge of r.graph.edges.values())
+                yield { item: edge, path: r.edgePixels(edge) };
+        };
+        return pickDrawTarget(
+            this.mapManager.latLngToPixel(lat, lng),
+            nodes(this),
+            roads(this),
+            this.NODE_RADIUS + 5,
+            MIN_NODE_GAP_PX
+        );
+    }
+
+    /** The dashed line from the road's start to the pointer, and a ring on what a click would hit. */
+    private drawDrawPreview(): void {
+        const preview = this.drawPreview;
+        if (!preview) return;
+        const ctx = this.ctx;
+        const { target } = preview;
+        const cursor = this.mapManager.latLngToPixel(preview.cursor.lat, preview.cursor.lng);
+        let end: Pixel = cursor;
+
+        if (target.kind === 'road') {
+            this.drawHoveredEdge(target.edge);
+            end = { x: target.x, y: target.y };
+        } else if (target.kind === 'node') {
+            end = this.mapManager.latLngToPixel(target.node.lat, target.node.lng);
+        }
+
+        if (preview.from) {
+            const from = this.mapManager.latLngToPixel(preview.from.lat, preview.from.lng);
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(from.x, from.y);
+            ctx.lineTo(end.x, end.y);
+            ctx.lineCap = 'round';
+            // A dark line under the dashes keeps them readable on any map tile.
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.55)';
+            ctx.lineWidth = 5;
+            ctx.stroke();
+            ctx.setLineDash([9, 7]);
+            ctx.strokeStyle = this.NODE_SELECTED_COLOR;
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        ctx.save();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#00ffff';
+        if (target.kind === 'node') {
+            ctx.beginPath();
+            ctx.arc(end.x, end.y, this.NODE_RADIUS + 4, 0, 2 * Math.PI);
+            ctx.stroke();
+        } else if (target.kind === 'road') {
+            // The side road will start here: a junction is made on the road at this point.
+            ctx.beginPath();
+            ctx.arc(end.x, end.y, this.NODE_RADIUS - 1, 0, 2 * Math.PI);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+            ctx.fill();
+            ctx.stroke();
+        } else if (preview.from) {
+            // A ghost of the junction a click would place.
+            ctx.beginPath();
+            ctx.arc(end.x, end.y, this.NODE_RADIUS, 0, 2 * Math.PI);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+            ctx.fill();
+            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.7)';
+            ctx.stroke();
+        }
+        ctx.restore();
     }
 
     drawNode(node: Node): void {
@@ -329,7 +430,7 @@ export class Renderer {
     }
 
     /** The road's points in pixels: start node, bend points, end node. */
-    private edgePixels(edge: Edge): Pixel[] {
+    edgePixels(edge: Edge): Pixel[] {
         return [edge.startNode, ...edge.controlPoints, edge.endNode].map((p) =>
             this.mapManager.latLngToPixel(p.lat, p.lng)
         );

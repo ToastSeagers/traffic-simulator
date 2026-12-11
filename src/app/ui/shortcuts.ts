@@ -14,6 +14,7 @@ export type ShortcutId =
     | 'redo'
     | 'delete'
     | 'deselect'
+    | 'finish-road'
     | 'export'
     | 'import'
     | 'shortcuts'
@@ -130,6 +131,15 @@ export const SHORTCUTS: readonly Shortcut[] = [
         combos: ['escape'],
         keys: [['Esc']],
         inText: true,
+    },
+    {
+        id: 'finish-road',
+        label: 'Finish the road you are drawing (double-click does too)',
+        group: 'Edit',
+        mode: 'edit',
+        combos: ['enter'],
+        keys: [['Enter']],
+        notOnButton: true,
     },
     {
         id: 'export',
