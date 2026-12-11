@@ -217,9 +217,25 @@
  ],
  "OSM-02": [
   "done",
-  "Merged (task/OSM-02-import). \"Import roads from OpenStreetMap\" in the Edit panel imports the roads in view (warn above 2 km\u00b2, refuse above 4 km\u00b2), replaces the map as one undoable step, caches responses for 7 days, and saves the ODbL credit and source (map file version 6). Real import not tested: on 11 Dec 2026 overpass.private.coffee returned a server error page and overpass-api.de was at capacity; tested with the saved Kenilworth response instead."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/43. \"Import roads from OpenStreetMap\" in the Edit panel imports the roads in view (warn above 2 km\u00b2, refuse above 4 km\u00b2), replaces the map as one undoable step, caches responses for 7 days, and saves the ODbL credit and source (map file version 6). Real import not tested: on 11 Dec 2026 overpass.private.coffee returned a server error page and overpass-api.de was at capacity; tested with the saved Kenilworth response instead."
  ],
  "CORE-16": [
+  "doing",
+  "Started 11 Dec 2026."
+ ],
+ "EXP-04": [
+  "done",
+  "Merged (task/EXP-04-charts). Charts under the Dashboard (cars, queues with the 3 busiest approaches, mean delay over the last 5 min) and under a Fast run result; warm-up shaded; SVG with a key, dash patterns, a readout and a \"Show the numbers\" table."
+ ],
+ "EXP-03": [
+  "doing",
+  "Started 11 Dec 2026."
+ ],
+ "OSM-03": [
+  "doing",
+  "Started 11 Dec 2026."
+ ],
+ "OSM-05": [
   "doing",
   "Started 11 Dec 2026."
  ]
