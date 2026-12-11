@@ -1,4 +1,4 @@
-import { groupEdgesIntoPhases } from './trafficLights.js';
+import { groupEdgesIntoPhases, getPhaseGreenSeconds, setPhaseGreenSeconds } from './trafficLights.js';
 import { LIMITS, validateNumber } from './validate.js';
 
 export class UIManager {
@@ -440,7 +440,7 @@ export class UIManager {
             const labelText = `Phase ${i+1} (${phase.label}):`;
             
             div.innerHTML = `<label style="display:inline-block; width: 160px; font-size: 0.9em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${phase.label}">${labelText}</label>
-                             <input type="number" class="phase-input" data-index="${i}" value="${this.selectedNode.phaseTimings[i] || 15}" min="${LIMITS.phaseTime.min}" max="${LIMITS.phaseTime.max}" style="width: 50px;">`;
+                             <input type="number" class="phase-input" data-edge-ids="${phase.edges.map(e => e.id).join(',')}" data-phase="${i + 1}" value="${getPhaseGreenSeconds(this.selectedNode, phase.edges)}" min="${LIMITS.phaseTime.min}" max="${LIMITS.phaseTime.max}" style="width: 50px;">`;
             
             div.addEventListener('mouseenter', () => {
                 this.renderer.hoveredEdges = phase.edges;
@@ -511,9 +511,9 @@ export class UIManager {
             }
             if (type === 'traffic_light') {
                 for (const input of this.nodePhasesContainer.querySelectorAll('.phase-input')) {
-                    const idx = parseInt(input.getAttribute('data-index'), 10);
-                    const v = this.readField(input, { label: `Phase ${idx + 1} green time`, ...LIMITS.phaseTime, unit: 'seconds' });
-                    if (v === null) valid = false; else phaseChanges.push([idx, v]);
+                    const phaseEdges = input.getAttribute('data-edge-ids').split(',').map((id) => this.graph.edges.get(id)).filter(Boolean);
+                    const v = this.readField(input, { label: `Phase ${input.getAttribute('data-phase')} green time`, ...LIMITS.phaseTime, unit: 'seconds' });
+                    if (v === null) valid = false; else phaseChanges.push([phaseEdges, v]);
                 }
             }
             if (!valid) {
@@ -524,7 +524,7 @@ export class UIManager {
             node.name = this.inputNodeName.value;
             node.type = type;
             node.inflowRate = inflowRate;
-            for (const [idx, seconds] of phaseChanges) node.phaseTimings[idx] = seconds;
+            for (const [phaseEdges, seconds] of phaseChanges) setPhaseGreenSeconds(node, phaseEdges, seconds);
             
             this.updateSelectionUI(`Node updated: ${this.selectedNode.name}`);
             // After the message above, so a reset notice from the engine is not overwritten.
