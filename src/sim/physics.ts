@@ -6,6 +6,8 @@ import type { Edge, Graph, Node } from './graph';
 import { createOccupancy, findLeader, occupancyInsertAtStart, occupancyRemove } from './following';
 import type { EdgeOccupancy, FollowingContext } from './following';
 import { calculateIDM, equilibriumSpeedForGap } from './idm';
+import { arrivalTime, buildJunctions, canEnter, EMPTY_TABLE, gatherConflicting } from './junctions';
+import type { JunctionTable, ScanContext } from './junctions';
 import { DEFAULT_PARAMS } from './params';
 import { RngStreams } from './rng';
 import { RouteCache } from './routing';
@@ -55,6 +57,17 @@ export class PhysicsEngine {
     private started = false;
     private problems: DemandProblem[] = [];
     private followingContext: FollowingContext;
+    private scanContext: ScanContext;
+    private nextVehicleId = 1;
+
+    /** The junctions with no signal and their movements, rebuilt when `graph.revision` changes (CORE-06). */
+    junctions: JunctionTable = EMPTY_TABLE;
+    private junctionGraph: Graph | null = null;
+    /**
+     * The run of vehicles that last went through each movement, close behind each other: when the
+     * first and the latest crossed (sim seconds) and how many. For the follow-up headway.
+     */
+    private platoons: Map<string, { first: number; last: number; count: number }> = new Map();
 
     // Analytics
     totalJourneyTimesMs = 0;
@@ -90,10 +103,15 @@ export class PhysicsEngine {
             edgeById: (id) => this.syncedGraph?.edges.get(id),
             lightState: (edge) => this.trafficLights.getState(edge),
         };
+        this.scanContext = {
+            occupancy: (edge) => this.occupancy.get(edge.id),
+            edgeLength: (edge) => this.getEdgeLength(edge),
+        };
     }
 
     /** Puts a vehicle on the road it is on, at the end of that road's list (it is the rearmost). */
     addVehicle(v: Vehicle): void {
+        if (v.id === 0) v.id = this.nextVehicleId++;
         this.vehicles.push(v);
         this.enterEdge(v);
     }
@@ -124,6 +142,8 @@ export class PhysicsEngine {
         this.vehicles = [];
         this.occupancy.clear();
         this.entryQueues.clear();
+        this.platoons.clear();
+        this.nextVehicleId = 1;
         this.arrivals.reset();
         this.started = false;
         this.syncedGraph = null; // the next step starts the trips afresh
@@ -309,9 +329,75 @@ export class PhysicsEngine {
         return acceleration;
     }
 
+    /** Notes a vehicle going through a movement, for the follow-up headway of the next one. */
+    private recordCrossing(movementId: string, followUp: number, now: number): void {
+        const run = this.platoons.get(movementId);
+        if (run && now - run.last < followUp + 1) {
+            run.last = now;
+            run.count++;
+        } else {
+            this.platoons.set(movementId, { first: now, last: now, count: 1 });
+        }
+    }
+
+    /** Builds the junction table again when the map has changed since it was made. */
+    private ensureJunctions(graph: Graph): void {
+        if (this.junctionGraph === graph && this.junctions.revision === graph.revision) return;
+        this.junctions = buildJunctions(graph);
+        this.junctionGraph = graph;
+    }
+
+    /**
+     * Giving way (CORE-06). A front vehicle that is close enough to the end of its road to need
+     * an answer asks `canEnter` for its movement at a junction with no signal. If the answer is
+     * no, the stop line is a stopped obstacle for it, as a red light would be, and it creeps up
+     * on IDM. If the answer is yes and it could no longer stop, it commits and is never refused
+     * at this junction again. Vehicles behind the front one follow it and do not ask.
+     * @param v The vehicle.
+     * @param distanceToLine Metres from its front bumper to the end of its road.
+     * @returns The distance to stop at, or null when it need not stop.
+     */
+    private giveWayDistance(v: Vehicle, distanceToLine: number): number | null {
+        if (v.committed || v.ahead !== null) return null;
+        const nextId = v.route[v.routeIndex + 1];
+        if (nextId === undefined) return null;
+        const movement = this.junctions.lookup.get(v.edge.id)?.get(nextId);
+        if (!movement) return null;
+        const { decisionMargin, commitDistance } = DEFAULT_PARAMS.junction;
+        const stopping = (v.speed * v.speed) / (2 * v.b);
+        if (distanceToLine > stopping + decisionMargin) return null;
+        const junction = this.junctions.junctions.get(movement.nodeId);
+        if (!junction) return null;
+
+        // Time to the line, at best; a stopped driver also takes the start-up reaction time.
+        const { startReactionTime } = DEFAULT_PARAMS.signal;
+        const timeToLine =
+            arrivalTime(distanceToLine, v.speed, v.v0, v.a) +
+            (v.speed < DEFAULT_PARAMS.stoppedSpeed ? startReactionTime : 0);
+        const now = this.nowMs / 1000;
+        const arrival = now + timeToLine;
+        const run = this.platoons.get(movement.id);
+        const following = run !== undefined && arrival - run.last < movement.followUp + 1;
+        const verdict = canEnter(
+            movement,
+            {
+                vehicleId: v.id,
+                timeToLine,
+                platoon: following ? run.count : 0,
+                sinceFirst: following ? arrival - run.first : 0,
+            },
+            gatherConflicting(v, movement, junction, this.scanContext),
+            junction.byId
+        );
+        if (!verdict.allowed) return distanceToLine;
+        if (stopping > distanceToLine || distanceToLine <= commitDistance) v.committed = true;
+        return null;
+    }
+
     updateVehicles(dt: number, graph: Graph): void {
         const { lookAhead } = DEFAULT_PARAMS;
         this.syncedGraph ??= graph;
+        this.ensureJunctions(graph);
 
         // Calculate accelerations
         for (const v of this.vehicles) {
@@ -342,6 +428,13 @@ export class PhysicsEngine {
                     distanceToLeader = distanceToIntersection;
                     leaderSpeed = 0;
                 }
+            }
+
+            // Give way at a junction with no signal
+            const yieldAt = this.giveWayDistance(v, distanceToIntersection);
+            if (yieldAt !== null && yieldAt < distanceToLeader) {
+                distanceToLeader = yieldAt;
+                leaderSpeed = 0;
             }
 
             // Calculate IDM acceleration, then hold back a stopped vehicle that is only now moving off
@@ -412,6 +505,9 @@ export class PhysicsEngine {
             v.speed = 0;
             return false;
         }
+        const taken = this.junctions.lookup.get(v.edge.id)?.get(nextEdge.id);
+        if (taken) this.recordCrossing(taken.id, taken.followUp, this.nowMs / 1000);
+        v.committed = false;
         this.leaveEdge(v);
         v.edge = nextEdge;
         v.routeIndex++;

@@ -10,6 +10,54 @@ export const DEFAULT_PARAMS = {
      * for an obstacle this far off.
      */
     lookAhead: 150,
+    /**
+     * Which side of the road traffic keeps to. South Africa drives on the left. It decides which
+     * movements cross each other at a junction (CORE-06): a right turn crosses oncoming traffic
+     * when this is 'left'. Tests set 'right' to check the mirror.
+     */
+    drivingSide: 'left',
+    /**
+     * Giving way at junctions with no signal (CORE-06; design sim-core.md sections 13 and 14).
+     */
+    junction: {
+        /** m. How far upstream of a junction a vehicle is looked for as a possible conflict. At 60 km/h this is 18 s. */
+        scanDistance: 300,
+        /**
+         * m. A vehicle starts asking whether it may enter once it is this much closer to the line
+         * than its braking distance, so it can still stop smoothly if the answer is no. Unsourced.
+         */
+        decisionMargin: 10,
+        /** m. A vehicle this close to the line, or unable to stop before it, is committed and always goes through. */
+        commitDistance: 1,
+        /**
+         * m. How far into an exit road a vehicle's rear must be before it no longer occupies the
+         * junction. The stop line is the node centre for now (no setback until CORE-15), so this
+         * covers the half-width of the junction. Unsourced.
+         */
+        clearDistance: 6,
+        /**
+         * m/s. A vehicle slower than this, on a road that leads to a junction, is stopped in a queue.
+         * The vehicles behind the head of a queue are not counted as approaching, because they
+         * cannot arrive before it moves. This stops two queues that wait for each other's followers
+         * from waiting for ever. Unsourced.
+         */
+        queuedSpeed: 0.5,
+    },
+    /**
+     * s. Critical gap and follow-up time for each class of movement that must give way. A driver
+     * enters only if the next higher-priority vehicle is at least `criticalGap` seconds behind
+     * their own arrival at the line, or `criticalGap - followUp` when following another vehicle
+     * through the same gap. HCM 2010 Exhibit 19-10 (two-lane major street), mapped to left-hand
+     * traffic by geometry, not by name (design section 14). `uturn` has no published value and uses
+     * the minor right turn's. Not read directly this session: CORE-13 checks them.
+     */
+    gap: {
+        majorRight: { criticalGap: 4.1, followUp: 2.2 },
+        minorLeft: { criticalGap: 6.2, followUp: 3.3 },
+        minorThrough: { criticalGap: 6.5, followUp: 4.0 },
+        minorRight: { criticalGap: 7.1, followUp: 3.5 },
+        uturn: { criticalGap: 7.1, followUp: 3.5 },
+    },
     vehicle: {
         /**
          * m/s squared. The hardest a vehicle can brake. Normal driving never asks for more than
