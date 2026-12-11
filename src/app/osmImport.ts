@@ -101,6 +101,21 @@ export function describeImport(summary: ImportSummary): string[] {
             `Left out: ${plural(tidy.componentsDropped, 'piece', 'pieces')} of road not connected to the rest.`
         );
     }
+    const { signals, stops } = summary.controls;
+    const marked: string[] = [];
+    if (signals.lights > 0) marked.push(plural(signals.lights, 'traffic light', 'traffic lights'));
+    if (stops.allWayStops > 0) {
+        marked.push(plural(stops.allWayStops, 'all-way stop', 'all-way stops'));
+    }
+    if (stops.stopApproaches > 0) {
+        marked.push(plural(stops.stopApproaches, 'stop sign', 'stop signs'));
+    }
+    if (marked.length > 0) lines.push(`Controls: ${marked.join(', ')}.`);
+    if (signals.ignored > 0) {
+        lines.push(
+            `Not used: ${plural(signals.ignored, 'traffic signal', 'traffic signals')} in the middle of a block (usually a pedestrian crossing).`
+        );
+    }
     lines.push(TRIPS_HINT);
     return lines;
 }
