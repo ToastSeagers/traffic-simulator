@@ -41,7 +41,7 @@ Using the **Select** tool, you can click on Nodes or Roads to modify their prope
 **Intersection (Node) Properties:**
 - **Type:** Change the node type.
   - *None:* A basic pass-through point.
-  - *Spawn/Exit Point (Inflow/Outflow):* Sets this node as an entry/exit point for vehicles. You can configure the **Inflow Rate (veh/min)**.
+  - *Spawn/Exit Point (Inflow/Outflow):* Sets this node as a place where cars start and finish their trips. The form then asks **Where do cars from here go?** and lists every other spawn/exit point. Type how many cars an hour should drive to each one (fractions are fine, empty means none). Cars take the quickest road, work out when they start, and leave only at the place they were heading for, never at a spawn/exit point they just pass. A destination marked red has no road leading to it, so no cars start for it. Hover a row to see the road they will take.
   - *Traffic Light:* Converts the intersection into a controlled traffic light junction.
   - *4-Way Stop:* Vehicles will treat this intersection as a stop sign.
 
@@ -72,14 +72,14 @@ Once your network is built, click **Simulation Mode** in the top-left panel.
 - **Start:** Begins the vehicle simulation and activates the traffic light cycles.
 - **Pause:** Pauses the simulation while preserving the current state.
 - **Reset:** Clears all vehicles from the network and resets the traffic light cycles, allowing you to start fresh. The same run number gives the same traffic again.
-- **Run number:** The number under the speed buttons decides which random choices the traffic makes (where cars enter, which way they turn). Same number, same traffic, every time. Type another number or press Pick random to see a different run; this restarts the run. The number is saved with your map.
+- **Run number:** The number under the speed buttons decides when each car starts its trip. Same number, same traffic, every time. Type another number or press Pick random to see a different run; this restarts the run. The number is saved with your map.
 
 ### Dashboard Metrics
 While the simulation is running, the dashboard provides live data:
 - **Active Vehicles:** The total number of vehicles currently navigating the network.
 - **System Inflow:** Real-time throughput showing vehicles successfully entering the network per minute.
 - **System Outflow:** Real-time throughput showing vehicles successfully reaching their destination per minute.
-- **Avg Journey:** The average time it takes for a vehicle to complete its route from a spawn point to an exit point.
+- **Avg Journey:** The average time it takes for a vehicle to complete its trip, from when it enters the road until it reaches its destination. Time spent waiting to enter is not counted.
 - **Bottleneck:** Identifies the intersection causing the most delay, helping you target infrastructure improvements.
 
 ---

@@ -23,6 +23,24 @@ export const DEFAULT_PARAMS = {
         /** m. A vehicle starts to heed a signal this far from the line. */
         lookAhead: 100,
     },
+    /**
+     * Route choice (CORE-04). Penalties in seconds added to a route's cost at each turn, so that
+     * of two routes of equal travel time the one with fewer turns wins. They are tie-breakers, not
+     * calibrated values (design sim-core.md section 24, item 11). Unsourced.
+     */
+    routing: {
+        leftTurnPenalty: 1,
+        rightTurnPenalty: 2,
+        /** Only ever applies at a dead end: a U-turn anywhere else is not allowed. */
+        uTurnPenalty: 30,
+        /** Degrees. A heading change up to this either way counts as going straight on. */
+        throughAngleDegrees: 30,
+    },
+    /** Limits for the trip rates a user can type. */
+    demand: {
+        /** Vehicles per hour, per origin and destination pair. */
+        maxVehPerHour: 10000,
+    },
     /** m/s. A vehicle slower than this counts as stopped (for the start-up reaction). */
     stoppedSpeed: 0.1,
     /** m/s squared. A stopped vehicle whose acceleration rises above this has started to move off. */

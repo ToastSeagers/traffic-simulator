@@ -122,15 +122,8 @@
                                 <option value="stop_sign">4-Way Stop</option>
                                 <option value="inflow_outflow">Spawn/Exit Point</option>
                             </select>
-                            <div id="node-inflow-container" class="hidden">
-                                <label for="node-inflow-rate">Inflow (veh/min):</label>
-                                <input
-                                    type="number"
-                                    id="node-inflow-rate"
-                                    min="0"
-                                    max="100"
-                                    value="0"
-                                />
+                            <div id="node-demand-container" class="hidden">
+                                <!-- Dynamic trip rows are injected here (ui/demand.ts) -->
                             </div>
                             <div id="node-phases-container" class="hidden">
                                 <!-- Dynamic phase inputs will be injected here -->

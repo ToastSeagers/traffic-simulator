@@ -1,3 +1,4 @@
+import { checkDemand } from '../sim';
 import type { Graph } from '../sim';
 import { byId } from './dom';
 import { GraphHistory } from './history';
@@ -265,11 +266,12 @@ export class UIManager {
     }
 
     private warnIfNothingToRun(): void {
-        const spawnInflows: number[] = [];
-        for (const node of this.graph.nodes.values()) {
-            if (node.type === 'inflow_outflow') spawnInflows.push(node.inflowRate);
-        }
-        const warning = startWarning({ roadCount: this.graph.edges.size, spawnInflows });
+        const { usable, problems } = checkDemand(this.graph);
+        const warning = startWarning({
+            roadCount: this.graph.edges.size,
+            runnableTrips: usable.filter((trip) => trip.vehPerHour > 0).length,
+            blockedTrips: problems.length,
+        });
         if (warning) showMessage(warning, 'warning');
     }
 }

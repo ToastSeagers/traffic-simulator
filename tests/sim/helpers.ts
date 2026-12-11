@@ -82,3 +82,8 @@ export const crossroads = () => junction([0, 90, 180, 270]);
 export const tJunction = () => junction([0, 180, 90]);
 export const skewed = () => junction([0, 160, 90, 250]);
 export const yJunction = () => junction([0, 120, 240]);
+
+/** Adds a trip from one spawn/exit node to another (vehicles per hour) and tells the listeners. */
+export function addTrip(graph: Graph, from: string, to: string, vehPerHour: number): void {
+    graph.setDemand([...graph.demand, { from, to, vehPerHour }]);
+}

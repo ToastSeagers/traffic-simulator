@@ -34,7 +34,7 @@ describe('Graph save and load', () => {
         edges[1].pairedEdgeId = edges[2].id;
         edges[2].pairedEdgeId = edges[1].id;
         must(graph.nodes.get('node_1')).type = 'traffic_light';
-        must(graph.nodes.get('node_0')).inflowRate = 12;
+        graph.setDemand([{ from: 'node_0', to: 'node_2', vehPerHour: 7.5 }]);
 
         const { first, second, out1, out2 } = roundTrip(graph.toJSON());
         expect(out2).toBe(out1);
@@ -104,7 +104,7 @@ describe('Graph save and load', () => {
             })
         );
         expect(must(graph.nodes.get('node_0')).phaseTimings).toEqual({});
-        expect(must(graph.nodes.get('node_0')).inflowRate).toBe(0);
+        expect(graph.demand).toEqual([]);
     });
 
     it('fromJSON leaves the old map untouched when the file is invalid', () => {
@@ -167,11 +167,11 @@ describe('Graph.fromJSON validation (BUG-01)', () => {
     });
 
     it('version greater than supported is rejected, a missing version is accepted', () => {
-        expect(() => new Graph().fromJSON(file({ version: 4 }))).toThrow(/newer version/);
+        expect(() => new Graph().fromJSON(file({ version: 5 }))).toThrow(/newer version/);
         expect(() => new Graph().fromJSON(file({ version: 1 }))).not.toThrow();
         expect(() => new Graph().fromJSON(file({ version: 2 }))).not.toThrow();
         expect(() => new Graph().fromJSON(file())).not.toThrow();
-        expect(JSON.parse(new Graph().toJSON()).version).toBe(3);
+        expect(JSON.parse(new Graph().toJSON()).version).toBe(4);
     });
 
     it('skips edge with missing endpoint and reports a warning', () => {
@@ -246,14 +246,14 @@ describe('Graph.fromJSON validation (BUG-01)', () => {
         expect(must(graph.nodes.get('odd')).phaseTimings).toEqual({});
     });
 
-    it('clamps speed limit and inflow rate', () => {
+    it('clamps speed limit', () => {
         const graph = new Graph();
         graph.fromJSON(
             JSON.stringify({
                 nodes: [
-                    { id: 'node_0', lat: -34, lng: 18.5, inflowRate: 900 },
-                    { id: 'node_1', lat: -34.01, lng: 18.5, inflowRate: 'lots' },
-                    { id: 'node_2', lat: -34.02, lng: 18.5, inflowRate: -3 },
+                    { id: 'node_0', lat: -34, lng: 18.5 },
+                    { id: 'node_1', lat: -34.01, lng: 18.5 },
+                    { id: 'node_2', lat: -34.02, lng: 18.5 },
                 ],
                 edges: [
                     { id: 'edge_0', startNodeId: 'node_0', endNodeId: 'node_1', speedLimit: 500 },
@@ -267,9 +267,6 @@ describe('Graph.fromJSON validation (BUG-01)', () => {
                 ],
             })
         );
-        expect(must(graph.nodes.get('node_0')).inflowRate).toBe(100);
-        expect(must(graph.nodes.get('node_1')).inflowRate).toBe(0);
-        expect(must(graph.nodes.get('node_2')).inflowRate).toBe(0);
         expect(must(graph.edges.get('edge_0')).speedLimit).toBe(120);
         expect(must(graph.edges.get('edge_1')).speedLimit).toBe(10);
         expect(must(graph.edges.get('edge_2')).speedLimit).toBe(60);

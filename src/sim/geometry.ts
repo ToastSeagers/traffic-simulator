@@ -104,3 +104,22 @@ export function positionAlongEdge(edge: Edge, progress: number): VehiclePosition
         heading: bearingRadians(prevP.lat, prevP.lng, lastP.lat, lastP.lng),
     };
 }
+
+/** Length of an edge in metres, cached on the edge (dropped with it when the road changes). */
+export function cachedEdgeLength(edge: Edge): number {
+    return (edge.lengthMetres ??= computeEdgeLength(edge));
+}
+
+/** The direction a vehicle faces as it leaves the start of an edge (radians anticlockwise from east). */
+export function edgeStartHeading(edge: Edge): number {
+    const points = edgePoints(edge);
+    return bearingRadians(points[0].lat, points[0].lng, points[1].lat, points[1].lng);
+}
+
+/** The direction a vehicle faces as it reaches the end of an edge (radians anticlockwise from east). */
+export function edgeEndHeading(edge: Edge): number {
+    const points = edgePoints(edge);
+    const a = points[points.length - 2];
+    const b = points[points.length - 1];
+    return bearingRadians(a.lat, a.lng, b.lat, b.lng);
+}

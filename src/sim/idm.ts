@@ -32,3 +32,36 @@ export function calculateIDM(
 
     return accel;
 }
+
+/** What `equilibriumGap` needs of a driver. */
+export interface FollowingParams {
+    s0: number;
+    T: number;
+    v0: number;
+}
+
+/**
+ * The gap an IDM driver settles at when following at a steady speed `v` (m/s):
+ * (s0 + v * T) / sqrt(1 - (v / v0)^4). Infinity at or above the desired speed.
+ */
+export function equilibriumGap(v: number, { s0, T, v0 }: FollowingParams): number {
+    if (v >= v0) return Infinity;
+    return (s0 + v * T) / Math.sqrt(1 - Math.pow(v / v0, 4));
+}
+
+/**
+ * The steady speed (m/s) at which an IDM driver would keep a gap of `gap` metres: the inverse of
+ * `equilibriumGap`, found by bisection. 0 when the gap is no more than s0, `v0` when it is huge.
+ */
+export function equilibriumSpeedForGap(gap: number, p: FollowingParams): number {
+    if (gap <= p.s0) return 0;
+    if (!Number.isFinite(gap)) return p.v0;
+    let lo = 0;
+    let hi = p.v0;
+    for (let i = 0; i < 30; i++) {
+        const mid = (lo + hi) / 2;
+        if (equilibriumGap(mid, p) < gap) lo = mid;
+        else hi = mid;
+    }
+    return lo;
+}
