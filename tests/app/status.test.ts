@@ -53,6 +53,13 @@ describe('naming', () => {
         expect(describeNode(b)).toBe('Junction B (spawn and exit)');
     });
 
+    it('does not repeat the note when the name already says it', () => {
+        const { a } = setup();
+        a.name = 'Junction A (Lights)';
+        a.type = 'traffic_light';
+        expect(describeNode(a)).toBe('Junction A (Lights)');
+    });
+
     it('falls back to a number when the name is empty', () => {
         const { a } = setup();
         a.name = '   ';

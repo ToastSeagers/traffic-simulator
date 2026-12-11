@@ -20,10 +20,15 @@ export function nodeName(node: Node): string {
     return name === '' ? `Junction ${node.id.split('_')[1] ?? node.id}` : name;
 }
 
-/** The name plus what it does: "Junction A (lights)". Used for what is selected. */
+/**
+ * The name plus what it does: "Junction A (lights)". Used for what is selected. The note is left
+ * out when the name already says it, so "Junction A (lights)" never becomes "... (lights) (lights)".
+ */
 export function describeNode(node: Node): string {
+    const name = nodeName(node);
     const note = typeNote(node);
-    return note ? `${nodeName(node)} (${note})` : nodeName(node);
+    if (!note || name.toLowerCase().includes(`(${note.toLowerCase()})`)) return name;
+    return `${name} (${note})`;
 }
 
 /** A road by where it goes: "Road from Junction A to Junction B", or "Two-way road ...". */
