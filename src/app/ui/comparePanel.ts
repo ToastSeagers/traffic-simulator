@@ -9,6 +9,13 @@ import type { RunHandle } from '../headless';
 import { byId } from '../dom';
 import { renderComparison } from './compareResults';
 import { formatDuration } from './fastRun';
+import { downloadText } from '../export/download';
+import { exportMeta } from '../export/context';
+import { comparisonRunsCsv, comparisonSummaryCsv } from '../export/comparisonExport';
+import { fileName } from '../export/meta';
+import { comparisonReport } from '../export/reportData';
+import type { ScenarioChanges } from '../export/reportData';
+import { printReport } from '../export/reportView';
 
 /**
  * The Compare scenarios box (EXP-03): pick scenarios, the number of runs and the run length, then
@@ -33,10 +40,12 @@ export class ComparePanel {
     private shownFor: string | null = null;
     private signature = '';
     private readonly unchecked = new Set<string>();
+    /** The finished comparison the export buttons use, with what each scenario changes. */
+    private last: { comparison: Comparison; changes: ScenarioChanges[] } | null = null;
 
     constructor(
         private readonly controller: ScenarioController,
-        graph: Graph
+        private readonly graph: Graph
     ) {
         this.seeds.value = String(DEFAULT_SEEDS);
         this.btnRun.addEventListener('click', () => this.start());
@@ -50,6 +59,9 @@ export class ComparePanel {
             if (!this.btnShow.hidden) this.btnShow.focus();
             else this.btnRun.focus();
         });
+        byId('btn-compare-csv').addEventListener('click', () => this.download('summary'));
+        byId('btn-compare-csv-runs').addEventListener('click', () => this.download('runs'));
+        byId('btn-compare-print').addEventListener('click', () => this.print());
         controller.subscribe(() => this.onProjectChanged());
         graph.onChange(() => this.onProjectChanged());
         this.onProjectChanged();
@@ -104,10 +116,37 @@ export class ComparePanel {
 
     private clearResult(): void {
         this.shownFor = null;
+        this.last = null;
         this.btnShow.hidden = true;
         if (this.modal.open) this.modal.close();
         this.results.replaceChildren();
         this.setMessage('');
+    }
+
+    private download(kind: 'summary' | 'runs'): void {
+        if (!this.last) return;
+        const meta = exportMeta(this.graph);
+        const { comparison } = this.last;
+        if (kind === 'summary') {
+            downloadText(
+                fileName(meta, 'comparison-summary'),
+                comparisonSummaryCsv(comparison, meta)
+            );
+        } else {
+            downloadText(fileName(meta, 'comparison-runs'), comparisonRunsCsv(comparison, meta));
+        }
+    }
+
+    private print(): void {
+        if (!this.last) return;
+        const meta = exportMeta(this.graph);
+        const { comparison, changes } = this.last;
+        // The dialog is in the top layer and would sit over the report, so close it first.
+        if (this.modal.open) this.modal.close();
+        printReport(
+            comparisonReport(comparison, { meta, scenarios: changes }),
+            fileName(meta, 'comparison-report', 'pdf').replace(/\.pdf$/, '')
+        );
     }
 
     private setMessage(text: string, isError = false): void {
@@ -159,6 +198,13 @@ export class ComparePanel {
             (comparison) => {
                 this.finish();
                 this.shownFor = stamp;
+                this.last = {
+                    comparison,
+                    changes: picks.map((p) => ({
+                        name: p.name,
+                        lines: this.controller.changeLinesFor(p.id).map((l) => l.text),
+                    })),
+                };
                 renderComparison(this.results, comparison);
                 this.btnShow.hidden = false;
                 this.setMessage(

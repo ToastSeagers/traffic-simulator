@@ -1,0 +1,178 @@
+/*
+ * The printable report (EXP-05). On screen #print-report is hidden. While printing, the page
+ * hides everything else and shows only the report on white paper in black text. These colours are
+ * for paper and do not follow the dark app theme on purpose; the charts get paper colours here too.
+ */
+
+#print-report {
+    display: none;
+}
+
+@media print {
+    @page {
+        size: A4;
+        margin: 16mm 15mm;
+    }
+
+    html,
+    body {
+        height: auto;
+        overflow: visible;
+        background: #fff;
+        color: #000;
+    }
+
+    body.printing-report > *:not(#print-report) {
+        display: none !important;
+    }
+
+    body.printing-report #print-report {
+        display: block;
+        --chart-1: #0b4f9c;
+        --chart-2: #b3470a;
+        --chart-3: #00695c;
+        --chart-4: #7a5a00;
+        --chart-grid: #d0d0d0;
+        --chart-text: #222;
+        color: #000;
+        font-size: 10pt;
+        line-height: 1.45;
+    }
+
+    .report h1,
+    .report h2,
+    .report p,
+    .report li,
+    .report dt,
+    .report dd {
+        color: #000;
+    }
+
+    .report-title {
+        margin: 0 0 10pt;
+        padding-bottom: 6pt;
+        border-bottom: 2pt solid #000;
+        font-size: 20pt;
+        line-height: 1.15;
+        letter-spacing: -0.01em;
+    }
+
+    .report h2 {
+        margin: 16pt 0 5pt;
+        font-size: 13pt;
+        break-after: avoid;
+    }
+
+    .report p,
+    .report li {
+        max-width: 72ch;
+    }
+
+    .report p {
+        margin: 0 0 5pt;
+    }
+
+    .report ul {
+        margin: 0 0 6pt;
+        padding-left: 16pt;
+    }
+
+    .report-facts {
+        display: grid;
+        grid-template-columns: max-content 1fr;
+        gap: 2pt 14pt;
+        margin: 0 0 8pt;
+    }
+
+    .report-facts dt {
+        font-weight: 700;
+    }
+
+    .report-facts dd {
+        margin: 0;
+    }
+
+    .report-warning {
+        margin: 8pt 0;
+        padding: 6pt 9pt;
+        border: 1.5pt solid #000;
+        break-inside: avoid;
+    }
+
+    .report-warning ul {
+        margin: 3pt 0 0;
+    }
+
+    .report-table-wrap {
+        margin: 0 0 10pt;
+        break-inside: avoid;
+    }
+
+    .report-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 9pt;
+    }
+
+    .report-table caption {
+        padding-bottom: 3pt;
+        font-weight: 700;
+        text-align: left;
+    }
+
+    .report-table th,
+    .report-table td {
+        padding: 3pt 5pt;
+        border-bottom: 0.5pt solid #777;
+        text-align: right;
+        vertical-align: top;
+        white-space: pre-line;
+    }
+
+    .report-table thead th {
+        border-bottom: 1.5pt solid #000;
+        font-weight: 700;
+    }
+
+    .report-table th:first-child {
+        text-align: left;
+        font-weight: 400;
+    }
+
+    .report-table td:last-child {
+        font-weight: 700;
+    }
+
+    .report-small {
+        display: block;
+        font-size: 8pt;
+        color: #333;
+    }
+
+    .report-chart-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6pt 14pt;
+    }
+
+    .report-chart-grid .chart {
+        margin: 0;
+        break-inside: avoid;
+    }
+
+    .report-chart-grid .chart-readout,
+    .report-chart-grid .chart-details {
+        display: none;
+    }
+
+    .report-chart-grid .chart-warmup {
+        fill: #e6e6e6;
+    }
+
+    .report-notes {
+        margin-top: 14pt;
+        padding-top: 6pt;
+        border-top: 0.5pt solid #777;
+        break-inside: avoid;
+    }
+}

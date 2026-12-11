@@ -32,6 +32,7 @@ import type {
     Bounds,
     DemandEntry,
     EdgeJSON,
+    EndControl,
     GraphJSON,
     HighwayClass,
     LatLng,
@@ -141,6 +142,8 @@ export class Edge {
     /** 'tag' when the speed came from OpenStreetMap, 'default' when it was guessed. */
     speedSource?: 'tag' | 'default';
     osmWayIds?: number[];
+    /** A stop or give way sign where this road meets its end junction (OSM-04). Stored and drawn only. */
+    endControl?: EndControl;
 
     /**
      * @param id Unique identifier for the edge.
@@ -377,6 +380,8 @@ export class Graph {
         second.controlPoints = copy(edge.controlPoints.slice(index));
         copyOsmFields(edge, first);
         copyOsmFields(edge, second);
+        // The sign is at the far end of the old road, so only the second half keeps it.
+        if (edge.endControl !== undefined) second.endControl = edge.endControl;
 
         const green = edge.endNode.phaseTimings?.[edge.id];
         const place = edge.startNode.edges.indexOf(edge);
@@ -490,6 +495,7 @@ export class Graph {
             if (edge.turnLanes !== undefined) out.turnLanes = edge.turnLanes;
             if (edge.speedSource !== undefined) out.speedSource = edge.speedSource;
             if (edge.osmWayIds && edge.osmWayIds.length > 0) out.osmWayIds = [...edge.osmWayIds];
+            if (edge.endControl !== undefined) out.endControl = edge.endControl;
             data.edges.push(out);
         }
 
@@ -910,5 +916,10 @@ function readOsmEdgeFields(raw: Record<string, unknown>, edge: Edge, warnings: s
     if (raw.osmWayIds !== undefined) {
         if (isIdList(raw.osmWayIds)) edge.osmWayIds = [...raw.osmWayIds];
         else drop('list of OpenStreetMap way ids');
+    }
+    if (raw.endControl !== undefined) {
+        if (raw.endControl === 'stop' || raw.endControl === 'give_way') {
+            edge.endControl = raw.endControl;
+        } else drop('stop or give way sign');
     }
 }

@@ -147,6 +147,13 @@
                             <summary>Charts for this run</summary>
                             <div id="fast-charts"></div>
                         </details>
+                        <div id="fast-export" class="export-actions" hidden>
+                            <button id="btn-fast-csv" type="button">Download figures (CSV)</button>
+                            <button id="btn-fast-csv-series" type="button">
+                                Download minute by minute (CSV)
+                            </button>
+                            <button id="btn-fast-print" type="button">Print report</button>
+                        </div>
                     </div>
                     <div class="compare-run" id="compare-run">
                         <h2 class="compare-title">Compare scenarios</h2>
@@ -208,6 +215,22 @@
                             hidden
                         ></progress>
                         <p id="compare-message" class="fast-message" role="status"></p>
+                    </div>
+                    <div class="export-name" id="export-name-box">
+                        <label for="export-map-name" class="example-label">
+                            Map name for downloads and reports
+                        </label>
+                        <input
+                            id="export-map-name"
+                            type="text"
+                            maxlength="80"
+                            autocomplete="off"
+                            placeholder="Untitled map"
+                        />
+                        <p class="compare-hint">
+                            Used in the file names and at the top of printed reports. Kept in this
+                            browser, not in the map file.
+                        </p>
                     </div>
                     <div class="file-actions">
                         <button id="btn-export">Export Map</button>
@@ -554,6 +577,9 @@
             </main>
         </div>
 
+        <!-- The printable report: hidden on screen, the only thing shown when printing (src/app/export/) -->
+        <div id="print-report" class="print-report" aria-hidden="true"></div>
+
         <!-- Welcome dialog: shown on a first visit and from the Welcome button -->
         <dialog
             id="welcome-modal"
@@ -607,6 +633,13 @@
                 >
                     &times;
                 </button>
+                <div class="export-actions compare-export">
+                    <button id="btn-compare-csv" type="button">Download summary (CSV)</button>
+                    <button id="btn-compare-csv-runs" type="button">
+                        Download every run (CSV)
+                    </button>
+                    <button id="btn-compare-print" type="button">Print report</button>
+                </div>
                 <div id="compare-results" class="compare-results"></div>
             </div>
         </dialog>

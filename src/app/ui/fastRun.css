@@ -78,3 +78,34 @@
     text-align: right;
     font-variant-numeric: tabular-nums;
 }
+
+/* The download and print buttons under a result (EXP-05). Shared by the Fast run box and the results dialog. */
+.export-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+}
+
+.export-actions[hidden] {
+    display: none;
+}
+
+.export-actions button {
+    flex: 1 1 auto;
+    padding: 6px 8px;
+    font-size: 0.8rem;
+}
+
+.compare-export {
+    margin: 0 0 14px;
+}
+
+.export-name {
+    margin-top: 10px;
+}
+
+.export-name input {
+    width: 100%;
+    margin-top: 4px;
+}

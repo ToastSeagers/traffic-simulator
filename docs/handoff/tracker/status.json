@@ -233,10 +233,18 @@
  ],
  "OSM-03": [
   "done",
-  "Merged (task/OSM-03-05). Imports are tidied: plain joints joined, junctions under 20 m apart merged, short stubs and cut-off pieces dropped, bend points thinned (RDP 1.5 m). Kenilworth: 277 to 240 points and 1,283 bend points removed. Target of 30% fewer nodes not met (11 to 19%): most remaining nodes are real junctions."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/47. Imports are tidied: plain joints joined, junctions under 20 m apart merged, short stubs and cut-off pieces dropped, bend points thinned (RDP 1.5 m). Kenilworth: 277 to 240 points and 1,283 bend points removed. Target of 30% fewer nodes not met (11 to 19%): most remaining nodes are real junctions."
  ],
  "OSM-05": [
   "done",
-  "Merged (task/OSM-03-05). \"Roads (c) OpenStreetMap contributors (ODbL)\" in the map credit while imported roads are on the map; help section \"Where the roads come from\"; Referer sent; 30 s per request, 50 s in all; 5 s between requests, 30 s pause after both servers fail; \"Still waiting\" after 10 s."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/47. \"Roads (c) OpenStreetMap contributors (ODbL)\" in the map credit while imported roads are on the map; help section \"Where the roads come from\"; Referer sent; 30 s per request, 50 s in all; 5 s between requests, 30 s pause after both servers fail; \"Still waiting\" after 10 s."
+ ],
+ "OSM-04": [
+  "done",
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/48. Signals on a junction, or within 40 m before one, make it a traffic light; mid-block and dead-end signals are ignored; lights within 30 m merge (dual carriageways); stop and give way signs mark the road (endControl), and all-stop junctions become 4-way stops. Kenilworth: 6 lights, 4 all-way stops. Default timings, with a warning to check them."
+ ],
+ "EXP-05": [
+  "done",
+  "Merged (task/EXP-05-export). Fast run: figures CSV, minute-by-minute CSV, printable report with charts. Comparison: summary CSV (mean, sd, 95% range, difference, verdict), every-run CSV, printable report. CSV: UTF-8 with BOM, dot decimals, # comment rows naming map, scenarios, runs, warm-up, length and app version with commit. Print via the browser (Save as PDF); A4, white, no buttons."
  ]
 }

@@ -1,24 +1,22 @@
 import './fastRun.css';
 import { DEFAULT_SCENARIO_RUN } from '../../sim';
 import type { Graph, RunProgress, RunResult } from '../../sim';
-import { gridlockLine, resultRows } from './metricsText';
+import { formatDuration, gridlockLine, resultRows } from './metricsText';
+
+export { formatDuration };
 import type { ScenarioController } from '../scenarios';
 import { runHeadless } from '../headless';
 import type { RunHandle } from '../headless';
 import { byId } from '../dom';
 import { ChartSet } from './chart';
 import { fastRunChartSpecs } from './chartData';
-
-/** A duration in seconds as "32 min 10 s" style words. */
-export function formatDuration(seconds: number): string {
-    const total = Math.max(0, Math.round(seconds));
-    const h = Math.floor(total / 3600);
-    const m = Math.floor((total % 3600) / 60);
-    const s = total % 60;
-    if (h > 0) return `${h} h ${m} min`;
-    if (m > 0) return s > 0 ? `${m} min ${s} s` : `${m} min`;
-    return `${s} s`;
-}
+import { downloadText } from '../export/download';
+import { exportMeta } from '../export/context';
+import { fileName } from '../export/meta';
+import { runFiguresCsv, runSeriesCsv } from '../export/runExport';
+import { runReport } from '../export/reportData';
+import type { ScenarioChanges } from '../export/reportData';
+import { printReport } from '../export/reportView';
 
 /** The line shown once a run is done: how much was simulated and how fast. */
 export function summaryLine(result: RunResult, realSeconds: number): string {
@@ -50,6 +48,9 @@ export class FastRunPanel {
     private handle: RunHandle<RunResult> | null = null;
     private shownFor: string | null = null;
     private openId: string | null | undefined;
+    private readonly exportBox = byId('fast-export');
+    /** The finished run the export buttons use, with the scenario's name and changes as they were. */
+    private last: { result: RunResult; name: string; changes: ScenarioChanges[] } | null = null;
 
     constructor(
         private readonly controller: ScenarioController,
@@ -57,6 +58,9 @@ export class FastRunPanel {
     ) {
         this.btnRun.addEventListener('click', () => this.start());
         this.btnCancel.addEventListener('click', () => this.handle?.cancel());
+        byId('btn-fast-csv').addEventListener('click', () => this.download('figures'));
+        byId('btn-fast-csv-series').addEventListener('click', () => this.download('series'));
+        byId('btn-fast-print').addEventListener('click', () => this.print());
         controller.subscribe(() => this.onProjectChanged());
         graph.onChange(() => this.onProjectChanged());
         this.onProjectChanged();
@@ -78,6 +82,8 @@ export class FastRunPanel {
 
     private clearResult(): void {
         this.shownFor = null;
+        this.last = null;
+        this.exportBox.hidden = true;
         this.list.hidden = true;
         this.list.replaceChildren();
         this.chartsBox.hidden = true;
@@ -141,7 +147,37 @@ export class FastRunPanel {
         this.setMessage(`Running... ${Math.round(p.fraction * 100)}%`);
     }
 
+    private download(kind: 'figures' | 'series'): void {
+        if (!this.last) return;
+        const { result, name } = this.last;
+        const meta = exportMeta(this.graph);
+        if (kind === 'figures') {
+            downloadText(fileName(meta, 'run-figures'), runFiguresCsv(result, name, meta));
+        } else {
+            downloadText(fileName(meta, 'run-by-minute'), runSeriesCsv(result, name, meta));
+        }
+    }
+
+    private print(): void {
+        if (!this.last) return;
+        const { result, name, changes } = this.last;
+        const meta = exportMeta(this.graph);
+        printReport(
+            runReport(result, name, { meta, scenarios: changes }),
+            fileName(meta, 'run-report', 'pdf').replace(/\.pdf$/, '')
+        );
+    }
+
     private showResult(result: RunResult, realSeconds: number): void {
+        const active = this.controller.active;
+        this.last = {
+            result,
+            name: active?.name ?? 'Base map',
+            changes: active
+                ? [{ name: active.name, lines: this.controller.changeLines().map((l) => l.text) }]
+                : [],
+        };
+        this.exportBox.hidden = false;
         const problems = result.demandProblems.length;
         const note =
             problems > 0

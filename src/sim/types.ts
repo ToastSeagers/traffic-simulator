@@ -12,6 +12,9 @@ export interface LatLng {
 /** What a node is. `inflow_outflow` spawns and removes vehicles; `stop_sign` is stored and drawn only. */
 export type NodeType = 'none' | 'traffic_light' | 'stop_sign' | 'inflow_outflow';
 
+/** A sign on the approach to a junction: this road must stop, or give way (OSM-04). */
+export type EndControl = 'stop' | 'give_way';
+
 /** The colour one road sees at a signal. (The controller's internal all-red phase shows as `red`.) */
 export type LightState = 'green' | 'amber' | 'red';
 
@@ -89,6 +92,8 @@ export interface EdgeJSON {
     turnLanes?: string;
     speedSource?: 'tag' | 'default';
     osmWayIds?: number[];
+    /** Added with OSM-04: a stop or give way sign at the end of this road. */
+    endControl?: EndControl;
 }
 
 /**

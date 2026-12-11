@@ -1,3 +1,4 @@
+import { MapNameField } from './ui/exportActions';
 import { checkDemand } from '../sim';
 import type { Graph, MapView } from '../sim';
 import { byId } from './dom';
@@ -104,6 +105,7 @@ export class UIManager {
         new ScenarioPanel(this.scenarios, (message) => this.afterScenarioSwitch(message));
         new FastRunPanel(this.scenarios, graph);
         new ComparePanel(this.scenarios, graph);
+        new MapNameField();
         new ImportRoadsPanel({
             getBounds: () => mapManager.getVisibleBounds(),
             onViewChanged: (fn) => mapManager.map.on('moveend', fn),
