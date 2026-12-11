@@ -2,15 +2,25 @@ import { computeEdgeLength, positionAlongEdge } from './geometry';
 import type { VehiclePosition } from './geometry';
 import type { Edge, Graph, Node } from './graph';
 import { calculateIDM } from './idm';
-import { defaultRandom } from './random';
-import type { RandomFn } from './random';
+import { RngStreams } from './rng';
 import type { TrafficLightSystem } from './signals';
 import { Vehicle } from './vehicle';
 
+/**
+ * Names of the random streams (rng.ts). The names are part of the contract: renaming one changes
+ * every seeded result. Each is per junction, so adding a road elsewhere moves no other draw.
+ */
+export const STREAMS = {
+    /** Which road a new vehicle enters on, at one entry junction. */
+    entry: (nodeId: string): string => `entry:${nodeId}`,
+    /** Which road a vehicle takes onward at one junction (until trips arrive in CORE-04). */
+    turn: (nodeId: string): string => `turn:${nodeId}`,
+} as const;
+
 /** Options for `PhysicsEngine`. */
 export interface PhysicsOptions {
-    /** Source of randomness, a number in [0, 1). Default: `defaultRandom` (random.ts). */
-    random?: RandomFn;
+    /** The run's random streams. Default: a fresh set with `DEFAULT_SEED`. */
+    streams?: RngStreams;
 }
 
 export class PhysicsEngine {
@@ -38,15 +48,15 @@ export class PhysicsEngine {
      */
     nowMs = 0;
 
-    /** Random numbers in [0, 1) for choosing entry and onward roads. */
-    random: RandomFn;
+    /** The run's named random streams, for choosing entry and onward roads. */
+    streams: RngStreams;
 
     constructor(
         trafficLights: TrafficLightSystem,
-        { random = defaultRandom }: PhysicsOptions = {}
+        { streams = new RngStreams() }: PhysicsOptions = {}
     ) {
         this.trafficLights = trafficLights;
-        this.random = random;
+        this.streams = streams;
     }
 
     /** Clears every vehicle, spawn timer, backlog and statistic, as at the start of a run. */
@@ -137,7 +147,7 @@ export class PhysicsEngine {
 
             // Release at most one vehicle per step, and only if the entry has room.
             if (waiting > 0) {
-                const edge = outgoingEdges[Math.floor(this.random() * outgoingEdges.length)];
+                const edge = this.streams.get(STREAMS.entry(node.id)).pick(outgoingEdges);
 
                 // Nearest vehicle to the start of the entry edge
                 let nearest: Vehicle | null = null;
@@ -266,7 +276,7 @@ export class PhysicsEngine {
         }
 
         // Pick random edge
-        const nextEdge = validEdges[Math.floor(this.random() * validEdges.length)];
+        const nextEdge = this.streams.get(STREAMS.turn(currentNode.id)).pick(validEdges);
 
         const overshot = v.progress - this.getEdgeLength(v.edge);
         v.edge = nextEdge;

@@ -8,8 +8,16 @@ export { SimClock, DEFAULT_STEPS_PER_SECOND } from './clock';
 export { PhysicsEngine } from './physics';
 export type { PhysicsOptions } from './physics';
 export { Vehicle } from './vehicle';
-export { defaultRandom } from './random';
-export type { RandomFn } from './random';
+export {
+    createRng,
+    deriveStream,
+    hashSeed,
+    isValidSeed,
+    RngStreams,
+    DEFAULT_SEED,
+    MAX_SEED,
+} from './rng';
+export type { Rng } from './rng';
 export { Graph, Node, Edge, MapFileError, MAP_FILE_VERSION, isNodeType } from './graph';
 export type { ChangeReason } from './graph';
 export {
@@ -36,4 +44,5 @@ export type {
     NodeJSON,
     EdgeJSON,
     GraphJSON,
+    RunSettings,
 } from './types';

@@ -1,5 +1,5 @@
 /** Current version of the saved map file format. */
-export const MAP_FILE_VERSION = 2;
+export const MAP_FILE_VERSION = 3;
 const MAX_FILE_CHARS = 5 * 1024 * 1024;
 const MAX_NODES = 5000;
 const MAX_EDGES = 20000;
@@ -15,7 +15,16 @@ export class MapFileError extends Error {
 
 import { LIMITS } from './validate';
 import { groupEdgesIntoPhases, DEFAULT_GREEN_SECONDS } from './signals';
-import type { Bounds, GraphJSON, LatLng, MapView, NodeType, PhaseTimings } from './types';
+import { DEFAULT_SEED, isValidSeed } from './rng';
+import type {
+    Bounds,
+    GraphJSON,
+    LatLng,
+    MapView,
+    NodeType,
+    PhaseTimings,
+    RunSettings,
+} from './types';
 
 /** Why the map changed: 'edit' for an ordinary edit, 'import' after a saved file replaced the whole map. */
 export type ChangeReason = 'edit' | 'import';
@@ -110,6 +119,8 @@ export class Graph {
     edgeCounter = 0;
     /** Optional saved map view {lat, lng, zoom}; the UI reads and writes it, Graph only carries it. */
     view: MapView | null = null;
+    /** Run settings saved with the map. `Graph` only carries them; the app and `Simulation` use them. */
+    run: RunSettings = { seed: DEFAULT_SEED };
     changeCallbacks: Array<(reason: ChangeReason) => void> = [];
     batchDepth = 0;
     batchPending: ChangeReason | null = null;
@@ -302,6 +313,7 @@ export class Graph {
             edges: [],
             nodeCounter: this.nodeCounter,
             edgeCounter: this.edgeCounter,
+            run: { seed: this.run.seed },
         };
 
         for (const node of this.nodes.values()) {
@@ -606,12 +618,24 @@ export class Graph {
             }
         }
 
+        // The run settings arrived in version 3. A file without them (or with a bad seed) gets the
+        // default seed, so older maps keep loading and still run repeatably.
+        let run: RunSettings = { seed: DEFAULT_SEED };
+        if (data.run !== undefined && data.run !== null) {
+            if (isObject(data.run) && isValidSeed(data.run.seed)) {
+                run = { seed: data.run.seed };
+            } else {
+                warnings.push('The saved run number was not valid, so the default was used.');
+            }
+        }
+
         // Every check has passed: swap everything in at once.
         this.nodes = nodes;
         this.edges = edges;
         this.nodeCounter = nextCounter(data.nodeCounter, nodes, /^node_(\d+)$/);
         this.edgeCounter = nextCounter(data.edgeCounter, edges, /^edge_(\d+)$/);
         this.view = view;
+        this.run = run;
         this.notifyChanged('import');
         return { warnings };
     }

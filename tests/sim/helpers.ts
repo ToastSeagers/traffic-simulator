@@ -82,15 +82,3 @@ export const crossroads = () => junction([0, 90, 180, 270]);
 export const tJunction = () => junction([0, 180, 90]);
 export const skewed = () => junction([0, 160, 90, 250]);
 export const yJunction = () => junction([0, 120, 240]);
-
-/** Small seeded generator (mulberry32) for tests that need repeatable randomness. */
-export function seededRandom(seed: number): () => number {
-    let a = seed >>> 0;
-    return () => {
-        a = (a + 0x6d2b79f5) >>> 0;
-        let t = a;
-        t = Math.imul(t ^ (t >>> 15), t | 1);
-        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-}

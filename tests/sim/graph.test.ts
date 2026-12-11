@@ -167,11 +167,11 @@ describe('Graph.fromJSON validation (BUG-01)', () => {
     });
 
     it('version greater than supported is rejected, a missing version is accepted', () => {
-        expect(() => new Graph().fromJSON(file({ version: 3 }))).toThrow(/newer version/);
+        expect(() => new Graph().fromJSON(file({ version: 4 }))).toThrow(/newer version/);
         expect(() => new Graph().fromJSON(file({ version: 1 }))).not.toThrow();
         expect(() => new Graph().fromJSON(file({ version: 2 }))).not.toThrow();
         expect(() => new Graph().fromJSON(file())).not.toThrow();
-        expect(JSON.parse(new Graph().toJSON()).version).toBe(2);
+        expect(JSON.parse(new Graph().toJSON()).version).toBe(3);
     });
 
     it('skips edge with missing endpoint and reports a warning', () => {
@@ -459,5 +459,57 @@ describe('Graph.onChange (BUG-04)', () => {
         expect(() => graph.fromJSON('not json')).toThrow(MapFileError);
         expect(() => graph.fromJSON('{"nodes": 1, "edges": []}')).toThrow(MapFileError);
         expect(calls).toBe(0);
+    });
+});
+
+describe('run seed in the map file (CORE-03)', () => {
+    const withRun = (run: unknown) =>
+        JSON.stringify({ version: 3, nodes: [], edges: [], nodeCounter: 0, edgeCounter: 0, run });
+
+    it('saves the seed and loads it back', () => {
+        const graph = new Graph();
+        graph.run = { seed: 4000000000 };
+        const out = JSON.parse(graph.toJSON());
+        expect(out.run).toEqual({ seed: 4000000000 });
+        const back = new Graph();
+        expect(back.fromJSON(graph.toJSON()).warnings).toEqual([]);
+        expect(back.run.seed).toBe(4000000000);
+    });
+
+    it('an older file without a run loads with seed 1 and no warning', () => {
+        const graph = new Graph();
+        graph.run = { seed: 55 };
+        const { warnings } = graph.fromJSON(
+            JSON.stringify({ version: 2, nodes: [], edges: [], nodeCounter: 0, edgeCounter: 0 })
+        );
+        expect(warnings).toEqual([]);
+        expect(graph.run.seed).toBe(1);
+    });
+
+    it('accepts seed 0 and the largest seed, and ignores other keys in run', () => {
+        const graph = new Graph();
+        expect(graph.fromJSON(withRun({ seed: 0 })).warnings).toEqual([]);
+        expect(graph.run.seed).toBe(0);
+        expect(graph.fromJSON(withRun({ seed: 4294967295, warmupSeconds: 60 })).warnings).toEqual(
+            []
+        );
+        expect(graph.run.seed).toBe(4294967295);
+    });
+
+    it('a bad seed falls back to 1 with a warning instead of refusing the map', () => {
+        for (const bad of [{ seed: -1 }, { seed: 1.5 }, { seed: '7' }, { seed: 4294967296 }, 5]) {
+            const graph = new Graph();
+            graph.run = { seed: 9 };
+            const { warnings } = graph.fromJSON(withRun(bad));
+            expect(warnings.some((w) => /run number/.test(w))).toBe(true);
+            expect(graph.run.seed).toBe(1);
+        }
+    });
+
+    it('a rejected file leaves the current seed alone', () => {
+        const graph = new Graph();
+        graph.run = { seed: 9 };
+        expect(() => graph.fromJSON('{"nodes":5}')).toThrow(MapFileError);
+        expect(graph.run.seed).toBe(9);
     });
 });

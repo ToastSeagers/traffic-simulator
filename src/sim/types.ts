@@ -54,6 +54,12 @@ export interface EdgeJSON {
     pairedEdgeId: string | null;
 }
 
+/** Settings of a run, saved with the map. */
+export interface RunSettings {
+    /** The run's seed (an unsigned 32-bit whole number): same seed, same traffic. */
+    seed: number;
+}
+
 /** A saved map file as `Graph.toJSON()` writes it. */
 export interface GraphJSON {
     version: number;
@@ -62,4 +68,6 @@ export interface GraphJSON {
     nodeCounter: number;
     edgeCounter: number;
     view?: MapView;
+    /** Added in version 3. Older files have none and get the default seed. */
+    run?: RunSettings;
 }

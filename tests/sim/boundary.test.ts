@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { Graph, Simulation } from '../../src/sim';
-import { seededRandom } from './helpers';
 
 // REPO-09: the simulation core runs headless. This test imports only the src/sim barrel, in the
 // Node environment (no DOM, no Leaflet), builds the Kenilworth example and runs it for a minute.
@@ -11,7 +10,7 @@ function runKenilworth(seed: number, seconds: number) {
     graph.fromJSON(
         readFileSync(new URL('../../examples/kenilworth-murray-road.json', import.meta.url), 'utf8')
     );
-    const sim = new Simulation(graph, { random: seededRandom(seed) });
+    const sim = new Simulation(graph, { seed });
     sim.init();
     sim.runFor(seconds);
     return sim;
@@ -42,7 +41,7 @@ describe('src/sim runs without a DOM', () => {
         expect(typeof metrics.bottleneck).toBe('string');
     });
 
-    it('gives the same result for the same random function', () => {
+    it('gives the same result for the same seed', () => {
         const a = runKenilworth(7, 30).getMetrics();
         const b = runKenilworth(7, 30).getMetrics();
         expect(b).toEqual(a);

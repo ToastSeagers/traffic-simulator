@@ -31,14 +31,14 @@ describe('SimClock', () => {
 
 describe('Simulation clock', () => {
     it('steps 600 times and clock.now equals 60.0 s exactly', () => {
-        const sim = new Simulation(kenilworth(), { random: () => 0.5 });
+        const sim = new Simulation(kenilworth(), { seed: 5 });
         sim.init();
         for (let i = 0; i < 600; i++) sim.step();
         expect(sim.clock.now).toBe(60.0);
     });
 
     it('runFor advances whole steps and runUntil stops when the predicate holds', () => {
-        const sim = new Simulation(kenilworth(), { random: () => 0.5 });
+        const sim = new Simulation(kenilworth(), { seed: 5 });
         sim.init();
         sim.runFor(2.5);
         expect(sim.clock.step).toBe(25);
@@ -49,7 +49,7 @@ describe('Simulation clock', () => {
     });
 
     it('reset puts the clock and the one-minute windows back to zero', () => {
-        const sim = new Simulation(kenilworth(), { random: () => 0.5 });
+        const sim = new Simulation(kenilworth(), { seed: 5 });
         sim.init();
         sim.runFor(30);
         sim.reset();
@@ -59,7 +59,7 @@ describe('Simulation clock', () => {
     });
 
     it('the one-minute windows move only when the clock does (frozen while paused)', () => {
-        const sim = new Simulation(kenilworth(), { random: () => 0.5 });
+        const sim = new Simulation(kenilworth(), { seed: 5 });
         sim.init();
         sim.runFor(20);
         const before = sim.getMetrics();
