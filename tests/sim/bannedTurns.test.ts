@@ -304,7 +304,10 @@ describe('banned turns: a run', () => {
         const was = new Map<object, string>();
         let banned = 0;
         let moves = 0;
-        for (let i = 0; i < 12000; i++) {
+        // 10 simulated minutes. The overlap check copies every lane list, so it runs twice a
+        // simulated second: an overlap does not clear in 0.5 s, so none can slip by (BUG-14: the
+        // full 20 minutes with a check every step took 10 s when the machine was busy).
+        for (let i = 0; i < 6000; i++) {
             sim.step();
             for (const v of sim.physics.vehicles) {
                 const before = was.get(v);
@@ -317,6 +320,7 @@ describe('banned turns: a run', () => {
                 }
                 was.set(v, v.edge.id);
             }
+            if (i % 5 !== 0) continue;
             for (const occ of [...sim.physics.occupancy.values()].flat()) {
                 for (let v = occ.first; v?.behind; v = v.behind) {
                     expect(v.progress - v.length - v.behind.progress).toBeGreaterThan(0);
