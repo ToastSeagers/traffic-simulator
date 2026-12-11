@@ -73,6 +73,7 @@ src/
   app/                    the browser app: needs a DOM; may import from ../sim (index.ts) only
     main.ts               app start and the requestAnimationFrame loop (index.html loads this)
     dashboard.ts          renderDashboard(metrics): writes the numbers into the page
+    history.ts            History (snapshot list, 100 undo steps) and GraphHistory (undo and redo of a Graph through onChange and fromJSON; UX-01)
     ui.ts                 UIManager: wires the panel (mode and tool buttons, Export / Import, keyboard) to the modules below
     ui/                   one job per file (UX-10)
       selection.ts        SelectionModel: the selected node or road, the road start while drawing, subscribe(); the renderer reads it
@@ -84,6 +85,8 @@ src/
       names.ts            junction and road names in words for messages and the Selection line
       startCheck.ts       the warning when Start is pressed on a map with no roads or no spawn point
       help.ts             the Help dialog (loads public/help.md)
+      shortcuts.ts        SHORTCUTS: the one table of keys; resolveShortcut() decides what a key press does (UX-13)
+      shortcutsDialog.ts  the Keyboard shortcuts dialog (opens with ?), built from the same table
     io/mapFile.ts         export to and import from a map file in the browser
     map.ts                Leaflet setup and lat/lng to screen conversion
     renderer.ts           Canvas drawing only
