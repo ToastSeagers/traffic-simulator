@@ -71,6 +71,26 @@ export class Graph {
         this.edgeCounter = 0;
         /** Optional saved map view {lat, lng, zoom}; the UI reads and writes it, Graph only carries it. */
         this.view = null;
+        /** @type {Array<(reason: string) => void>} */
+        this.changeCallbacks = [];
+    }
+
+    /**
+     * Registers a function to call after the map changes. It gets 'edit' for an ordinary edit
+     * and 'import' after a saved file replaced the whole map.
+     * @param {(reason: string) => void} callback
+     */
+    onChange(callback) {
+        this.changeCallbacks.push(callback);
+    }
+
+    /**
+     * Tells every onChange listener that the map changed. Call it after an edit that does not
+     * go through addNode, addEdge, removeNode, removeEdge or fromJSON (for example a drag).
+     * @param {string} [reason]
+     */
+    notifyChanged(reason = 'edit') {
+        for (const callback of this.changeCallbacks) callback(reason);
     }
 
     /**
@@ -83,6 +103,7 @@ export class Graph {
         const id = `node_${this.nodeCounter++}`;
         const node = new Node(id, lat, lng);
         this.nodes.set(id, node);
+        this.notifyChanged();
         return node;
     }
 
@@ -103,6 +124,7 @@ export class Graph {
         const edge = new Edge(id, startNode, endNode, speedLimit);
         startNode.edges.push(edge);
         this.edges.set(id, edge);
+        this.notifyChanged();
         return edge;
     }
 
@@ -118,9 +140,10 @@ export class Graph {
             }
         }
         for (const edge of edgesToRemove) {
-            this.removeEdge(edge);
+            this._detachEdge(edge);
         }
         this.nodes.delete(node.id);
+        this.notifyChanged();
     }
 
     /**
@@ -128,6 +151,12 @@ export class Graph {
      * @param {Edge} edge 
      */
     removeEdge(edge) {
+        this._detachEdge(edge);
+        this.notifyChanged();
+    }
+
+    /** Removes an edge without telling the listeners (the caller does that once). */
+    _detachEdge(edge) {
         const index = edge.startNode.edges.indexOf(edge);
         if (index > -1) {
             edge.startNode.edges.splice(index, 1);
@@ -371,6 +400,7 @@ export class Graph {
         this.nodeCounter = nextCounter(data.nodeCounter, nodes, /^node_(\d+)$/);
         this.edgeCounter = nextCounter(data.edgeCounter, edges, /^edge_(\d+)$/);
         this.view = view;
+        this.notifyChanged('import');
         return { warnings };
     }
 }

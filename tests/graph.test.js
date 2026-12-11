@@ -316,3 +316,46 @@ describe('Graph map view (BUG-01)', () => {
         expect(graph.getBounds()).toEqual({ south: -34.01, west: 18.5, north: -34, east: 18.5 });
     });
 });
+
+describe('Graph.onChange (BUG-04)', () => {
+    it('graph.onChange fires for addNode, addEdge, removeEdge, removeNode and fromJSON', () => {
+        const graph = new Graph();
+        const reasons = [];
+        graph.onChange((reason) => reasons.push(reason));
+
+        const a = graph.addNode(-34, 18.5);
+        const b = graph.addNode(-34.001, 18.5);
+        expect(reasons).toEqual(['edit', 'edit']);
+
+        const edge = graph.addEdge(a, b);
+        expect(reasons.length).toBe(3);
+        graph.addEdge(a, b); // duplicate: nothing was added
+        expect(reasons.length).toBe(3);
+
+        graph.removeEdge(edge);
+        expect(reasons.length).toBe(4);
+
+        graph.addEdge(a, b);
+        reasons.length = 0;
+        graph.removeNode(a); // one notice, after the node and its roads are gone
+        expect(reasons).toEqual(['edit']);
+        expect(graph.nodes.has(a.id)).toBe(false);
+
+        reasons.length = 0;
+        graph.fromJSON(new Graph().toJSON());
+        expect(reasons).toEqual(['import']);
+
+        reasons.length = 0;
+        graph.notifyChanged();
+        expect(reasons).toEqual(['edit']);
+    });
+
+    it('onChange does not fire when fromJSON throws', () => {
+        const graph = new Graph();
+        let calls = 0;
+        graph.onChange(() => calls++);
+        expect(() => graph.fromJSON('not json')).toThrow(MapFileError);
+        expect(() => graph.fromJSON('{"nodes": 1, "edges": []}')).toThrow(MapFileError);
+        expect(calls).toBe(0);
+    });
+});

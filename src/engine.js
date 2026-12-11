@@ -17,6 +17,9 @@ class Engine {
         this.uiManager = new UIManager(this.graph, this.renderer, this.mapManager);
         // A loaded map starts a fresh run: old vehicles and light timings must not carry over.
         this.uiManager.onGraphReplaced = () => this.reset();
+        // Editing a map under live traffic has no meaningful result: pause on entering Edit Mode.
+        this.uiManager.onEnterEdit = () => this.pause();
+        this.graph.onChange((reason) => this.onGraphChanged(reason));
 
         // Bind map events
         this.mapManager.onMapClick((lat, lng) => {
@@ -50,6 +53,21 @@ class Engine {
             // Rebuild traffic light controllers based on current graph
             this.trafficLights.init(this.graph);
             this.isRunning = true;
+        }
+    }
+
+    /**
+     * Called after every map edit. A run in progress cannot carry on over a changed map, so it is
+     * reset and the user is told. With no run, only the lights are rebuilt, so a new traffic light
+     * is coloured straight away. An import is not an edit: onGraphReplaced already resets for it.
+     */
+    onGraphChanged(reason) {
+        if (reason === 'import') return;
+        if (this.physics.vehicles.length > 0 || this.isRunning) {
+            this.reset();
+            this.uiManager.updateSelectionUI('Simulation reset because the map changed');
+        } else {
+            this.trafficLights.init(this.graph);
         }
     }
 
