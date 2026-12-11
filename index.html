@@ -76,15 +76,31 @@
                         <button id="btn-import-trigger">Import Map</button>
                         <input type="file" id="file-import" accept=".json" class="hidden" />
                     </div>
+                    <div class="example-actions">
+                        <label for="example-select" class="example-label">Example maps</label>
+                        <div class="example-row">
+                            <select id="example-select" class="dropdown-input" disabled>
+                                <option value="">Loading examples...</option>
+                            </select>
+                            <button id="btn-example-load" type="button" disabled>Load</button>
+                        </div>
+                    </div>
                     <div class="help-actions">
                         <button id="btn-readme" class="btn-help" aria-haspopup="dialog">
                             Read Me / Help
                         </button>
                         <button id="btn-shortcuts" aria-haspopup="dialog">Shortcuts</button>
+                        <button id="btn-welcome" aria-haspopup="dialog">Welcome</button>
                     </div>
                 </section>
 
                 <div id="status" class="status" role="status" aria-live="polite" hidden></div>
+
+                <!-- A notice that needs an answer (restored map, changed in another tab) -->
+                <div id="notice" class="notice" role="status" aria-live="polite" hidden>
+                    <p id="notice-text" class="notice-text"></p>
+                    <div id="notice-actions" class="notice-actions"></div>
+                </div>
 
                 <section id="edit-tools" class="tools-section active">
                     <h2>Edit Tools</h2>
@@ -323,10 +339,51 @@
                     aria-live="polite"
                     hidden
                 ></div>
+                <p id="empty-hint" class="empty-hint" hidden>
+                    Click the map to place an intersection. Click one intersection, then another, to
+                    join them with a road. Esc stops.
+                </p>
                 <!-- Canvas is placed perfectly on top of the Leaflet map and does not catch pointer events by default unless needed -->
                 <canvas id="simulation-canvas"></canvas>
             </main>
         </div>
+
+        <!-- Welcome dialog: shown on a first visit and from the Welcome button -->
+        <dialog
+            id="welcome-modal"
+            class="help-dialog welcome-dialog"
+            aria-labelledby="welcome-title"
+        >
+            <div class="modal-content">
+                <h2 id="welcome-title" class="modal-title">Welcome to the Traffic Simulator</h2>
+                <button
+                    type="button"
+                    id="btn-close-welcome"
+                    class="close-button"
+                    aria-label="Close welcome"
+                >
+                    &times;
+                </button>
+                <p class="welcome-lead">
+                    Draw roads on a real map, add traffic lights, and watch how traffic copes. Start
+                    with one of these maps, or draw your own.
+                </p>
+                <div id="welcome-examples" class="welcome-examples">
+                    <p class="welcome-note">Loading examples...</p>
+                </div>
+                <div class="welcome-footer">
+                    <button type="button" id="btn-welcome-blank">Start with a blank map</button>
+                    <button type="button" id="btn-welcome-help" class="btn-help">
+                        Read the help
+                    </button>
+                </div>
+                <p class="welcome-small">
+                    Your map is saved in this browser as you work. Use Export Map to keep a copy,
+                    because the browser can clear its storage. More example maps are under Example
+                    maps in the panel.
+                </p>
+            </div>
+        </dialog>
 
         <!-- Help dialog: opened with showModal(), so Tab stays inside and Escape closes it -->
         <dialog id="readme-modal" class="help-dialog" aria-labelledby="readme-title">

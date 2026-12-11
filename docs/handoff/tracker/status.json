@@ -156,20 +156,20 @@
   "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/29 (merge commit 9a1372e). One shortcut table drives the keys and the Shortcuts dialog (? or the button); keys ignored while typing."
  ],
  "UX-02": [
-  "doing",
-  "Sonnet agent in its own worktree."
+  "done",
+  "Merged (task/UX-02-07). Autosave to localStorage (trafficSim.autosave.v1) 500 ms after a change; restore notice with Start fresh (undoable) and Dismiss; other-tab notice; corrupt entries cleared with a message; quiet when storage is off."
  ],
  "UX-07": [
-  "doing",
-  "Sonnet agent in its own worktree."
+  "done",
+  "Merged (task/UX-02-07). First-visit welcome dialog with three example maps, blank map and help; Welcome button reopens it; Example maps picker with five maps in public/examples (version 4 with trips)."
  ],
  "UX-08": [
   "done",
-  "Merged (task/UX-08-OSM-06). \"+\" handles on a selected road add a bend point (and drag it); double-click, Delete or the Remove bend point button removes it; two-way pairs stay mirrored; each is one undo step."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/31. \"+\" handles on a selected road add a bend point (and drag it); double-click, Delete or the Remove bend point button removes it; two-way pairs stay mirrored; each is one undo step."
  ],
  "OSM-06": [
   "done",
-  "Merged (task/UX-08-OSM-06). Place search above the map via Nominatim: on Enter or button only, 1.1 s queue, cache in memory and localStorage, attribution, stops for an hour on 403/429, sends only the typed text. Fits the map to the result."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/31. Place search above the map via Nominatim: on Enter or button only, 1.1 s queue, cache in memory and localStorage, attribution, stops for an hour on 403/429, sends only the typed text. Fits the map to the result."
  ],
  "CORE-05": [
   "doing",

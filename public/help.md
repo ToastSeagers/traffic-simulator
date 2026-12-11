@@ -101,6 +101,24 @@ You do not need to rebuild your network every time!
 - **Export Map:** Downloads your current road network (including nodes, road curves, speed limits, and traffic light timings) as a `traffic_map.json` file.
 - **Import Map:** Loads a previously exported `.json` file, instantly restoring your network configuration.
 
+### Example maps
+The **Example maps** list under Export and Import has five maps to open and try. Pick one and press **Load**; the map moves to it and a line says what it is good for. Loading is one step, so **Undo** brings your old map back.
+
+- **Kenilworth, Murray Road:** the real roads and lights around Murray Road in Cape Town.
+- **One crossing with a light:** a four-way crossing with one light and a spawn and exit point on each arm.
+- **T-junction with a light:** a main road, a side road and a light, to see how long the side road waits.
+- **Loop** and **Merge:** a ring of one-way roads and two roads becoming one. Vehicles do not give way yet, so these are a loop and a merge, not a real roundabout or give-way junction.
+
+The **Welcome** button (next to Shortcuts) shows the welcome again. It opens by itself only on your first visit to this browser.
+
+### Autosave
+As you work, the simulator keeps your map and the part of the map you are looking at in this browser, half a second after each change. Refresh the page or come back later and it says **Restored your map from** and the date, and your map is back. Press **Start fresh** in that notice to clear it. Undo brings the old map back.
+
+- **It is not a backup.** The browser can clear its storage (a "clear browsing data", a private window, a full disk), so use **Export Map** for anything you want to keep.
+- The saved map belongs to this browser on this computer, and to this web address. Another browser, or the same page on another address, has its own.
+- If you open the page in two tabs and change the map in one, the other says **This map was changed in another tab**. It waits for you: **Reload it** shows the other tab's map, **Keep this one** keeps yours. Nothing is replaced until you choose.
+- If the browser will not let the page save, a notice says **Autosave is off in this browser**. Everything else still works.
+
 ---
 
 ## Keyboard shortcuts

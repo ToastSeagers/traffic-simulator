@@ -1,0 +1,166 @@
+/* Autosave notice, example picker, empty-map hint and welcome dialog (UX-02, UX-07).
+   Colours come from the variables in index.css, so they follow the rest of the panel. */
+
+.example-actions {
+    margin-top: 10px;
+}
+
+.example-label {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 0.85rem;
+    color: #aaa;
+}
+
+.example-row {
+    display: flex;
+    gap: 10px;
+}
+
+.example-row select {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+}
+
+.example-row button {
+    flex: none;
+}
+
+.help-actions {
+    flex-wrap: wrap;
+}
+
+/* A notice that waits for an answer. Same family as .status, with buttons. */
+.notice {
+    margin: 15px 20px 0;
+    padding: 10px 12px;
+    background-color: #2a2a2a;
+    color: var(--text-colour);
+    border: 1px solid var(--border-colour);
+    border-left: 4px solid var(--warn-colour);
+    border-radius: 4px;
+}
+
+.notice[hidden] {
+    display: none;
+}
+
+.notice-text {
+    margin: 0 0 8px;
+    font-size: 0.85rem;
+    line-height: 1.4;
+    color: var(--text-colour);
+}
+
+.notice-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.notice-actions button {
+    flex: none;
+    padding: 5px 10px;
+    font-size: 0.85rem;
+}
+
+.notice-close {
+    background-color: transparent;
+}
+
+/* Shown over an empty map. It lets clicks through to the map. */
+.empty-hint {
+    position: absolute;
+    left: 50%;
+    bottom: 56px;
+    transform: translateX(-50%);
+    z-index: 3; /* Above the canvas, below the panel and the dialogs */
+    max-width: min(440px, calc(100% - 24px));
+    margin: 0;
+    padding: 10px 16px;
+    background-color: var(--panel-bg);
+    color: var(--text-colour);
+    border: 1px solid var(--border-colour);
+    border-left: 3px solid var(--accent-colour);
+    border-radius: 4px;
+    font-size: 0.9rem;
+    line-height: 1.45;
+    text-align: left;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+    pointer-events: none;
+}
+
+.empty-hint[hidden] {
+    display: none;
+}
+
+/* Welcome dialog */
+.welcome-dialog {
+    max-width: 640px;
+}
+
+.welcome-lead {
+    margin: 0 0 18px;
+    font-size: 1rem;
+    line-height: 1.5;
+    color: var(--text-colour);
+}
+
+.welcome-examples {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 18px;
+}
+
+.welcome-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    padding: 12px 14px;
+    text-align: left;
+    background-color: #252525;
+    border: 1px solid var(--control-border);
+    border-left: 4px solid var(--accent-colour);
+}
+
+.welcome-card:hover {
+    background-color: #303030;
+}
+
+.welcome-card-title {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text-colour);
+}
+
+.welcome-card-text {
+    font-size: 0.85rem;
+    line-height: 1.4;
+    color: #bbb;
+}
+
+.welcome-note {
+    margin: 0;
+    font-size: 0.9rem;
+}
+
+.welcome-footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+.welcome-footer button {
+    flex: none;
+}
+
+.welcome-small {
+    margin: 0;
+    font-size: 0.8rem;
+    line-height: 1.45;
+    color: #aaa;
+}

@@ -1,0 +1,99 @@
+{
+  "version": 4,
+  "nodes": [
+    {
+      "id": "node_0",
+      "lat": -34.000661,
+      "lng": 18.47125,
+      "name": "North entry",
+      "type": "inflow_outflow",
+      "phaseTimings": {}
+    },
+    {
+      "id": "node_1",
+      "lat": -34.001739,
+      "lng": 18.47125,
+      "name": "South entry",
+      "type": "inflow_outflow",
+      "phaseTimings": {}
+    },
+    {
+      "id": "node_2",
+      "lat": -34.0012,
+      "lng": 18.4732,
+      "name": "Merge point",
+      "type": "none",
+      "phaseTimings": {}
+    },
+    {
+      "id": "node_3",
+      "lat": -34.0012,
+      "lng": 18.475584,
+      "name": "Exit",
+      "type": "inflow_outflow",
+      "phaseTimings": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge_0",
+      "startNodeId": "node_0",
+      "endNodeId": "node_2",
+      "speedLimit": 60,
+      "controlPoints": [
+        {
+          "lat": -34.000931,
+          "lng": 18.472225
+        }
+      ],
+      "pairedEdgeId": null
+    },
+    {
+      "id": "edge_1",
+      "startNodeId": "node_1",
+      "endNodeId": "node_2",
+      "speedLimit": 60,
+      "controlPoints": [
+        {
+          "lat": -34.001469,
+          "lng": 18.472225
+        }
+      ],
+      "pairedEdgeId": null
+    },
+    {
+      "id": "edge_2",
+      "startNodeId": "node_2",
+      "endNodeId": "node_3",
+      "speedLimit": 60,
+      "controlPoints": [],
+      "pairedEdgeId": null
+    }
+  ],
+  "nodeCounter": 4,
+  "edgeCounter": 3,
+  "run": {
+    "seed": 1
+  },
+  "demand": [
+    {
+      "from": "node_0",
+      "to": "node_3",
+      "vehPerHour": 720
+    },
+    {
+      "from": "node_1",
+      "to": "node_3",
+      "vehPerHour": 720
+    }
+  ],
+  "view": {
+    "lat": -34.0012,
+    "lng": 18.4732,
+    "zoom": 17
+  },
+  "meta": {
+    "title": "Merge (not yet with give-way)",
+    "description": "Two one-way roads joining into one. Vehicles overlap at the merge until give-way rules arrive."
+  }
+}
