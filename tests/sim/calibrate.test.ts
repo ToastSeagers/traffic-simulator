@@ -368,7 +368,8 @@ describe('calibrate: the behaviour search', () => {
             // run numbers (a fixed seed), so the data carries no noise the search cannot see.
             const { graph } = makeCalibrationMap();
             const measures = siteMeasures(graph);
-            const run = { warmupSeconds: 300, durationSeconds: 1200 };
+            // 120 s warm-up and 600 s runs: the data is made by the model itself on the same run numbers, so a longer run adds nothing but time (44 s to 15 s, BUG-15).
+            const run = { warmupSeconds: 120, durationSeconds: 600 };
             const truth = { ...DEFAULT_BEHAVIOUR, carT: 1.5, carA: 1.2 };
             const seeds = [0, 1, 2].map((i) => CALIBRATION_SEED_START + i);
             synthesise(graph, measures, seeds, run, (g) => {
