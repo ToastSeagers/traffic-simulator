@@ -130,6 +130,11 @@ export function describeImport(
             `Lanes: ${plural(summary.lanes.multiLane, 'road has', 'roads have')} more than one lane in a direction, as tagged on the map. Roads with no lane count have one lane.`
         );
     }
+    if (summary.lanes.turnArrows > 0) {
+        lines.push(
+            `Turn lanes: ${plural(summary.lanes.turnArrows, 'road has', 'roads have')} arrows painted on ${summary.lanes.turnArrows === 1 ? 'its lanes' : 'their lanes'} that differ from the usual ones, as tagged on the map.`
+        );
+    }
     const tidy = summary.simplify;
     if (tidy && (tidy.nodesAfter < tidy.nodesBefore || tidy.controlPointsDropped > 0)) {
         lines.push(

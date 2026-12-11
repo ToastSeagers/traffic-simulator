@@ -6,6 +6,7 @@ import { handleMixButton, readDemandInputs, renderDemandRows, withNodeTrips } fr
 import type { Renderer } from '../renderer';
 import { clearFieldErrors, readSnapped } from './fields';
 import { describeNode, describeRoad, nodeName } from './names';
+import { editLaneArrows, renderLaneArrows } from './laneArrows';
 import { editPlan, renderPhaseInputs } from './phases';
 import type { SelectionModel } from './selection';
 import { shortcutText } from './shortcuts';
@@ -42,6 +43,7 @@ export class Inspector {
     private readonly edgeLanes = byId<HTMLSelectElement>('edge-lanes');
     private readonly edgeLanesBack = byId<HTMLSelectElement>('edge-lanes-back');
     private readonly edgeLanesBackRow = byId('edge-lanes-back-row');
+    private readonly edgeArrows = byId('edge-arrows');
 
     constructor(
         private readonly graph: Graph,
@@ -66,6 +68,9 @@ export class Inspector {
             if (e.target instanceof HTMLButtonElement && node && handleMixButton(e.target)) {
                 this.applyDemand(node);
             }
+        });
+        this.edgeArrows.addEventListener('click', (e) => {
+            if (e.target instanceof HTMLButtonElement) this.applyArrows(e.target);
         });
         this.bansBox.addEventListener('click', (e) => {
             if (e.target instanceof HTMLButtonElement) this.applyBans(e.target);
@@ -247,6 +252,27 @@ export class Inspector {
         const back = this.reverseOf(edge);
         this.edgeLanesBackRow.classList.toggle('hidden', back === undefined);
         if (back) this.edgeLanesBack.value = String(back.laneCount);
+        this.renderArrows(edge);
+    }
+
+    /** Fills the arrow picker for the selected direction (ADV-03). */
+    private renderArrows(edge: Edge): void {
+        renderLaneArrows(this.edgeArrows, edge);
+        this.edgeArrows.classList.toggle('hidden', edge.laneCount < 2);
+    }
+
+    /** A click in the arrow picker. One undo step. */
+    private applyArrows(target: HTMLButtonElement): void {
+        const edge = this.selection.edge;
+        if (!edge) return;
+        const edit = editLaneArrows(edge, target);
+        if (edit === null) return;
+        if ('refused' in edit) {
+            showMessage(edit.refused, 'error');
+            return;
+        }
+        this.commit(edit.what);
+        this.renderArrows(edge);
     }
 
     /** A lane count chosen for one direction of the road (ADV-01). One undo step. */
@@ -254,7 +280,14 @@ export class Inspector {
         const count = Number(field.value);
         if (!isLaneCount(count) || count === edge.laneCount) return;
         edge.laneCount = count;
+        // Arrows painted for lanes the road no longer has are dropped.
+        if (edge.laneArrows) {
+            const kept = edge.laneArrows.slice(0, count);
+            if (kept.some((a) => a !== null) && count > 1) edge.laneArrows = kept;
+            else delete edge.laneArrows;
+        }
         this.commit(count === 1 ? '1 lane' : `${count} lanes`);
+        this.renderArrows(edge);
     }
 
     private applySpeed(edge: Edge): void {

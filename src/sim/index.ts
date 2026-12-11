@@ -18,7 +18,24 @@ export {
     isLaneCount,
     laneOffsetMetres,
     lanesInto,
+    LANE_ARROWS,
+    allLanesMask,
+    arrowsFromTurnLanes,
+    defaultArrows,
+    isLaneArrow,
+    maskHas,
+    sortedArrows,
+    trimArrows,
 } from './lanes';
+export type { LaneArrow } from './lanes';
+export {
+    availableArrows,
+    effectiveArrows,
+    entryLanes,
+    laneMaskFor,
+    paintedArrows,
+    requiredLane,
+} from './laneConnections';
 export {
     CAPE_TOWN_TYPICAL_MIX,
     CAR,
@@ -54,6 +71,7 @@ export {
     OSM_ATTRIBUTION,
     OSM_LICENSE,
 } from './graph';
+export { positionAlongEdge } from './geometry';
 export { HIGHWAY_CLASSES } from './types';
 export type { ChangeReason } from './graph';
 export {

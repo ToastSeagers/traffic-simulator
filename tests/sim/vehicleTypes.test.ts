@@ -390,7 +390,7 @@ describe('types: save, load and scenarios', () => {
     it('writes the current version and keeps the mix through save and load', () => {
         const file = JSON.parse(twoTrips().toJSON()) as GraphJSON;
         expect(file.version).toBe(MAP_FILE_VERSION);
-        expect(MAP_FILE_VERSION).toBe(12);
+        expect(MAP_FILE_VERSION).toBe(13);
         expect(file.demand?.[0]?.mix).toEqual({ car: 0.7, taxi: 0.3 });
         expect(file.demand?.[1]).toEqual({ from: 'node_3', to: 'node_0', vehPerHour: 300 }); // no field
 

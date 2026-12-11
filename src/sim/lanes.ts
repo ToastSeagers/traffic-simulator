@@ -6,8 +6,7 @@
  * Lane 0 is the kerb (left) lane, numbered towards the centre line: South Africa drives on the
  * left, and slower traffic keeps left.
  */
-import type { Edge } from './graph';
-import type { Vehicle } from './vehicle';
+import type { TurnKind } from './routing';
 
 /**
  * Metres, one lane. The renderer has drawn a 3.5 m lane since UX-04, so one-lane roads look as
@@ -71,19 +70,105 @@ export function highestLaneInto(lane: number, lanesIn: number, lanesOut: number)
 }
 
 /**
- * The lanes of `edge` a vehicle about to take `nextEdgeId` next may start in: `[lo, hi]`. Every
- * lane until ADV-03 (turn lanes) restricts them.
+ * What a lane may do at the junction it ends at (ADV-03; design lanes.md section 13): the
+ * arrows painted on it. A U-turn counts as `right`, because in South Africa it is made from the
+ * right-most lane like a right turn.
  */
-export function entryLanes(edge: Edge, nextEdgeId: string | undefined): [number, number] {
-    void nextEdgeId; // ADV-03: the lanes from which this turn is allowed
-    return [0, edge.laneCount - 1];
+export type LaneArrow = 'left' | 'through' | 'right';
+
+/** The three arrows in the order the editor shows them. */
+export const LANE_ARROWS: readonly LaneArrow[] = ['left', 'through', 'right'];
+
+export function isLaneArrow(v: unknown): v is LaneArrow {
+    return v === 'left' || v === 'through' || v === 'right';
+}
+
+/** The arrow a movement needs: its turn kind, with a U-turn counted as a right turn. */
+export function arrowOfTurn(kind: TurnKind): LaneArrow {
+    return kind === 'uturn' ? 'right' : kind;
 }
 
 /**
- * The lane this vehicle must be in for its next turn, or null when any lane will do. Always null
- * until ADV-03; ADV-02's mandatory lane change reads it.
+ * What lane `lane` of a road with `lanes` lanes may do when nobody has painted it (design lanes.md
+ * section 13.1). South Africa drives on the left, so a left turn is made from the kerb lane and
+ * crosses nothing, and a right turn from the right-most lane and crosses oncoming traffic.
+ *
+ * - One lane: everything.
+ * - Lane 0 (kerb): left or through.
+ * - The top lane: through or right.
+ * - A middle lane: through only.
+ *
+ * `laneConnections.ts` then drops the arrows the junction has no road for.
  */
-export function requiredLane(vehicle: Vehicle): number | null {
-    void vehicle;
-    return null;
+export function defaultArrows(lane: number, lanes: number): LaneArrow[] {
+    if (lanes <= 1) return ['left', 'through', 'right'];
+    if (lane <= 0) return ['left', 'through'];
+    if (lane >= lanes - 1) return ['through', 'right'];
+    return ['through'];
 }
+
+/** The arrows as one number (left 1, through 2, right 4), for fast comparison. */
+export function arrowBits(arrows: readonly LaneArrow[]): number {
+    let bits = 0;
+    for (const a of arrows) bits |= a === 'left' ? 1 : a === 'through' ? 2 : 4;
+    return bits;
+}
+
+/** The arrows in the order of `LANE_ARROWS`, without repeats. */
+export function sortedArrows(arrows: Iterable<LaneArrow>): LaneArrow[] {
+    const set = new Set(arrows);
+    return LANE_ARROWS.filter((a) => set.has(a));
+}
+
+/** OpenStreetMap's words for the direction of a lane, as the arrow they mean (design section 13.4). */
+const OSM_ARROWS: Record<string, LaneArrow> = {
+    left: 'left',
+    slight_left: 'left',
+    sharp_left: 'left',
+    through: 'through',
+    right: 'right',
+    slight_right: 'right',
+    sharp_right: 'right',
+    reverse: 'right',
+};
+
+/**
+ * Reads OpenStreetMap's `turn:lanes` text (`left|through|through;right`, one group per lane, the
+ * left-most lane first, which is lane 0 here). Returns one entry per lane: the arrows painted on
+ * it, or null where the lane is not marked (empty, `none`, `merge_to_*` or words it does not
+ * know), so the default applies. A lane whose arrows are the same as the default is also null:
+ * only differences are kept. Returns null for the whole road when the text does not have one group
+ * for each of its `lanes` lanes, or when no lane differs from the default.
+ */
+export function arrowsFromTurnLanes(
+    text: string | undefined,
+    lanes: number
+): (LaneArrow[] | null)[] | null {
+    if (text === undefined || lanes < 2) return null;
+    const groups = text.split('|');
+    if (groups.length !== lanes) return null;
+    const out: (LaneArrow[] | null)[] = groups.map((group, lane) => {
+        const found: LaneArrow[] = [];
+        for (const word of group.split(';')) {
+            const arrow = OSM_ARROWS[word.trim()];
+            if (arrow !== undefined) found.push(arrow);
+        }
+        if (found.length === 0) return null;
+        const arrows = sortedArrows(found);
+        return arrowBits(arrows) === arrowBits(defaultArrows(lane, lanes)) ? null : arrows;
+    });
+    return trimArrows(out);
+}
+
+/** A list of per-lane arrows with the unset lanes at the end taken off; null when none are set. */
+export function trimArrows(list: readonly (LaneArrow[] | null)[]): (LaneArrow[] | null)[] | null {
+    let end = list.length;
+    while (end > 0 && list[end - 1] === null) end--;
+    return end === 0 ? null : list.slice(0, end);
+}
+
+/** A lane mask (bit `i` is lane `i`) with every lane of a road of `lanes` lanes set. */
+export const allLanesMask = (lanes: number): number => (1 << lanes) - 1;
+
+/** Does the mask include this lane? */
+export const maskHas = (mask: number, lane: number): boolean => ((mask >> lane) & 1) === 1;

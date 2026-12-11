@@ -3,7 +3,7 @@
  * map is never touched. Network and cache code lives in overpass.ts and is not exported from here,
  * so this file stays pure.
  */
-import { clampLaneCount } from '../sim';
+import { arrowsFromTurnLanes, clampLaneCount } from '../sim';
 import type { Graph } from '../sim';
 import { convertOverpass, validateResponse } from './convert';
 import { EDGE_CONFIRM, MAX_IMPORT_EDGES, MAX_IMPORT_NODES } from './config';
@@ -51,13 +51,22 @@ function finish(
     // The lanes the simulation drives (ADV-01): OpenStreetMap's count for this direction, at most
     // 4; one where it is not tagged (a guess of more would overstate what the road carries).
     const multiLane = new Set<string>();
+    const painted = new Set<string>();
     for (const edge of graph.edges.values()) {
         edge.laneCount = edge.lanes === undefined ? 1 : clampLaneCount(edge.lanes);
+        // The arrows of its lanes (ADV-03), where `turn:lanes` has a group for each of them and
+        // says something other than the default.
+        delete edge.laneArrows;
+        const arrows = arrowsFromTurnLanes(edge.turnLanes, edge.laneCount);
+        if (arrows) edge.laneArrows = arrows;
         // A two-way road counts once, under the smaller id of its two halves.
         const pair = edge.pairedEdgeId;
-        if (edge.laneCount > 1) multiLane.add(pair !== null && pair < edge.id ? pair : edge.id);
+        const road = pair !== null && pair < edge.id ? pair : edge.id;
+        if (edge.laneCount > 1) multiLane.add(road);
+        if (arrows) painted.add(road);
     }
     summary.lanes.multiLane = multiLane.size;
+    summary.lanes.turnArrows = painted.size;
     let boundaryNodes = 0;
     let deadEnds = 0;
     let oneWay = 0;

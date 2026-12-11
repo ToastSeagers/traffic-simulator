@@ -3,7 +3,8 @@ import { cloneTrip, isValidRate, pairKey } from './demand';
 import { normaliseMix, sameMix } from './vehicleTypes';
 import { isValidSeed } from './rng';
 import { LIMITS } from './validate';
-import { isLaneCount } from './lanes';
+import { isLaneArrow, isLaneCount, MAX_LANES, sortedArrows, trimArrows } from './lanes';
+import type { LaneArrow } from './lanes';
 import { behaviourText, cloneBehaviour, isValidBehaviour, sameBehaviour } from './behaviour';
 import { bansKey, cloneBans, readBannedTurns, withoutBansOn } from './bannedTurns';
 import { clonePlan, cycleSeconds, planKey, readSignalPlan, withoutRoads } from './signalPlan';
@@ -60,6 +61,7 @@ export function countChanges(overrides: ScenarioOverrides): number {
     let count = overrides.closed.length + overrides.demand.length;
     count += Object.keys(overrides.speeds).length;
     count += Object.keys(overrides.lanes ?? {}).length;
+    count += Object.keys(overrides.arrows ?? {}).length;
     for (const timings of Object.values(overrides.lights)) count += Object.keys(timings).length;
     count += Object.keys(overrides.plans ?? {}).length;
     count += Object.keys(overrides.bans ?? {}).length;
@@ -88,6 +90,13 @@ export function applyScenarioJSON(
         if (laneCount !== undefined) {
             if (laneCount > 1) edge.laneCount = laneCount;
             else delete edge.laneCount;
+        }
+        // The lane arrows (ADV-03): the scenario's list replaces the road's whole list.
+        const arrows = scenario.overrides.arrows?.[edge.id];
+        if (arrows !== undefined) {
+            const kept = trimArrows(arrows);
+            if (kept) edge.laneArrows = kept.map((a) => (a === null ? null : [...a]));
+            else delete edge.laneArrows;
         }
         // The other half of a two-way road is no longer part of one.
         if (edge.pairedEdgeId !== null && closed.has(edge.pairedEdgeId)) edge.pairedEdgeId = null;
@@ -178,6 +187,7 @@ export function diffAgainstBase(base: GraphJSON, live: GraphJSON): DiffResult {
     const closed: string[] = [];
     const speeds: Record<string, number> = {};
     const lanes: Record<string, number> = {};
+    const arrows: Record<string, (LaneArrow[] | null)[]> = {};
     for (const edge of base.edges) {
         const now = liveEdges.get(edge.id);
         if (!now) {
@@ -193,6 +203,11 @@ export function diffAgainstBase(base: GraphJSON, live: GraphJSON): DiffResult {
         }
         if (now.speedLimit !== edge.speedLimit) speeds[edge.id] = now.speedLimit;
         if ((now.laneCount ?? 1) !== (edge.laneCount ?? 1)) lanes[edge.id] = now.laneCount ?? 1;
+        if (arrowsKey(now.laneArrows) !== arrowsKey(edge.laneArrows)) {
+            arrows[edge.id] = (trimArrows(now.laneArrows ?? []) ?? []).map((a) =>
+                a === null ? null : [...a]
+            );
+        }
     }
     if (live.edges.length !== base.edges.length - closed.length) return blocked;
     const closedSet = new Set(closed);
@@ -240,6 +255,7 @@ export function diffAgainstBase(base: GraphJSON, live: GraphJSON): DiffResult {
     if (Object.keys(plans).length > 0) overrides.plans = plans;
     if (Object.keys(bans).length > 0) overrides.bans = bans;
     if (Object.keys(lanes).length > 0) overrides.lanes = lanes;
+    if (Object.keys(arrows).length > 0) overrides.arrows = arrows;
     if (!sameBehaviour(base.behaviour ?? null, live.behaviour ?? null)) {
         overrides.behaviour = live.behaviour ? cloneBehaviour(live.behaviour) : null;
     }
@@ -297,6 +313,9 @@ export function listChanges(base: GraphJSON, overrides: ScenarioOverrides): Chan
     }
     for (const [edgeId, count] of Object.entries(overrides.lanes ?? {})) {
         lines.push({ text: `${road(edgeId)}: ${count} ${count === 1 ? 'lane' : 'lanes'}` });
+    }
+    for (const edgeId of Object.keys(overrides.arrows ?? {})) {
+        lines.push({ text: `${road(edgeId)}: lane arrows changed` });
     }
     for (const edgeId of overrides.closed) {
         lines.push({ text: `${road(edgeId)}: closed`, reopenEdgeId: edgeId });
@@ -403,6 +422,13 @@ export function sanitiseOverrides(
             } else dropped++;
         }
     }
+    if (isObject(raw.arrows)) {
+        for (const [edgeId, list] of Object.entries(raw.arrows)) {
+            const read = edgeIds.has(edgeId) ? readArrowList(list) : null;
+            if (read) (overrides.arrows ??= {})[edgeId] = read;
+            else dropped++;
+        }
+    }
     if (Array.isArray(raw.closed)) {
         for (const id of raw.closed) {
             if (typeof id === 'string' && edgeIds.has(id) && !overrides.closed.includes(id)) {
@@ -440,9 +466,32 @@ export function sanitiseOverrides(
     for (const id of overrides.closed) {
         delete overrides.speeds[id];
         if (overrides.lanes) delete overrides.lanes[id];
+        if (overrides.arrows) delete overrides.arrows[id];
     }
+    if (overrides.arrows && Object.keys(overrides.arrows).length === 0) delete overrides.arrows;
     if (overrides.lanes && Object.keys(overrides.lanes).length === 0) delete overrides.lanes;
     return { overrides, dropped };
+}
+
+/** The lane arrows of a road as text, so two lists with the same arrows compare equal. */
+function arrowsKey(list: readonly (readonly LaneArrow[] | null)[] | undefined): string {
+    const trimmed = trimArrows((list ?? []).map((a) => (a === null ? null : [...a])));
+    return trimmed === null
+        ? ''
+        : JSON.stringify(trimmed.map((a) => (a === null ? null : sortedArrows(a))));
+}
+
+/** Reads a list of lane arrows from a scenario file: null when any lane's entry cannot be read. */
+function readArrowList(raw: unknown): (LaneArrow[] | null)[] | null {
+    if (!Array.isArray(raw) || raw.length > MAX_LANES) return null;
+    const out: (LaneArrow[] | null)[] = [];
+    for (const item of raw as unknown[]) {
+        if (item === null) out.push(null);
+        else if (Array.isArray(item) && item.length > 0 && item.every(isLaneArrow)) {
+            out.push(sortedArrows(item as LaneArrow[]));
+        } else return null;
+    }
+    return out;
 }
 
 /** The scenario's run defaults, with anything missing or out of range replaced by the default. */

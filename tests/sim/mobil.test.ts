@@ -376,7 +376,7 @@ describe('mobil: a needed change (the requiredLane hook)', () => {
     it('moves a vehicle into the forced lane before the junction', () => {
         const { graph, a, b } = corridor(2, 2, 600);
         const physics = new PhysicsEngine(new StubLights('green'));
-        physics.requiredLaneOf = (v) => (v.edge === a ? 1 : null);
+        physics.requiredLaneOf = (v) => (v.edge === a ? 2 : null);
         const car = place(physics, a, [a.id, b.id], 0, 20, 12);
         let laneAtLine = -1;
         let changedAt = -1;
@@ -398,7 +398,7 @@ describe('mobil: a needed change (the requiredLane hook)', () => {
     it('slows to look for a gap when the change is blocked within 50 m of the line', () => {
         const { graph, a, b } = corridor(2, 2, 600);
         const physics = new PhysicsEngine(new StubLights('green'));
-        physics.requiredLaneOf = (v) => (v.edge === a ? 1 : null);
+        physics.requiredLaneOf = (v) => (v.edge === a ? 2 : null);
         const car = place(physics, a, [a.id, b.id], 0, 560, 10);
         // Right beside it in the required lane, so there is no room.
         const beside = place(physics, a, [a.id, b.id], 1, 561, 10);
@@ -414,7 +414,7 @@ describe('mobil: a needed change (the requiredLane hook)', () => {
         const attempt = (progress: number): number => {
             const { graph, a, b } = corridor(2, 2, 600);
             const physics = new PhysicsEngine(new StubLights('green'));
-            physics.requiredLaneOf = (v) => (v.edge === a ? 1 : null);
+            physics.requiredLaneOf = (v) => (v.edge === a ? 2 : null);
             const car = place(physics, a, [a.id, b.id], 0, progress, 10);
             const back = progress - car.length - 7.2;
             place(physics, a, [a.id, b.id], 1, back, 10);
@@ -536,8 +536,10 @@ describe('mobil: no flip-flopping', () => {
             }
             worst = Math.min(worst, minGap(sim.physics));
         }
-        expect(changes).toBeGreaterThan(200);
-        expect(quick / changes).toBeLessThan(0.02);
+        // With ADV-03's turn lanes a vehicle stays in the lanes its next turn allows, so there are
+        // fewer chosen changes than before (108 against 429); a quick return is then 2 of them.
+        expect(changes).toBeGreaterThan(50);
+        expect(quick / changes).toBeLessThan(0.04);
         expect(slowest).toBeGreaterThanOrEqual(DEFAULT_PARAMS.lanes.mobil.minChangeSpeed);
         expect(worst).toBeGreaterThan(0);
         expect(sim.getMetrics().gridlocked).toBe(false);

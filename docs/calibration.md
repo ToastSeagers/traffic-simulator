@@ -32,7 +32,7 @@ counts equally well and still give different answers to a "what if".
    speed factor, the start-up reaction time) for the best match, and checks the answer on fresh
    runs and on the observations you held out.
 6. **Apply to the map** (one undo step) or **Add as a scenario** to keep a result. Calibrated driver
-   values are saved in the map file (version 12) and shown in the Details of every result.
+   values are saved in the map file (version 13) and shown in the Details of every result.
 
 ## The observations file
 

@@ -13,7 +13,7 @@
  *    defaults a queue loses about 2 to 2.5 s at the start of green.
  *
  * Only cars change: the other vehicle types keep their own figures (vehicleTypes.ts). The map file
- * carries the values as `behaviour` (version 12) and a scenario may override them. Pure data.
+ * carries the values as `behaviour` (version 13) and a scenario may override them. Pure data.
  */
 import { DEFAULT_PARAMS } from './params';
 import { CAR } from './vehicleTypes';

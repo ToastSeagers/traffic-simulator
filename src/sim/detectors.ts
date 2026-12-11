@@ -58,7 +58,14 @@ export function senseApproach(
     }
 }
 
-/** Is any detector on this road occupied? */
-export function approachOccupied(d: ApproachDetectors): boolean {
-    return d.stopLine.some(Boolean) || d.advance.some(Boolean);
+/**
+ * Is any detector on this road occupied? With a lane mask (bit `i` is lane `i`), only the lanes in
+ * it count: a phase that serves one lane is not called by a car in another (ADV-03).
+ */
+export function approachOccupied(d: ApproachDetectors, lanes: number = -1): boolean {
+    for (let lane = 0; lane < d.stopLine.length; lane++) {
+        if (((lanes >> lane) & 1) === 0) continue;
+        if (d.stopLine[lane] || d.advance[lane]) return true;
+    }
+    return false;
 }
