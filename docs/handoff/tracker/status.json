@@ -326,5 +326,17 @@
  "REPO-02": [
   "done",
   "Merged (task/DEC-01-owner-decisions). Decided 12 Dec 2026 on Toast's behalf (docs/decisions.md): MIT for the code, CC BY 4.0 for the user guide, OpenStreetMap data stays ODbL. LICENSE, package.json license and the README Licence section."
+ ],
+ "OPS-01": [
+  "doing",
+  "Merged with OPS-02 (task/OPS-02-deploy). docs/hosting.md records what was checked from outside on 12 Dec 2026: DNS A record to 41.185.8.132 (1-grid, ns1/ns2.hostserv.co.za, BitNinja WAF), Let's Encrypt certificate valid to 26 Jan 2027, live app still the April build, http not redirected. Waiting on Toast for the panel facts (subdomain folder, a separate FTP account, FTPS, backups); the steps are listed in docs/hosting.md."
+ ],
+ "OPS-03": [
+  "done",
+  "Merged with OPS-02 (task/OPS-02-deploy). public/.htaccess: HTTPS redirect, security headers, caching (no-cache for index.html, a year for hashed assets), hides the deploy manifest; only directives the main site already uses on this server. npm run check:live checks the live site (10 of 12 fail on the April build, as expected until the first deploy)."
+ ],
+ "OPS-06": [
+  "done",
+  "Merged with OPS-02 (task/OPS-02-deploy). Cloudflare Web Analytics, cookie-free, as decided in docs/decisions.md. Off unless a production build has VITE_CF_BEACON_TOKEN; help has a Privacy section."
  ]
 }
