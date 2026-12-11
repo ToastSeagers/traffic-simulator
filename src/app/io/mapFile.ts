@@ -21,18 +21,13 @@ export interface ImportHooks {
 }
 
 /**
- * Loads the file chosen in a file input into the graph. Asks first when the current map has
- * nodes. A bad file leaves the current map untouched and shows the loader's message. The input
- * is emptied afterwards so the same file can be chosen again.
+ * Loads the file chosen in a file input into the graph. No prompt first: the import is one undo
+ * step, so Undo brings the old map back. A bad file leaves the current map untouched and shows
+ * the loader's message. The input is emptied afterwards so the same file can be chosen again.
  */
 export function importMap(input: HTMLInputElement, graph: Graph, hooks: ImportHooks): void {
     const file = input.files?.[0];
     if (!file) return;
-
-    if (graph.nodes.size > 0 && !confirm('Replace the current map with the imported file?')) {
-        input.value = '';
-        return;
-    }
 
     const reader = new FileReader();
     reader.onload = () => {

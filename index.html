@@ -80,6 +80,7 @@
                         <button id="btn-readme" class="btn-help" aria-haspopup="dialog">
                             Read Me / Help
                         </button>
+                        <button id="btn-shortcuts" aria-haspopup="dialog">Shortcuts</button>
                     </div>
                 </section>
 
@@ -87,6 +88,14 @@
 
                 <section id="edit-tools" class="tools-section active">
                     <h2>Edit Tools</h2>
+                    <div class="history-actions" role="group" aria-label="History">
+                        <button id="btn-undo" type="button" aria-label="Undo last change" disabled>
+                            Undo
+                        </button>
+                        <button id="btn-redo" type="button" aria-label="Redo change" disabled>
+                            Redo
+                        </button>
+                    </div>
                     <div class="sub-mode-toggle" role="group" aria-label="Edit tool">
                         <button id="btn-tool-select" class="active" aria-pressed="true">
                             Select
@@ -294,6 +303,22 @@
                     &times;
                 </button>
                 <div id="readme-content" class="markdown-body">Loading...</div>
+            </div>
+        </dialog>
+
+        <!-- Keyboard shortcuts dialog: the list is built from src/app/ui/shortcuts.ts -->
+        <dialog id="shortcuts-modal" class="help-dialog" aria-labelledby="shortcuts-title">
+            <div class="modal-content">
+                <h2 id="shortcuts-title" class="modal-title">Keyboard shortcuts</h2>
+                <button
+                    type="button"
+                    id="btn-close-shortcuts"
+                    class="close-button"
+                    aria-label="Close keyboard shortcuts"
+                >
+                    &times;
+                </button>
+                <div id="shortcuts-content" class="shortcut-body"></div>
             </div>
         </dialog>
 

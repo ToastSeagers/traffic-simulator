@@ -1,6 +1,7 @@
 import { checkDemand } from '../sim';
 import type { Graph } from '../sim';
 import { byId } from './dom';
+import { GraphHistory } from './history';
 import { describeWarnings, exportMap, importMap } from './io/mapFile';
 import type { MapManager } from './map';
 import type { Renderer } from './renderer';
@@ -10,6 +11,9 @@ import { Inspector } from './ui/inspector';
 import { MapInput } from './ui/mapInput';
 import type { EditorState } from './ui/mapInput';
 import type { SelectionModel } from './ui/selection';
+import { focusKind, resolveShortcut, shortcutText } from './ui/shortcuts';
+import type { Shortcut, ShortcutId } from './ui/shortcuts';
+import { onMac, ShortcutsDialog } from './ui/shortcutsDialog';
 import { startWarning } from './ui/startCheck';
 import { showMessage, TOOL_HINTS } from './ui/status';
 
@@ -28,6 +32,10 @@ export class UIManager {
     private readonly inspector: Inspector;
     private readonly mapInput: MapInput;
     private readonly help: HelpDialog;
+    private readonly shortcuts: ShortcutsDialog;
+    private readonly history: GraphHistory;
+    /** Whether Space should pause or start. Follows the Start, Pause and Reset buttons. */
+    private running = false;
 
     private readonly btnEditMode = byId<HTMLButtonElement>('btn-edit-mode');
     private readonly btnSimMode = byId<HTMLButtonElement>('btn-sim-mode');
@@ -35,6 +43,8 @@ export class UIManager {
     private readonly simTools = byId('sim-tools');
     private readonly btnToolSelect = byId<HTMLButtonElement>('btn-tool-select');
     private readonly btnToolDraw = byId<HTMLButtonElement>('btn-tool-draw');
+    private readonly btnUndo = byId<HTMLButtonElement>('btn-undo');
+    private readonly btnRedo = byId<HTMLButtonElement>('btn-redo');
     private readonly toolInstruction = byId('tool-instruction');
     private readonly fileImport = byId<HTMLInputElement>('file-import');
 
@@ -47,8 +57,13 @@ export class UIManager {
         this.inspector = new Inspector(graph, renderer, this.selection);
         this.mapInput = new MapInput(graph, renderer, mapManager, this.selection, this.state);
         this.help = new HelpDialog();
+        this.shortcuts = new ShortcutsDialog();
+        this.history = new GraphHistory(graph);
+        this.history.onUpdate = () => this.updateHistoryButtons();
 
         this.initEventListeners();
+        this.addShortcutTooltips();
+        this.updateHistoryButtons();
         // Make the starting state consistent (also turns double-click zoom off in Edit Mode).
         this.setMode('edit');
     }
@@ -69,43 +84,133 @@ export class UIManager {
         this.btnToolSelect.addEventListener('click', () => this.setEditSubMode('select'));
         this.btnToolDraw.addEventListener('click', () => this.setEditSubMode('draw'));
 
-        byId('btn-export').addEventListener('click', () =>
-            exportMap(this.graph, this.mapManager.getView())
-        );
+        this.btnUndo.addEventListener('click', () => this.undo());
+        this.btnRedo.addEventListener('click', () => this.redo());
+
+        byId('btn-export').addEventListener('click', () => this.exportMap());
         byId('btn-import-trigger').addEventListener('click', () => this.fileImport.click());
         this.fileImport.addEventListener('change', () =>
             importMap(this.fileImport, this.graph, { onLoaded: (w) => this.afterImport(w) })
         );
 
         // Warn when Start would give an empty run. Start itself is wired in main.ts.
-        byId('btn-start').addEventListener('click', () => this.warnIfNothingToRun());
+        byId('btn-start').addEventListener('click', () => {
+            this.running = true;
+            this.warnIfNothingToRun();
+        });
+        // Anything that stops the run, so Space knows to start it next.
+        for (const id of ['btn-pause', 'btn-reset', 'btn-random-seed']) {
+            byId(id).addEventListener('click', () => (this.running = false));
+        }
+        byId('seed-input').addEventListener('change', () => (this.running = false));
 
         clearFieldErrorOnInput();
         document.addEventListener('keydown', (e) => this.handleKey(e));
     }
 
     private handleKey(e: KeyboardEvent): void {
-        if (this.state.mode !== 'edit') return;
-        // Escape inside the Help dialog closes the dialog (the browser does that), nothing else.
-        if (this.help.isOpen) return;
+        const shortcut = resolveShortcut(e, {
+            mode: this.state.mode,
+            dialogOpen: this.help.isOpen || this.shortcuts.isOpen,
+            focus: focusKind(e.target),
+        });
+        if (!shortcut) return;
+        if (shortcut.preventDefault) e.preventDefault();
+        this.runShortcut(shortcut, e);
+    }
 
-        if (e.key === 'Escape') {
-            this.mapInput.dismiss();
-            return;
+    private runShortcut(shortcut: Shortcut, e: KeyboardEvent): void {
+        switch (shortcut.id) {
+            case 'select-tool':
+                this.setEditSubMode('select');
+                break;
+            case 'draw-tool':
+                this.setEditSubMode('draw');
+                break;
+            case 'edit-mode':
+                this.setMode('edit');
+                break;
+            case 'sim-mode':
+                this.setMode('sim');
+                break;
+            case 'start-pause':
+                byId(this.running ? 'btn-pause' : 'btn-start').click();
+                break;
+            case 'undo':
+                this.undo();
+                break;
+            case 'redo':
+                this.redo();
+                break;
+            case 'delete':
+                if (this.inspector.deleteSelection() && e.key === 'Backspace') {
+                    // Old browsers treat Backspace as "back".
+                    e.preventDefault();
+                }
+                break;
+            case 'deselect':
+                this.mapInput.dismiss();
+                break;
+            case 'export':
+                this.exportMap();
+                break;
+            case 'import':
+                this.fileImport.click();
+                break;
+            case 'shortcuts':
+                this.shortcuts.open();
+                break;
+            default:
+                break;
         }
+    }
 
-        // Typing, or a focused button or dropdown, must never delete the selection.
-        if (
-            e.target instanceof Element &&
-            e.target.closest('input, select, textarea, button, [contenteditable]')
-        )
-            return;
+    private exportMap(): void {
+        exportMap(this.graph, this.mapManager.getView());
+    }
 
-        if (e.key === 'Delete' || e.key === 'Backspace') {
-            if (this.inspector.deleteSelection() && e.key === 'Backspace') {
-                // Old browsers treat Backspace as "back".
-                e.preventDefault();
-            }
+    /** Goes back one step. The run restarts, because the map under it changed. */
+    undo(): void {
+        if (this.history.undo()) this.afterRestore('Undone.');
+        else showMessage('Nothing to undo.');
+    }
+
+    /** Re-does the step that was undone. */
+    redo(): void {
+        if (this.history.redo()) this.afterRestore('Redone.');
+        else showMessage('Nothing to redo.');
+    }
+
+    /** The map was put back by undo or redo: drop the selection and any half-drawn road. */
+    private afterRestore(message: string): void {
+        this.mapInput.abortGestures();
+        this.selection.clear();
+        this.onGraphReplaced();
+        this.renderer.draw();
+        showMessage(message);
+    }
+
+    private updateHistoryButtons(): void {
+        this.btnUndo.disabled = !this.history.canUndo;
+        this.btnRedo.disabled = !this.history.canRedo;
+    }
+
+    /** Shows each shortcut in its button's tooltip, in the keys of this computer. */
+    private addShortcutTooltips(): void {
+        const mac = onMac();
+        const tips: Array<[string, string, ShortcutId]> = [
+            ['btn-undo', 'Undo', 'undo'],
+            ['btn-redo', 'Redo', 'redo'],
+            ['btn-tool-select', 'Select tool', 'select-tool'],
+            ['btn-tool-draw', 'Draw Road tool', 'draw-tool'],
+            ['btn-edit-mode', 'Edit Mode', 'edit-mode'],
+            ['btn-sim-mode', 'Simulation Mode', 'sim-mode'],
+            ['btn-export', 'Export Map', 'export'],
+            ['btn-import-trigger', 'Import Map', 'import'],
+            ['btn-shortcuts', 'Keyboard shortcuts', 'shortcuts'],
+        ];
+        for (const [id, name, shortcut] of tips) {
+            byId(id).title = `${name} (${shortcutText(shortcut, mac)})`;
         }
     }
 
@@ -117,7 +222,11 @@ export class UIManager {
         this.renderer.draw();
         const message = describeWarnings(warnings);
         if (message) showMessage(message, 'warning');
-        else showMessage('Map loaded.');
+        else if (this.history.canUndo) {
+            showMessage(
+                `Map loaded. Undo (${shortcutText('undo', onMac())}) brings your old map back.`
+            );
+        } else showMessage('Map loaded.');
     }
 
     private setMode(mode: 'edit' | 'sim'): void {
@@ -126,7 +235,10 @@ export class UIManager {
         this.mapInput.abortGestures();
         this.renderer.hoveredEdges = null;
         const editing = mode === 'edit';
-        if (editing) this.onEnterEdit();
+        if (editing) {
+            this.running = false;
+            this.onEnterEdit();
+        }
         this.btnEditMode.classList.toggle('active', editing);
         this.btnSimMode.classList.toggle('active', !editing);
         this.btnEditMode.setAttribute('aria-pressed', String(editing));

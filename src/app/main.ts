@@ -13,6 +13,7 @@ import {
 import type { LoopLimits, LoopState, Speed } from './loop';
 import { SpeedControl } from './speedControl';
 import { SeedControl } from './seedControl';
+import { needsRedraw } from './canvasSize';
 import { renderDashboard } from './dashboard';
 import { byId } from './dom';
 
@@ -58,12 +59,12 @@ class Engine {
         // Bind map events
         this.mapManager.onMapClick((lat, lng) => {
             this.uiManager.handleMapClick(lat, lng);
-            this.renderer.draw(); // Immediate redraw on interaction
+            this.renderer.requestDraw();
         });
 
         this.mapManager.onMapChange(() => {
             // When panning/zooming, Leaflet moves. The canvas must redraw to keep overlays in sync.
-            this.renderer.draw();
+            this.renderer.requestDraw();
         });
 
         // Loop control
@@ -88,11 +89,11 @@ class Engine {
         });
         this.seedControl.setSeed(this.graph.run.seed);
 
-        // Start rendering loop (always running to draw the canvas, physics updates only when isRunning=true)
+        // Start the frame loop. It steps the simulation and draws only while running.
         requestAnimationFrame((t) => this.loop(t));
 
         // Initial draw
-        this.renderer.draw();
+        this.renderer.requestDraw();
     }
 
     start(): void {
@@ -135,7 +136,7 @@ class Engine {
         this.speedControl.showAchieved(null, false);
         this.simulation.reset(this.graph.run.seed); // the same number repeats the same traffic
         this.updateDashboard();
-        this.renderer.draw();
+        this.renderer.requestDraw();
     }
 
     loop(timestamp: number): void {
@@ -173,8 +174,9 @@ class Engine {
             planFrame(this.loopState, realDelta, this.speed, this.loopLimits, false);
         }
 
-        // Render continuously to ensure canvas stays responsive even when sim is paused
-        this.renderer.draw();
+        // Draw every frame while the simulation runs. When paused, drawing is on request only
+        // (map move, selection, edits, hover), so an idle page does no canvas work.
+        if (needsRedraw(this.isRunning, false)) this.renderer.drawNow();
 
         requestAnimationFrame((t) => this.loop(t));
     }

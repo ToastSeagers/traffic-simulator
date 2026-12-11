@@ -7,6 +7,8 @@ import { clearFieldErrors, readField } from './fields';
 import { describeNode, describeRoad, nodeName } from './names';
 import { readPhaseInputs, renderPhaseInputs } from './phases';
 import type { SelectionModel } from './selection';
+import { shortcutText } from './shortcuts';
+import { onMac } from './shortcutsDialog';
 import { showMessage } from './status';
 
 /**
@@ -183,52 +185,34 @@ export class Inspector {
     }
 
     /**
-     * Deletes the selected node or road. Asks first when it would remove a junction that has roads
-     * or a two-way road; an unconnected node or a one-way road goes without a prompt.
+     * Deletes the selected node or road, and the roads joined to it. There is no prompt: the delete
+     * is one undo step, and the message says how to get it back.
      * Returns true when something was deleted.
      */
     deleteSelection(): boolean {
         const { node, edge } = this.selection;
         if (!node && !edge) return false;
 
-        // confirm() goes away once undo exists (UX-01).
-        if (node) {
-            const hasRoads = [...this.graph.edges.values()].some(
-                (e) => e.startNode === node || e.endNode === node
-            );
-            if (
-                hasRoads &&
-                !window.confirm(
-                    'Delete this node and the roads connected to it? This cannot be undone.'
-                )
-            )
-                return false;
-        } else if (
-            edge &&
-            edge.pairedEdgeId &&
-            !window.confirm('Delete this two-way road, both directions? This cannot be undone.')
-        ) {
-            return false;
-        }
-
         // Say what went before the delete, so a reset notice from the engine is not overwritten.
-        showMessage(
-            node
-                ? `${nodeName(node)} deleted.`
-                : edge?.pairedEdgeId
-                  ? 'Two-way road deleted.'
-                  : 'Road deleted.'
-        );
+        const what = node
+            ? `${nodeName(node)} deleted.`
+            : edge?.pairedEdgeId
+              ? 'Two-way road deleted.'
+              : 'Road deleted.';
+        showMessage(`${what} Undo (${shortcutText('undo', onMac())}).`);
         // Clear the selection first: the engine may report a reset in the status area.
         this.selection.clear();
-        if (node) {
-            this.graph.removeNode(node);
-        } else if (edge) {
-            // A two-way road goes in both directions.
-            const paired = edge.pairedEdgeId ? this.graph.edges.get(edge.pairedEdgeId) : null;
-            if (paired) this.graph.removeEdge(paired);
-            this.graph.removeEdge(edge);
-        }
+        // One user action, so one undo step even for a two-way road.
+        this.graph.batch(() => {
+            if (node) {
+                this.graph.removeNode(node);
+            } else if (edge) {
+                // A two-way road goes in both directions.
+                const paired = edge.pairedEdgeId ? this.graph.edges.get(edge.pairedEdgeId) : null;
+                if (paired) this.graph.removeEdge(paired);
+                this.graph.removeEdge(edge);
+            }
+        });
         this.renderer.draw();
         return true;
     }

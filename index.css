@@ -152,7 +152,24 @@ button.active {
 
 .help-actions {
     display: flex;
+    gap: 10px;
     margin-top: 10px;
+}
+
+/* Undo and Redo sit above the tool buttons and look the same as them. */
+.history-actions {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 15px;
+}
+
+button:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+button:disabled:hover {
+    background-color: #333;
 }
 
 .sub-mode-toggle {
@@ -572,6 +589,61 @@ input[type='number'].phase-input {
 .demand-empty,
 .demand-hint {
     color: #aaa;
+
+/* Keyboard shortcuts dialog (same frame as Help): a heading, then one row per shortcut. */
+.shortcut-body h3 {
+    margin: 22px 0 4px;
+    color: var(--accent-colour);
+}
+
+.shortcut-body h3:first-child {
+    margin-top: 8px;
+}
+
+.shortcut-list {
+    list-style: none;
+}
+
+.shortcut-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border-colour);
+}
+
+.shortcut-label {
+    color: #ddd;
+    font-size: 0.95rem;
+    line-height: 1.4;
+}
+
+.shortcut-keys {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+}
+
+.shortcut-keys kbd {
+    min-width: 26px;
+    padding: 2px 7px;
+    background: #333;
+    color: #eee;
+    border: 1px solid var(--control-border);
+    border-bottom-width: 2px;
+    border-radius: 4px;
+    font-family: var(--font-family);
+    font-size: 0.8rem;
+    text-align: center;
+}
+
+.key-joiner {
+    color: #aaa;
+    font-size: 0.8rem;
 }
 
 /* Message under a number field that was refused. */

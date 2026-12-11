@@ -8,7 +8,7 @@ The application operates in two distinct modes, toggled via the buttons on the l
 
 ## Messages
 
-Short messages (saved, deleted, a map that would not load) appear in a line under the Help button. They fade after six seconds, except errors, which stay until the next message. Press **Escape** to close this Help window.
+Short messages (saved, deleted, a map that would not load) appear in a line under the Help button. They fade after six seconds, except errors, which stay until the next message. Press **Escape** to close this Help window. Messages about deleting a node or road remind you that **Undo** brings it back.
 
 ---
 
@@ -44,6 +44,9 @@ Using the **Select** tool, you can click on Nodes or Roads to modify their prope
   - *Spawn/Exit Point (Inflow/Outflow):* Sets this node as a place where cars start and finish their trips. The form then asks **Where do cars from here go?** and lists every other spawn/exit point. Type how many cars an hour should drive to each one (fractions are fine, empty means none). Cars take the quickest road, work out when they start, and leave only at the place they were heading for, never at a spawn/exit point they just pass. A destination marked red has no road leading to it, so no cars start for it. Hover a row to see the road they will take.
   - *Traffic Light:* Converts the intersection into a controlled traffic light junction.
   - *4-Way Stop:* Vehicles will treat this intersection as a stop sign.
+
+### Undoing mistakes
+Made a mistake? Press **Undo** at the top of the Edit Tools (or **Ctrl+Z**, **Cmd+Z** on a Mac). **Redo** (or **Ctrl+Shift+Z**, or **Ctrl+Y**) puts it back. Each step is one finished action: placing a node, drawing a road, one whole drag of a node or bend point, pressing **Update Node** or **Update Road**, deleting, or importing a map. Deleting and importing no longer ask first, because you can undo them. Undo remembers your last 100 steps, until you close or refresh the page. It does not change the run number or the map view, and it restarts the run, because the map changed.
 
 ---
 
@@ -86,6 +89,24 @@ While the simulation is running, the dashboard provides live data:
 You do not need to rebuild your network every time!
 - **Export Map:** Downloads your current road network (including nodes, road curves, speed limits, and traffic light timings) as a `traffic_map.json` file.
 - **Import Map:** Loads a previously exported `.json` file, instantly restoring your network configuration.
+
+---
+
+## Keyboard shortcuts
+
+Press **?** (or the **Shortcuts** button) for this list in a window of its own. On a Mac, use **Cmd** where it says **Ctrl**. Shortcuts do nothing while you are typing in a box.
+
+- **V:** Select tool. **D:** Draw Road tool (Edit Mode).
+- **1:** Edit Mode. **2:** Simulation Mode.
+- **Space:** Start or pause the run (Simulation Mode).
+- **Ctrl+Z:** Undo. **Ctrl+Shift+Z** or **Ctrl+Y:** Redo (Edit Mode).
+- **Delete** or **Backspace:** Delete the selected node or road (Edit Mode).
+- **Esc:** Clear the selection and stop drawing a road.
+- **Ctrl+S:** Export the map. **Ctrl+O:** Import a map.
+- **Arrow keys, + and -:** Move and zoom the map, once you have clicked it.
+- **?:** Show the shortcuts.
+
+Reset has no key on purpose, because it throws away the run.
 
 ---
 
