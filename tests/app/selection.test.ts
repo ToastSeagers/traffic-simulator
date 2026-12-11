@@ -112,3 +112,21 @@ describe('SelectionModel', () => {
         expect(selection.drawingStart).toBe(b);
     });
 });
+
+describe('SelectionModel bend point', () => {
+    it('remembers the selected bend point, and drops it with the road', () => {
+        const { a, edge } = twoNodesAndARoad();
+        const selection = new SelectionModel();
+        selection.selectBendPoint(edge, 1);
+        expect(selection.edge).toBe(edge);
+        expect(selection.bendPoint).toBe(1);
+        selection.selectEdge(edge);
+        expect(selection.bendPoint).toBeNull();
+        selection.selectBendPoint(edge, 0);
+        selection.selectNode(a);
+        expect(selection.bendPoint).toBeNull();
+        selection.selectBendPoint(edge, 0);
+        selection.clear();
+        expect(selection.bendPoint).toBeNull();
+    });
+});

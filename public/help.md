@@ -12,6 +12,16 @@ Short messages (saved, deleted, a map that would not load) appear in a line unde
 
 ---
 
+## Searching for a place
+
+Type a suburb, town or street into **Search for a place** at the top left of the map and press **Enter** or the **Search** button. Pick one of the results (up to five) and the map moves there. Searching is limited to South Africa.
+
+- The search runs only when you press Enter or Search, not as you type, and it waits at least a second between searches.
+- Only the text you typed is sent, to the free Nominatim search service run by OpenStreetMap. Your map, your roads and your position are not sent. Your browser also tells the service which website the request came from, as it does for every web request.
+- Search by Nominatim, © OpenStreetMap contributors.
+- Results are remembered in your browser, so searching for the same place again sends nothing.
+- If the service refuses a request, the box says "Search is unavailable right now" and stops trying for an hour. Panning and zooming the map still work.
+
 ## Building the Road Network (Edit Mode)
 
 In **Edit Mode**, you interact directly with the map to draw your network.
@@ -28,8 +38,9 @@ In **Edit Mode**, you interact directly with the map to draw your network.
 ### Shaping Roads (Curves)
 1. Switch to the **Select** tool.
 2. Click on a road to select it. You will see blue "Control Points" appear along the road.
-3. Double-click anywhere on the selected road to add a new Control Point.
-4. Click and drag the blue Control Points to bend and shape the road around obstacles or natural curves on the map.
+3. Drag a small **+** in the middle of any part of the road to add a bend point and shape the road in one move. Clicking a **+** adds a bend point right there. Double-clicking the road also adds one.
+4. Drag a blue dot to move it. Click a dot to select it (it gets bigger and turns yellow).
+5. To remove a bend point, double-click it, or select it and press **Delete** or **Remove bend point**. On a two-way road, both directions change together. Undo (**Ctrl+Z**) puts it back.
 
 ### Modifying Properties
 Using the **Select** tool, you can click on Nodes or Roads to modify their properties in the left-hand panel.

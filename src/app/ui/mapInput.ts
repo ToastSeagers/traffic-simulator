@@ -1,7 +1,12 @@
 import type { Edge, Graph, LatLng, Node } from '../../sim';
 import type { MapManager } from '../map';
 import type { ControlPointHit, Renderer } from '../renderer';
+import { pairedBendIndex } from './curveGeometry';
 import type { SelectionModel } from './selection';
+import { showMessage } from './status';
+
+/** A double-click this soon after a "+" handle made a point is the same gesture, not a removal. */
+const HANDLE_DOUBLE_CLICK_MS = 500;
 
 /** The editor's current mode and tool. UIManager changes it; the map input only reads it. */
 export interface EditorState {
@@ -19,6 +24,8 @@ export class MapInput {
     /** The last Draw-mode click, so the second click of a double-click can be ignored. */
     private lastClickPixel: { x: number; y: number } | null = null;
     private lastClickTime = 0;
+    /** When a "+" handle last made a bend point. */
+    private lastHandleInsert = -Infinity;
 
     constructor(
         private readonly graph: Graph,
@@ -62,6 +69,12 @@ export class MapInput {
     private selectAt(clickedNode: Node | null, lat: number, lng: number): void {
         if (clickedNode) {
             this.selection.selectNode(clickedNode);
+            return;
+        }
+        // A bend point of the selected road: select it, so Delete or Remove point can act on it.
+        const bend = this.renderer.findControlPointAt(lat, lng);
+        if (bend) {
+            this.selection.selectBendPoint(bend.edge, bend.index);
             return;
         }
         const clickedEdge = this.renderer.findEdgeAt(lat, lng);
@@ -125,9 +138,15 @@ export class MapInput {
             // Grab a node first, then a bend point of the selected road.
             const node = this.renderer.findNodeAt(lat, lng);
             const bend = node ? null : this.renderer.findControlPointAt(lat, lng);
+            // Then a "+" handle: it adds a bend point there and drags it.
+            const handle = node || bend ? null : this.renderer.findMidpointHandleAt(lat, lng);
             if (node) this.draggingNode = node;
-            else if (bend) this.draggingControlPoint = bend;
-            else return;
+            else if (bend) {
+                this.draggingControlPoint = bend;
+                this.selection.selectBendPoint(bend.edge, bend.index);
+            } else if (handle) {
+                this.draggingControlPoint = this.insertAtHandle(handle.edge, handle.index);
+            } else return;
             map.dragging.disable();
         });
 
@@ -158,7 +177,14 @@ export class MapInput {
         window.addEventListener('blur', () => this.endDrag());
 
         map.on('dblclick', (e) => {
-            if (this.state.mode !== 'edit') return;
+            if (this.state.mode !== 'edit' || this.state.editSubMode !== 'select') return;
+            const bend = this.renderer.findControlPointAt(e.latlng.lat, e.latlng.lng);
+            if (bend) {
+                if (performance.now() - this.lastHandleInsert > HANDLE_DOUBLE_CLICK_MS) {
+                    this.removeBendPoint(bend.edge, bend.index);
+                }
+                return;
+            }
             this.addBendPoint(e.latlng);
         });
     }
@@ -171,7 +197,7 @@ export class MapInput {
         if (!edge.pairedEdgeId) return;
         const paired = this.graph.edges.get(edge.pairedEdgeId);
         if (paired && paired.controlPoints.length === edge.controlPoints.length) {
-            const pairedIdx = paired.controlPoints.length - 1 - index;
+            const pairedIdx = pairedBendIndex(paired.controlPoints.length, index);
             paired.controlPoints[pairedIdx].lat = to.lat;
             paired.controlPoints[pairedIdx].lng = to.lng;
             this.graph.invalidateEdge(paired);
@@ -186,17 +212,70 @@ export class MapInput {
         if (clicked !== selected && clicked?.pairedEdgeId !== selected.id) return;
 
         const index = this.renderer.findBestControlPointInsertion(selected, at.lat, at.lng);
-        selected.controlPoints.splice(index, 0, { lat: at.lat, lng: at.lng });
-        this.graph.invalidateEdge(selected);
+        this.insertBendPoint(selected, index, at);
+        this.selection.selectBendPoint(selected, index);
+        this.graph.notifyChanged();
+        this.renderer.draw();
+    }
 
-        const paired = selected.pairedEdgeId ? this.graph.edges.get(selected.pairedEdgeId) : null;
+    /**
+     * Puts a bend point into a road at splice index `index`, and the matching one into the road
+     * coming back. Does not notify: the caller does, once, so the whole gesture is one undo step.
+     */
+    private insertBendPoint(edge: Edge, index: number, at: LatLng): void {
+        // The road coming back lists the same points in reverse, so its index is mirrored.
+        const paired = edge.pairedEdgeId ? this.graph.edges.get(edge.pairedEdgeId) : null;
+        const pairedIdx = paired ? paired.controlPoints.length - index : 0;
+        edge.controlPoints.splice(index, 0, { lat: at.lat, lng: at.lng });
+        this.graph.invalidateEdge(edge);
         if (paired) {
-            const pairedIdx = paired.controlPoints.length - index;
             paired.controlPoints.splice(pairedIdx, 0, { lat: at.lat, lng: at.lng });
             this.graph.invalidateEdge(paired);
         }
+    }
+
+    /** Presses a "+" handle: adds a bend point halfway along that segment, ready to be dragged. */
+    private insertAtHandle(edge: Edge, segment: number): ControlPointHit {
+        const points = [edge.startNode, ...edge.controlPoints, edge.endNode];
+        const a = points[segment];
+        const b = points[segment + 1];
+        this.insertBendPoint(edge, segment, { lat: (a.lat + b.lat) / 2, lng: (a.lng + b.lng) / 2 });
+        this.lastHandleInsert = performance.now();
+        this.selection.selectBendPoint(edge, segment);
+        return { edge, index: segment };
+    }
+
+    /** Removes the bend point (and the matching one on the road coming back). One undo step. */
+    private removeBendPoint(edge: Edge, index: number): void {
+        const paired = edge.pairedEdgeId ? this.graph.edges.get(edge.pairedEdgeId) : null;
+        const pairedIdx = paired ? pairedBendIndex(paired.controlPoints.length, index) : -1;
+        const mirrored =
+            paired !== null &&
+            paired !== undefined &&
+            paired.controlPoints.length === edge.controlPoints.length;
+        edge.controlPoints.splice(index, 1);
+        this.graph.invalidateEdge(edge);
+        if (paired && mirrored) {
+            paired.controlPoints.splice(pairedIdx, 1);
+            this.graph.invalidateEdge(paired);
+        }
+        this.selection.selectBendPoint(edge, null);
         this.graph.notifyChanged();
         this.renderer.draw();
+    }
+
+    /** Removes the selected bend point. Returns false (and says why) when none is selected. */
+    removeSelectedBendPoint(): boolean {
+        const edge = this.selection.edge;
+        const index = this.selection.bendPoint;
+        if (!edge || index === null || index >= edge.controlPoints.length) {
+            showMessage(
+                'Select a bend point first: click one of the blue dots on a selected road.'
+            );
+            return false;
+        }
+        this.removeBendPoint(edge, index);
+        return true;
     }
 
     /** Ends a node or bend-point drag, however it ended. Safe to call when nothing is being dragged. */

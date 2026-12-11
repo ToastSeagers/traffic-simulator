@@ -92,6 +92,7 @@ src/
       shortcutsDialog.ts  the Keyboard shortcuts dialog (opens with ?), built from the same table
     io/mapFile.ts         export to and import from a map file in the browser
     map.ts                Leaflet setup and lat/lng to screen conversion
+    search.ts             Search for a place (OSM-06): Nominatim URL, one request queue (1.1 s gap), cache, 403 or 429 stop; no DOM
     renderer.ts           Canvas drawing only
     loop.ts               pure loop maths: planSteps/planFrame (accumulator, step cap), SpeedMeter
     speedControl.ts       the speed buttons (1x, 5x, 20x, Max) and the achieved-speed line
@@ -140,7 +141,7 @@ A saved map is JSON written by `Graph.toJSON()` and read by `Graph.fromJSON()`:
 - Write or update a test with every behaviour change. A simulation change needs a test that shows the behaviour, not just that the code runs.
 - `tests/golden.test.ts` pins the whole simulation against `tests/__snapshots__/golden.test.ts.snap`. **The golden snapshot only changes in a commit whose message says `golden: <why>`.** Refactors (REPO-05, REPO-09) must keep it green without editing it.
 - Known wrong behaviour is pinned with clearly marked tests, and fixed behaviour is waiting as `it.todo`. A BUG task flips them.
-- `src/app/main.ts`, `src/app/ui.ts` and the DOM modules in `src/app/ui/` need a DOM, so Vitest does not import them (the environment is `node`); `ui/selection.ts`, `ui/names.ts`, `ui/startCheck.ts` and the timing in `ui/status.ts` have none and are tested in `tests/app/`. `tests/app/contrast.test.ts` reads the colours in `index.css` and checks the contrast of the button and text pairs. Test logic by keeping it out of those files, in `src/sim/`. `tests/sim/boundary.test.ts` runs the whole simulation headless.
+- `src/app/main.ts`, `src/app/ui.ts` and the DOM modules in `src/app/ui/` need a DOM, so Vitest does not import them (the environment is `node`); `ui/selection.ts`, `ui/curveGeometry.ts`, `search.ts`, `ui/names.ts`, `ui/startCheck.ts` and the timing in `ui/status.ts` have none and are tested in `tests/app/`. `tests/app/contrast.test.ts` reads the colours in `index.css` and checks the contrast of the button and text pairs. Test logic by keeping it out of those files, in `src/sim/`. `tests/sim/boundary.test.ts` runs the whole simulation headless.
 - Vitest config key names change between majors: check https://vitest.dev/guide/ before editing the `test` block.
 
 ## Coding conventions
