@@ -15,10 +15,22 @@ import type { MidpointHandle } from './ui/curveGeometry';
 import { MIN_NODE_GAP_PX, pickDrawTarget } from './ui/drawSnap';
 import type { DrawTarget } from './ui/drawSnap';
 import { closestOnPath } from './ui/drawSnap';
-import { carSizePx, offsetLeftOfHeading, offsetPath, roadStyle } from './ui/roadScale';
+import {
+    carSizePx,
+    laneCentrePx,
+    laneDividersPx,
+    offsetLeftOfHeading,
+    offsetPath,
+    roadStyle,
+} from './ui/roadScale';
 
 /** Used only if index.css has no --vehicle-* colour for a type. */
 const UNKNOWN_VEHICLE_COLOUR = '#888888';
+/** Used only if index.css has no --lane-divider colour. */
+const FALLBACK_DIVIDER_COLOUR = 'rgba(255, 255, 255, 0.75)';
+/** Metres of paint and of gap in a dashed lane line (drawn, never below a few pixels). */
+const DIVIDER_DASH_M = 3;
+const DIVIDER_GAP_M = 6;
 
 /** A bend point of a road, found under the pointer. */
 export interface ControlPointHit {
@@ -429,8 +441,15 @@ export class Renderer {
         const ppm = this.mapManager.pixelsPerMetre();
         const size = carSizePx(vehicle.length, ppm, vehicle.width);
         const twoWay = (this.twoWayCache ?? this.twoWayIds()).has(vehicle.edge.id);
-        // A car on a two-way road drives on the left of its own direction, on its drawn line.
-        const { x, y } = offsetLeftOfHeading(middle, pos.heading, roadStyle(ppm, twoWay).offset);
+        // A vehicle drives in its own lane (ADV-01): on a two-way road all lanes are on the left
+        // of its own direction, lane 0 at the kerb.
+        const lanes = vehicle.edge.laneCount;
+        const lane = Math.min(vehicle.lane, lanes - 1);
+        const { x, y } = offsetLeftOfHeading(
+            middle,
+            pos.heading,
+            laneCentrePx(ppm, twoWay, lanes, lane)
+        );
 
         this.ctx.save();
         this.ctx.translate(x, y);
@@ -460,9 +479,34 @@ export class Renderer {
         );
     }
 
-    /** The drawn line thickness of a road at this zoom. */
+    /** The drawn line thickness of a road at this zoom: all its lanes. */
     private roadWidth(edge: Edge, twoWay: Set<string>): number {
-        return roadStyle(this.mapManager.pixelsPerMetre(), twoWay.has(edge.id)).width;
+        return roadStyle(this.mapManager.pixelsPerMetre(), twoWay.has(edge.id), edge.laneCount)
+            .width;
+    }
+
+    /** The colour of the dashed lines between lanes, read from --lane-divider the first time. */
+    private dividerColour: string | null = null;
+
+    /** Dashed lines between the lanes of a road with more than one (ADV-01), when wide enough to see. */
+    private drawLaneDividers(edge: Edge, twoWay: Set<string>): void {
+        const ppm = this.mapManager.pixelsPerMetre();
+        const dividers = laneDividersPx(ppm, twoWay.has(edge.id), edge.laneCount);
+        if (dividers.length === 0) return;
+        this.dividerColour ??=
+            getComputedStyle(document.documentElement).getPropertyValue('--lane-divider').trim() ||
+            FALLBACK_DIVIDER_COLOUR;
+        const centre = this.centrePixels(edge);
+        const ctx = this.ctx;
+        ctx.save();
+        ctx.strokeStyle = this.dividerColour;
+        ctx.lineWidth = 1;
+        ctx.setLineDash([Math.max(3, DIVIDER_DASH_M * ppm), Math.max(4, DIVIDER_GAP_M * ppm)]);
+        for (const offset of dividers) {
+            this.tracePath(offsetPath(centre, offset));
+            ctx.stroke();
+        }
+        ctx.restore();
     }
 
     private tracePath(points: readonly Pixel[]): void {
@@ -482,6 +526,7 @@ export class Renderer {
         this.ctx.strokeStyle = selected ? this.EDGE_SELECTED_COLOR : this.EDGE_COLOR;
         this.ctx.lineWidth = this.roadWidth(edge, twoWay);
         this.ctx.stroke();
+        this.drawLaneDividers(edge, twoWay);
 
         // Draw arrowhead at the end segment (one per direction on a two-way road)
         const lastP = points[points.length - 1];
@@ -559,7 +604,11 @@ export class Renderer {
      */
     edgePixels(edge: Edge, twoWay: Set<string> = this.twoWayCache ?? this.twoWayIds()): Pixel[] {
         const centre = this.centrePixels(edge);
-        const { offset } = roadStyle(this.mapManager.pixelsPerMetre(), twoWay.has(edge.id));
+        const { offset } = roadStyle(
+            this.mapManager.pixelsPerMetre(),
+            twoWay.has(edge.id),
+            edge.laneCount
+        );
         return offsetPath(centre, offset);
     }
 

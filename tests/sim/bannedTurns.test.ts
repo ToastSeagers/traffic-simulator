@@ -125,7 +125,7 @@ describe('banned turns: save and load', () => {
             nodes: { id: string; bannedTurns?: string[][] }[];
         };
         expect(file.version).toBe(MAP_FILE_VERSION);
-        expect(MAP_FILE_VERSION).toBe(9);
+        expect(MAP_FILE_VERSION).toBe(10);
         expect(file.nodes.find((n) => n.id === c.id)?.bannedTurns).toEqual([[from.id, to.id]]);
         // A node with no bans writes no field at all.
         expect(file.nodes.filter((n) => n.bannedTurns)).toHaveLength(1);
@@ -317,7 +317,7 @@ describe('banned turns: a run', () => {
                 }
                 was.set(v, v.edge.id);
             }
-            for (const occ of sim.physics.occupancy.values()) {
+            for (const occ of [...sim.physics.occupancy.values()].flat()) {
                 for (let v = occ.first; v?.behind; v = v.behind) {
                     expect(v.progress - v.length - v.behind.progress).toBeGreaterThan(0);
                 }

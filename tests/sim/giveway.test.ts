@@ -395,7 +395,7 @@ function watchCrossings(sim: Simulation) {
 /** Fails if two vehicles on one road touch, or a road's list is out of order. */
 function checkNoOverlap(sim: Simulation): number {
     let worst = Infinity;
-    for (const occ of sim.physics.occupancy.values()) {
+    for (const occ of [...sim.physics.occupancy.values()].flat()) {
         for (let v = occ.first; v?.behind; v = v.behind) {
             worst = Math.min(worst, v.progress - v.length - v.behind.progress);
         }

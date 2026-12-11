@@ -441,6 +441,22 @@
                                 <option value="one-way">One-Way</option>
                                 <option value="two-way">Two-Way</option>
                             </select>
+                            <label for="edge-lanes">Lanes this way:</label>
+                            <select id="edge-lanes" class="dropdown-input">
+                                <option value="1">1</option>
+                                <option value="2">2</option>
+                                <option value="3">3</option>
+                                <option value="4">4</option>
+                            </select>
+                            <div id="edge-lanes-back-row" class="hidden">
+                                <label for="edge-lanes-back">Lanes the other way:</label>
+                                <select id="edge-lanes-back" class="dropdown-input">
+                                    <option value="1">1</option>
+                                    <option value="2">2</option>
+                                    <option value="3">3</option>
+                                    <option value="4">4</option>
+                                </select>
+                            </div>
                             <button id="btn-remove-point" type="button" disabled>
                                 Remove bend point
                             </button>

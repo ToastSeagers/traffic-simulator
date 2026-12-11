@@ -1,12 +1,14 @@
 import type { Edge } from './graph';
+import { connectedLane } from './lanes';
 import type { LightState } from './types';
 import type { Vehicle } from './vehicle';
 
 /**
- * The vehicles on one road, kept in order without sorting (CORE-05, design sim-core.md section
- * 12). A road has one lane and nobody overtakes, so the order a vehicle joins in is the order it
- * keeps: `first` is the front-most (largest progress), `last` the one nearest the start of the
- * road. Each vehicle points at the next one ahead (`ahead`) and the next one behind (`behind`).
+ * The vehicles in one lane of one road, kept in order without sorting (CORE-05, design
+ * sim-core.md section 12; one list per lane since ADV-01). Nobody overtakes or changes lane, so
+ * the order a vehicle joins in is the order it keeps: `first` is the front-most (largest
+ * progress), `last` the one nearest the start of the road. Each vehicle points at the next one
+ * ahead (`ahead`) and the next one behind (`behind`) in its lane.
  */
 export interface EdgeOccupancy {
     first: Vehicle | null;
@@ -41,8 +43,13 @@ export function occupancyRemove(occ: EdgeOccupancy, v: Vehicle): void {
 
 /** What the leader search needs to know about the network and the signals. */
 export interface FollowingContext {
-    /** The vehicles on a road, or undefined when there are none. */
-    occupancy(edge: Edge): EdgeOccupancy | undefined;
+    /** The vehicles on a road, one list per lane (index = lane), or undefined when there are none. */
+    occupancy(edge: Edge): readonly EdgeOccupancy[] | undefined;
+    /**
+     * The lane of `next` (the road after its own) that this vehicle will enter (ADV-01, lanes.ts):
+     * the connected lane, or the emptiest where it has a choice.
+     */
+    entryLane(v: Vehicle, next: Edge): number;
     /** Length of a road in metres. */
     edgeLength(edge: Edge): number;
     /** A road by id, or undefined when it no longer exists. */
@@ -51,6 +58,11 @@ export interface FollowingContext {
     lightState(edge: Edge, outEdgeId?: string): LightState;
     /** The hardest a vehicle can brake, in m/s squared. */
     maxDecel: number;
+    /**
+     * m. Where lanes merge (ADV-01), a vehicle in another lane counts with its full gap only this
+     * close to the line; further back the gap is taken as longer by the extra distance.
+     */
+    zipZone: number;
 }
 
 export interface LeaderResult {
@@ -59,19 +71,23 @@ export interface LeaderResult {
     /** m/s of the leader (0 for an obstacle). */
     speed: number;
     /**
-     * `vehicle`: a car ahead on this road or a later one. `exit-full`: the next road has no room
-     * for this car yet. `red`: a red signal on a later road. `none`: nothing within reach.
+     * `vehicle`: a car ahead in this lane or on a later road. `merge`: a car ahead in another lane
+     * of this road that leads into the same lane of the next road (ADV-01). `exit-full`: the next
+     * road has no room for this car yet. `red`: a red signal on a later road. `none`: nothing within
+     * reach.
      */
-    kind: 'vehicle' | 'exit-full' | 'red' | 'none';
+    kind: 'vehicle' | 'merge' | 'exit-full' | 'red' | 'none';
+    /** The vehicle followed, for `vehicle` and `merge`; null for an obstacle or nothing. */
+    vehicle: Vehicle | null;
 }
 
-const NONE: LeaderResult = { gap: Infinity, speed: 0, kind: 'none' };
+const NONE: LeaderResult = { gap: Infinity, speed: 0, kind: 'none', vehicle: null };
 
 /**
- * Finds what a vehicle must follow (CORE-05): the vehicle ahead on its own road or, if it is the
+ * Finds what a vehicle must follow (CORE-05): the vehicle ahead in its own lane or, if it is the
  * front-most there, the nearest one along its route on the roads after it, up to `lookAhead`
- * metres. The gap is bumper to bumper. The stop line is the end of the road for now (no setback,
- * CORE-15 adds one). Two obstacles are checked on the way:
+ * metres, in the lane it will take there (ADV-01, lanes.ts). The gap is bumper to bumper. The stop
+ * line is the end of the road for now (no setback, CORE-15 adds one). Obstacles checked on the way:
  *
  * - `exit-full`: the road after this one has a vehicle whose rear is less than `s0` from its
  *   start, and this vehicle could no longer stop short of the line if that gap closed (its
@@ -81,38 +97,107 @@ const NONE: LeaderResult = { gap: Infinity, speed: 0, kind: 'none' };
  *   leave a light 2.6 s apart instead of 2.0 s). `routeVehicle`'s `minEntryGap` is the last guard.
  * - `red`: a signal showing red at the end of a later road within reach. (The signal at the end
  *   of the vehicle's own road is the physics loop's job, because of the once-only amber decision.)
+ * - `merge`: where lanes drop, a vehicle ahead in another lane that leads into the same lane
+ *   (`zipLeader`).
  *
  * @param v The vehicle looking ahead.
  * @param ctx Network and signal lookups.
  * @param lookAhead How far to look, in metres.
  */
 export function findLeader(v: Vehicle, ctx: FollowingContext, lookAhead: number): LeaderResult {
-    if (v.ahead) {
-        return {
-            gap: v.ahead.progress - v.ahead.length - v.progress,
-            speed: v.ahead.speed,
-            kind: 'vehicle',
-        };
-    }
+    const own: LeaderResult = v.ahead
+        ? {
+              gap: v.ahead.progress - v.ahead.length - v.progress,
+              speed: v.ahead.speed,
+              kind: 'vehicle',
+              vehicle: v.ahead,
+          }
+        : leaderAlongRoute(v, ctx, lookAhead);
+    if (v.edge.laneCount === 1) return own; // one lane: nobody to merge with
+    const merge = zipLeader(v, ctx, lookAhead);
+    return merge !== null && merge.gap < own.gap ? merge : own;
+}
+
+/** The front vehicle's leader on the roads after its own (see `findLeader`). */
+function leaderAlongRoute(v: Vehicle, ctx: FollowingContext, lookAhead: number): LeaderResult {
     let dist = ctx.edgeLength(v.edge) - v.progress;
+    let lane = v.lane;
     for (let idx = v.routeIndex + 1; dist < lookAhead; idx++) {
         const edgeId = v.route[idx];
         const edge = edgeId === undefined ? undefined : ctx.edgeById(edgeId);
         if (!edge) break; // the end of the route
-        const last = ctx.occupancy(edge)?.last;
+        // The next road: the lane it will really take. Further on: the connected lane.
+        lane =
+            idx === v.routeIndex + 1 ? ctx.entryLane(v, edge) : connectedLane(lane, edge.laneCount);
+        const last = ctx.occupancy(edge)?.[lane]?.last;
         if (last) {
             if (
                 idx === v.routeIndex + 1 &&
                 last.progress < last.length + v.s0 &&
                 dist < (v.speed * v.speed) / (2 * ctx.maxDecel) + v.s0
             ) {
-                return { gap: dist, speed: 0, kind: 'exit-full' };
+                return { gap: dist, speed: 0, kind: 'exit-full', vehicle: null };
             }
-            return { gap: dist + last.progress - last.length, speed: last.speed, kind: 'vehicle' };
+            return {
+                gap: dist + last.progress - last.length,
+                speed: last.speed,
+                kind: 'vehicle',
+                vehicle: last,
+            };
         }
         dist += ctx.edgeLength(edge);
         if (ctx.lightState(edge, v.route[idx + 1]) === 'red')
-            return { gap: dist, speed: 0, kind: 'red' };
+            return { gap: dist, speed: 0, kind: 'red', vehicle: null };
     }
     return NONE;
+}
+
+/**
+ * The zip merge where lanes drop (ADV-01, design lanes.md section 5.3). When several lanes of this
+ * road lead into one lane of the next road, each vehicle in them (not only the front one) also
+ * follows the nearest vehicle ahead of it in the others that takes the same next road, as if they
+ * shared a lane, so they leave one by one in order of position and neither lane is starved. "Ahead" is a larger `progress`, or the same and a
+ * lower lane, so two vehicles never wait for each other. Only within `lookAhead` of the line; the
+ * gap counts in full within `ctx.zipZone` of it and is taken as longer by the extra distance
+ * further back, so a vehicle falls in behind gently rather than braking hard far from the merge.
+ * @returns The merge leader, or null when there is none.
+ */
+export function zipLeader(
+    v: Vehicle,
+    ctx: FollowingContext,
+    lookAhead: number
+): LeaderResult | null {
+    const toLine = ctx.edgeLength(v.edge) - v.progress;
+    if (toLine >= lookAhead) return null;
+    const nextId = v.route[v.routeIndex + 1];
+    const next = nextId === undefined ? undefined : ctx.edgeById(nextId);
+    if (!next) return null;
+    const lanesIn = v.edge.laneCount;
+    const lanesOut = next.laneCount;
+    // Only lanes at or past the top lane out share a lane of the next road.
+    if (lanesOut >= lanesIn || v.lane < lanesOut - 1) return null;
+    const lists = ctx.occupancy(v.edge);
+    if (!lists) return null;
+    let best: Vehicle | null = null;
+    let bestRear = Infinity;
+    const top = Math.min(lanesIn, lists.length);
+    for (let j = lanesOut - 1; j < top; j++) {
+        if (j === v.lane) continue;
+        for (let w = lists[j]?.first ?? null; w !== null; w = w.behind) {
+            const ahead = w.progress > v.progress || (w.progress === v.progress && j < v.lane);
+            if (!ahead) break;
+            const rear = w.progress - w.length;
+            if (w.route[w.routeIndex + 1] === nextId && rear < bestRear) {
+                best = w;
+                bestRear = rear;
+            }
+        }
+    }
+    if (best === null) return null;
+    return {
+        gap: bestRear - v.progress + Math.max(0, toLine - ctx.zipZone),
+        speed: best.speed,
+        kind: 'merge',
+        vehicle: best,
+    };
 }

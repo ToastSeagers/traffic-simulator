@@ -390,7 +390,7 @@ describe('types: save, load and scenarios', () => {
     it('writes the current version and keeps the mix through save and load', () => {
         const file = JSON.parse(twoTrips().toJSON()) as GraphJSON;
         expect(file.version).toBe(MAP_FILE_VERSION);
-        expect(MAP_FILE_VERSION).toBe(9);
+        expect(MAP_FILE_VERSION).toBe(10);
         expect(file.demand?.[0]?.mix).toEqual({ car: 0.7, taxi: 0.3 });
         expect(file.demand?.[1]).toEqual({ from: 'node_3', to: 'node_0', vehPerHour: 300 }); // no field
 
@@ -484,7 +484,7 @@ function smallestGap(sim: Simulation): number {
             smallest = Math.min(smallest, v.ahead.progress - v.ahead.length - v.progress);
         } else {
             const next = v.route[v.routeIndex + 1];
-            const last = next === undefined ? undefined : physics.occupancy.get(next)?.last;
+            const last = next === undefined ? undefined : physics.occupancy.get(next)?.[0]?.last;
             // Only a vehicle that came off this very road is ahead of it: one that came from
             // another arm of the junction is crossing or merging, which the junction rules handle.
             if (last && last.route[last.routeIndex - 1] === v.edge.id) {

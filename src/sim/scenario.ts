@@ -3,6 +3,7 @@ import { cloneTrip, isValidRate, pairKey } from './demand';
 import { normaliseMix, sameMix } from './vehicleTypes';
 import { isValidSeed } from './rng';
 import { LIMITS } from './validate';
+import { isLaneCount } from './lanes';
 import { bansKey, cloneBans, readBannedTurns, withoutBansOn } from './bannedTurns';
 import { clonePlan, cycleSeconds, planKey, readSignalPlan, withoutRoads } from './signalPlan';
 import type {
@@ -18,9 +19,10 @@ import type {
 
 /**
  * Scenarios (EXP-01): variants of one base map. A scenario stores only what it changes, as
- * overrides on the base: green times, signal plans, banned turns, speed limits, closed roads and trips. Everything here is
- * plain data in, plain data out, so it runs in Node and is tested without a browser. This module is
- * the only place that knows how an override is applied to a map.
+ * overrides on the base: green times, signal plans, banned turns, speed limits, lane counts,
+ * closed roads and trips. Everything here is plain data in, plain data out, so it runs in Node and
+ * is tested without a browser. This module is the only place that knows how an override is
+ * applied to a map.
  *
  * A scenario cannot add, move or remove junctions, and cannot add roads or change a junction's
  * type: those are edits to the base map. It can take a road out of the network (close it).
@@ -41,7 +43,7 @@ export const DEFAULT_SCENARIO_RUN: ScenarioRun = {
 
 /** Shown when the user tries to change the layout while a scenario is open. */
 export const LAYOUT_LOCKED_MESSAGE =
-    'Roads and junctions can only be changed in the Base map. In a scenario you can change light timings, speed limits and trips, and close roads.';
+    'Roads and junctions can only be changed in the Base map. In a scenario you can change light timings, speed limits, lanes and trips, and close roads.';
 
 const isObject = (v: unknown): v is Record<string, unknown> =>
     v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -52,10 +54,11 @@ export function emptyOverrides(): ScenarioOverrides {
     return { lights: {}, speeds: {}, closed: [], demand: [] };
 }
 
-/** How many separate changes a scenario holds (one per light road, speed, closed road and trip). */
+/** How many separate changes a scenario holds (one per light road, speed, lane count, closed road and trip). */
 export function countChanges(overrides: ScenarioOverrides): number {
     let count = overrides.closed.length + overrides.demand.length;
     count += Object.keys(overrides.speeds).length;
+    count += Object.keys(overrides.lanes ?? {}).length;
     for (const timings of Object.values(overrides.lights)) count += Object.keys(timings).length;
     count += Object.keys(overrides.plans ?? {}).length;
     count += Object.keys(overrides.bans ?? {}).length;
@@ -74,9 +77,16 @@ export function applyScenarioJSON(
     const closed = new Set(scenario.overrides.closed);
 
     out.edges = out.edges.filter((edge) => !closed.has(edge.id));
+    const lanes = scenario.overrides.lanes ?? {};
     for (const edge of out.edges) {
         const speed = speeds[edge.id];
         if (speed !== undefined) edge.speedLimit = speed;
+        // A lane count (ADV-01); one lane is written as no field, as the map file does.
+        const laneCount = lanes[edge.id];
+        if (laneCount !== undefined) {
+            if (laneCount > 1) edge.laneCount = laneCount;
+            else delete edge.laneCount;
+        }
         // The other half of a two-way road is no longer part of one.
         if (edge.pairedEdgeId !== null && closed.has(edge.pairedEdgeId)) edge.pairedEdgeId = null;
     }
@@ -161,6 +171,7 @@ export function diffAgainstBase(base: GraphJSON, live: GraphJSON): DiffResult {
     const liveEdges = new Map(live.edges.map((e) => [e.id, e]));
     const closed: string[] = [];
     const speeds: Record<string, number> = {};
+    const lanes: Record<string, number> = {};
     for (const edge of base.edges) {
         const now = liveEdges.get(edge.id);
         if (!now) {
@@ -175,6 +186,7 @@ export function diffAgainstBase(base: GraphJSON, live: GraphJSON): DiffResult {
             return blocked;
         }
         if (now.speedLimit !== edge.speedLimit) speeds[edge.id] = now.speedLimit;
+        if ((now.laneCount ?? 1) !== (edge.laneCount ?? 1)) lanes[edge.id] = now.laneCount ?? 1;
     }
     if (live.edges.length !== base.edges.length - closed.length) return blocked;
     const closedSet = new Set(closed);
@@ -221,6 +233,7 @@ export function diffAgainstBase(base: GraphJSON, live: GraphJSON): DiffResult {
     const overrides: ScenarioOverrides = { lights, speeds, closed, demand };
     if (Object.keys(plans).length > 0) overrides.plans = plans;
     if (Object.keys(bans).length > 0) overrides.bans = bans;
+    if (Object.keys(lanes).length > 0) overrides.lanes = lanes;
     return { ok: true, overrides };
 }
 
@@ -272,6 +285,9 @@ export function listChanges(base: GraphJSON, overrides: ScenarioOverrides): Chan
     }
     for (const [edgeId, speed] of Object.entries(overrides.speeds)) {
         lines.push({ text: `${road(edgeId)}: speed limit ${speed} km/h` });
+    }
+    for (const [edgeId, count] of Object.entries(overrides.lanes ?? {})) {
+        lines.push({ text: `${road(edgeId)}: ${count} ${count === 1 ? 'lane' : 'lanes'}` });
     }
     for (const edgeId of overrides.closed) {
         lines.push({ text: `${road(edgeId)}: closed`, reopenEdgeId: edgeId });
@@ -364,6 +380,13 @@ export function sanitiseOverrides(
             } else dropped++;
         }
     }
+    if (isObject(raw.lanes)) {
+        for (const [edgeId, count] of Object.entries(raw.lanes)) {
+            if (edgeIds.has(edgeId) && isLaneCount(count)) {
+                (overrides.lanes ??= {})[edgeId] = count;
+            } else dropped++;
+        }
+    }
     if (Array.isArray(raw.closed)) {
         for (const id of raw.closed) {
             if (typeof id === 'string' && edgeIds.has(id) && !overrides.closed.includes(id)) {
@@ -392,8 +415,12 @@ export function sanitiseOverrides(
             } else dropped++;
         }
     }
-    // A closed road cannot also have its own speed or green time.
-    for (const id of overrides.closed) delete overrides.speeds[id];
+    // A closed road cannot also have its own speed, lane count or green time.
+    for (const id of overrides.closed) {
+        delete overrides.speeds[id];
+        if (overrides.lanes) delete overrides.lanes[id];
+    }
+    if (overrides.lanes && Object.keys(overrides.lanes).length === 0) delete overrides.lanes;
     return { overrides, dropped };
 }
 

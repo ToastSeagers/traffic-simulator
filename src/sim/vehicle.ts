@@ -40,9 +40,14 @@ export class Vehicle {
     /** Comfortable deceleration, m/s^2. */
     b: number;
 
-    /** The vehicle just ahead on the same road, or null when it is the front-most (CORE-05). */
+    /**
+     * The lane it drives in on its current road (ADV-01), 0 = the kerb lane. Chosen when it enters
+     * the network and carried on at each junction (lanes.ts); nothing changes it along a road yet.
+     */
+    lane = 0;
+    /** The vehicle just ahead in the same lane, or null when it is the front-most (CORE-05). */
     ahead: Vehicle | null = null;
-    /** The vehicle just behind on the same road, or null when it is the last (CORE-05). */
+    /** The vehicle just behind in the same lane, or null when it is the last (CORE-05). */
     behind: Vehicle | null = null;
 
     /** The roads it will drive, by id, from where it entered to its destination (CORE-04). */

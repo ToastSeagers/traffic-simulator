@@ -305,7 +305,7 @@ describe('turners and through traffic at the same node', () => {
             if (through.edge === approach) throughAtNode = through.speed;
             nowMs += STEP_MS;
             physics.update(STEP_MS, g.graph, nowMs);
-            for (const occ of physics.occupancy.values()) {
+            for (const occ of [...physics.occupancy.values()].flat()) {
                 for (let v = occ.first; v?.behind; v = v.behind) {
                     worstGap = Math.min(worstGap, v.progress - v.length - v.behind.progress);
                 }
@@ -369,7 +369,7 @@ describe('turners and through traffic at the same node', () => {
                 }
                 seen.set(v, { edge: v.edge, speed: v.speed });
             }
-            for (const occ of sim.physics.occupancy.values()) {
+            for (const occ of [...sim.physics.occupancy.values()].flat()) {
                 for (let v = occ.first; v?.behind; v = v.behind) {
                     worstGap = Math.min(worstGap, v.progress - v.length - v.behind.progress);
                 }
@@ -472,7 +472,7 @@ describe('real maps with turns', () => {
                         }
                         seen.set(v, { edge: v.edge, speed: v.speed });
                     }
-                    for (const occ of sim.physics.occupancy.values()) {
+                    for (const occ of [...sim.physics.occupancy.values()].flat()) {
                         for (let v = occ.first; v?.behind; v = v.behind) {
                             worstGap = Math.min(
                                 worstGap,

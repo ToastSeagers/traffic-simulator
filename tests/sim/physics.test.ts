@@ -433,7 +433,7 @@ function minorRun(q: number, seed: number, seconds = 2400) {
     const major: number[] = [];
     for (let i = 0; i < seconds * sim.clock.stepsPerSecond; i++) {
         if (sim.clock.now >= nextArrival) {
-            const last = sim.physics.occupancy.get(t.ec.id)?.last ?? null;
+            const last = sim.physics.occupancy.get(t.ec.id)?.[0]?.last ?? null;
             const gap = last === null ? Infinity : last.progress - last.length;
             if (gap >= 12) {
                 const v = new Vehicle(t.ec, sim.clock.nowMs);

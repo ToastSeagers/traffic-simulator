@@ -125,6 +125,11 @@ export function describeImport(
             `Speed limits: ${speeds.fromTag} came from the map and ${speeds.defaulted} ${speeds.defaulted === 1 ? 'was' : 'were'} guessed from the kind of road.`
         );
     }
+    if (summary.lanes.multiLane > 0) {
+        lines.push(
+            `Lanes: ${plural(summary.lanes.multiLane, 'road has', 'roads have')} more than one lane in a direction, as tagged on the map. Roads with no lane count have one lane.`
+        );
+    }
     const tidy = summary.simplify;
     if (tidy && (tidy.nodesAfter < tidy.nodesBefore || tidy.controlPointsDropped > 0)) {
         lines.push(

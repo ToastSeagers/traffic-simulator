@@ -594,13 +594,15 @@ describe('merge: the merged map runs with trips across both parts', () => {
         for (let i = 0; i < 20 * 900; i++) {
             sim.step();
             if (i % 20 !== 0) continue;
-            for (const [edgeId, occ] of sim.physics.occupancy) {
-                if (occ.count > 0) {
+            for (const [edgeId, lanes] of sim.physics.occupancy) {
+                if (lanes.some((occ) => occ.count > 0)) {
                     if (baseEdges.has(edgeId)) onBase++;
                     else onImport++;
                 }
-                for (let v = occ.first; v?.behind; v = v.behind) {
-                    worstGap = Math.min(worstGap, v.progress - v.length - v.behind.progress);
+                for (const occ of lanes) {
+                    for (let v = occ.first; v?.behind; v = v.behind) {
+                        worstGap = Math.min(worstGap, v.progress - v.length - v.behind.progress);
+                    }
                 }
             }
         }

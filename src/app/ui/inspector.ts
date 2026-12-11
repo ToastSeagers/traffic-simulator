@@ -1,4 +1,4 @@
-import { isNodeType, LIMITS, sameMix } from '../../sim';
+import { isLaneCount, isNodeType, LIMITS, sameMix } from '../../sim';
 import type { DemandEntry, Edge, Graph, Node } from '../../sim';
 import { byId } from '../dom';
 import { editBans, renderBannedTurns } from './bans';
@@ -39,6 +39,9 @@ export class Inspector {
     private readonly edgeControls = byId('edge-controls');
     private readonly speedLimit = byId<HTMLInputElement>('speed-limit');
     private readonly edgeDirection = byId<HTMLSelectElement>('edge-direction');
+    private readonly edgeLanes = byId<HTMLSelectElement>('edge-lanes');
+    private readonly edgeLanesBack = byId<HTMLSelectElement>('edge-lanes-back');
+    private readonly edgeLanesBackRow = byId('edge-lanes-back-row');
 
     constructor(
         private readonly graph: Graph,
@@ -96,6 +99,7 @@ export class Inspector {
             this.describeSelection();
             this.speedLimit.value = String(edge.speedLimit);
             this.edgeDirection.value = edge.pairedEdgeId ? 'two-way' : 'one-way';
+            this.renderLanes(edge);
             this.edgeControls.classList.remove('hidden');
             this.nodeControls.classList.add('hidden');
         } else {
@@ -221,6 +225,32 @@ export class Inspector {
         if (!edge) return;
         if (target === this.speedLimit) this.applySpeed(edge);
         else if (target === this.edgeDirection) this.applyDirection(edge);
+        else if (target === this.edgeLanes) this.applyLanes(edge, this.edgeLanes);
+        else if (target === this.edgeLanesBack) {
+            const back = this.reverseOf(edge);
+            if (back) this.applyLanes(back, this.edgeLanesBack);
+        }
+    }
+
+    /** The road coming back along a two-way road, or undefined for a one-way road. */
+    private reverseOf(edge: Edge): Edge | undefined {
+        return edge.pairedEdgeId ? this.graph.edges.get(edge.pairedEdgeId) : undefined;
+    }
+
+    /** Shows the lane counts of the selected direction and, on a two-way road, the other one (ADV-01). */
+    private renderLanes(edge: Edge): void {
+        this.edgeLanes.value = String(edge.laneCount);
+        const back = this.reverseOf(edge);
+        this.edgeLanesBackRow.classList.toggle('hidden', back === undefined);
+        if (back) this.edgeLanesBack.value = String(back.laneCount);
+    }
+
+    /** A lane count chosen for one direction of the road (ADV-01). One undo step. */
+    private applyLanes(edge: Edge, field: HTMLSelectElement): void {
+        const count = Number(field.value);
+        if (!isLaneCount(count) || count === edge.laneCount) return;
+        edge.laneCount = count;
+        this.commit(count === 1 ? '1 lane' : `${count} lanes`);
     }
 
     private applySpeed(edge: Edge): void {
@@ -271,6 +301,7 @@ export class Inspector {
                 edge.pairedEdgeId = null;
             }
             this.describeSelection();
+            this.renderLanes(edge);
             showMessage(message, kind);
             this.graph.notifyChanged();
         });

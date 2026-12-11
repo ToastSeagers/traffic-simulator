@@ -3,6 +3,7 @@
  * map is never touched. Network and cache code lives in overpass.ts and is not exported from here,
  * so this file stays pure.
  */
+import { clampLaneCount } from '../sim';
 import type { Graph } from '../sim';
 import { convertOverpass, validateResponse } from './convert';
 import { EDGE_CONFIRM, MAX_IMPORT_EDGES, MAX_IMPORT_NODES } from './config';
@@ -47,6 +48,16 @@ function finish(
     }
     summary.nodes = graph.nodes.size;
     summary.edges = graph.edges.size;
+    // The lanes the simulation drives (ADV-01): OpenStreetMap's count for this direction, at most
+    // 4; one where it is not tagged (a guess of more would overstate what the road carries).
+    const multiLane = new Set<string>();
+    for (const edge of graph.edges.values()) {
+        edge.laneCount = edge.lanes === undefined ? 1 : clampLaneCount(edge.lanes);
+        // A two-way road counts once, under the smaller id of its two halves.
+        const pair = edge.pairedEdgeId;
+        if (edge.laneCount > 1) multiLane.add(pair !== null && pair < edge.id ? pair : edge.id);
+    }
+    summary.lanes.multiLane = multiLane.size;
     let boundaryNodes = 0;
     let deadEnds = 0;
     let oneWay = 0;

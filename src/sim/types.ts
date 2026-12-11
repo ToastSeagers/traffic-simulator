@@ -126,10 +126,15 @@ export interface EdgeJSON {
     speedLimit: number;
     controlPoints: LatLng[];
     pairedEdgeId: string | null;
+    /**
+     * Lanes the simulation drives in this direction, 1 to 4 (ADV-01, version 10). Absent means 1,
+     * and a one-lane road writes no field. Not the same as `lanes` below, OpenStreetMap's record.
+     */
+    laneCount?: number;
     /** The next six are set by an OpenStreetMap import and carried unchanged (OSM-02). */
     name?: string;
     highway?: HighwayClass;
-    /** Lanes in this direction only, 1 to 6. Absent means unknown. */
+    /** OpenStreetMap's lanes in this direction only, 1 to 6, a record. Absent means unknown. */
     lanes?: number;
     turnLanes?: string;
     speedSource?: 'tag' | 'default';
@@ -200,6 +205,11 @@ export interface ScenarioOverrides {
     bans?: Record<string, BannedTurn[]>;
     /** Per road id: a speed limit (km/h) that differs from the base. */
     speeds: Record<string, number>;
+    /**
+     * Per road id: a lane count (1 to 4) that differs from the base (ADV-01). Absent in older
+     * files and when nothing differs, so their override hashes do not change.
+     */
+    lanes?: Record<string, number>;
     /** Road ids that are closed (the road is taken out of the network). */
     closed: string[];
     /** Trips that differ from the base: a new rate, a new trip, or 0 to take the base's trip out. */
