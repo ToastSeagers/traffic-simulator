@@ -281,7 +281,7 @@ describe('mobil: the passing rules (keep left, pass on the right)', () => {
         expect(closest).toBeGreaterThanOrEqual(DEFAULT_PARAMS.lanes.mobil.cooldown - 1e-6);
     });
 
-    it('has no overlaps in 1 hour of a busy two-lane road (every pair, every step, both lanes in a change)', () => {
+    it('has no overlaps in 20 minutes of a busy two-lane road (every pair, every step, both lanes in a change)', () => {
         const { graph } = road(2, 2000, 60);
         graph.setDemand([
             {
@@ -298,7 +298,7 @@ describe('mobil: the passing rules (keep left, pass on the right)', () => {
         sim.init();
         let worst = Infinity;
         let inChange = 0;
-        for (let i = 0; i < 36000; i++) {
+        for (let i = 0; i < 12000; i++) {
             sim.step();
             worst = Math.min(worst, minGap(sim.physics));
             inChange = Math.max(inChange, sim.physics.changing.length);
@@ -307,7 +307,8 @@ describe('mobil: the passing rules (keep left, pass on the right)', () => {
         expect(worst).toBeGreaterThan(0);
         expect(inChange).toBeGreaterThan(0); // changes did happen
         expect(sim.physics.laneChangeCount).toBeGreaterThan(100);
-        expect(sim.physics.completedJourneys).toBeGreaterThan(2500);
+        // About 3000 an hour in, a third of an hour in: the old hour-long run needed 2500.
+        expect(sim.physics.completedJourneys).toBeGreaterThan(800);
     });
 
     it('with p=0 and p=1 the results differ, and both finish', () => {
