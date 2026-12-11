@@ -197,8 +197,11 @@ export interface KeyEventLike {
     repeat: boolean;
 }
 
-/** Where keyboard focus is: in a box you type in, on a button, or anywhere else. */
-export type FocusKind = 'text' | 'button' | 'other';
+/**
+ * Where keyboard focus is: in a box you type in, on a control you pick from (a dropdown or a
+ * checkbox, which has no undo of its own), on a button, or anywhere else.
+ */
+export type FocusKind = 'text' | 'control' | 'button' | 'other';
 
 export interface ShortcutContext {
     mode: 'edit' | 'sim';
@@ -210,6 +213,11 @@ export interface ShortcutContext {
 /** Works out where focus is from the event's target. */
 export function focusKind(target: EventTarget | null): FocusKind {
     if (!(target instanceof Element)) return 'other';
+    if (
+        target.closest('select, input[type="checkbox"], input[type="radio"], input[type="range"]')
+    ) {
+        return 'control';
+    }
     if (target.closest('input, select, textarea, [contenteditable]')) return 'text';
     if (target.closest('button')) return 'button';
     return 'other';
@@ -231,8 +239,9 @@ export function comboOf(e: KeyEventLike): string | null {
 
 /**
  * The shortcut this key press triggers, or null to leave the key alone. Nothing fires while a
- * dialog is open, while typing in a box (except Escape), or in the wrong mode. Space, Delete and
- * Backspace are left to a focused button.
+ * dialog is open, while typing in a box (except Escape), or in the wrong mode. On a dropdown or
+ * checkbox only Ctrl/Cmd shortcuts fire: changes there apply at once and have no undo of their
+ * own, while single keys pick an option. Space, Delete and Backspace are left to a focused button.
  */
 export function resolveShortcut(
     e: KeyEventLike,
@@ -247,6 +256,7 @@ export function resolveShortcut(
     if (hit.mode !== 'any' && hit.mode !== ctx.mode) return null;
     if (e.repeat && !hit.repeat) return null;
     if (ctx.focus === 'text' && !hit.inText) return null;
+    if (ctx.focus === 'control' && !hit.inText && !combo.startsWith('mod+')) return null;
     if (ctx.focus === 'button' && hit.notOnButton) return null;
     return hit;
 }

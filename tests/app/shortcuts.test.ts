@@ -59,6 +59,17 @@ describe('resolveShortcut', () => {
         expect(resolveShortcut(key('?'), typing)).toBeNull();
     });
 
+    it('on a dropdown or checkbox, Ctrl shortcuts such as Undo work but single keys do not', () => {
+        const onControl: ShortcutContext = { ...edit, focus: 'control' };
+        expect(resolveShortcut(key('z', { ctrlKey: true }), onControl)?.id).toBe('undo');
+        expect(resolveShortcut(key('z', { ctrlKey: true, shiftKey: true }), onControl)?.id).toBe(
+            'redo'
+        );
+        expect(resolveShortcut(key('d'), onControl)).toBeNull();
+        expect(resolveShortcut(key('Delete'), onControl)).toBeNull();
+        expect(resolveShortcut(key('Escape'), onControl)?.id).toBe('deselect');
+    });
+
     it('Escape still works while typing', () => {
         expect(resolveShortcut(key('Escape'), { ...edit, focus: 'text' })?.id).toBe('deselect');
     });

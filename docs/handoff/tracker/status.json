@@ -174,5 +174,17 @@
  "CORE-05": [
   "done",
   "Merged (task/CORE-05-lookahead). Cars see the car ahead on the next roads of their route (150 m), stop when the next road is full and see a red further on; no overlaps at merges (no priority yet, CORE-06). Golden updated."
+ ],
+ "UX-16": [
+  "done",
+  "Merged (task/UX-16-live-apply). Node and road fields apply on change or leaving the field (one undo step each, snapping with a message); Update buttons removed; collapsible Map contents list with arrow keys, Enter and pan-to. Ctrl+Z now works on dropdowns."
+ ],
+ "CORE-06": [
+  "doing",
+  "Sonnet agent in its own worktree."
+ ],
+ "UX-17": [
+  "doing",
+  "Sonnet agent in its own worktree."
  ]
 }

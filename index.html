@@ -145,7 +145,6 @@
                             <div id="node-phases-container" class="hidden">
                                 <!-- Dynamic phase inputs will be injected here -->
                             </div>
-                            <button id="btn-update-node">Update Node</button>
                             <button id="btn-delete-node" class="btn-danger">Delete Node</button>
                         </div>
                         <div id="edge-controls" class="hidden">
@@ -156,13 +155,21 @@
                                 <option value="one-way">One-Way</option>
                                 <option value="two-way">Two-Way</option>
                             </select>
-                            <button id="btn-update-edge">Update Road</button>
                             <button id="btn-remove-point" type="button" disabled>
                                 Remove bend point
                             </button>
                             <button id="btn-delete-edge" class="btn-danger">Delete Road</button>
                         </div>
                     </div>
+
+                    <details class="map-contents" id="map-contents">
+                        <summary id="map-contents-summary">Map contents</summary>
+                        <p class="map-contents-help" id="map-contents-help">
+                            Tab into a list, then use the Up and Down arrow keys. Press Enter to
+                            select an item and move the map to it.
+                        </p>
+                        <div id="map-contents-body"></div>
+                    </details>
                 </section>
 
                 <section id="sim-tools" class="tools-section hidden">

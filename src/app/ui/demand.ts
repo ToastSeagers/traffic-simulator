@@ -1,7 +1,7 @@
 import { findRoute, LIMITS } from '../../sim';
 import type { DemandEntry, Edge, Graph, Node } from '../../sim';
 import type { Renderer } from '../renderer';
-import { readField } from './fields';
+import { readSnapped } from './fields';
 import { nodeName } from './names';
 
 /**
@@ -104,23 +104,29 @@ export function renderDemandRows(
 export interface DemandInputs {
     valid: boolean;
     trips: DemandEntry[];
+    /** What was moved into range ("... snapped to 10000 cars an hour ..."), one line per box. */
+    notes: string[];
 }
 
-/** Checks every box. A bad value gets a message under it and makes `valid` false. */
+/** Checks every box. A value that is not a number gets a message under it and make `valid` false. */
 export function readDemandInputs(box: HTMLElement, node: Node): DemandInputs {
-    const result: DemandInputs = { valid: true, trips: [] };
+    const result: DemandInputs = { valid: true, trips: [], notes: [] };
     for (const input of box.querySelectorAll<HTMLInputElement>('.demand-input')) {
         const to = input.dataset.to;
         if (!to) continue;
         if (input.value.trim() === '') continue; // empty means none
-        const rate = readField(input, {
+        const read = readSnapped(input, {
             label: 'Cars an hour',
             ...LIMITS.demandRate,
             unit: 'cars an hour',
             integer: false,
         });
-        if (rate === null) result.valid = false;
-        else if (rate > 0) result.trips.push({ from: node.id, to, vehPerHour: rate });
+        if (read === null) {
+            result.valid = false;
+            continue;
+        }
+        if (read.note) result.notes.push(read.note);
+        if (read.value > 0) result.trips.push({ from: node.id, to, vehPerHour: read.value });
     }
     return result;
 }
