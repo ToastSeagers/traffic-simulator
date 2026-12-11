@@ -71,6 +71,7 @@ export {
     OSM_ATTRIBUTION,
     OSM_LICENSE,
 } from './graph';
+export { positionAlongEdge } from './geometry';
 export { HIGHWAY_CLASSES } from './types';
 export type { ChangeReason } from './graph';
 export {

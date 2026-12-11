@@ -1,5 +1,6 @@
 import { byId } from './dom';
-import { VEHICLE_TYPES } from '../sim';
+import { VEHICLE_TYPES, effectiveArrows, positionAlongEdge } from '../sim';
+import type { LaneArrow } from '../sim';
 import type { Edge, Graph, LatLng, Node, PhysicsEngine, TrafficLightSystem, Vehicle } from '../sim';
 import { controlSegmentMidpoint, controlSegmentOfPath, edgePath } from '../sim';
 import type { MapManager } from './map';
@@ -26,6 +27,12 @@ import {
 
 /** Used only if index.css has no --vehicle-* colour for a type. */
 const UNKNOWN_VEHICLE_COLOUR = '#888888';
+/** Turn arrows are drawn only when a lane is at least this wide on screen (pixels). */
+const MIN_ARROW_LANE_PX = 9;
+/** m. How far before the stop line the turn arrows are painted, and how long they are. */
+const ARROW_FROM_LINE_M = 9;
+const ARROW_LENGTH_M = 5;
+
 /** Used only if index.css has no --lane-divider colour. */
 const FALLBACK_DIVIDER_COLOUR = 'rgba(255, 255, 255, 0.75)';
 /** Metres of paint and of gap in a dashed lane line (drawn, never below a few pixels). */
@@ -510,6 +517,73 @@ export class Renderer {
         ctx.restore();
     }
 
+    /** What each lane may do at its junction, kept until the map changes (ADV-03). */
+    private arrowCache: { revision: number; byEdge: Map<string, LaneArrow[][]> } | null = null;
+
+    /**
+     * The turn arrows painted on the lanes of a road with more than one, a few metres before the
+     * stop line (ADV-03), when the lanes are wide enough on screen to read them.
+     */
+    private drawLaneArrows(edge: Edge, twoWay: Set<string>): void {
+        if (edge.laneCount < 2) return;
+        const ppm = this.mapManager.pixelsPerMetre();
+        const { lanePx } = roadStyle(ppm, twoWay.has(edge.id), edge.laneCount);
+        if (lanePx < MIN_ARROW_LANE_PX) return;
+        if (this.arrowCache?.revision !== this.graph.revision) {
+            this.arrowCache = { revision: this.graph.revision, byEdge: new Map() };
+        }
+        let arrows = this.arrowCache.byEdge.get(edge.id);
+        if (!arrows) {
+            arrows = effectiveArrows(edge);
+            this.arrowCache.byEdge.set(edge.id, arrows);
+        }
+        const length = this.physics.getEdgeLength(edge);
+        const at = positionAlongEdge(edge, Math.max(0, length - ARROW_FROM_LINE_M));
+        const middle = this.mapManager.latLngToPixel(at.lat, at.lng);
+        const size = Math.min(lanePx * 0.8, ARROW_LENGTH_M * ppm) / 2;
+        const ctx = this.ctx;
+        for (let lane = 0; lane < edge.laneCount; lane++) {
+            const p = offsetLeftOfHeading(
+                middle,
+                at.heading,
+                laneCentrePx(ppm, twoWay.has(edge.id), edge.laneCount, lane)
+            );
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(-at.heading);
+            ctx.strokeStyle = this.dividerColour ?? FALLBACK_DIVIDER_COLOUR;
+            ctx.lineWidth = Math.max(1, size / 4);
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            for (const a of arrows[lane]) this.strokeArrow(a, size);
+            ctx.restore();
+        }
+    }
+
+    /** One arrow in a frame where +x is the way the traffic goes and -y is its left. */
+    private strokeArrow(arrow: LaneArrow, s: number): void {
+        const ctx = this.ctx;
+        const side = arrow === 'left' ? -1 : arrow === 'right' ? 1 : 0;
+        ctx.beginPath();
+        ctx.moveTo(-s, 0);
+        if (side === 0) {
+            ctx.lineTo(s, 0);
+            ctx.moveTo(s * 0.35, -s * 0.5);
+            ctx.lineTo(s, 0);
+            ctx.lineTo(s * 0.35, s * 0.5);
+        } else {
+            const tx = s * 0.7;
+            const ty = side * s * 0.7;
+            ctx.lineTo(-s * 0.1, 0);
+            ctx.lineTo(tx, ty);
+            // The head sits on the end of the bent stroke.
+            ctx.moveTo(tx - s * 0.5, ty);
+            ctx.lineTo(tx, ty);
+            ctx.lineTo(tx - s * 0.1, ty - side * s * 0.5);
+        }
+        ctx.stroke();
+    }
+
     private tracePath(points: readonly Pixel[]): void {
         this.ctx.beginPath();
         this.ctx.moveTo(points[0].x, points[0].y);
@@ -528,6 +602,7 @@ export class Renderer {
         this.ctx.lineWidth = this.roadWidth(edge, twoWay);
         this.ctx.stroke();
         this.drawLaneDividers(edge, twoWay);
+        this.drawLaneArrows(edge, twoWay);
 
         // Draw arrowhead at the end segment (one per direction on a two-way road)
         const lastP = points[points.length - 1];

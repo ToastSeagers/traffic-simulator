@@ -181,7 +181,7 @@ The paper keeps right and passes on the left. South Africa keeps left and passes
 
 ### 12.2 Needed changes (the `requiredLane` hook)
 
-`requiredLane(vehicle)` is still null until ADV-03. When it returns a lane (tests stub `PhysicsEngine.requiredLaneOf`): a vehicle in that lane never changes (no change is worth leaving it for); a vehicle in another lane moves one lane at a time towards it, with **no incentive test and no bias**, only the safety criterion and the physical gaps, at every distance, not only near the line. **Urgency:** within 50 m of the line the safe braking limit rises from the type's `b_safe` towards 6 m/s² (`urgentBSafe`) at the line. **Deviation from the brief:** the brief says "`b_safe` reduced towards 1 m/s² within 50 m", but a lower `b_safe` is a *stricter* safety test, so it would make a needed change harder exactly when it is urgent. The brief's words are "the closer to the junction, the lower the safety threshold", and the intent that is read here is that the check relaxes. 6 m/s² is well under the 9 m/s² of a hard stop and is unsourced. **Slowing to find a gap:** if a needed change is within 50 m of the line and blocked, the vehicle brakes gently (`seekDecelFraction` of its comfortable braking, 0.5) while it is faster than 2 m/s, so the traffic in the lane passes it and a gap opens.
+`requiredLane(vehicle)` was null until ADV-03 (it is now a lane mask, section 13.3). When it returns a lane (tests stub `PhysicsEngine.requiredLaneOf`): a vehicle in that lane never changes (no change is worth leaving it for); a vehicle in another lane moves one lane at a time towards it, with **no incentive test and no bias**, only the safety criterion and the physical gaps, at every distance, not only near the line. **Urgency:** within 50 m of the line the safe braking limit rises from the type's `b_safe` towards 6 m/s² (`urgentBSafe`) at the line. **Deviation from the brief:** the brief says "`b_safe` reduced towards 1 m/s² within 50 m", but a lower `b_safe` is a *stricter* safety test, so it would make a needed change harder exactly when it is urgent. The brief's words are "the closer to the junction, the lower the safety threshold", and the intent that is read here is that the check relaxes. 6 m/s² is well under the 9 m/s² of a hard stop and is unsourced. **Slowing to find a gap:** if a needed change is within 50 m of the line and blocked, the vehicle brakes gently (`seekDecelFraction` of its comfortable braking, 0.5) while it is faster than 2 m/s, so the traffic in the lane passes it and a gap opens.
 
 ### 12.3 One vehicle in two lanes during a change
 
@@ -221,3 +221,79 @@ Found in the browser on `tests/fixtures/two-junctions.json` with the six Main Ro
 - **No chosen return to the lane just left until it has passed the vehicle it pulled out for.** At the start of a change the vehicle records the lane it leaves and its leader there (`returnLane`, `returnRef`, `returnEdge`). A chosen change back into that lane is not considered while that leader is still ahead of it (on the same road with a larger `progress`, or already on a later road) and still in the run, and not for more than `returnHoldMax` = 20 s (a cap so a vehicle that never moves cannot hold a car for ever; unsourced). It ends at once when the vehicle takes another road. If it had no vehicle ahead (a light or the end of the route was its leader), there is nothing to pass and there is no hold. Overtaking a truck is unaffected: the return to the kerb lane is exactly the change that waits until the truck is passed.
 
 Same run after: 429 changes, 1 return within 4 s on the same road (7 within 5 s counting cars that changed lane at the end of one road and again on the next, which are not returns), none below 2 m/s, 286 journeys (296 before), no overlaps, no gridlock. The ten fewer journeys is a few per cent and within what changes the run when the traffic shifts: the cars no longer hop to the shorter queue. `tests/sim/mobil.test.ts`, "no flip-flopping", keeps it: fewer than 2% of changes are a return to the previous lane within 5 s on the same road, none below 2 m/s, no overlap, no gridlock.
+
+## 13. Turn lanes and lane connections (ADV-03)
+
+Written 11 December 2026. Code: `src/sim/laneConnections.ts` (the table and the masks), `src/sim/lanes.ts` (arrows, defaults, `turn:lanes` reader), `PhysicsEngine.entryLaneOnto`, `requiredLanes`, the wrong-lane hold in `updateVehicles`, `src/sim/signals.ts` (lane groups), `src/app/ui/laneArrows.ts` (the picker). Tests: `tests/sim/connections.test.ts`. Sections 1 to 12 stand; this one fills in what section 9 left open.
+
+### 13.1 The table and the default rule
+
+The table is **arrows per lane**: `Edge.laneArrows[lane]` is a list of `left`, `through` and `right`, for the junction the road ends at. A movement (this road to a road that leaves the junction) is allowed from the lanes whose arrows include its turn, which `classifyTurn` gives from the headings (a U-turn counts as `right`, since it is made from the right-most lane). So the table is per road and per kind of turn, not per pair of roads: two roads that both turn left have the same lanes. The lane the vehicle then takes on the next road stays the rule of section 5.2 (`lanesInto`).
+
+Default (nobody has painted the lane), by position:
+
+| Lane | May do |
+|---|---|
+| One lane only | everything |
+| Lane 0, the kerb lane | left or through |
+| A middle lane | through only |
+| The top lane | through or right |
+
+The left turn is from the kerb lane because it crosses nothing; the right turn is from the right-most lane because it crosses oncoming traffic.
+
+**What the default does at junctions that do not have all three turns.** Each lane's arrows are cut down to the turns the junction has (`availableArrows`: roads that leave it, minus banned turns, and a U-turn only at a dead end). A lane left with nothing may make every turn the junction has, so no lane is a dead end. Examples: a three-lane approach to a T-junction with only a left and a right road gives lane 0 left, the middle lane left or right, the top lane right. A road that just bends has every lane going round the bend. And a turn that **no** lane is painted for (someone unticked every Right) is open to **every** lane (`laneMaskFor`), so a movement is never closed to all: the editor can make a lane worse, not make a turn impossible. A one-lane road ignores its arrows.
+
+### 13.2 What is stored
+
+Only differences from the default (`laneArrows` entries equal to the default for that lane are null and trailing nulls are dropped; the field is absent when nothing differs). The default is by lane position, not by junction, so a stored table does not depend on what roads happen to leave the junction. Written only on a road with more than one lane. Map file version **12**; older files have none and load with the default. A split road gives the arrows to the part that still ends at the junction.
+
+### 13.3 Lane choice, `requiredLane` and the needed change
+
+`requiredLane(vehicle)` now returns a **lane mask** (bit `i` is lane `i`) or null for "any lane", not a single lane: a turn can be allowed from lanes that are not next to each other (the kerb lane and the top lane, say). ADV-02's `evaluateLaneChange` takes the mask: a vehicle in a lane **inside** it makes only changes that stay inside; a vehicle **outside** it moves one lane at a time towards the nearest lane in it, with no incentive test, by the urgency rules of section 12.2 (distance does not matter, so a car changes as soon as it is safe). The test stubs `requiredLaneOf` with a mask.
+
+The mask is for the next movement **and, where it can, the one after**: `preferredLanes` takes the lanes that allow the next movement and also lead (by `lanesInto`) into a lane of the next road that allows the movement after it; if there are none, the second is dropped. Without that look past the junction a car turning right at the next junction came out of a light in the kerb lane of a two-lane road and could never get across: the queue of right turners filled the other lane, and cars stood in the wrong lane for over 3 minutes (found in the mixed network test). With it the longest wait is 0 s there.
+
+- **At the start of a trip** a vehicle takes the emptiest lane in its `preferredLanes`.
+- **Across a junction** (`entryLaneOnto`) it takes, among the lanes the connection rule allows, those that suit the movement after the next, and then the emptiest, as before. The leader search and `routeVehicle` use the same function, so the lane it follows is the lane it takes.
+- **The hold.** If the front vehicle of a lane is within reach of the line in a lane its **next** movement does not allow, the line is a stopped obstacle for it, as a red light is, until it has changed lane. No vehicle ever leaves a junction on a movement its lane does not allow: the test wraps `routeVehicle` and checks every multi-lane crossing. A held vehicle standing at the line may start its change even within 5 m of the line (the usual 5 m rule is for moving vehicles). It waits for a gap and merges; it does not drive through, and it does not vanish. There is **no time-out that lets it through**: if a queue beside it never leaves a gap it waits for the queue.
+
+### 13.4 OpenStreetMap `turn:lanes`
+
+The import reads `turn:lanes` (and `:forward`, `:backward`, which `turnLanesFor` already picked per direction) into `laneArrows`, in `finish`, after the lane count. One group per lane separated by `|`, the left-most lane first, which is lane 0; several arrows in a group are separated by `;`. `left`, `slight_left`, `sharp_left` are left, `right`, `slight_right`, `sharp_right` are right, `through` is through and `reverse` is right. Empty groups, `none`, `merge_to_*` and unknown words leave the lane at its default. The text is used only when it has exactly one group for each of the road's `lanes` lanes (the count is capped at 4, so a road with more lanes than that is skipped). Where it paints a lane the same as the default nothing is stored. The import summary says how many roads got arrows.
+
+### 13.5 Signals: lane groups
+
+`PlanMovement` gets an optional `lanes: number[]` (version 12): the lanes of the road in that this movement has green for in this phase. Absent means every lane, which is every plan from before this task, and `planKey` and `clonePlan` keep a plan with no lane group exactly as they were, so fixed plans that do not use them are bit-identical (golden snapshot and bench digest `7add7ff8` did not move). `getState(edge, outEdgeId, lane)` and `RunningPhase.allows(in, out, lane)` take the lane; a movement with a group is red to the other lanes. A right-turn arrow for the right lane alone is the right turn with `lanes: [2]` on a three-lane road. Because the connection table already says which lanes may turn right, a plan that gives green to the right turn only in one phase serves exactly the lanes painted for it; the lane group is for the case where two lanes may make a movement and only one has the arrow. **The plan editor in the app does not offer lane groups yet**: they come from files and scenarios. The arrow picker is the editor for the table.
+
+**Detectors** (ADV-06) now read only the lanes a phase serves: for each road in the phase, the lanes in the movements' lane groups that the table lets make those movements (`RunningPhase.servedLanes`). A car in the right-only lane does not call or extend the through phase. One-lane roads are unchanged.
+
+### 13.6 Conflicts, spawning, metrics
+
+Unchanged from section 5.5: the front vehicle of each lane asks to enter for its own movement. Spawning uses `preferredLanes` of the first two roads of the trip.
+
+### 13.7 Scenarios
+
+**A scenario may change lane arrows.** It is a road property like the lane count, so it is stored the same way: `overrides.arrows` (road id to the road's whole list of arrows, an empty list meaning "all default"), optional and absent when empty, so older scenario files and their hashes are unchanged. `applyScenarioJSON`, `diffAgainstBase` (a difference is recorded, not refused), `listChanges` ("lane arrows changed"), `countChanges`, `sanitiseOverrides` (bad entries dropped, a closed road drops its override) and `carryScenarios` (the last piece of a cut road takes them, since the junction is at its end) all know it. The whole list replaces the base's, as banned turns do.
+
+### 13.8 The editor
+
+Selecting a road with two or more lanes shows **Turn arrows**: a row per lane with **Left**, **Through** and **Right** toggles (pressed means allowed), and **Use the usual arrows**. A lane cannot be left with no arrow. One click is one undo step. Changing the lane count drops arrows for lanes that no longer exist. The map paints the arrows each lane may use (the effective ones, after the junction's roads are taken into account) about 9 m before the stop line, once a lane is at least 9 px wide on screen.
+
+### 13.9 Measured
+
+Seeded. Three lanes in, 300 m, a light with two phases (through and left, 30 s; right arrow, 12 s), 3,000 through and 300 right turns an hour, 20 minutes:
+
+| | Through cars that got across | Right turners |
+|---|---|---|
+| Top lane right-only, no right turners | 583 | 0 |
+| Top lane right-only, with right turners | 581 | 79 |
+| Default arrows (top lane through or right), no right turners | 865 | 0 |
+| Default arrows, with right turners | 619 | 60 |
+
+Right turners that have their own lane cost the through cars nothing (a 0.3% loss); sharing the top lane with them costs 28%, because the queue waiting for the arrow blocks the through cars behind it in that lane. (A right-only lane has fewer lanes for through traffic, which is why 583 is below 865.)
+
+Mixed network (two junctions, one a light, one- and two-lane roads, Cape Town mix, seed 20261211, 10 minutes): 220 journeys, 244 lane changes, 357 multi-lane crossings, none on a movement the lane does not allow, longest time standing in a lane its next movement does not allow: **0.0 s**, nobody still waiting at the end. At three times the traffic: no wrong-lane crossing and no wait either. The same network before ADV-03 completed 216 journeys; the flip-flop test (two junctions fixture) dropped from 429 chosen changes to 108, since a car now stays in the lanes its turn allows, and journeys went from 286 to 299.
+
+### 13.10 Not done
+
+Per-lane conflict geometry (two lanes that merge into one exit road still give way as one movement), lane groups in the plan editor, a different exit lane per turn (the rule of section 5.2 still picks it), bus-only or turn-only-at-certain-hours lanes, and a time-out for a vehicle that waits for ever for a gap in a lane it needs (none was seen).
