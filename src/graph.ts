@@ -3,43 +3,62 @@ export const MAP_FILE_VERSION = 2;
 const MAX_FILE_CHARS = 5 * 1024 * 1024;
 const MAX_NODES = 5000;
 const MAX_EDGES = 20000;
-const NODE_TYPES = ['none', 'traffic_light', 'stop_sign', 'inflow_outflow'];
+const NODE_TYPES: readonly NodeType[] = ['none', 'traffic_light', 'stop_sign', 'inflow_outflow'];
 
 /** Thrown by Graph.fromJSON when a map file cannot be loaded. The message is safe to show to the user. */
 export class MapFileError extends Error {
-    constructor(message) {
+    constructor(message: string) {
         super(message);
         this.name = 'MapFileError';
     }
 }
 
-import { LIMITS } from './validate.js';
-import { groupEdgesIntoPhases, DEFAULT_GREEN_SECONDS } from './trafficLights.js';
+import { LIMITS } from './validate';
+import { groupEdgesIntoPhases, DEFAULT_GREEN_SECONDS } from './trafficLights';
+import type { Bounds, GraphJSON, LatLng, MapView, NodeType, PhaseTimings } from './types';
 
-const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
-const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+/** Why the map changed: 'edit' for an ordinary edit, 'import' after a saved file replaced the whole map. */
+export type ChangeReason = 'edit' | 'import';
+
+const isObject = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
+const isArray = (v: unknown): v is unknown[] => Array.isArray(v);
+export const isNodeType = (v: unknown): v is NodeType => NODE_TYPES.some((t) => t === v);
+const isLatLng = (p: unknown): p is LatLng =>
+    isObject(p) && Number.isFinite(p.lat) && Number.isFinite(p.lng) && typeof p.lat === 'number' && typeof p.lng === 'number';
+const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
 /**
  * Represents an intersection in the road network.
  */
 export class Node {
+    id: string;
+    lat: number;
+    lng: number;
+    name: string;
+    type: NodeType;
+    /** Vehicles per minute. */
+    inflowRate: number;
+    phaseTimings: PhaseTimings;
+    /** Outgoing edges. */
+    edges: Edge[];
+
     /**
-     * @param {string} id - Unique identifier for the node.
-     * @param {number} lat - Latitude.
-     * @param {number} lng - Longitude.
+     * @param id Unique identifier for the node.
+     * @param lat Latitude.
+     * @param lng Longitude.
      */
-    constructor(id, lat, lng) {
+    constructor(id: string, lat: number, lng: number) {
         this.id = id;
         this.lat = lat;
         this.lng = lng;
         this.name = `Intersection ${id.split('_')[1] ?? id}`;
-        this.type = 'none'; // 'none', 'traffic_light', 'stop_sign', 'inflow_outflow'
-        this.inflowRate = 0; // Vehicles per minute
+        this.type = 'none';
+        this.inflowRate = 0;
         // Green time in seconds for each road that enters this node: { [incomingEdgeId]: seconds }.
         // A phase uses the value of its first road (lowest angle) and 15 s when there is none. Kept
         // per road, not per list position, so timings survive roads being added or removed.
         this.phaseTimings = {};
-        this.edges = []; // Outgoing edges
+        this.edges = [];
     }
 }
 
@@ -47,20 +66,32 @@ export class Node {
  * Represents a directed road segment between two nodes.
  */
 export class Edge {
+    id: string;
+    startNode: Node;
+    endNode: Node;
+    /** Speed limit in km/h. */
+    speedLimit: number;
+    /** Bend points between the two nodes. */
+    controlPoints: LatLng[];
+    /** ID of the reverse edge if this is a two-way road. */
+    pairedEdgeId: string | null;
+    /** Cached road length in metres; PhysicsEngine fills it in. null means recompute. */
+    lengthMetres: number | null;
+
     /**
-     * @param {string} id - Unique identifier for the edge.
-     * @param {Node} startNode - Starting intersection.
-     * @param {Node} endNode - Ending intersection.
-     * @param {number} speedLimit - Speed limit in km/h. Default 60.
+     * @param id Unique identifier for the edge.
+     * @param startNode Starting intersection.
+     * @param endNode Ending intersection.
+     * @param speedLimit Speed limit in km/h. Default 60.
      */
-    constructor(id, startNode, endNode, speedLimit = 60) {
+    constructor(id: string, startNode: Node, endNode: Node, speedLimit: number = 60) {
         this.id = id;
         this.startNode = startNode;
         this.endNode = endNode;
         this.speedLimit = speedLimit;
-        this.controlPoints = []; // Array of {lat, lng}
-        this.pairedEdgeId = null; // ID of the reverse edge if this is a two-way road
-        this.lengthMetres = null; // Cached road length; PhysicsEngine fills it in. null means recompute.
+        this.controlPoints = [];
+        this.pairedEdgeId = null;
+        this.lengthMetres = null;
     }
 }
 
@@ -68,36 +99,31 @@ export class Edge {
  * Directed Graph representing the entire road network.
  */
 export class Graph {
-    constructor() {
-        /** @type {Map<string, Node>} */
-        this.nodes = new Map();
-        /** @type {Map<string, Edge>} */
-        this.edges = new Map();
-        this.nodeCounter = 0;
-        this.edgeCounter = 0;
-        /** Optional saved map view {lat, lng, zoom}; the UI reads and writes it, Graph only carries it. */
-        this.view = null;
-        /** @type {Array<(reason: string) => void>} */
-        this.changeCallbacks = [];
-        this.batchDepth = 0;
-        this.batchPending = null;
-    }
+    nodes: Map<string, Node> = new Map();
+    edges: Map<string, Edge> = new Map();
+    nodeCounter = 0;
+    edgeCounter = 0;
+    /** Optional saved map view {lat, lng, zoom}; the UI reads and writes it, Graph only carries it. */
+    view: MapView | null = null;
+    changeCallbacks: Array<(reason: ChangeReason) => void> = [];
+    batchDepth = 0;
+    batchPending: ChangeReason | null = null;
 
     /**
      * Registers a function to call after the map changes. It gets 'edit' for an ordinary edit
      * and 'import' after a saved file replaced the whole map.
-     * @param {(reason: string) => void} callback
+     * @param callback
      */
-    onChange(callback) {
+    onChange(callback: (reason: ChangeReason) => void): void {
         this.changeCallbacks.push(callback);
     }
 
     /**
      * Tells every onChange listener that the map changed. Call it after an edit that does not
      * go through addNode, addEdge, removeNode, removeEdge or fromJSON (for example a drag).
-     * @param {string} [reason]
+     * @param reason
      */
-    notifyChanged(reason = 'edit') {
+    notifyChanged(reason: ChangeReason = 'edit'): void {
         if (this.batchDepth > 0) {
             this.batchPending = reason;
             return;
@@ -108,9 +134,9 @@ export class Graph {
     /**
      * Runs several edits that make up one user action and tells the listeners once, after
      * the last of them (and only if something changed).
-     * @param {() => void} fn
+     * @param fn
      */
-    batch(fn) {
+    batch(fn: () => void): void {
         this.batchDepth++;
         try {
             fn();
@@ -126,11 +152,11 @@ export class Graph {
 
     /**
      * Adds a new intersection to the network.
-     * @param {number} lat 
-     * @param {number} lng 
-     * @returns {Node} The created node.
+     * @param lat 
+     * @param lng 
+     * @returns The created node.
      */
-    addNode(lat, lng) {
+    addNode(lat: number, lng: number): Node {
         const id = `node_${this.nodeCounter++}`;
         const node = new Node(id, lat, lng);
         this.nodes.set(id, node);
@@ -140,12 +166,12 @@ export class Graph {
 
     /**
      * Connects two nodes with a directed edge.
-     * @param {Node} startNode 
-     * @param {Node} endNode 
-     * @param {number} speedLimit 
-     * @returns {Edge|null} The created edge, or null if it already exists.
+     * @param startNode 
+     * @param endNode 
+     * @param speedLimit 
+     * @returns The created edge, or null if it already exists.
      */
-    addEdge(startNode, endNode, speedLimit = 60) {
+    addEdge(startNode: Node, endNode: Node, speedLimit: number = 60): Edge | null {
         // Prevent duplicate edges in the same direction
         if (startNode.edges.some(e => e.endNode === endNode)) {
             return null;
@@ -161,10 +187,10 @@ export class Graph {
 
     /**
      * Removes a node and all edges connected to it.
-     * @param {Node} node 
+     * @param node 
      */
-    removeNode(node) {
-        const edgesToRemove = [];
+    removeNode(node: Node): void {
+        const edgesToRemove: Edge[] = [];
         for (const edge of this.edges.values()) {
             if (edge.startNode === node || edge.endNode === node) {
                 edgesToRemove.push(edge);
@@ -179,9 +205,9 @@ export class Graph {
 
     /**
      * Removes an edge.
-     * @param {Edge} edge 
+     * @param edge 
      */
-    removeEdge(edge) {
+    removeEdge(edge: Edge): void {
         this._detachEdge(edge);
         this.notifyChanged();
     }
@@ -189,11 +215,11 @@ export class Graph {
     /**
      * Links two opposite roads into one two-way road. The first road wins: the second takes its
      * bend points (reversed, as copies) and its speed limit.
-     * @param {Edge} a
-     * @param {Edge} b
-     * @returns {boolean} false, with nothing changed, when they are not opposite or either is already paired.
+     * @param a
+     * @param b
+     * @returns false, with nothing changed, when they are not opposite or either is already paired.
      */
-    pairEdges(a, b) {
+    pairEdges(a: Edge, b: Edge): boolean {
         if (!a || !b || a === b) return false;
         if (a.startNode !== b.endNode || a.endNode !== b.startNode) return false;
         if (a.pairedEdgeId || b.pairedEdgeId) return false;
@@ -207,7 +233,7 @@ export class Graph {
     }
 
     /** Removes an edge without telling the listeners (the caller does that once). */
-    _detachEdge(edge) {
+    _detachEdge(edge: Edge): void {
         // Its partner is no longer half of a two-way road.
         if (edge.pairedEdgeId) {
             const partner = this.edges.get(edge.pairedEdgeId);
@@ -226,17 +252,17 @@ export class Graph {
 
     /**
      * Forgets the cached length of one road after its shape changed.
-     * @param {Edge} edge
+     * @param edge
      */
-    invalidateEdge(edge) {
+    invalidateEdge(edge: Edge): void {
         edge.lengthMetres = null;
     }
 
     /**
      * Forgets the cached length of every road that starts or ends at a node, after the node moved.
-     * @param {Node} node
+     * @param node
      */
-    invalidateNode(node) {
+    invalidateNode(node: Node): void {
         for (const edge of this.edges.values()) {
             if (edge.startNode === node || edge.endNode === node) {
                 edge.lengthMetres = null;
@@ -246,9 +272,8 @@ export class Graph {
 
     /**
      * Smallest box around every node, or null when there are no nodes.
-     * @returns {{south: number, west: number, north: number, east: number}|null}
      */
-    getBounds() {
+    getBounds(): Bounds | null {
         if (this.nodes.size === 0) return null;
         let south = Infinity, west = Infinity, north = -Infinity, east = -Infinity;
         for (const n of this.nodes.values()) {
@@ -262,8 +287,8 @@ export class Graph {
 
     // --- Save and Load logic ---
 
-    toJSON() {
-        const data = {
+    toJSON(): string {
+        const data: GraphJSON = {
             version: MAP_FILE_VERSION,
             nodes: [],
             edges: [],
@@ -304,15 +329,15 @@ export class Graph {
     /**
      * Replaces the map with the contents of a saved file. Everything is checked and built
      * on the side first, so a bad file leaves the current map untouched.
-     * @param {string} jsonStr
-     * @returns {{ warnings: string[] }} One line per entry that was skipped or repaired.
+     * @param jsonStr
+     * @returns `warnings`: one line per entry that was skipped or repaired.
      * @throws {MapFileError} When the file cannot be used at all.
      */
-    fromJSON(jsonStr) {
+    fromJSON(jsonStr: string): { warnings: string[] } {
         if (typeof jsonStr !== 'string' || jsonStr.length > MAX_FILE_CHARS) {
             throw new MapFileError('This file is too big to be a map (the limit is 5 MB).');
         }
-        let data;
+        let data: unknown;
         try {
             data = JSON.parse(jsonStr);
         } catch {
@@ -321,105 +346,112 @@ export class Graph {
         if (!isObject(data)) {
             throw new MapFileError('This file is not a saved map: the top level should be an object.');
         }
-        if (!Array.isArray(data.nodes) || !Array.isArray(data.edges)) {
+        const rawNodes = data.nodes;
+        const rawEdges = data.edges;
+        if (!isArray(rawNodes) || !isArray(rawEdges)) {
             throw new MapFileError('This file is not a saved map: it needs a list of nodes and a list of edges.');
         }
-        if (data.nodes.length > MAX_NODES || data.edges.length > MAX_EDGES) {
+        if (rawNodes.length > MAX_NODES || rawEdges.length > MAX_EDGES) {
             throw new MapFileError(`This map is too big (the limit is ${MAX_NODES} nodes and ${MAX_EDGES} roads).`);
         }
-        if (data.version !== undefined) {
-            if (typeof data.version !== 'number' || !Number.isFinite(data.version)) {
+        const version = data.version;
+        if (version !== undefined) {
+            if (typeof version !== 'number' || !Number.isFinite(version)) {
                 throw new MapFileError('This file has an unreadable version number.');
             }
-            if (data.version > MAP_FILE_VERSION) {
+            if (version > MAP_FILE_VERSION) {
                 throw new MapFileError('This map was saved by a newer version of the simulator and cannot be opened here.');
             }
         }
 
-        const warnings = [];
-        const nodes = new Map();
-        const edges = new Map();
-        const legacyTimings = new Map(); // node id -> positional array (version 1)
-        const rawTimings = new Map(); // node id -> { edgeId: seconds } as read from the file
+        const warnings: string[] = [];
+        const nodes = new Map<string, Node>();
+        const edges = new Map<string, Edge>();
+        const legacyTimings = new Map<string, number[]>(); // node id -> positional array (version 1)
+        const rawTimings = new Map<string, Record<string, unknown>>(); // node id -> { edgeId: seconds } as read from the file
 
-        data.nodes.forEach((n, i) => {
+        rawNodes.forEach((n, i) => {
             const label = `Node ${i + 1}`;
             if (!isObject(n) || typeof n.id !== 'string' || n.id === '') {
                 warnings.push(`${label} was skipped because it has no valid id.`);
                 return;
             }
-            if (nodes.has(n.id)) {
-                warnings.push(`Node "${n.id}" was skipped because its id is used twice.`);
+            const id = n.id;
+            if (nodes.has(id)) {
+                warnings.push(`Node "${id}" was skipped because its id is used twice.`);
                 return;
             }
-            const okLat = typeof n.lat === 'number' && Number.isFinite(n.lat) && n.lat >= -90 && n.lat <= 90;
-            const okLng = typeof n.lng === 'number' && Number.isFinite(n.lng) && n.lng >= -180 && n.lng <= 180;
-            if (!okLat || !okLng) {
-                warnings.push(`Node "${n.id}" was skipped because its position is not valid.`);
+            const { lat, lng } = n;
+            if (typeof lat !== 'number' || typeof lng !== 'number'
+                || !(Number.isFinite(lat) && lat >= -90 && lat <= 90)
+                || !(Number.isFinite(lng) && lng >= -180 && lng <= 180)) {
+                warnings.push(`Node "${id}" was skipped because its position is not valid.`);
                 return;
             }
-            const node = new Node(n.id, n.lat, n.lng);
+            const node = new Node(id, lat, lng);
             if (typeof n.name === 'string') node.name = n.name;
-            if (NODE_TYPES.includes(n.type)) {
-                node.type = n.type;
+            const type = n.type;
+            if (isNodeType(type)) {
+                node.type = type;
             } else {
                 node.type = 'none';
-                if (n.type !== undefined) warnings.push(`Node "${n.id}" had an unknown type, so it was set to none.`);
+                if (type !== undefined) warnings.push(`Node "${id}" had an unknown type, so it was set to none.`);
             }
             const rate = typeof n.inflowRate === 'number' && Number.isFinite(n.inflowRate) ? n.inflowRate : 0;
             node.inflowRate = clamp(rate, LIMITS.inflowRate.min, LIMITS.inflowRate.max);
-            if (rate !== node.inflowRate) warnings.push(`Node "${n.id}" had an inflow rate outside 0 to 100, so it was adjusted.`);
+            if (rate !== node.inflowRate) warnings.push(`Node "${id}" had an inflow rate outside 0 to 100, so it was adjusted.`);
             if (n.phaseTimings !== undefined && n.phaseTimings !== null) {
                 const t = n.phaseTimings;
-                if (Array.isArray(t) && t.every((x) => typeof x === 'number' && Number.isFinite(x))) {
+                if (isArray(t) && t.every((x): x is number => typeof x === 'number' && Number.isFinite(x))) {
                     // Version 1 (positional). Converted below, once the roads exist.
                     legacyTimings.set(node.id, t.map((x) => clamp(x, LIMITS.phaseTime.min, LIMITS.phaseTime.max)));
                 } else if (isObject(t)) {
                     rawTimings.set(node.id, t);
                 } else {
-                    warnings.push(`Node "${n.id}" had unreadable light timings, so the defaults were used.`);
+                    warnings.push(`Node "${id}" had unreadable light timings, so the defaults were used.`);
                 }
             }
             nodes.set(node.id, node);
         });
 
-        const pairClaims = new Map();
-        const seenPairs = new Set();
-        data.edges.forEach((e, i) => {
+        const pairClaims = new Map<string, unknown>();
+        const seenPairs = new Set<string>();
+        rawEdges.forEach((e, i) => {
             const label = `Road ${i + 1}`;
             if (!isObject(e) || typeof e.id !== 'string' || e.id === '') {
                 warnings.push(`${label} was skipped because it has no valid id.`);
                 return;
             }
-            if (edges.has(e.id)) {
-                warnings.push(`Road "${e.id}" was skipped because its id is used twice.`);
+            const id = e.id;
+            if (edges.has(id)) {
+                warnings.push(`Road "${id}" was skipped because its id is used twice.`);
                 return;
             }
-            const startNode = nodes.get(e.startNodeId);
-            const endNode = nodes.get(e.endNodeId);
+            const startNode = typeof e.startNodeId === 'string' ? nodes.get(e.startNodeId) : undefined;
+            const endNode = typeof e.endNodeId === 'string' ? nodes.get(e.endNodeId) : undefined;
             if (!startNode || !endNode) {
-                warnings.push(`Road "${e.id}" was skipped because one of its ends is missing.`);
+                warnings.push(`Road "${id}" was skipped because one of its ends is missing.`);
                 return;
             }
             if (startNode === endNode) {
-                warnings.push(`Road "${e.id}" was skipped because it starts and ends at the same node.`);
+                warnings.push(`Road "${id}" was skipped because it starts and ends at the same node.`);
                 return;
             }
             const pairKey = `${startNode.id}\n${endNode.id}`;
             if (seenPairs.has(pairKey)) {
-                warnings.push(`Road "${e.id}" was skipped because another road already joins those two nodes.`);
+                warnings.push(`Road "${id}" was skipped because another road already joins those two nodes.`);
                 return;
             }
             seenPairs.add(pairKey);
             const speed = typeof e.speedLimit === 'number' && Number.isFinite(e.speedLimit) ? e.speedLimit : 60;
-            const edge = new Edge(e.id, startNode, endNode, clamp(speed, LIMITS.speedLimit.min, LIMITS.speedLimit.max));
-            if (speed !== edge.speedLimit) warnings.push(`Road "${e.id}" had a speed limit outside 10 to 120 km/h, so it was adjusted.`);
+            const edge = new Edge(id, startNode, endNode, clamp(speed, LIMITS.speedLimit.min, LIMITS.speedLimit.max));
+            if (speed !== edge.speedLimit) warnings.push(`Road "${id}" had a speed limit outside 10 to 120 km/h, so it was adjusted.`);
             if (e.controlPoints !== undefined) {
                 const cp = e.controlPoints;
-                if (Array.isArray(cp) && cp.every((p) => isObject(p) && Number.isFinite(p.lat) && Number.isFinite(p.lng) && typeof p.lat === 'number' && typeof p.lng === 'number')) {
+                if (isArray(cp) && cp.every(isLatLng)) {
                     edge.controlPoints = cp.map((p) => ({ lat: p.lat, lng: p.lng }));
                 } else {
-                    warnings.push(`Road "${e.id}" had unreadable bend points, so they were dropped.`);
+                    warnings.push(`Road "${id}" had unreadable bend points, so they were dropped.`);
                 }
             }
             pairClaims.set(edge.id, e.pairedEdgeId);
@@ -469,8 +501,8 @@ export class Graph {
             }
         }
 
-        const nextCounter = (fileValue, items, pattern) => {
-            let next = Number.isInteger(fileValue) && fileValue > 0 ? fileValue : 0;
+        const nextCounter = (fileValue: unknown, items: Map<string, unknown>, pattern: RegExp): number => {
+            let next = typeof fileValue === 'number' && Number.isInteger(fileValue) && fileValue > 0 ? fileValue : 0;
             for (const id of items.keys()) {
                 const m = pattern.exec(id);
                 if (m) next = Math.max(next, Number(m[1]) + 1);
@@ -478,7 +510,7 @@ export class Graph {
             return next;
         };
 
-        let view = null;
+        let view: MapView | null = null;
         if (data.view !== undefined && data.view !== null) {
             const v = data.view;
             if (isObject(v) && typeof v.lat === 'number' && typeof v.lng === 'number' && typeof v.zoom === 'number'

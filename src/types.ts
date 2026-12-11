@@ -63,9 +63,3 @@ export interface GraphJSON {
     edgeCounter: number;
     view?: MapView;
 }
-
-/** A phase as `groupEdgesIntoPhases` returns it: the roads that go together and a label for them. */
-export interface PhaseGroup<E> {
-    edges: E[];
-    label: string;
-}

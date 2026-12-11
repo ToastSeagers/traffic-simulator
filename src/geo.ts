@@ -1,7 +1,7 @@
 // Geometry helpers shared by the physics and the traffic lights.
 
 // Haversine formula to calculate distance in metres between two lat/lng points
-export function getDistanceInMetres(lat1, lon1, lat2, lon2) {
+export function getDistanceInMetres(lat1: number, lon1: number, lat2: number, lon2: number): number {
     const R = 6371e3; // metres
     const φ1 = lat1 * Math.PI/180;
     const φ2 = lat2 * Math.PI/180;
@@ -24,6 +24,6 @@ export function getDistanceInMetres(lat1, lon1, lat2, lon2) {
  * longitude difference is scaled by the cosine of the mean latitude. Web Mercator is
  * conformal, so this is also the on-screen angle.
  */
-export function bearingRadians(lat1, lng1, lat2, lng2) {
+export function bearingRadians(lat1: number, lng1: number, lat2: number, lng2: number): number {
     return Math.atan2(lat2 - lat1, (lng2 - lng1) * Math.cos(((lat1 + lat2) / 2) * Math.PI / 180));
 }

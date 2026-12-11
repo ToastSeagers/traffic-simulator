@@ -13,11 +13,11 @@ export const MAX_FRAME_DELTA_MS = 100;
  *
  * Stopgap, replaced by the fixed step in CORE-02.
  *
- * @param {number} rawMs Time since the previous frame, in milliseconds.
- * @param {number} [maxMs=100] Largest step allowed, in milliseconds.
- * @returns {number} `0` for a negative or non-finite input, otherwise `rawMs` capped at `maxMs`.
+ * @param rawMs Time since the previous frame, in milliseconds.
+ * @param maxMs Largest step allowed, in milliseconds.
+ * @returns `0` for a negative or non-finite input, otherwise `rawMs` capped at `maxMs`.
  */
-export function clampFrameDelta(rawMs, maxMs = MAX_FRAME_DELTA_MS) {
+export function clampFrameDelta(rawMs: number, maxMs: number = MAX_FRAME_DELTA_MS): number {
     if (!Number.isFinite(rawMs) || rawMs < 0) return 0;
     return Math.min(rawMs, maxMs);
 }

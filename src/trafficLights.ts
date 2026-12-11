@@ -1,20 +1,19 @@
-import { bearingRadians } from './geo.js';
+import { bearingRadians } from './geo';
+import type { Edge, Graph, Node } from './graph';
+import type { LightState } from './types';
 
 export class TrafficLightSystem {
-    constructor() {
-        /** @type {Map<string, TrafficLightController>} */
-        this.controllers = new Map();
-    }
+    controllers: Map<string, TrafficLightController> = new Map();
 
     /**
      * Rebuilds the controllers based on the current graph state.
-     * @param {Graph} graph 
+     * @param graph 
      */
-    init(graph) {
+    init(graph: Graph): void {
         this.controllers.clear();
         for (const node of graph.nodes.values()) {
             if (node.type === 'traffic_light') {
-                const incomingEdges = [];
+                const incomingEdges: Edge[] = [];
                 for (const edge of graph.edges.values()) {
                     if (edge.endNode === node) {
                         incomingEdges.push(edge);
@@ -30,13 +29,13 @@ export class TrafficLightSystem {
 
     /**
      * Rebuilds every controller from the graph, so each light starts again at its first phase.
-     * @param {Graph} graph
+     * @param graph
      */
-    reset(graph) {
+    reset(graph: Graph): void {
         this.init(graph);
     }
 
-    update(deltaTimeMs) {
+    update(deltaTimeMs: number): void {
         for (const controller of this.controllers.values()) {
             controller.update(deltaTimeMs);
         }
@@ -45,7 +44,7 @@ export class TrafficLightSystem {
     /**
      * Gets the current light state ('green', 'amber', 'red') for a specific edge.
      */
-    getState(edge) {
+    getState(edge: Edge): LightState {
         if (!edge.endNode || edge.endNode.type !== 'traffic_light') {
             return 'green'; // No traffic light, free to go (handling stop signs separately later)
         }
@@ -57,8 +56,23 @@ export class TrafficLightSystem {
     }
 }
 
-class TrafficLightController {
-    constructor(node, incomingEdges) {
+/** What a controller is doing now. `all_red` is the clearing gap, which every road sees as `red`. */
+type ControllerState = 'green' | 'amber' | 'all_red';
+
+export class TrafficLightController {
+    node: Node;
+    incomingEdges: Edge[];
+    phases: Edge[][];
+    currentPhaseIndex: number;
+    /** Amber time, in milliseconds. */
+    AMBER_TIME: number;
+    /** Clearing time with every road red, in milliseconds. */
+    ALL_RED_TIME: number;
+    state: ControllerState;
+    /** Milliseconds left in the current state. */
+    timer: number;
+
+    constructor(node: Node, incomingEdges: Edge[]) {
         this.node = node;
         this.incomingEdges = incomingEdges;
 
@@ -76,13 +90,13 @@ class TrafficLightController {
         this.timer = this.getGreenTimeForCurrentPhase();
     }
 
-    getGreenTimeForCurrentPhase() {
+    getGreenTimeForCurrentPhase(): number {
         const phase = this.phases[this.currentPhaseIndex];
         // Timings are stored in seconds per incoming road, convert to ms
         return getPhaseGreenSeconds(this.node, phase) * 1000;
     }
 
-    update(deltaTimeMs) {
+    update(deltaTimeMs: number): void {
         if (this.phases.length === 0) return;
 
         this.timer -= deltaTimeMs;
@@ -92,7 +106,7 @@ class TrafficLightController {
         }
     }
 
-    transitionState() {
+    transitionState(): void {
         if (this.state === 'green') {
             this.state = 'amber';
             this.timer = this.AMBER_TIME;
@@ -107,7 +121,7 @@ class TrafficLightController {
         }
     }
 
-    getStateForEdge(edge) {
+    getStateForEdge(edge: Edge): LightState {
         if (this.phases.length === 0) return 'green';
 
         const activePhaseGroup = this.phases[this.currentPhaseIndex];
@@ -125,28 +139,34 @@ class TrafficLightController {
     }
 }
 
+/** One phase: the roads that get green together, and a label such as `North/South`. */
+export interface PhaseGroup {
+    edges: Edge[];
+    label: string;
+}
+
 export const DEFAULT_GREEN_SECONDS = 15;
 
 /**
  * Green time of one phase, in seconds. Timings are kept per incoming road
  * (node.phaseTimings = { [edgeId]: seconds }), so a phase reads the value of its first
  * road (the one with the lowest angle) and falls back to the default when there is none.
- * @param {{phaseTimings?: Object<string, number>}|null} node
- * @param {Array<{id: string}>|undefined} phaseEdges The roads of one phase, as groupEdgesIntoPhases lists them.
+ * @param node
+ * @param phaseEdges The roads of one phase, as groupEdgesIntoPhases lists them.
  */
-export function getPhaseGreenSeconds(node, phaseEdges) {
+export function getPhaseGreenSeconds(node: { phaseTimings?: Record<string, number> } | null, phaseEdges: Array<{ id: string }> | undefined): number {
     const first = phaseEdges && phaseEdges[0];
     const seconds = node && node.phaseTimings && first ? node.phaseTimings[first.id] : undefined;
     return typeof seconds === 'number' && Number.isFinite(seconds) && seconds > 0 ? seconds : DEFAULT_GREEN_SECONDS;
 }
 
 /** Sets the green time of one phase by writing it to every road in that phase. */
-export function setPhaseGreenSeconds(node, phaseEdges, seconds) {
+export function setPhaseGreenSeconds(node: Node, phaseEdges: Edge[], seconds: number): void {
     if (!node.phaseTimings) node.phaseTimings = {};
     for (const edge of phaseEdges) node.phaseTimings[edge.id] = seconds;
 }
 
-export function getCardinalDirection(angle) {
+export function getCardinalDirection(angle: number): string {
     if (angle >= 337.5 || angle < 22.5) return 'East';
     if (angle >= 22.5 && angle < 67.5) return 'North-East';
     if (angle >= 67.5 && angle < 112.5) return 'North';
@@ -162,11 +182,11 @@ export function getCardinalDirection(angle) {
  * Groups the roads into an approach into phases (opposite pairs). The result is stable:
  * roads are sorted by angle (ties by id) and phases come out ordered by the smallest angle
  * among their roads, whatever order the roads were created in.
- * @param {Array} edges
- * @param {{keepInputOrder?: boolean}} [options] keepInputOrder skips the sort. Only the
- *   loader of old maps (positional timings) needs it, to rebuild the old phase order.
+ * @param edges
+ * @param options keepInputOrder skips the sort. Only the loader of old maps (positional
+ *   timings) needs it, to rebuild the old phase order.
  */
-export function groupEdgesIntoPhases(edges, { keepInputOrder = false } = {}) {
+export function groupEdgesIntoPhases(edges: Edge[], { keepInputOrder = false }: { keepInputOrder?: boolean } = {}): PhaseGroup[] {
     if (edges.length === 0) return [];
     
     // Calculate incoming angle for each edge (using the last segment before the node)
@@ -184,14 +204,15 @@ export function groupEdgesIntoPhases(edges, { keepInputOrder = false } = {}) {
         return { edge, angle, cardinal: getCardinalDirection(angle) };
     });
 
-    const byAngle = (a, b) => a.angle - b.angle || (a.edge.id < b.edge.id ? -1 : a.edge.id > b.edge.id ? 1 : 0);
+    const byAngle = (a: { angle: number; edge: Edge }, b: { angle: number; edge: Edge }): number => a.angle - b.angle || (a.edge.id < b.edge.id ? -1 : a.edge.id > b.edge.id ? 1 : 0);
     if (!keepInputOrder) edgeAngles.sort(byAngle);
 
-    const phases = [];
+    const phases: Array<PhaseGroup & { minAngle: number }> = [];
     const unassigned = [...edgeAngles];
 
     while (unassigned.length > 0) {
         const current = unassigned.shift();
+        if (!current) break; // Cannot happen (the loop runs while roads are left); it narrows the type.
         const members = [current];
 
         // Find opposite
