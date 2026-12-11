@@ -71,6 +71,8 @@ export class TrafficLightController {
     state: ControllerState;
     /** Milliseconds left in the current state. */
     timer: number;
+    /** How many times this light has gone from green to amber (CORE-08 uses it to notice a green ending). */
+    amberCount = 0;
 
     constructor(node: Node, incomingEdges: Edge[]) {
         this.node = node;
@@ -109,6 +111,7 @@ export class TrafficLightController {
     transitionState(): void {
         if (this.state === 'green') {
             this.state = 'amber';
+            this.amberCount++;
             this.timer = this.AMBER_TIME;
         } else if (this.state === 'amber') {
             this.state = 'all_red';

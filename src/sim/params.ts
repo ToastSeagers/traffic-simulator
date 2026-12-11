@@ -107,6 +107,17 @@ export const DEFAULT_PARAMS = {
         startReactionTime: 0.3,
         /** m. A car that can stop only if it ends closer than this to the line counts as unable. Unsourced. */
         restMargin: 0.75,
+        /**
+         * Right turns on a permissive green (CORE-08, design section 15). When a green ends, up to
+         * this many right turners at the head of the queue may clear the junction on amber and
+         * all-red, as long as nothing oncoming has chosen to go. SARTSM Vol 3 s6.13.5: 1 to 3 right
+         * turns per cycle, 2 for an average junction.
+         */
+        clearingPerCycle: 2,
+        /** m/s. A right turner must be slower than this at the start of amber to clear. */
+        clearingSpeed: 3,
+        /** s. A clearing right turner that has not cleared in this long loses its permission. */
+        clearingTimeout: 10,
     },
     /**
      * Route choice (CORE-04). Penalties in seconds added to a route's cost at each turn, so that

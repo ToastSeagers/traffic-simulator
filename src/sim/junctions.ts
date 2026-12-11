@@ -426,7 +426,8 @@ function buildJunction(
 
 /**
  * Builds the junction table for a map: every node where two or more roads come in and some
- * movements conflict (CORE-06), and every `stop_sign` node (CORE-07, even with one road in). Cheap enough to rebuild whenever
+ * movements conflict (CORE-06), every `stop_sign` node (CORE-07, even with one road in) and every
+ * `traffic_light` node (CORE-08, where only right turns ask). Cheap enough to rebuild whenever
  * `graph.revision` changes.
  */
 export function buildJunctions(
@@ -437,9 +438,13 @@ export function buildJunctions(
     const junctions = new Map<string, Junction>();
     const lookup = new Map<string, Map<string, Movement>>();
     for (const node of graph.nodes.values()) {
-        if (node.type === 'traffic_light') continue; // CORE-08
         const incoming = all.get(node.id) ?? [];
-        const control: JunctionControl = node.type === 'stop_sign' ? 'allWayStop' : 'priority';
+        const control: JunctionControl =
+            node.type === 'stop_sign'
+                ? 'allWayStop'
+                : node.type === 'traffic_light'
+                  ? 'signal'
+                  : 'priority';
         if (incoming.length < (control === 'allWayStop' ? 1 : 2)) continue;
         const junction = buildJunction(node, incoming, all, params, control);
         if (!junction) continue;
@@ -552,6 +557,12 @@ export function canEnter(
 export interface ScanContext {
     occupancy(edge: Edge): EdgeOccupancy | undefined;
     edgeLength(edge: Edge): number;
+    /**
+     * At a signalised junction: will this vehicle go through `edge`'s light, now or soon? False
+     * for one that will stop at red (or decided to stop on amber), so it is not counted as
+     * oncoming traffic. Not needed elsewhere.
+     */
+    proceeds?(vehicle: Vehicle, edge: Edge): boolean;
 }
 
 /** Does `w` drive this movement, given it is `hops` roads or fewer before the movement's road in? */
@@ -601,7 +612,9 @@ export function gatherConflicting(
                 const distance = f.offset + length - w.progress;
                 if (distance > params.scanDistance) break;
                 const stopped = w.speed < params.queuedSpeed;
-                if (w !== self && takesMovement(w, other, f.hops)) {
+                const goes =
+                    junction.control !== 'signal' || (ctx.proceeds?.(w, other.inEdge) ?? true);
+                if (w !== self && goes && takesMovement(w, other, f.hops)) {
                     found.push({
                         id: w.id,
                         movementId: other.id,
