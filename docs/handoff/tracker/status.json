@@ -377,6 +377,10 @@
  ],
  "DOC-02": [
   "doing",
-  "Merged (task/DOC-02-getting-started). Pages index, 01 quick start (a T-junction with a light and trips in about 12 minutes, tested on a blank map in the browser), 02 tour of the screen (partial: the light theme waits for UX-11), 03 building a network (a two-junction recipe, tested), 04 junctions and lights (Corridor example with offsets) and 05 running a simulation, written for the app as it is now. Stumbles from the test were fixed in the text; the panel order (Edit Tools and Simulation Controls far down the panel) is raised as UX-15."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/79. Pages index, 01 quick start (a T-junction with a light and trips in about 12 minutes, tested on a blank map in the browser), 02 tour of the screen (partial: the light theme waits for UX-11), 03 building a network (a two-junction recipe, tested), 04 junctions and lights (Corridor example with offsets) and 05 running a simulation, written for the app as it is now. Stumbles from the test were fixed in the text; the panel order (Edit Tools and Simulation Controls far down the panel) is raised as UX-15."
+ ],
+ "BUG-18": [
+  "done",
+  "Merged (task/BUG-18-loaded-view). Added 12 Dec 2026, found by the DOC-02 quick-start test: loading an example, importing a map file or opening a shared link kept the old map's view and run number, because ScenarioController.loadProjectText reused show(), which keeps them for scenario switching. Now a loaded file brings its own view and seed; undo and redo still keep the user's. Test fails before the fix and passes after; checked in the browser by loading examples one after another."
  ]
 }
