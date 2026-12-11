@@ -45,6 +45,7 @@ export class UIManager {
     private readonly btnUndo = byId<HTMLButtonElement>('btn-undo');
     private readonly btnRedo = byId<HTMLButtonElement>('btn-redo');
     private readonly toolInstruction = byId('tool-instruction');
+    private readonly btnRemovePoint = byId<HTMLButtonElement>('btn-remove-point');
     private readonly fileImport = byId<HTMLInputElement>('file-import');
 
     constructor(
@@ -82,6 +83,13 @@ export class UIManager {
         this.btnSimMode.addEventListener('click', () => this.setMode('sim'));
         this.btnToolSelect.addEventListener('click', () => this.setEditSubMode('select'));
         this.btnToolDraw.addEventListener('click', () => this.setEditSubMode('draw'));
+
+        this.btnRemovePoint.addEventListener('click', () =>
+            this.mapInput.removeSelectedBendPoint()
+        );
+        this.selection.subscribe(() => {
+            this.btnRemovePoint.disabled = this.selection.bendPoint === null;
+        });
 
         this.btnUndo.addEventListener('click', () => this.undo());
         this.btnRedo.addEventListener('click', () => this.redo());
@@ -142,7 +150,10 @@ export class UIManager {
                 this.redo();
                 break;
             case 'delete':
-                if (this.inspector.deleteSelection() && e.key === 'Backspace') {
+                if (this.selection.bendPoint !== null) {
+                    this.mapInput.removeSelectedBendPoint();
+                    e.preventDefault();
+                } else if (this.inspector.deleteSelection() && e.key === 'Backspace') {
                     // Old browsers treat Backspace as "back".
                     e.preventDefault();
                 }

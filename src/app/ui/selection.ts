@@ -13,6 +13,7 @@ export type SelectionListener = () => void;
 export class SelectionModel {
     private selectedNode: Node | null = null;
     private selectedEdge: Edge | null = null;
+    private selectedBend: number | null = null;
     private drawingStartNode: Node | null = null;
     private readonly listeners = new Set<SelectionListener>();
 
@@ -22,6 +23,11 @@ export class SelectionModel {
 
     get edge(): Edge | null {
         return this.selectedEdge;
+    }
+
+    /** Index of the selected bend point on the selected road, or null. */
+    get bendPoint(): number | null {
+        return this.selectedBend;
     }
 
     /** True when a node or a road is selected. */
@@ -43,6 +49,7 @@ export class SelectionModel {
     selectNode(node: Node): void {
         this.selectedNode = node;
         this.selectedEdge = null;
+        this.selectedBend = null;
         this.notify();
     }
 
@@ -50,6 +57,15 @@ export class SelectionModel {
     selectEdge(edge: Edge): void {
         this.selectedEdge = edge;
         this.selectedNode = null;
+        this.selectedBend = null;
+        this.notify();
+    }
+
+    /** Selects a road and one of its bend points (null keeps just the road). */
+    selectBendPoint(edge: Edge, index: number | null): void {
+        this.selectedEdge = edge;
+        this.selectedNode = null;
+        this.selectedBend = index;
         this.notify();
     }
 
@@ -57,6 +73,7 @@ export class SelectionModel {
     clear(): void {
         this.selectedNode = null;
         this.selectedEdge = null;
+        this.selectedBend = null;
         this.notify();
     }
 

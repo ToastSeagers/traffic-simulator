@@ -25,7 +25,7 @@ describe('messageTimeout', () => {
 describe('tool hints', () => {
     it('describe what each tool does and how to stop', () => {
         expect(TOOL_HINTS.select).toContain('Drag a node');
-        expect(TOOL_HINTS.select).toContain('Double-click');
+        expect(TOOL_HINTS.select).toContain('bend point');
         expect(TOOL_HINTS.draw).toContain('Esc stops');
     });
 });

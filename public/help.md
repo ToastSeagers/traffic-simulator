@@ -28,8 +28,9 @@ In **Edit Mode**, you interact directly with the map to draw your network.
 ### Shaping Roads (Curves)
 1. Switch to the **Select** tool.
 2. Click on a road to select it. You will see blue "Control Points" appear along the road.
-3. Double-click anywhere on the selected road to add a new Control Point.
-4. Click and drag the blue Control Points to bend and shape the road around obstacles or natural curves on the map.
+3. Drag a small **+** in the middle of any part of the road to add a bend point and shape the road in one move. Clicking a **+** adds a bend point right there. Double-clicking the road also adds one.
+4. Drag a blue dot to move it. Click a dot to select it (it gets bigger and turns yellow).
+5. To remove a bend point, double-click it, or select it and press **Delete** or **Remove bend point**. On a two-way road, both directions change together. Undo (**Ctrl+Z**) puts it back.
 
 ### Modifying Properties
 Using the **Select** tool, you can click on Nodes or Roads to modify their properties in the left-hand panel.

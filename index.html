@@ -103,8 +103,9 @@
                         <button id="btn-tool-draw" aria-pressed="false">Draw Road</button>
                     </div>
                     <p id="tool-instruction">
-                        Click a node or road to edit it. Drag a node to move it. Double-click a
-                        selected road to add a curve point. Delete removes the selection.
+                        Click a node or road to edit it. Drag a node to move it. On a selected road,
+                        drag a + to add a bend point, drag a blue dot to move it, and double-click a
+                        dot to remove it. Delete removes the selection.
                     </p>
 
                     <div class="selection-info" id="selection-info">
@@ -147,6 +148,9 @@
                                 <option value="two-way">Two-Way</option>
                             </select>
                             <button id="btn-update-edge">Update Road</button>
+                            <button id="btn-remove-point" type="button" disabled>
+                                Remove bend point
+                            </button>
                             <button id="btn-delete-edge" class="btn-danger">Delete Road</button>
                         </div>
                     </div>
