@@ -1,11 +1,12 @@
 import './ui/startup.css';
-import type { Graph } from '../sim';
+import { Graph } from '../sim';
 import { Autosave, browserStorage, describeSavedAt } from './autosave';
 import { fetchExample, fetchExampleIndex } from './io/examples';
 import type { ExampleInfo } from './io/examples';
 import type { MapManager } from './map';
 import type { UIManager } from './ui';
 import { hideNotice, showNotice } from './ui/notice';
+import { openSharedFragment } from './ui/shareLink';
 import { showMessage } from './ui/status';
 import { shouldShowWelcome, WelcomeDialog } from './ui/welcome';
 import { shouldWarnOnLeave } from './unsaved';
@@ -143,8 +144,25 @@ export function startSession(graph: Graph, ui: UIManager, mapManager: MapManager
         startBlank,
         openHelp: () => ui.openHelp(),
     });
-    ui.isOtherDialogOpen = () => welcome.isOpen;
-    if (shouldShowWelcome(storage, restored.kind === 'restored')) welcome.open();
+    ui.isOtherDialogOpen = () =>
+        welcome.isOpen ||
+        document.getElementById('share-open-modal')?.hasAttribute('open') === true;
+    // A shared link (#p=...): ask before it replaces the map. The welcome stays out of its way.
+    const sharedDeps = {
+        // Checks the whole project the way the loader does, on a scratch graph.
+        validate: (text: string): void => void new Graph().fromJSON(text),
+        open: (text: string): void =>
+            void ui.loadMapText(text, {
+                message: 'Shared project opened. Undo brings your old map back.',
+            }),
+    };
+    const hasSharedLink = window.location.hash.startsWith('#p=');
+    if (hasSharedLink) {
+        void openSharedFragment(window.location.hash, sharedDeps);
+    } else if (shouldShowWelcome(storage, restored.kind === 'restored')) welcome.open();
+    window.addEventListener('hashchange', () => {
+        void openSharedFragment(window.location.hash, sharedDeps);
+    });
 
     loadButton.addEventListener('click', () => {
         if (select.value !== '') openExample(select.value);

@@ -4,6 +4,8 @@ import type { Graph, MapView } from '../sim';
 import { byId } from './dom';
 import { HISTORY_LIMIT, GraphHistory } from './history';
 import { ScenarioController } from './scenarios';
+import { ShareLink } from './ui/shareLink';
+import { appBuild } from './export/meta';
 import { ScenarioPanel } from './ui/scenarioPanel';
 import { FastRunPanel } from './ui/fastRun';
 import { ImportRoadsPanel } from './ui/importRoads';
@@ -118,6 +120,10 @@ export class UIManager {
         new ScenarioPanel(this.scenarios, (message) => this.afterScenarioSwitch(message));
         new FastRunPanel(this.scenarios, graph);
         new MapNameField();
+        new ShareLink(() => {
+            this.graph.view = mapManager.getView();
+            return this.scenarios.toProjectText();
+        }, appBuild().appVersion);
         new ImportRoadsPanel({
             getBounds: () => mapManager.getVisibleBounds(),
             onViewChanged: (fn) => mapManager.map.on('moveend', fn),

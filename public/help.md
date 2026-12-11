@@ -253,6 +253,16 @@ Pausing changes none of these figures, because they run on simulated time only. 
 You do not need to rebuild your network every time!
 - **Export Map:** Downloads your current road network (including nodes, road curves, speed limits, and traffic light timings) as a `traffic_map.json` file.
 - **Import Map:** Loads a previously exported `.json` file, instantly restoring your network configuration.
+- **Copy link:** Copies a link that holds your whole project: the map, every scenario, the run number and the part of the map you are looking at. Paste it into a message, and whoever opens it is asked **Open shared project?** before anything changes. See *Sharing a link* below.
+
+### Sharing a link
+**Copy link** (next to Export Map) puts your project into the web address, after the `#`. Nothing is uploaded: the link is not stored on any server, and the part after the `#` is never even sent to this site. The link *is* the project, so **anyone who has the link can see the whole map and every scenario**. Share it only with people you trust, and do not post it somewhere public if the map is private.
+
+- **Opening a link.** The page asks **Open shared project?** and says what is inside. **Open project** replaces your current map, and **Undo** brings your old map back. **Keep my map** leaves everything as it is. Either way, the link is taken out of the address bar, so refreshing the page does not ask again.
+- **A broken link.** If the link was cut short or changed on the way (some chat apps do this), you get a message saying it could not be opened, and your map is not touched. Ask for the link again, or for the file.
+- **The size limit.** A link can hold about 8,000 characters. Small and medium maps fit (the two-junction example is under 700, the Kenilworth example under 800), but a large imported map will not. Then the button says **This project is too big for a link. Download the file instead.** Use **Export Map** and send the file; the other person opens it with **Import Map**.
+- **Older links.** Links keep working when the simulator is updated. A link made by a newer simulator than yours says so: reload the page to get the latest.
+- **Old browsers.** Links need a browser that can compress data (any recent Chrome, Edge, Firefox or Safari). Where it cannot, use the file.
 
 ### Import roads from OpenStreetMap
 In Edit Mode, open **Import roads from OpenStreetMap** in the panel. It turns the part of the map you can see into a road network, so you do not have to draw it.
