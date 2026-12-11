@@ -30,6 +30,23 @@ export function occupancyInsertAtStart(occ: EdgeOccupancy, v: Vehicle): void {
     occ.count++;
 }
 
+/**
+ * A vehicle joins a lane in the middle (a lane change, ADV-02), at its place by `progress`: just
+ * behind the first vehicle that is ahead of it. O(n) in the lane, and only at a change.
+ */
+export function occupancyInsertByProgress(occ: EdgeOccupancy, v: Vehicle): void {
+    let ahead = occ.last;
+    while (ahead !== null && ahead.progress < v.progress) ahead = ahead.ahead;
+    // `ahead` is the nearest vehicle at or past v (or null: v is the front-most).
+    v.ahead = ahead;
+    v.behind = ahead === null ? occ.first : ahead.behind;
+    if (ahead === null) occ.first = v;
+    else ahead.behind = v;
+    if (v.behind === null) occ.last = v;
+    else v.behind.ahead = v;
+    occ.count++;
+}
+
 /** A vehicle leaves the road, from any position. O(1). */
 export function occupancyRemove(occ: EdgeOccupancy, v: Vehicle): void {
     if (v.ahead) v.ahead.behind = v.behind;
@@ -49,7 +66,14 @@ export interface FollowingContext {
      * The lane of `next` (the road after its own) that this vehicle will enter (ADV-01, lanes.ts):
      * the connected lane, or the emptiest where it has a choice.
      */
-    entryLane(v: Vehicle, next: Edge): number;
+    entryLane(v: Vehicle, next: Edge, lane?: number): number;
+    /**
+     * Vehicles in the middle of a lane change (ADV-02). Each is in the list of its target lane
+     * and still counts in `laneFrom`, so a follower there must look for it here.
+     */
+    changing: readonly Vehicle[];
+    /** The vehicle nearest the start of `lane` of `edge`, one changing out of it included (ADV-02). */
+    rearInLane(edge: Edge, lane: number): Vehicle | null;
     /** Length of a road in metres. */
     edgeLength(edge: Edge): number;
     /** A road by id, or undefined when it no longer exists. */
@@ -112,24 +136,62 @@ export function findLeader(v: Vehicle, ctx: FollowingContext, lookAhead: number)
               kind: 'vehicle',
               vehicle: v.ahead,
           }
-        : leaderAlongRoute(v, ctx, lookAhead);
+        : leaderAlongRoute(v, ctx, lookAhead, v.lane);
     if (v.edge.laneCount === 1) return own; // one lane: nobody to merge with
     const merge = zipLeader(v, ctx, lookAhead);
-    return merge !== null && merge.gap < own.gap ? merge : own;
+    const best = merge !== null && merge.gap < own.gap ? merge : own;
+    return ctx.changing.length === 0 && v.laneFrom < 0 ? best : changingLeader(v, ctx, best);
 }
 
-/** The front vehicle's leader on the roads after its own (see `findLeader`). */
-function leaderAlongRoute(v: Vehicle, ctx: FollowingContext, lookAhead: number): LeaderResult {
+/**
+ * Lane changes (ADV-02): a vehicle that is changing counts as a leader in both its lanes. The
+ * target lane's list already holds it; this finds the others. For `v`: a vehicle changing out of
+ * `v`'s lane (still ahead of it there), and, when `v` is itself changing, the nearest vehicle ahead
+ * in the lane it is leaving. Returns whichever is nearest, `best` when none is nearer.
+ */
+function changingLeader(v: Vehicle, ctx: FollowingContext, best: LeaderResult): LeaderResult {
+    let result = best;
+    const from = v.laneFrom;
+    for (const c of ctx.changing) {
+        if (c === v || c.edge !== v.edge || c.progress <= v.progress) continue;
+        if (c.laneFrom !== v.lane && c.laneFrom !== from) continue;
+        const gap = c.progress - c.length - v.progress;
+        if (gap < result.gap) result = { gap, speed: c.speed, kind: 'vehicle', vehicle: c };
+    }
+    if (from >= 0) {
+        // Nearest vehicle ahead in the lane being left: walk from its rear until one is ahead.
+        let w = ctx.occupancy(v.edge)?.[from]?.last ?? null;
+        while (w !== null && w.progress <= v.progress) w = w.ahead;
+        if (w !== null) {
+            const gap = w.progress - w.length - v.progress;
+            if (gap < result.gap) result = { gap, speed: w.speed, kind: 'vehicle', vehicle: w };
+        }
+    }
+    return result;
+}
+
+/**
+ * The front vehicle's leader on the roads after its own (see `findLeader`), as if it drove in
+ * `startLane` (ADV-02 asks it of a lane it might change to).
+ */
+export function leaderAlongRoute(
+    v: Vehicle,
+    ctx: FollowingContext,
+    lookAhead: number,
+    startLane: number
+): LeaderResult {
     let dist = ctx.edgeLength(v.edge) - v.progress;
-    let lane = v.lane;
+    let lane = startLane;
     for (let idx = v.routeIndex + 1; dist < lookAhead; idx++) {
         const edgeId = v.route[idx];
         const edge = edgeId === undefined ? undefined : ctx.edgeById(edgeId);
         if (!edge) break; // the end of the route
         // The next road: the lane it will really take. Further on: the connected lane.
         lane =
-            idx === v.routeIndex + 1 ? ctx.entryLane(v, edge) : connectedLane(lane, edge.laneCount);
-        const last = ctx.occupancy(edge)?.[lane]?.last;
+            idx === v.routeIndex + 1
+                ? ctx.entryLane(v, edge, startLane)
+                : connectedLane(lane, edge.laneCount);
+        const last = ctx.rearInLane(edge, lane);
         if (last) {
             if (
                 idx === v.routeIndex + 1 &&

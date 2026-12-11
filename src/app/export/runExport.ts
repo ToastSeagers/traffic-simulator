@@ -44,6 +44,9 @@ export function runFigureRows(result: RunResult, scenarioName: string): CsvValue
         row('mean_journey_with_waiting_s', null, w.meanTravelTime),
         row('mean_journey_on_roads_s', null, w.meanTravelTimeInNetwork),
         row('stops_per_car', null, w.stopsPerVehicle),
+        ...(w.laneChangesPerVehicle
+            ? [row('lane_changes_per_car', null, w.laneChangesPerVehicle)]
+            : []),
         row('throughput_veh_per_h', null, w.throughputPerHour),
         row('mean_speed_kmh', null, w.meanSpeed === null ? null : w.meanSpeed * 3.6),
         row('cars_finished', null, w.completed),

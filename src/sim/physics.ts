@@ -3,10 +3,17 @@ import type { DemandProblem } from './demand';
 import { cachedEdgeLength, positionAlongEdge } from './geometry';
 import type { VehiclePosition } from './geometry';
 import type { Edge, Graph } from './graph';
-import { createOccupancy, findLeader, occupancyInsertAtStart, occupancyRemove } from './following';
+import {
+    createOccupancy,
+    findLeader,
+    occupancyInsertAtStart,
+    occupancyInsertByProgress,
+    occupancyRemove,
+} from './following';
 import type { EdgeOccupancy, FollowingContext, LeaderResult } from './following';
 import { calculateIDM, equilibriumGap } from './idm';
-import { connectedLane, entryLanes, highestLaneInto } from './lanes';
+import { connectedLane, entryLanes, highestLaneInto, requiredLane } from './lanes';
+import { evaluateLaneChange } from './mobil';
 import { MetricsCollector } from './metrics';
 import {
     arrivalTimeUnderLimit,
@@ -64,6 +71,25 @@ export class PhysicsEngine {
      * Kept in step with `vehicles`.
      */
     occupancy: Map<string, EdgeOccupancy[]> = new Map();
+
+    /**
+     * Vehicles in the middle of a lane change (ADV-02), in the order they began. Each is in the
+     * list of its target lane (`lane`) and still counts as a vehicle in `laneFrom`; see
+     * docs/design/lanes.md section 12.
+     */
+    changing: Vehicle[] = [];
+
+    /** Turn lane changing off (for tests of the lane model alone). On by default. */
+    laneChangesEnabled = true;
+
+    /**
+     * The lane a vehicle's route needs it in, or null for any (ADV-03 fills it in; lanes.ts). A
+     * property so a test can stand in for the turn lanes.
+     */
+    requiredLaneOf: (v: Vehicle) => number | null = requiredLane;
+
+    /** Lane changes started this run. */
+    laneChangeCount = 0;
 
     /** Entry queues, first in first out: entry road id -> vehicles waiting to enter that road. */
     entryQueues: Map<string, Vehicle[]> = new Map();
@@ -124,7 +150,9 @@ export class PhysicsEngine {
         this.arrivals = new ArrivalGenerator(streams);
         this.followingContext = {
             occupancy: (edge) => this.occupancy.get(edge.id),
-            entryLane: (v, next) => this.entryLaneOnto(v, next),
+            entryLane: (v, next, lane) => this.entryLaneOnto(v, next, lane),
+            changing: this.changing,
+            rearInLane: (edge, lane) => this.rearInLane(edge, lane),
             edgeLength: (edge) => this.getEdgeLength(edge),
             edgeById: (id) => this.syncedGraph?.edges.get(id),
             lightState: (edge, outEdgeId) => this.trafficLights.getState(edge, outEdgeId),
@@ -178,6 +206,7 @@ export class PhysicsEngine {
     }
 
     private leaveEdge(v: Vehicle): void {
+        if (v.laneFrom >= 0) this.endLaneChange(v);
         const occ = this.occupancy.get(v.edge.id)?.[v.lane];
         if (occ) occupancyRemove(occ, v);
     }
@@ -188,21 +217,38 @@ export class PhysicsEngine {
      * the lower lane). Worked out the same way by the leader search and when the vehicle crosses,
      * so the lane it follows is the lane it takes.
      */
-    entryLaneOnto(v: Vehicle, next: Edge): number {
+    entryLaneOnto(v: Vehicle, next: Edge, fromLane: number = v.lane): number {
         const lanesOut = next.laneCount;
         if (lanesOut === 1) return 0;
-        const lo = connectedLane(v.lane, lanesOut);
-        const hi = highestLaneInto(v.lane, v.edge.laneCount, lanesOut);
+        const lo = connectedLane(fromLane, lanesOut);
+        const hi = highestLaneInto(fromLane, v.edge.laneCount, lanesOut);
         return lo === hi ? lo : this.emptiestLane(next, lo, hi);
+    }
+
+    /**
+     * The vehicle nearest the start of a lane: the end of its list, or a vehicle that is changing
+     * out of the lane and has not yet left it (ADV-02), whichever is further back.
+     */
+    rearInLane(edge: Edge, lane: number): Vehicle | null {
+        let best = this.occupancy.get(edge.id)?.[lane]?.last ?? null;
+        for (const c of this.changing) {
+            if (
+                c.edge === edge &&
+                c.laneFrom === lane &&
+                (best === null || c.progress < best.progress)
+            ) {
+                best = c;
+            }
+        }
+        return best;
     }
 
     /** Of the lanes `lo` to `hi` of a road, the one with the most room at its start (ties: the lower). */
     private emptiestLane(edge: Edge, lo: number, hi: number): number {
-        const lists = this.occupancy.get(edge.id);
         let best = lo;
         let bestGap = -Infinity;
         for (let lane = lo; lane <= hi; lane++) {
-            const last = lists?.[lane]?.last;
+            const last = this.rearInLane(edge, lane);
             const gap = last ? last.progress - last.length : Infinity;
             if (gap > bestGap) {
                 best = lane;
@@ -220,6 +266,8 @@ export class PhysicsEngine {
     /** Clears every vehicle, backlog and statistic, as at the start of a run. */
     reset(): void {
         this.vehicles = [];
+        this.changing.length = 0;
+        this.laneChangeCount = 0;
         this.occupancy.clear();
         this.entryQueues.clear();
         this.platoons.clear();
@@ -349,7 +397,7 @@ export class PhysicsEngine {
                 const [lo, hi] = entryLanes(edge, vehicle.route[1]);
                 lane = this.emptiestLane(edge, lo, hi);
             }
-            const last = this.occupancy.get(edge.id)?.[lane]?.last ?? null;
+            const last = this.rearInLane(edge, lane);
             const gap = last === null ? Infinity : last.progress - last.length;
             // Released once there is room for it to enter at a sensible speed (CORE-16): the
             // leader's speed, but no more than `entrySpeedFraction` of the limit. That gap is the
@@ -505,6 +553,75 @@ export class PhysicsEngine {
             base = end;
         }
         return Math.max(cap, -DEFAULT_PARAMS.vehicle.maxDecel);
+    }
+
+    /**
+     * Lane changing (ADV-02, mobil.ts). Each vehicle on a road with more than one lane weighs up
+     * a change every `evalInterval` seconds and, if it is allowed (not within the cooldown of its
+     * last change, not at the line, not holding at a stop), starts one at once. Vehicles are taken
+     * in order and each change is in the lists before the next vehicle looks, so two vehicles never
+     * choose the same gap. No random number is drawn, so no stream moves.
+     */
+    private updateLaneChanges(): void {
+        const mobil = DEFAULT_PARAMS.lanes.mobil;
+        const now = this.nowMs / 1000;
+        for (const v of this.vehicles) {
+            if (v.edge.laneCount < 2 || v.laneFrom >= 0 || now < v.nextLaneEval) continue;
+            v.nextLaneEval = now + mobil.evalInterval;
+            const toLine = this.getEdgeLength(v.edge) - v.progress;
+            const allow =
+                now - v.lastLaneChange >= mobil.cooldown &&
+                toLine > mobil.minToLine &&
+                !v.committed &&
+                v.clearingUntil <= now &&
+                v.stopHoldStart === null;
+            const evaluation = evaluateLaneChange(
+                v,
+                this.followingContext,
+                this.requiredLaneOf(v),
+                allow,
+                now
+            );
+            v.passCap = evaluation.passCap;
+            v.seeking = evaluation.seeking;
+            if (evaluation.lane !== null) this.startLaneChange(v, evaluation.lane, now);
+        }
+    }
+
+    /**
+     * Begins a change into `target`. The vehicle moves to the target lane's list at once, in its
+     * place by `progress`, and stays on `changing` so the lane it is leaving still sees it as a
+     * leader until `endLaneChange` (design lanes.md section 12).
+     */
+    private startLaneChange(v: Vehicle, target: number, now: number): void {
+        const lists = this.occupancy.get(v.edge.id);
+        if (!lists) return;
+        const from = v.lane;
+        // Remember who it pulled out for, so it does not slip straight back behind them.
+        v.returnLane = from;
+        v.returnEdge = v.edge;
+        v.returnRef = findLeader(v, this.followingContext, DEFAULT_PARAMS.lookAhead).vehicle;
+        v.returnUntil = now + DEFAULT_PARAMS.lanes.mobil.returnHoldMax;
+        while (lists.length <= target) lists.push(createOccupancy());
+        occupancyRemove(lists[from], v);
+        v.laneFrom = from;
+        v.lane = target;
+        v.laneT = 0;
+        v.lastLaneChange = now;
+        v.laneChanges++;
+        v.passCap = Infinity;
+        v.seeking = false;
+        occupancyInsertByProgress(lists[target], v);
+        this.changing.push(v);
+        this.laneChangeCount++;
+    }
+
+    /** The change is done (or cut short at the end of the road): the vehicle is in one lane only. */
+    private endLaneChange(v: Vehicle): void {
+        v.laneFrom = -1;
+        v.laneT = 1;
+        const i = this.changing.indexOf(v);
+        if (i >= 0) this.changing.splice(i, 1);
     }
 
     /** Builds the junction table again when the map has changed since it was made. */
@@ -683,12 +800,28 @@ export class PhysicsEngine {
         }
     }
 
+    /**
+     * What lane changing adds to a vehicle's acceleration (ADV-02): the no-undertaking cap from a
+     * slower vehicle in the lane to its right, and a gentle slowing while a needed change is
+     * blocked near the line, to find a gap.
+     */
+    private laneLimited(v: Vehicle, wanted: number): number {
+        const mobil = DEFAULT_PARAMS.lanes.mobil;
+        let a = wanted;
+        if (v.passCap < a) a = v.passCap;
+        if (v.seeking && v.speed > mobil.seekMinSpeed) {
+            a = Math.min(a, -mobil.seekDecelFraction * v.b);
+        }
+        return a;
+    }
+
     updateVehicles(dt: number, graph: Graph): void {
         const { lookAhead } = DEFAULT_PARAMS;
         this.syncedGraph ??= graph;
         this.ensureJunctions(graph);
         this.metrics.sync(graph, this.junctions.junctions);
         this.markClearing();
+        if (this.laneChangesEnabled) this.updateLaneChanges();
         const clockSeconds = this.nowMs / 1000;
 
         // Calculate accelerations
@@ -737,13 +870,12 @@ export class PhysicsEngine {
             }
 
             // Calculate IDM acceleration, then hold back a stopped vehicle that is only now moving off
-            v.acceleration = this.applyStartReaction(
-                v,
-                Math.min(
-                    calculateIDM(v, Math.max(distanceToLeader, MIN_GAP), leaderSpeed),
-                    this.turnAcceleration(v, dt)
-                )
+            let wanted = Math.min(
+                calculateIDM(v, Math.max(distanceToLeader, MIN_GAP), leaderSpeed),
+                this.turnAcceleration(v, dt)
             );
+            if (v.edge.laneCount > 1) wanted = this.laneLimited(v, wanted);
+            v.acceleration = this.applyStartReaction(v, wanted);
         }
 
         // Apply kinematics and routing
@@ -754,6 +886,10 @@ export class PhysicsEngine {
             if (v.speed < 0) v.speed = 0; // Prevent reversing
 
             v.progress += v.speed * dt;
+            if (v.laneFrom >= 0) {
+                v.laneT += dt / DEFAULT_PARAMS.lanes.mobil.changeDuration;
+                if (v.laneT >= 1) this.endLaneChange(v);
+            }
 
             // Take the next road(s) of the route, or leave at the destination
             while (v.progress >= this.getEdgeLength(v.edge)) {
@@ -800,7 +936,7 @@ export class PhysicsEngine {
         const edgeLength = this.getEdgeLength(v.edge);
         const overshot = v.progress - edgeLength;
         const lane = this.entryLaneOnto(v, nextEdge);
-        const last = this.occupancy.get(nextEdge.id)?.[lane]?.last;
+        const last = this.rearInLane(nextEdge, lane);
         if (last && last.progress - last.length - overshot < DEFAULT_PARAMS.vehicle.minEntryGap) {
             v.progress = edgeLength; // wait at the end of the road
             v.speed = 0;
@@ -815,6 +951,8 @@ export class PhysicsEngine {
             );
         }
         v.committed = false;
+        v.passCap = Infinity;
+        v.seeking = false;
         // The front crossed the line a little before the end of this step.
         const now = this.nowMs / 1000;
         this.metrics.onCrossed(

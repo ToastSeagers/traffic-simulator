@@ -168,6 +168,7 @@ describe('lanes: per-lane leader search', () => {
         graph.setDemand([{ from: must(nodes[0]).id, to: must(nodes[2]).id, vehPerHour: 3000 }]);
         const sim = new Simulation(graph, { seed: 3 });
         sim.init();
+        sim.physics.laneChangesEnabled = false; // ADV-02 lets a changing vehicle lead in two lanes
         let checked = 0;
         const used = new Set<number>();
         for (let i = 0; i < 3000; i++) {
@@ -189,6 +190,7 @@ describe('lanes: per-lane leader search', () => {
     it('a stopped vehicle in lane 0 does not block lane 1, but does hold the car behind it in lane 0', () => {
         const { graph, a, b } = corridor(2, 2, 1000);
         const physics = new PhysicsEngine(new StubLights('green'));
+        physics.laneChangesEnabled = false; // this is about the lane model alone (ADV-02 would pass)
         const place = (lane: number, progress: number, speed: number): Vehicle => {
             const v = new Vehicle(a, 0);
             v.route = [a.id, b.id];
