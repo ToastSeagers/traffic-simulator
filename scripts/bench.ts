@@ -17,6 +17,8 @@ const SPACING = Number(process.env.BENCH_SPACING ?? 700); // metres between neig
 const ARM = SPACING; // metres from a boundary junction to its entry and exit point
 const ANCHOR = { lat: -34.0012, lng: 18.4732 };
 /** Vehicles an hour from each entry point to each exit point it can reach. */
+/** BENCH_BENDS=1 puts one bend point (30 m off the straight line) in every road, so the smooth path is timed (UX-15). */
+const BENDS = process.env.BENCH_BENDS === '1';
 const RATE_PER_PAIR = Number(process.env.BENCH_RATE ?? 330);
 
 function toLatLng(x: number, y: number) {
@@ -36,12 +38,35 @@ function buildMap(): string {
     const twoWay = (a: string, b: string, speed: number) => {
         const f = `edge_${edges.length}`;
         const r = `edge_${edges.length + 1}`;
+        const bend = (s: string, e: string) => {
+            if (!BENDS) return [];
+            const p = nodes.find((n) => n.id === s) as { lat: number; lng: number };
+            const q = nodes.find((n) => n.id === e) as { lat: number; lng: number };
+            // The middle of the road pushed 30 m sideways (the same point both ways).
+            const dx = (q.lng - p.lng) * Math.cos((p.lat * Math.PI) / 180) * 111_320;
+            const dy = (q.lat - p.lat) * 111_320;
+            const len = Math.hypot(dx, dy) || 1;
+            const side = s < e ? 1 : -1;
+            return [
+                {
+                    lat: Number(
+                        ((p.lat + q.lat) / 2 + (side * 30 * dx) / len / 111_320).toFixed(6)
+                    ),
+                    lng: Number(
+                        (
+                            (p.lng + q.lng) / 2 -
+                            (side * 30 * dy) / len / (111_320 * Math.cos((p.lat * Math.PI) / 180))
+                        ).toFixed(6)
+                    ),
+                },
+            ];
+        };
         const mk = (id: string, s: string, e: string, paired: string) => ({
             id,
             startNodeId: s,
             endNodeId: e,
             speedLimit: speed,
-            controlPoints: [],
+            controlPoints: bend(s, e),
             pairedEdgeId: paired,
         });
         edges.push(mk(f, a, b, r), mk(r, b, a, f));

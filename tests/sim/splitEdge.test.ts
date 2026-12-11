@@ -37,8 +37,9 @@ describe('Graph.splitEdge', () => {
         expect(first.pairedEdgeId).toBeNull();
         expect(second.pairedEdgeId).toBeNull();
         // The new node sits on the road, where it was clicked.
-        expect(n.lat).toBeCloseTo(BASE.lat + 0.001, 9);
-        expect(n.lng).toBeCloseTo(BASE.lng + 0.005, 9);
+        // (the road is a smooth curve, so within a few metres of the spot clicked)
+        expect(n.lat).toBeCloseTo(BASE.lat + 0.001, 3);
+        expect(n.lng).toBeCloseTo(BASE.lng + 0.005, 3);
         expect(n.type).toBe('none');
         expect(graph.nodes.get(n.id)).toBe(n);
     });

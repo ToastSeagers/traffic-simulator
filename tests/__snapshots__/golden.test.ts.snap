@@ -220,7 +220,7 @@ exports[`golden run: Kenilworth Murray Road > matches the recorded state at 10, 
       },
       {
         "edge": "edge_7",
-        "progress": 194.001,
+        "progress": 194.124,
         "speed": 0.002,
       },
       {
@@ -235,7 +235,7 @@ exports[`golden run: Kenilworth Murray Road > matches the recorded state at 10, 
       },
       {
         "edge": "edge_7",
-        "progress": 187.458,
+        "progress": 187.581,
         "speed": 0.076,
       },
       {
@@ -260,7 +260,7 @@ exports[`golden run: Kenilworth Murray Road > matches the recorded state at 10, 
       },
       {
         "edge": "edge_7",
-        "progress": 180.826,
+        "progress": 180.95,
         "speed": 0.154,
       },
       {
@@ -275,7 +275,7 @@ exports[`golden run: Kenilworth Murray Road > matches the recorded state at 10, 
       },
       {
         "edge": "edge_7",
-        "progress": 174.028,
+        "progress": 174.151,
         "speed": 0.398,
       },
       {
@@ -320,7 +320,7 @@ exports[`golden run: Kenilworth Murray Road > matches the recorded state at 10, 
       },
       {
         "edge": "edge_7",
-        "progress": 166.543,
+        "progress": 166.667,
         "speed": 1.117,
       },
       {
@@ -335,7 +335,7 @@ exports[`golden run: Kenilworth Murray Road > matches the recorded state at 10, 
       },
       {
         "edge": "edge_7",
-        "progress": 157.749,
+        "progress": 157.872,
         "speed": 2.229,
       },
       {
@@ -350,7 +350,7 @@ exports[`golden run: Kenilworth Murray Road > matches the recorded state at 10, 
       },
       {
         "edge": "edge_7",
-        "progress": 147.49,
+        "progress": 147.613,
         "speed": 3.238,
       },
       {
@@ -360,7 +360,7 @@ exports[`golden run: Kenilworth Murray Road > matches the recorded state at 10, 
       },
       {
         "edge": "edge_7",
-        "progress": 136.41,
+        "progress": 136.533,
         "speed": 3.518,
       },
       {
@@ -375,7 +375,7 @@ exports[`golden run: Kenilworth Murray Road > matches the recorded state at 10, 
       },
       {
         "edge": "edge_7",
-        "progress": 125.582,
+        "progress": 125.706,
         "speed": 3.064,
       },
       {
@@ -385,7 +385,7 @@ exports[`golden run: Kenilworth Murray Road > matches the recorded state at 10, 
       },
       {
         "edge": "edge_7",
-        "progress": 115.64,
+        "progress": 115.763,
         "speed": 2.34,
       },
       {
@@ -395,7 +395,7 @@ exports[`golden run: Kenilworth Murray Road > matches the recorded state at 10, 
       },
       {
         "edge": "edge_7",
-        "progress": 106.668,
+        "progress": 106.791,
         "speed": 1.642,
       },
       {
@@ -405,7 +405,7 @@ exports[`golden run: Kenilworth Murray Road > matches the recorded state at 10, 
       },
       {
         "edge": "edge_7",
-        "progress": 98.525,
+        "progress": 98.648,
         "speed": 1.062,
       },
       {
@@ -415,7 +415,7 @@ exports[`golden run: Kenilworth Murray Road > matches the recorded state at 10, 
       },
       {
         "edge": "edge_7",
-        "progress": 91.026,
+        "progress": 91.149,
         "speed": 0.615,
       },
       {
@@ -425,7 +425,7 @@ exports[`golden run: Kenilworth Murray Road > matches the recorded state at 10, 
       },
       {
         "edge": "edge_7",
-        "progress": 84,
+        "progress": 84.124,
         "speed": 0.284,
       },
       {
@@ -435,7 +435,7 @@ exports[`golden run: Kenilworth Murray Road > matches the recorded state at 10, 
       },
       {
         "edge": "edge_7",
-        "progress": 77.318,
+        "progress": 77.442,
         "speed": 0.074,
       },
       {
@@ -450,7 +450,7 @@ exports[`golden run: Kenilworth Murray Road > matches the recorded state at 10, 
       },
       {
         "edge": "edge_7",
-        "progress": 70.779,
+        "progress": 70.903,
         "speed": 0.023,
       },
       {
@@ -460,7 +460,7 @@ exports[`golden run: Kenilworth Murray Road > matches the recorded state at 10, 
       },
       {
         "edge": "edge_7",
-        "progress": 64.247,
+        "progress": 64.371,
         "speed": 0.067,
       },
       {
@@ -475,7 +475,7 @@ exports[`golden run: Kenilworth Murray Road > matches the recorded state at 10, 
       },
       {
         "edge": "edge_7",
-        "progress": 57.569,
+        "progress": 57.693,
         "speed": 0.253,
       },
       {
@@ -490,7 +490,7 @@ exports[`golden run: Kenilworth Murray Road > matches the recorded state at 10, 
       },
       {
         "edge": "edge_7",
-        "progress": 50.539,
+        "progress": 50.663,
         "speed": 0.616,
       },
       {
@@ -510,7 +510,7 @@ exports[`golden run: Kenilworth Murray Road > matches the recorded state at 10, 
       },
       {
         "edge": "edge_7",
-        "progress": 42.934,
+        "progress": 43.057,
         "speed": 1.146,
       },
       {
@@ -535,7 +535,7 @@ exports[`golden run: Kenilworth Murray Road > matches the recorded state at 10, 
       },
       {
         "edge": "edge_7",
-        "progress": 34.584,
+        "progress": 34.708,
         "speed": 1.772,
       },
       {
@@ -550,7 +550,7 @@ exports[`golden run: Kenilworth Murray Road > matches the recorded state at 10, 
       },
       {
         "edge": "edge_7",
-        "progress": 25.462,
+        "progress": 25.585,
         "speed": 2.349,
       },
       {
@@ -590,8 +590,8 @@ exports[`golden run: Kenilworth Murray Road > matches the recorded state at 10, 
       },
       {
         "edge": "edge_7",
-        "progress": 15.749,
-        "speed": 2.693,
+        "progress": 15.873,
+        "speed": 2.694,
       },
       {
         "edge": "edge_5",
@@ -605,8 +605,8 @@ exports[`golden run: Kenilworth Murray Road > matches the recorded state at 10, 
       },
       {
         "edge": "edge_7",
-        "progress": 5.979,
-        "speed": 2.682,
+        "progress": 6.058,
+        "speed": 2.716,
       },
     ],
   },
@@ -659,7 +659,7 @@ exports[`golden run: Kenilworth Murray Road > matches the recorded state at 10, 
       },
       {
         "edge": "edge_6",
-        "progress": 1.733,
+        "progress": 1.735,
         "speed": 5.4,
       },
       {
@@ -684,13 +684,13 @@ exports[`golden run: Kenilworth Murray Road > matches the recorded state at 10, 
       },
       {
         "edge": "edge_7",
-        "progress": 185.327,
-        "speed": 2.985,
+        "progress": 185.455,
+        "speed": 2.986,
       },
       {
         "edge": "edge_7",
-        "progress": 176.378,
-        "speed": 1.689,
+        "progress": 176.504,
+        "speed": 1.693,
       },
       {
         "edge": "edge_0",
@@ -704,8 +704,8 @@ exports[`golden run: Kenilworth Murray Road > matches the recorded state at 10, 
       },
       {
         "edge": "edge_7",
-        "progress": 167.822,
-        "speed": 1.944,
+        "progress": 167.938,
+        "speed": 1.953,
       },
       {
         "edge": "edge_0",
@@ -719,8 +719,8 @@ exports[`golden run: Kenilworth Murray Road > matches the recorded state at 10, 
       },
       {
         "edge": "edge_7",
-        "progress": 157.521,
-        "speed": 3.471,
+        "progress": 157.619,
+        "speed": 3.484,
       },
       {
         "edge": "edge_5",
@@ -739,8 +739,8 @@ exports[`golden run: Kenilworth Murray Road > matches the recorded state at 10, 
       },
       {
         "edge": "edge_7",
-        "progress": 143.442,
-        "speed": 6.101,
+        "progress": 143.515,
+        "speed": 6.118,
       },
       {
         "edge": "edge_0",
@@ -759,13 +759,13 @@ exports[`golden run: Kenilworth Murray Road > matches the recorded state at 10, 
       },
       {
         "edge": "edge_7",
-        "progress": 124.057,
-        "speed": 9.239,
+        "progress": 124.1,
+        "speed": 9.256,
       },
       {
         "edge": "edge_7",
-        "progress": 97.552,
-        "speed": 11.831,
+        "progress": 97.568,
+        "speed": 11.84,
       },
       {
         "edge": "edge_0",
@@ -789,8 +789,8 @@ exports[`golden run: Kenilworth Murray Road > matches the recorded state at 10, 
       },
       {
         "edge": "edge_7",
-        "progress": 71.594,
-        "speed": 12.741,
+        "progress": 71.6,
+        "speed": 12.745,
       },
       {
         "edge": "edge_5",
@@ -799,8 +799,8 @@ exports[`golden run: Kenilworth Murray Road > matches the recorded state at 10, 
       },
       {
         "edge": "edge_7",
-        "progress": 41.822,
-        "speed": 12.051,
+        "progress": 41.823,
+        "speed": 12.052,
       },
       {
         "edge": "edge_0",
@@ -814,7 +814,7 @@ exports[`golden run: Kenilworth Murray Road > matches the recorded state at 10, 
       },
       {
         "edge": "edge_7",
-        "progress": 17.751,
+        "progress": 17.752,
         "speed": 11.9,
       },
       {
@@ -838,8 +838,8 @@ exports[`golden run: Kenilworth Murray Road > matches the recorded state at 10, 
     "vehicles": [
       {
         "edge": "edge_6",
-        "progress": 263.852,
-        "speed": 17.041,
+        "progress": 263.849,
+        "speed": 17.04,
       },
       {
         "edge": "edge_3",
@@ -848,7 +848,7 @@ exports[`golden run: Kenilworth Murray Road > matches the recorded state at 10, 
       },
       {
         "edge": "edge_6",
-        "progress": 209.572,
+        "progress": 209.571,
         "speed": 15.547,
       },
       {
@@ -878,12 +878,12 @@ exports[`golden run: Kenilworth Murray Road > matches the recorded state at 10, 
       },
       {
         "edge": "edge_5",
-        "progress": 191.794,
+        "progress": 191.793,
         "speed": 0,
       },
       {
         "edge": "edge_6",
-        "progress": 344.665,
+        "progress": 344.626,
         "speed": 15.023,
       },
       {
@@ -893,8 +893,8 @@ exports[`golden run: Kenilworth Murray Road > matches the recorded state at 10, 
       },
       {
         "edge": "edge_5",
-        "progress": 184.239,
-        "speed": 1.211,
+        "progress": 184.237,
+        "speed": 1.212,
       },
       {
         "edge": "edge_6",
@@ -908,8 +908,8 @@ exports[`golden run: Kenilworth Murray Road > matches the recorded state at 10, 
       },
       {
         "edge": "edge_5",
-        "progress": 175.32,
-        "speed": 2.156,
+        "progress": 175.319,
+        "speed": 2.155,
       },
       {
         "edge": "edge_3",
@@ -933,8 +933,8 @@ exports[`golden run: Kenilworth Murray Road > matches the recorded state at 10, 
       },
       {
         "edge": "edge_6",
-        "progress": 22.348,
-        "speed": 10.121,
+        "progress": 22.325,
+        "speed": 10.113,
       },
       {
         "edge": "edge_0",
@@ -953,13 +953,13 @@ exports[`golden run: Kenilworth Murray Road > matches the recorded state at 10, 
       },
       {
         "edge": "edge_6",
-        "progress": 0.828,
-        "speed": 6.602,
+        "progress": 0.821,
+        "speed": 6.593,
       },
       {
         "edge": "edge_7",
-        "progress": 181.162,
-        "speed": 5.031,
+        "progress": 181.285,
+        "speed": 5.03,
       },
       {
         "edge": "edge_0",
@@ -983,7 +983,7 @@ exports[`golden run: Kenilworth Murray Road > matches the recorded state at 10, 
       },
       {
         "edge": "edge_7",
-        "progress": 168.762,
+        "progress": 168.885,
         "speed": 3.435,
       },
       {
@@ -993,7 +993,7 @@ exports[`golden run: Kenilworth Murray Road > matches the recorded state at 10, 
       },
       {
         "edge": "edge_7",
-        "progress": 158.671,
+        "progress": 158.794,
         "speed": 2.123,
       },
       {
@@ -1008,7 +1008,7 @@ exports[`golden run: Kenilworth Murray Road > matches the recorded state at 10, 
       },
       {
         "edge": "edge_7",
-        "progress": 150.143,
+        "progress": 150.267,
         "speed": 1.185,
       },
       {
@@ -1023,7 +1023,7 @@ exports[`golden run: Kenilworth Murray Road > matches the recorded state at 10, 
       },
       {
         "edge": "edge_7",
-        "progress": 142.619,
+        "progress": 142.743,
         "speed": 0.564,
       },
       {
@@ -1043,7 +1043,7 @@ exports[`golden run: Kenilworth Murray Road > matches the recorded state at 10, 
       },
       {
         "edge": "edge_7",
-        "progress": 135.703,
+        "progress": 135.826,
         "speed": 0.184,
       },
       {
@@ -1058,7 +1058,7 @@ exports[`golden run: Kenilworth Murray Road > matches the recorded state at 10, 
       },
       {
         "edge": "edge_7",
-        "progress": 129.114,
+        "progress": 129.237,
         "speed": 0.032,
       },
       {
@@ -1073,7 +1073,7 @@ exports[`golden run: Kenilworth Murray Road > matches the recorded state at 10, 
       },
       {
         "edge": "edge_7",
-        "progress": 122.608,
+        "progress": 122.732,
         "speed": 0,
       },
       {
@@ -1088,7 +1088,7 @@ exports[`golden run: Kenilworth Murray Road > matches the recorded state at 10, 
       },
       {
         "edge": "edge_7",
-        "progress": 116.117,
+        "progress": 116.24,
         "speed": 0,
       },
       {
@@ -1103,7 +1103,7 @@ exports[`golden run: Kenilworth Murray Road > matches the recorded state at 10, 
       },
       {
         "edge": "edge_7",
-        "progress": 109.623,
+        "progress": 109.746,
         "speed": 0.015,
       },
       {
@@ -1128,7 +1128,7 @@ exports[`golden run: Kenilworth Murray Road > matches the recorded state at 10, 
       },
       {
         "edge": "edge_7",
-        "progress": 103.056,
+        "progress": 103.18,
         "speed": 0.137,
       },
       {
@@ -1143,8 +1143,8 @@ exports[`golden run: Kenilworth Murray Road > matches the recorded state at 10, 
       },
       {
         "edge": "edge_7",
-        "progress": 96.05,
-        "speed": 0.678,
+        "progress": 96.172,
+        "speed": 0.68,
       },
       {
         "edge": "edge_5",
@@ -1188,8 +1188,8 @@ exports[`golden run: Kenilworth Murray Road > matches the recorded state at 10, 
       },
       {
         "edge": "edge_7",
-        "progress": 35.765,
-        "speed": 10.224,
+        "progress": 35.823,
+        "speed": 10.234,
       },
       {
         "edge": "edge_5",
@@ -1203,8 +1203,8 @@ exports[`golden run: Kenilworth Murray Road > matches the recorded state at 10, 
       },
       {
         "edge": "edge_7",
-        "progress": 16.632,
-        "speed": 9.563,
+        "progress": 16.659,
+        "speed": 9.578,
       },
       {
         "edge": "edge_0",

@@ -29,7 +29,7 @@ export class MapFileError extends Error {
 }
 
 import { LIMITS } from './validate';
-import { nearestPointOnPath } from './geometry';
+import { controlSegmentOfPath, edgePath, nearestPointOnPath } from './geometry';
 import { groupEdgesIntoPhases, DEFAULT_GREEN_SECONDS } from './phaseGroups';
 import { clonePlan, readSignalPlan, renamedRoads, withoutRoads } from './signalPlan';
 import { cloneBans, readBannedTurns, renamedBans, withoutBansOn } from './bannedTurns';
@@ -362,11 +362,8 @@ export class Graph {
      */
     splitEdge(edge: Edge, lat: number, lng: number): Node {
         const mate = this.reverseOf(edge);
-        const at = nearestPointOnPath(
-            [edge.startNode, ...edge.controlPoints, edge.endNode],
-            lat,
-            lng
-        );
+        // On the drawn curve, not the straight lines between the bend points.
+        const at = nearestPointOnPath(edgePath(edge), lat, lng);
         const node = new Node(`node_${this.nodeCounter++}`, at.lat, at.lng);
         this.nodes.set(node.id, node);
         const [first, second] = this._splitAt(edge, node);
@@ -392,8 +389,8 @@ export class Graph {
 
     /** Replaces one road by two that meet at `node` (already added). Does not notify or pair. */
     private _splitAt(edge: Edge, node: Node): [Edge, Edge] {
-        const path = [edge.startNode, ...edge.controlPoints, edge.endNode];
-        const { index } = nearestPointOnPath(path, node.lat, node.lng);
+        const along = nearestPointOnPath(edgePath(edge), node.lat, node.lng).index;
+        const index = controlSegmentOfPath(edge, along);
         const copy = (points: LatLng[]): LatLng[] =>
             points.map((p) => ({ lat: p.lat, lng: p.lng }));
         const first = new Edge(`edge_${this.edgeCounter++}`, edge.startNode, node, edge.speedLimit);
