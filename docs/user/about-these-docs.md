@@ -21,6 +21,12 @@ This is **option B with a thin A** from the documentation plan: a docs section b
 
 Toast Seagers asked Claude to make the choices below on his behalf, and they were made on 12 December 2026. They are recorded, with their reasons and how to undo them, in [the decisions file](../decisions.md). He can overturn any of them.
 
+## How the guide is built
+
+You do not need this to read the guide. It is here for people who edit it.
+
+Run `npm run docs` to build the guide into `dist/docs/`, or `npm run build` to build the app and the guide together. `npm run docs:serve` builds it, shows it at <http://localhost:4174/docs/> and rebuilds when you save a page. The build turns each Markdown file into one page, adds the contents list, the heading links, the page banners and the search index, and removes the hidden verification comments. It stops with an error if a page has no front matter or a link points at a page that does not exist.
+
 ## Versions
 
 - Every page says which app version it is true for (`applies_to`) and when it was last checked against the app (`last_verified`).

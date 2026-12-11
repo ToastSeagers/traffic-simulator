@@ -36,7 +36,9 @@ Run from the repo root. Needs Node.js 22.12 or newer in the 22 line, or Node.js 
 |---|---|
 | `npm install` | Install dependencies |
 | `npm run dev` | Vite dev server with hot reload |
-| `npm run build` | Production build into `dist/` |
+| `npm run build` | Production build into `dist/`: Vite first (it empties `dist/`), then the user guide into `dist/docs/` (DOC-13) |
+| `npm run docs` | Build only the guide: `docs/user/*.md` into `dist/docs/` (a few seconds, no Vite) |
+| `npm run docs:serve` | Build the guide, serve it at http://localhost:4174/docs/ and rebuild when a guide file changes. `npm run dev` also serves `/docs/`, from whatever `npm run docs` last wrote |
 | `npm run preview` | Serve the built `dist/` locally |
 | `npm test` | Run Vitest once (`vitest run`) |
 | `npm run test:watch` | Vitest in watch mode |
@@ -185,6 +187,7 @@ src/
     ui/exportActions.ts   the "Map name for downloads and reports" field in the panel (EXP-05)
     seedControl.ts        the run number box and its "Pick random" button (the app may use Math.random, the core may not)
     dom.ts                byId(): getElementById that throws when the element is missing
+scripts/build-docs.mjs    builds the guide (DOC-13): `docs/user/*.md` to `dist/docs/*.html` with remark; pure helpers in scripts/docs/lib.mjs (tested in tests/scripts/), look and search in scripts/docs/assets/ (docs.css, docs.js)
 tsconfig.sim.json         compiles src/sim with no DOM lib, so browser APIs there fail to compile
 public/                   copied as is into the build (includes help.md, the in-app Help text)
 examples/                 kenilworth-murray-road.json, the map the golden test and boundary test run on
@@ -282,6 +285,17 @@ Any task that changes how something looks or is laid out (editor, panels, dashbo
 Any change a user can see, or that changes what a number means, must update `docs/user/` in the same pull request: the reference page, the guide page, `docs/user/whats-new.md`, the page's `applies_to` and `last_verified`, its `_sources.json` entry, and any `<!-- verified: ... -->` comment whose line changed. If a limit is fixed, update the limits page and its `status`. If you add a feature that is not documented yet, add the page or mark it `planned`. Use plain words, South African English and no em-dashes. If nothing user-visible changed, say so in the pull request. `.github/pull_request_template.md` has the checklist.
 
 `docs/user/` holds the guide (DOC-01 set up the plan and skeleton). Where it lives and why is in `docs/user/about-these-docs.md` and `docs/decisions.md`. **Read `docs/user/STYLE.md` before writing or editing any page**: it has the writing rules, front matter, banners and verification comments. Most pages are still stubs with `status: planned`; `whats-new.md` and `about-these-docs.md` are complete. The in-app Help text in `public/help.md` is updated in the same branch.
+
+### How the guide is built (DOC-13)
+
+`scripts/build-docs.mjs` turns every `docs/user/*.md` into `dist/docs/<name>.html`. It skips `STYLE.md`, `_sources.json` and any file starting with `_`. Rules it applies, so write pages to match:
+
+- Front matter needs `title`, `status` (`ready`, `partial`, `planned`) and `applies_to`, or the build fails. `needs` and `last_verified` feed the banner and header. Optional: `numbers: false` (or `true`) to drop (or force) the "What the numbers mean" banner (it is on every page except `index`, page 11, glossary, about and what's new), and `print: landscape` (or `portrait`; the count sheet is landscape by default).
+- The page's own first `# H1` is dropped: the front matter `title` is the heading. Headings get GitHub-style ids (`## Cycle length` is `#cycle-length`) and a `#` link.
+- `<!-- ... -->` comments are removed from the output. Links to `other-page.md#id` become `other-page.html#id`; a link to a page or file that does not exist fails the build; a link to a missing heading only warns. Links to `STYLE.md` or `../decisions.md` go to GitHub.
+- `img/` and `examples/` under `docs/user/` are copied. The contents order comes from the file names: `index`, the numbered pages by number, the appendices, then the support pages (the lists are in `scripts/docs/lib.mjs`).
+- The search box reads `search-index.json` (titles and headings) and needs JavaScript; everything else works without it.
+- Look: `scripts/docs/assets/docs.css`, dark by default and light when the reader's system asks, colours copied from `index.css`. No external fonts or requests.
 
 ## Git and secrets
 
