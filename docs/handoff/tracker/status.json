@@ -173,7 +173,7 @@
  ],
  "CORE-05": [
   "done",
-  "Merged (task/CORE-05-lookahead). Cars see the car ahead on the next roads of their route (150 m), stop when the next road is full and see a red further on; no overlaps at merges (no priority yet, CORE-06). Golden updated."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/33. Cars see the car ahead on the next roads of their route (150 m), stop when the next road is full and see a red further on; no overlaps at merges (no priority yet, CORE-06). Golden updated."
  ],
  "UX-16": [
   "done",
@@ -325,6 +325,10 @@
  ],
  "REPO-02": [
   "done",
-  "Merged (task/DEC-01-owner-decisions). Decided 12 Dec 2026 on Toast's behalf (docs/decisions.md): MIT for the code, CC BY 4.0 for the user guide, OpenStreetMap data stays ODbL. LICENSE, package.json license and the README Licence section."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/69. Decided 12 Dec 2026 on Toast's behalf (docs/decisions.md): MIT for the code, CC BY 4.0 for the user guide, OpenStreetMap data stays ODbL. LICENSE, package.json license and the README Licence section."
+ ],
+ "UX-14": [
+  "done",
+  "Merged (task/UX-14-leave-warning). Decided 12 Dec 2026 (docs/decisions.md): warn only when work would really be lost. The browser asks before leaving only if the map has changes since the last export, import, example or Start fresh AND autosave is not working; an \"Unsaved changes\" marker shows by Export Map in that case. Browser: with autosave working no marker and no prompt after an edit; with autosave broken (storage throwing) marker and prompt; after Export both cleared; next edit brings them back."
  ]
 }

@@ -12,6 +12,10 @@ time: "3 min read"
 
 This page lists the changes you can see in the Traffic Simulator, newest first. Each entry says what changed for you, so you can tell whether an old result still means what you think it means.
 
+## 12 December 2026
+
+- **A warning when you would lose your map.** If the browser will not let the simulator save your map, the page now says **Unsaved changes** beside Export Map once you have changed the map since your last export, import or example, and it asks you to confirm before you close or refresh the page. With autosave working, nothing changes: the map is kept, and there is no warning. An empty map never asks.
+
 ## 11 December 2026
 
 - **Choose which lanes get green.** In a traffic light's phases, a movement that two or more lanes can make now has a **Green for** row of lane buttons (**Lane 1** is the kerb lane, on the left). Light only the lanes you want, for example the top lane for a right turn that two lanes may make, and the phase list says it in words ("Heading North: right, lane 3 only"). Only lanes whose turn arrows allow the movement are offered. If you change the arrows later so a chosen lane can no longer make the turn, the light ignores that lane and the panel tells you. It works with Undo and in scenarios like any other light change. Lights you have not changed give exactly the same results as before.

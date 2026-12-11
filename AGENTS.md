@@ -149,6 +149,7 @@ src/
     io/mapFile.ts         export to and import from a map file in the browser
     autosave.ts           Autosave: saves the map and view to localStorage (key trafficSim.autosave.v1, 500 ms after the last edit, view after 1 s), restores it through Graph.fromJSON, pauses on another tab's change (UX-02); pure and tested with a fake storage
     startup.ts            startSession(): what happens when the page opens: autosave restore, the example picker, the welcome, the empty-map start (UX-02, UX-07). Its styles are in ui/startup.css
+    unsaved.ts            Unsaved changes (UX-14): `shouldWarnOnLeave` (beforeunload only when the map has changes not in a file, autosave is not working, the map is not empty and the page is over a second old) and `UnsavedChanges`, which compares the project text (without view or run number) with the last export, import, example load or Start fresh. The Export Map button shows "Unsaved changes" in the same case; pure and tested
     io/examples.ts        reads public/examples/index.json and fetches an example map (relative URLs, so a sub-path deploy works)
     ui/welcome.ts         the welcome <dialog> (first visit only, localStorage key trafficSim.welcomeSeen) and its show/seen rules
     ui/notice.ts          showNotice(): a notice with buttons under the Help button (restored map, other tab, autosave off)

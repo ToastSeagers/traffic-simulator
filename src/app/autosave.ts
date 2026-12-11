@@ -142,6 +142,8 @@ export interface AutosaveOptions {
     now?: () => Date;
     /** Called once when saving fails or storage is missing ("Autosave is off in this browser"). */
     onProblem?: () => void;
+    /** Called after every attempt to write, saved or failed, so the page can show `ok` again (UX-14). */
+    onSaveAttempt?: () => void;
     /**
      * Puts a map file's text into the graph. It must throw when the text is not a valid map (the
      * default, `graph.fromJSON`, does). The app passes one that also resets the run and moves the map.
@@ -164,6 +166,7 @@ export class Autosave {
     private readonly storage: StorageLike | null;
     private readonly now: () => Date;
     private readonly onProblem: () => void;
+    private readonly onSaveAttempt: () => void;
     private readonly loader: (mapText: string, view: MapView | null) => void;
     private readonly serialise: () => string;
     private readonly mapSaver: Debounce;
@@ -186,6 +189,7 @@ export class Autosave {
         this.storage = options.storage;
         this.now = options.now ?? (() => new Date());
         this.onProblem = options.onProblem ?? (() => {});
+        this.onSaveAttempt = options.onSaveAttempt ?? (() => {});
         this.loader =
             options.load ??
             ((text, view) => {
@@ -340,6 +344,7 @@ export class Autosave {
         } catch {
             this.markFailed();
         }
+        this.onSaveAttempt();
     }
 
     private removeEntry(): void {
