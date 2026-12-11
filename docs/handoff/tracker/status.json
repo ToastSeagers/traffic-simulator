@@ -333,6 +333,10 @@
  ],
  "BUG-16": [
   "done",
-  "Merged (task/BUG-16-kenilworth-demand). Added 12 Dec 2026 from docs/decisions.md. The featured Kenilworth example is a one-light T-junction whose trips asked for 7,200 veh/h against greens of 5 and 10 s in a 25 s cycle (Y 3.0, waiting to enter grew by about 500 every 5 minutes). Trips scaled evenly to 10% (Y 0.30): seeds 1 to 8 run without gridlock, mean delay 19 to 25 s, longest queue 5 to 14. The greens stay because the regression test ties the file to the golden map. Its description no longer claims several lights; help points to the OpenStreetMap import for the real network."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/71. Added 12 Dec 2026 from docs/decisions.md. The featured Kenilworth example is a one-light T-junction whose trips asked for 7,200 veh/h against greens of 5 and 10 s in a 25 s cycle (Y 3.0, waiting to enter grew by about 500 every 5 minutes). Trips scaled evenly to 10% (Y 0.30): seeds 1 to 8 run without gridlock, mean delay 19 to 25 s, longest queue 5 to 14. The greens stay because the regression test ties the file to the golden map. Its description no longer claims several lights; help points to the OpenStreetMap import for the real network."
+ ],
+ "DOC-01": [
+  "done",
+  "Merged (task/DOC-01-docs-plan). Decided 12 Dec 2026 (docs/decisions.md): option B with a thin A. docs/user/ now holds about-these-docs.md (the choice, build plan, versioning, CC BY 4.0, English only, where to report mistakes), STYLE.md (the conventions, so later agents need not read the brief), 40 stub pages with front matter (status planned, a task field naming the DOC task that finishes each), _sources.json, glossary seed and img/. Six pages added for features built after the brief: 12 lanes and arrows, 13 vehicle types and stops, 14 OpenStreetMap import, 15 actuated lights and green waves, 16 the optimiser, 17 saving, sharing and exporting."
  ]
 }
