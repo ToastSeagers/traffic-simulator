@@ -186,6 +186,17 @@ export interface ImportSummary {
         /** Not imported, with the reason. */
         notImported: { total: number; viaWay: number; unmatched: number; unsupported: number };
     };
+    /** What OSM-08 did with bus stops and taxi ranks. */
+    stops: {
+        /** In the response, after platforms that duplicate a bus stop are folded in. */
+        found: { bus: number; taxi: number };
+        /** Now on a road (`bay` of them in a bay). */
+        imported: { bus: number; taxi: number; bay: number };
+        /** Within 8 m of another stop on the same road, so the two became one. */
+        merged: number;
+        /** Not imported, with the reason. */
+        skipped: { total: number; tooFar: number; tooShort: number; tooMany: number };
+    };
     warnings: ImportWarning[];
 }
 

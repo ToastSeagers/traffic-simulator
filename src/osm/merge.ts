@@ -11,11 +11,25 @@
  * - A road that is already there (same two junctions) is not added twice, and neither is one that
  *   runs along an existing road between junctions it has joined.
  * - Banned turns (OSM-09) of imported junctions come along with the new ids of their roads.
+ * - Bus stops and taxi ranks (OSM-08) of imported roads come along, and the stops already on your roads
+ *   stay. An imported road that is already there gives its stops to the road in your map, except
+ *   ones within `MIN_STOP_GAP` of a stop you have (so adding the same area twice adds nothing).
  * - An imported boundary point that lands on the existing map stops being a boundary point: the edge
  *   of the box is no longer an edge of the map. The existing junction keeps its own type, and picks
  *   up an imported traffic light or stop sign only when it had no control of its own.
  */
-import { Graph, banTurn, copyOsmFields, nearestPointOnPath } from '../sim';
+import {
+    Graph,
+    MIN_STOP_GAP,
+    MAX_STOPS_PER_ROAD,
+    banTurn,
+    cachedEdgeLength,
+    clampStopPosition,
+    cloneStops,
+    copyOsmFields,
+    nearestPointOnPath,
+    sortedStops,
+} from '../sim';
 import type { Edge, LatLng, Node } from '../sim';
 import { MAX_IMPORT_EDGES, MAX_IMPORT_NODES } from './config';
 import { createProjection } from './context';
@@ -54,6 +68,8 @@ export interface MergeSummary {
     boundaryAdded: number;
     /** Imported boundary points that landed on the existing map and are no longer boundary points. */
     boundaryJoined: number;
+    /** Bus stops and taxi ranks added to the map (on new roads, or on roads that were already there). */
+    stopsAdded: number;
     /** Existing junctions that took an imported traffic light or stop sign. */
     controlsTaken: number;
 }
@@ -168,6 +184,7 @@ const emptySummary = (): MergeSummary => ({
     boundaryAdded: 0,
     boundaryJoined: 0,
     controlsTaken: 0,
+    stopsAdded: 0,
 });
 
 function cloneGraph(g: Graph): Graph {
@@ -373,9 +390,29 @@ export function mergeGraphs(base: Graph, incoming: Graph): MergeResult {
         }
         made.controlPoints = e.controlPoints.map((p) => ({ lat: p.lat, lng: p.lng }));
         copyOsmFields(e, made);
+        if (e.stops !== undefined && e.stops.length > 0) {
+            made.stops = cloneStops(e.stops);
+            summary.stopsAdded += e.stops.length;
+        }
         if (e.endControl !== undefined) made.endControl = e.endControl;
         added.set(e.id, made);
         summary.edgesAdded++;
+    }
+    // A road that was already there takes the imported stops it has no stop near (OSM-08), with
+    // their place along it scaled to its own length in case the two lines differ a little.
+    for (const [id, existing] of matchedExisting) {
+        const incomingStops = incoming.edges.get(id)?.stops;
+        if (incomingStops === undefined || incomingStops.length === 0) continue;
+        const theirLength = cachedEdgeLength(incoming.edges.get(id) as Edge);
+        const ratio = theirLength > 0 ? cachedEdgeLength(existing) / theirLength : 1;
+        for (const stop of incomingStops) {
+            const list = existing.stops ?? [];
+            const s = clampStopPosition(stop.s * ratio, cachedEdgeLength(existing));
+            if (s === null || list.length >= MAX_STOPS_PER_ROAD) continue;
+            if (list.some((x) => Math.abs(x.s - s) < MIN_STOP_GAP)) continue;
+            existing.stops = sortedStops([...list, { ...stop, s: Math.round(s * 100) / 100 }]);
+            summary.stopsAdded++;
+        }
     }
     // Two-way roads: pair the halves that were both added, or the new half with an unpaired old one.
     for (const [id, made] of added) {

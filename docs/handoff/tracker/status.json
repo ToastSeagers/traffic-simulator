@@ -309,6 +309,10 @@
  ],
  "BUG-14": [
   "done",
-  "Merged (task/BUG-14-small-fixes). Added 11 Dec 2026 from browser testing. (1) One global [hidden] rule replaces 17 per-rule fixes, so idle progress bars no longer show. (2) Compare, Signal timings, Green waves and Calibration panels load lazily once the page is idle; package.json sideEffects lets src/sim tree-shake; main chunk 567 kB to 468 kB, no build warning. (3) The banned-turns run test and the mobil one-hour test are cheaper (3.1 s to 0.3 s; 10 s to 1 s). Browser on a production build: no idle bars, panel chunks load after first paint, green wave, diagram and Fast run through the worker work, no console errors."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/65. Added 11 Dec 2026 from browser testing. (1) One global [hidden] rule replaces 17 per-rule fixes, so idle progress bars no longer show. (2) Compare, Signal timings, Green waves and Calibration panels load lazily once the page is idle; package.json sideEffects lets src/sim tree-shake; main chunk 567 kB to 468 kB, no build warning. (3) The banned-turns run test and the mobil one-hour test are cheaper (3.1 s to 0.3 s; 10 s to 1 s). Browser on a production build: no idle bars, panel chunks load after first paint, green wave, diagram and Fast run through the worker work, no console errors."
+ ],
+ "OSM-08": [
+  "done",
+  "Merged (task/OSM-08-import-stops). The import now snaps bus stops (highway=bus_stop; bus platforms without one nearby) and taxi ranks (amenity=taxi nodes and areas, by centre) to the nearest imported road within 25 m, on the direction whose kerb they are on (keep left), as ADV-05 stops with the OSM name; bus_bay makes a bay; stops within 8 m merge; others are reported as skipped. Add to my map keeps existing stops. Help says informal minibus stops are not in OpenStreetMap. No map version change (optional name only). The Kenilworth fixture gained 6 hand-made stop elements (ids 9000001 to 9000006, not real OSM data). Browser: Kenilworth import with the fixture: 3 bus stops and 1 taxi rank, 1 skipped; the two Kenilworth Centre stops on opposite directions, one a bay; an existing stop kept; Undo one step."
  ]
 }

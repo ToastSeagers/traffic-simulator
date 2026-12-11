@@ -277,6 +277,12 @@ export function convertOverpass(
             notForCars: 0,
             notImported: { total: 0, viaWay: 0, unmatched: 0, unsupported: 0 },
         },
+        stops: {
+            found: { bus: 0, taxi: 0 },
+            imported: { bus: 0, taxi: 0, bay: 0 },
+            merged: 0,
+            skipped: { total: 0, tooFar: 0, tooShort: 0, tooMany: 0 },
+        },
         warnings,
     };
 

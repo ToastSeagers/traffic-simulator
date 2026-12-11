@@ -32461,6 +32461,72 @@
     "type": "restriction"
   }
 }
-
+,
+    {
+      "type": "node",
+      "id": 9000001,
+      "lat": -33.9974242,
+      "lon": 18.4685676,
+      "tags": {
+        "highway": "bus_stop",
+        "name": "Kenilworth Centre",
+        "public_transport": "stop_position",
+        "bus": "yes"
+      }
+    },
+    {
+      "type": "node",
+      "id": 9000002,
+      "lat": -33.9975819,
+      "lon": 18.4683474,
+      "tags": {
+        "highway": "bus_stop",
+        "name": "Kenilworth Centre",
+        "bus_bay": "both"
+      }
+    },
+    {
+      "type": "node",
+      "id": 9000003,
+      "lat": -33.9974276,
+      "lon": 18.4685999,
+      "tags": {
+        "public_transport": "platform",
+        "bus": "yes",
+        "name": "Kenilworth Centre"
+      }
+    },
+    {
+      "type": "way",
+      "id": 9000004,
+      "center": {
+        "lat": -34.0005848,
+        "lon": 18.4686499
+      },
+      "nodes": [],
+      "tags": {
+        "amenity": "taxi",
+        "name": "Main Road taxi rank"
+      }
+    },
+    {
+      "type": "node",
+      "id": 9000005,
+      "lat": -34.0002205,
+      "lon": 18.4685003,
+      "tags": {
+        "highway": "bus_stop"
+      }
+    },
+    {
+      "type": "node",
+      "id": 9000006,
+      "lat": -34.0020667,
+      "lon": 18.4819,
+      "tags": {
+        "highway": "bus_stop",
+        "name": "Too far from any road"
+      }
+    }
   ]
 }

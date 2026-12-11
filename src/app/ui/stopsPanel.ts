@@ -1,6 +1,7 @@
 import {
     DEFAULT_STOP_CHANCE,
     DWELL_LIMITS,
+    MIN_STOP_GAP,
     cachedEdgeLength,
     defaultDwellMean,
     isStopKind,
@@ -19,8 +20,8 @@ import { readField } from './fields';
 /** The result of one edit: what to say was saved, why it was refused, or null for no change. */
 export type StopEdit = { what: string } | { refused: string } | null;
 
-/** The smallest gap between two stops on a road, in metres. */
-export const MIN_STOP_GAP = 8;
+/** The smallest gap between two stops on a road, in metres (defined in sim/stops.ts, shared with the import). */
+export { MIN_STOP_GAP };
 
 const KIND_WORDS = { taxi: 'Taxi stop', bus: 'Bus stop' } as const;
 
