@@ -57,7 +57,7 @@ Using the **Select** tool, you can click on Nodes or Roads to modify their prope
   - *None:* A basic pass-through point.
   - *Spawn/Exit Point (Inflow/Outflow):* Sets this node as a place where cars start and finish their trips. The form then asks **Where do cars from here go?** and lists every other spawn/exit point. Type how many cars an hour should drive to each one (fractions are fine, empty means none). Cars take the quickest road, work out when they start, and leave only at the place they were heading for, never at a spawn/exit point they just pass. A destination marked red has no road leading to it, so no cars start for it. Hover a row to see the road they will take.
   - *Traffic Light:* Converts the intersection into a controlled traffic light junction.
-  - *4-Way Stop:* Vehicles will treat this intersection as a stop sign.
+  - *4-Way Stop:* Every car stops at the line for a second, then cars take turns: the one that stopped first goes first, and if two stopped together the one on the right goes first. Cars whose paths do not cross can go together.
 
 ### Scenarios: trying a change without losing today's map
 A scenario is a copy of your map with a few changes, so you can ask "what if this light stayed green longer?" and still have the original. The **Scenario** box sits under the mode buttons. It starts on **Base map**, which is your map as drawn.
@@ -98,6 +98,9 @@ Once your network is built, click **Simulation Mode** in the top-left panel.
 - **Pause:** Pauses the simulation while preserving the current state.
 - **Reset:** Clears all vehicles from the network and resets the traffic light cycles, allowing you to start fresh. The same run number gives the same traffic again.
 - **Run number:** The number under the speed buttons decides when each car starts its trip. Same number, same traffic, every time. Type another number or press Pick random to see a different run; this restarts the run. The number is saved with your map.
+
+### Fast run: numbers without watching
+The **Fast run** box under Scenario runs the open map (the Base map or a scenario) without drawing it, so an hour of traffic takes seconds. Set the **Warm-up** and **Run length** in minutes (a scenario remembers its own), then press **Run now (fast)**. A bar shows the progress and **Cancel** stops it. The run uses the run number shown under the speed buttons, and the same number always gives the same figures as watching that run to the same moment. The page stays usable while it runs. When it finishes you see how long it simulated, how fast, and the main figures for the whole run, warm-up included. Changing the map or a scenario clears the result, because it no longer matches.
 
 ### Dashboard Metrics
 While the simulation is running, the dashboard provides live data:
