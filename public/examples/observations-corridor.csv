@@ -1,0 +1,52 @@
+# Example observations for the Corridor example map (public/examples/corridor.json).
+# MADE UP: these figures come from the simulator itself with different trips and drivers, not
+# from a real road. Use them to try the Calibration dialog, never as evidence about real traffic.
+# One weekday morning, 07:00 to 08:00. Counts are vehicles per 15 minutes per movement; queues
+# are vehicles standing at the start of green (mean of the cycles); travel times are seconds.
+# Rows marked check are held out: the fit never sees them, they show whether it holds up.
+kind,site,from,to,class,date,start,end,value,set
+count,Light 1,Main road west,Light 2,,2026-12-01,07:00,07:15,128,fit
+count,Light 1,Main road west,Light 2,,2026-12-01,07:15,07:30,151,fit
+count,Light 1,Main road west,Light 2,,2026-12-01,07:30,07:45,145,fit
+count,Light 1,Main road west,Light 2,,2026-12-01,07:45,08:00,135,fit
+count,Light 1,Light 2,Main road west,,2026-12-01,07:00,07:15,115,fit
+count,Light 1,Light 2,Main road west,,2026-12-01,07:15,07:30,135,fit
+count,Light 1,Light 2,Main road west,,2026-12-01,07:30,07:45,130,fit
+count,Light 1,Light 2,Main road west,,2026-12-01,07:45,08:00,118,fit
+count,Light 1,Side road 1 south,Side road 1 north,,2026-12-01,07:00,07:15,29,fit
+count,Light 1,Side road 1 south,Side road 1 north,,2026-12-01,07:15,07:30,34,fit
+count,Light 1,Side road 1 south,Side road 1 north,,2026-12-01,07:30,07:45,32,fit
+count,Light 1,Side road 1 south,Side road 1 north,,2026-12-01,07:45,08:00,30,fit
+count,Light 1,Side road 1 north,Side road 1 south,,2026-12-01,07:00,07:15,20,fit
+count,Light 1,Side road 1 north,Side road 1 south,,2026-12-01,07:15,07:30,23,fit
+count,Light 1,Side road 1 north,Side road 1 south,,2026-12-01,07:30,07:45,22,fit
+count,Light 1,Side road 1 north,Side road 1 south,,2026-12-01,07:45,08:00,20,fit
+count,Light 2,Side road 2 south,Side road 2 north,,2026-12-01,07:00,07:15,33,check
+count,Light 2,Side road 2 south,Side road 2 north,,2026-12-01,07:15,07:30,39,check
+count,Light 2,Side road 2 south,Side road 2 north,,2026-12-01,07:30,07:45,37,check
+count,Light 2,Side road 2 south,Side road 2 north,,2026-12-01,07:45,08:00,35,check
+count,Light 2,Side road 2 north,Side road 2 south,,2026-12-01,07:00,07:15,25,check
+count,Light 2,Side road 2 north,Side road 2 south,,2026-12-01,07:15,07:30,29,check
+count,Light 2,Side road 2 north,Side road 2 south,,2026-12-01,07:30,07:45,28,check
+count,Light 2,Side road 2 north,Side road 2 south,,2026-12-01,07:45,08:00,26,check
+count,Light 3,Light 2,Main road east,,2026-12-01,07:00,07:15,129,fit
+count,Light 3,Light 2,Main road east,,2026-12-01,07:15,07:30,151,fit
+count,Light 3,Light 2,Main road east,,2026-12-01,07:30,07:45,146,fit
+count,Light 3,Light 2,Main road east,,2026-12-01,07:45,08:00,135,fit
+count,Light 3,Main road east,Light 2,,2026-12-01,07:00,07:15,114,fit
+count,Light 3,Main road east,Light 2,,2026-12-01,07:15,07:30,134,fit
+count,Light 3,Main road east,Light 2,,2026-12-01,07:30,07:45,129,fit
+count,Light 3,Main road east,Light 2,,2026-12-01,07:45,08:00,120,fit
+count,Light 3,Side road 3 south,Side road 3 north,,2026-12-01,07:00,07:15,23,fit
+count,Light 3,Side road 3 south,Side road 3 north,,2026-12-01,07:15,07:30,26,fit
+count,Light 3,Side road 3 south,Side road 3 north,,2026-12-01,07:30,07:45,25,fit
+count,Light 3,Side road 3 south,Side road 3 north,,2026-12-01,07:45,08:00,24,fit
+count,Light 3,Side road 3 north,Side road 3 south,,2026-12-01,07:00,07:15,15,fit
+count,Light 3,Side road 3 north,Side road 3 south,,2026-12-01,07:15,07:30,18,fit
+count,Light 3,Side road 3 north,Side road 3 south,,2026-12-01,07:30,07:45,17,fit
+count,Light 3,Side road 3 north,Side road 3 south,,2026-12-01,07:45,08:00,17,fit
+queue,Light 1,Main road west,,,2026-12-01,07:00,,12.4,fit
+queue,Light 2,Side road 2 south,,,2026-12-01,07:00,,1.2,check
+queue,Light 3,Main road east,,,2026-12-01,07:00,,7.3,fit
+travel,Main road eastbound,Main road west,Main road east,,2026-12-01,07:00,,255,fit
+travel,Main road westbound,Main road east,Main road west,,2026-12-01,07:00,,222,check

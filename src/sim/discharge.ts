@@ -51,7 +51,7 @@ export interface DischargeResult {
 export const SATURATION_REFERENCE = {
     low: 1800,
     high: 1900,
-    source: 'FHWA Signal Timing Manual (2008), sections 3.3.2 and 3.4.3: 1,900 passenger cars per hour per lane as the ideal rate (the Highway Capacity Manual base), 1,800 as a planning value; Webster (1958) uses 1,800.',
+    source: 'FHWA Signal Timing Manual (2008), sections 3.3.2 and 3.4.3: the higher figure is the ideal rate for passenger cars (the Highway Capacity Manual base), the lower the planning value also used by Webster (1958).',
 } as const;
 
 const AMBER = 3;

@@ -332,6 +332,7 @@ export {
     flatMap,
     geh,
     probeSpecFor,
+    scenarioOverridesWith,
     summariseSet,
     tripCounts,
     tripsFromCounts,

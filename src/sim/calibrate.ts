@@ -17,7 +17,8 @@ import {
 } from './behaviour';
 import type { Behaviour, BehaviourKey } from './behaviour';
 import type { CountMeasure, Measure, ObservationSet } from './observations';
-import type { DemandEntry, GraphJSON } from './types';
+import { diffAgainstBase } from './scenario';
+import type { DemandEntry, GraphJSON, ScenarioOverrides } from './types';
 
 /*
  * Calibration (ADV-07): make the simulator match counted traffic. Three tools, all pure (the runs
@@ -425,7 +426,9 @@ export interface CalibrateSettings {
 }
 
 export const DEFAULT_CALIBRATE: CalibrateSettings = {
-    search: { runs: 3, warmupSeconds: 300, durationSeconds: 1800 },
+    // Hour-long runs, like the final check and the usual hour of counts: queues near capacity grow
+    // through the hour, so a shorter search run fits a different queue from the one observed.
+    search: { runs: 3, warmupSeconds: 300, durationSeconds: 3600 },
     final: { runs: 5, warmupSeconds: 300, durationSeconds: 3600 },
     budgetMs: 180_000,
     maxRounds: 60,
@@ -460,6 +463,12 @@ export interface CalibrateResult {
     freeValues: number;
     fitMeasures: number;
     checkMeasures: number;
+    /**
+     * Whether the best also fits the fitting set better than the map's own values on the fresh
+     * runs. When it does not, the search found the noise of its own runs rather than the drivers:
+     * say so, and keep the map's values.
+     */
+    holdsUp: boolean;
 }
 
 /** Why a calibration cannot start, or null when it can. */
@@ -698,12 +707,19 @@ export async function calibrateBehaviour(
     const finalResults = await hooks.evaluate(finalRequests);
     cancelled();
     const n = finalSeeds.length;
+    const before = evaluation(
+        request.measures,
+        startBehaviour,
+        finalSeeds,
+        finalResults.slice(0, n)
+    );
+    const after = evaluation(request.measures, best.behaviour, finalSeeds, finalResults.slice(n));
     return {
         keys,
         start: startBehaviour,
         best: cloneBehaviour(best.behaviour),
-        before: evaluation(request.measures, startBehaviour, finalSeeds, finalResults.slice(0, n)),
-        after: evaluation(request.measures, best.behaviour, finalSeeds, finalResults.slice(n)),
+        before,
+        after,
         evaluations,
         runs: runs + finalRequests.length,
         rounds,
@@ -712,6 +728,7 @@ export async function calibrateBehaviour(
         freeValues: keys.length,
         fitMeasures: fitMeasures.length,
         checkMeasures: request.measures.length - fitMeasures.length,
+        holdsUp: (after.fit.score ?? Infinity) < (before.fit.score ?? Infinity) - 1e-9,
     };
 }
 
@@ -851,7 +868,7 @@ export interface FitDemandSettings {
 }
 
 export const DEFAULT_FIT_DEMAND: FitDemandSettings = {
-    search: { runs: 3, warmupSeconds: 300, durationSeconds: 1800 },
+    search: { runs: 3, warmupSeconds: 300, durationSeconds: 3600 },
     final: { runs: 5, warmupSeconds: 300, durationSeconds: 3600 },
     iterations: 6,
     tolerance: 0.02,
@@ -975,4 +992,23 @@ export async function fitDemand(
         before: evaluation(request.measures, behaviour, finalSeeds, finalResults.slice(0, n)),
         after: evaluation(request.measures, behaviour, finalSeeds, finalResults.slice(n)),
     };
+}
+
+// --- Applying a result as a scenario -----------------------------------------------------------
+
+/**
+ * The overrides of a new scenario that is the open map (the Base map, or the scenario
+ * `scenarioId`) with these changes: new trips, new driver behaviour or both. Throws
+ * CalibrationError when the change cannot be held as a scenario.
+ */
+export function scenarioOverridesWith(
+    projectText: string,
+    scenarioId: string | null,
+    changes: { behaviour?: Behaviour; demand?: DemandEntry[] }
+): ScenarioOverrides {
+    const base = flatMap(projectText, null);
+    const live = JSON.parse(withChanges(flatMap(projectText, scenarioId), changes)) as GraphJSON;
+    const diff = diffAgainstBase(base, live);
+    if (!diff.ok) throw new CalibrationError(diff.reason);
+    return diff.overrides;
 }
