@@ -6,10 +6,6 @@ import { HISTORY_LIMIT, GraphHistory } from './history';
 import { ScenarioController } from './scenarios';
 import { ScenarioPanel } from './ui/scenarioPanel';
 import { FastRunPanel } from './ui/fastRun';
-import { ComparePanel } from './ui/comparePanel';
-import { OptimisePanel } from './ui/optimisePanel';
-import { CalibrationPanel } from './ui/calibrationPanel';
-import { CoordinationPanel } from './ui/coordinationPanel';
 import { ImportRoadsPanel } from './ui/importRoads';
 import { describeWarnings, exportMap, importMap } from './io/mapFile';
 import type { MapManager } from './map';
@@ -25,7 +21,7 @@ import { focusKind, resolveShortcut, shortcutText } from './ui/shortcuts';
 import type { Shortcut, ShortcutId } from './ui/shortcuts';
 import { onMac, ShortcutsDialog } from './ui/shortcutsDialog';
 import { startWarning } from './ui/startCheck';
-import { showMessage, TOOL_HINTS } from './ui/status';
+import { clearMessage, showMessage, TOOL_HINTS } from './ui/status';
 
 /**
  * Wires the panel together: the mode and tool buttons, Export / Import, the keyboard shortcuts,
@@ -50,6 +46,9 @@ export class UIManager {
     readonly scenarios: ScenarioController;
     /** Whether Space should pause or start. Follows the Start, Pause and Reset buttons. */
     private running = false;
+    /** The late-loaded panels' one-off load (see loadLatePanels), and whether it has finished. */
+    private latePanels: Promise<void> | null = null;
+    private latePanelsReady = false;
 
     private readonly btnEditMode = byId<HTMLButtonElement>('btn-edit-mode');
     private readonly btnSimMode = byId<HTMLButtonElement>('btn-sim-mode');
@@ -108,10 +107,6 @@ export class UIManager {
         this.inspector.scenarioName = () => this.scenarios.active?.name ?? null;
         new ScenarioPanel(this.scenarios, (message) => this.afterScenarioSwitch(message));
         new FastRunPanel(this.scenarios, graph);
-        new ComparePanel(this.scenarios, graph);
-        new OptimisePanel(this.scenarios, graph, (message) => this.afterScenarioSwitch(message));
-        new CoordinationPanel(this.scenarios, graph, this.renderer);
-        new CalibrationPanel(this.scenarios, graph);
         new MapNameField();
         new ImportRoadsPanel({
             getBounds: () => mapManager.getVisibleBounds(),
@@ -137,6 +132,43 @@ export class UIManager {
         this.updateHistoryButtons();
         // Make the starting state consistent (also turns double-click zoom off in Edit Mode).
         this.setMode('edit');
+        // The heavier panels are not needed at first paint: load them once the page is idle.
+        const idle = (window as { requestIdleCallback?: (fn: () => void) => number })
+            .requestIdleCallback;
+        if (idle) idle(() => void this.loadLatePanels());
+        else setTimeout(() => void this.loadLatePanels(), 200);
+    }
+
+    /**
+     * Builds the Compare, Signal timings, Green waves and Calibration panels (BUG-14). Their code
+     * is a separate chunk so the first load is smaller. Each panel reads the current map when it is
+     * built, so building late loses nothing. Safe to call again: it loads once. Entering Sim Mode
+     * calls it too, in case the user got there before the idle load ran.
+     */
+    private loadLatePanels(): Promise<void> {
+        this.latePanels ??= (async () => {
+            const [compare, optimise, coordination, calibration] = await Promise.all([
+                import('./ui/comparePanel'),
+                import('./ui/optimisePanel'),
+                import('./ui/coordinationPanel'),
+                import('./ui/calibrationPanel'),
+            ]);
+            new compare.ComparePanel(this.scenarios, this.graph);
+            new optimise.OptimisePanel(this.scenarios, this.graph, (message) =>
+                this.afterScenarioSwitch(message)
+            );
+            new coordination.CoordinationPanel(this.scenarios, this.graph, this.renderer);
+            new calibration.CalibrationPanel(this.scenarios, this.graph);
+            this.latePanelsReady = true;
+        })().catch(() => {
+            // Most likely offline after a new version was uploaded: a reload fetches the new chunks.
+            this.latePanels = null;
+            showMessage(
+                'Some tools could not load. Check your connection and reload the page.',
+                'error'
+            );
+        });
+        return this.latePanels;
     }
 
     /** True in Edit Mode. */
@@ -387,6 +419,12 @@ export class UIManager {
         } else {
             this.selection.clear();
             this.mapManager.map.doubleClickZoom.enable();
+            if (!this.latePanelsReady) {
+                showMessage('Loading the analysis tools...', 'info', { timeoutMs: null });
+                void this.loadLatePanels().then(() => {
+                    if (this.latePanelsReady) clearMessage();
+                });
+            }
         }
     }
 
