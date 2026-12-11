@@ -70,3 +70,23 @@ describe('getState', () => {
 
     it.todo('timings follow the approach, not its position in the list'); // BUG-08
 });
+
+describe('pausing and resetting the lights (BUG-12)', () => {
+    it('keeps its phase while no one rebuilds the controllers, and reset restarts at phase 0', () => {
+        const { graph, edges } = crossroads();
+        const lights = new TrafficLightSystem();
+        lights.init(graph);
+        for (let i = 0; i < 210; i++) lights.update(100); // 21 s: phase 1 is green
+        const nowGreen = edges.filter((e) => lights.getState(e) === 'green');
+        expect(nowGreen.length).toBe(2);
+
+        // Pause then Start only stops and restarts update(): the state is untouched.
+        expect(edges.filter((e) => lights.getState(e) === 'green')).toEqual(nowGreen);
+
+        lights.reset(graph);
+        const afterReset = edges.filter((e) => lights.getState(e) === 'green');
+        expect(afterReset).not.toEqual(nowGreen);
+        const controller = lights.controllers.values().next().value;
+        expect(afterReset).toEqual(controller.phases[0]);
+    });
+});

@@ -50,8 +50,12 @@ class Engine {
 
     start() {
         if (!this.isRunning) {
-            // Rebuild traffic light controllers based on current graph
-            this.trafficLights.init(this.graph);
+            // Controllers are rebuilt on reset and on every map change, so keep them as they are
+            // (Pause then Start must carry on with the same phase and timer). Safety net only:
+            // build them if there is a traffic light but no controller yet.
+            if (this.trafficLights.controllers.size === 0) {
+                this.trafficLights.init(this.graph);
+            }
             this.isRunning = true;
         }
     }
