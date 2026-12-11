@@ -35,6 +35,18 @@ export class PhysicsEngine {
         this.despawnTimestamps = [];
     }
 
+    /** Clears every vehicle, spawn timer, backlog and statistic, as at the start of a run. */
+    reset() {
+        this.vehicles = [];
+        this.spawnTimers.clear();
+        this.entryQueues.clear();
+        this.totalJourneyTimesMs = 0;
+        this.completedJourneys = 0;
+        this.currentBottleneckName = 'None';
+        this.spawnTimestamps = [];
+        this.despawnTimestamps = [];
+    }
+
     getEdgeLength(edge) {
         // The length is cached on the edge itself, so it is dropped with the edge and
         // never shared with another map that happens to use the same id.

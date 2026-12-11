@@ -15,6 +15,8 @@ class Engine {
         
         this.renderer = new Renderer('simulation-canvas', this.mapManager, this.graph, this.physics, this.trafficLights);
         this.uiManager = new UIManager(this.graph, this.renderer, this.mapManager);
+        // A loaded map starts a fresh run: old vehicles and light timings must not carry over.
+        this.uiManager.onGraphReplaced = () => this.reset();
 
         // Bind map events
         this.mapManager.onMapClick((lat, lng) => {
@@ -57,10 +59,10 @@ class Engine {
 
     reset() {
         this.isRunning = false;
-        this.physics.vehicles = [];
-        this.physics.spawnTimers.clear();
-        this.physics.entryQueues.clear();
+        this.physics.reset();
+        this.trafficLights.reset(this.graph);
         this.updateDashboard();
+        this.renderer.draw();
     }
 
     loop(timestamp) {

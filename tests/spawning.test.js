@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { PhysicsEngine } from '../src/physics.js';
 import { makeGraph } from './helpers.js';
 
@@ -107,5 +107,35 @@ describe('spawning', () => {
         }
         expect(physics.completedJourneys).toBeGreaterThanOrEqual(1);
         expect(physics.vehicles.every((v) => !v.markedForDespawn)).toBe(true);
+    });
+});
+
+describe('PhysicsEngine.reset', () => {
+    afterEach(() => vi.restoreAllMocks());
+
+    it('clears vehicles, journey totals and throughput windows', () => {
+        let simMs = 0;
+        vi.spyOn(performance, 'now').mockImplementation(() => simMs);
+        const graph = road(100, 60, 'inflow_outflow');
+        const physics = new PhysicsEngine(green());
+        for (let i = 0; i < 1200; i++) {
+            simMs += DT_MS;
+            physics.update(DT_MS, graph);
+        }
+        expect(physics.completedJourneys).toBeGreaterThan(0);
+        expect(physics.totalJourneyTimesMs).toBeGreaterThan(0);
+        expect(physics.getSystemInflow()).toBeGreaterThan(0);
+        expect(physics.getSystemOutflow()).toBeGreaterThan(0);
+
+        physics.reset();
+
+        expect(physics.vehicles).toHaveLength(0);
+        expect(physics.spawnTimers.size).toBe(0);
+        expect(physics.entryQueues.size).toBe(0);
+        expect(physics.totalJourneyTimesMs).toBe(0);
+        expect(physics.completedJourneys).toBe(0);
+        expect(physics.getSystemInflow()).toBe(0);
+        expect(physics.getSystemOutflow()).toBe(0);
+        expect(physics.currentBottleneckName).toBe('None');
     });
 });

@@ -5,6 +5,8 @@ export class UIManager {
         this.graph = graph;
         this.renderer = renderer;
         this.mapManager = mapManager;
+        /** Called after a map file has replaced the graph. Engine sets it to reset the run. */
+        this.onGraphReplaced = () => {};
 
         // Modes: 'edit' or 'sim'
         this.mode = 'edit';
@@ -481,6 +483,7 @@ export class UIManager {
         reader.onload = (e) => {
             try {
                 const { warnings } = this.graph.fromJSON(e.target.result);
+                this.onGraphReplaced();
                 this.clearSelection();
                 this.mapManager.showView(this.graph.view, this.graph.getBounds());
                 this.renderer.draw();

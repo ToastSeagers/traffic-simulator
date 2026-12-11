@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getCardinalDirection, groupEdgesIntoPhases } from '../src/trafficLights.js';
+import { getCardinalDirection, groupEdgesIntoPhases, TrafficLightSystem } from '../src/trafficLights.js';
 import { makeGraph, junction, crossroads, tJunction, skewed, yJunction, BASE } from './helpers.js';
 
 // Phases as a sorted list of sorted edge-id lists, so input order does not matter.
@@ -67,5 +67,23 @@ describe('groupEdgesIntoPhases', () => {
         // ... but a control point east of the junction makes its last segment head west.
         edges[1].controlPoints = [{ lat: BASE.lat, lng: BASE.lng + d }];
         expect(phaseSets(edges)).toEqual([['edge_0', 'edge_1']]);
+    });
+});
+
+describe('TrafficLightSystem.reset', () => {
+    it('restarts controllers at phase 0', () => {
+        const { graph } = crossroads();
+        const lights = new TrafficLightSystem();
+        lights.init(graph);
+        const controller = () => lights.controllers.get('node_0');
+
+        // 15 s green, 3 s amber and 2 s all red bring the light to its second phase.
+        for (let i = 0; i < 250; i++) lights.update(100);
+        expect(controller().currentPhaseIndex).toBe(1);
+
+        lights.reset(graph);
+        expect(controller().currentPhaseIndex).toBe(0);
+        expect(controller().state).toBe('green');
+        expect(controller().timer).toBe(15000);
     });
 });
