@@ -128,9 +128,9 @@ export class TurnLimits {
 /**
  * The acceleration that keeps a vehicle at or under a speed limit `limitSpeed` at a point
  * `distance` ahead (CORE-14). The limit does not bite until the vehicle is a comfortable braking
- * distance away: its allowed speed there is `sqrt(limitSpeed^2 + 2 * b * distance)`. Past that
- * point it brakes just hard enough to be at `limitSpeed` on arrival. Before it, the vehicle may
- * still accelerate, but not beyond the allowed speed.
+ * distance away: its allowed speed at a distance `d` is `sqrt(limitSpeed^2 + 2 * b * d)`, taken at
+ * the position it will have after this step. Past that point it brakes at about `b` and arrives at
+ * `limitSpeed`. Before it, the vehicle may still accelerate, but not beyond the allowed speed.
  * @param speed Speed now, m/s.
  * @param distance Metres to the point.
  * @param limitSpeed m/s allowed at the point.
@@ -146,10 +146,11 @@ export function accelerationUnderLimit(
     dt: number
 ): number {
     if (!Number.isFinite(limitSpeed)) return Infinity;
-    const d = Math.max(distance, 0.05);
-    const allowed = Math.sqrt(limitSpeed * limitSpeed + 2 * b * d);
-    if (speed <= allowed) return (allowed - speed) / dt;
-    return -(speed * speed - limitSpeed * limitSpeed) / (2 * d);
+    // Judge the speed against where the vehicle will be after this step, not where it is now:
+    // otherwise it reaches the point a little over the limit and corrects in one hard step.
+    const after = Math.max(distance - speed * dt, 0);
+    const allowed = Math.sqrt(limitSpeed * limitSpeed + 2 * b * after);
+    return (allowed - speed) / dt;
 }
 
 /**
