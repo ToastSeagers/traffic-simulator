@@ -36,9 +36,12 @@ export default defineConfig({
     test: {
         environment: 'node',
         include: ['tests/**/*.test.ts'],
-        // The 10-minute simulation tests take 2 to 3 s alone and hit the 5 s default when 60+ test
-        // files run at once (seen on CORE-14 with and without the change).
-        testTimeout: 20000,
+        // The 10-minute simulation tests take 2 to 6 s alone. Every simulation test is
+        // deterministic (seeded, simulated time), so the timeout is only a guard against a hang,
+        // never a speed check. It has to leave room for a loaded machine: with 22 CPU hogs running
+        // beside the suite, 18 tests took more than 20 s (BUG-15), and other agents often run
+        // their own suites at the same time.
+        testTimeout: 60000,
         // Other agents work in git worktrees under .claude/; their tests are not ours.
         exclude: [...configDefaults.exclude, '.claude/**'],
         coverage: {

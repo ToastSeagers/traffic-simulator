@@ -53,12 +53,23 @@ function inlinePool(counter: { batches: number }): RunRequestsFn {
     };
 }
 
+/**
+ * A fake clock, one millisecond later at each reading. The optimiser stops searching at a
+ * wall-clock budget, so with the real clock a slow machine could end a search early and change
+ * the result (BUG-15).
+ */
+function fakeClock(): () => number {
+    let t = 0;
+    return () => t++;
+}
+
 async function optimiseCrossroads(east: number, north: number): Promise<OptimiseResult> {
     const text = crossroads(east, north).toJSON();
     const handle = runOptimiser(
         { projectText: text, scenarioId: null, scope: { kind: 'all' }, settings: SMALL },
         () => {},
-        inlinePool({ batches: 0 })
+        inlinePool({ batches: 0 }),
+        fakeClock()
     );
     return handle.promise;
 }
@@ -71,7 +82,8 @@ describe('runOptimiser (EXP-07)', () => {
         const result = await runOptimiser(
             { projectText: text, scenarioId: null, scope: { kind: 'all' }, settings: SMALL },
             (p) => stages.push(p.stage),
-            inlinePool(counter)
+            inlinePool(counter),
+            fakeClock()
         ).promise;
         expect(counter.batches).toBeGreaterThanOrEqual(3);
         expect(stages).toContain('screen');
