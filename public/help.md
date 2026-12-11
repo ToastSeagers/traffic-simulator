@@ -87,10 +87,10 @@ You do not need to rebuild your network every time!
 - **Version:** 0.5
 - **Last Updated:** 28 April 2026
 - **Author:** Toast Seagers
-- **Project Page:** [seagers.co.za/projects/traffic-simulator](https://seagers.co.za/projects/traffic-simulator/)
+- **Project Page:** [seagers.co.za/projects/traffic-simulator](https://www.seagers.co.za/projects/traffic-simulator/)
 - **Source Code:** [github.com/ToastSeagers/traffic-simulator](https://github.com/ToastSeagers/traffic-simulator)
 
-Have ideas, suggestions, or feedback? I'd love to hear from you! Visit the [project page](https://seagers.co.za/projects/traffic-simulator/) to get in touch.
+Have ideas, suggestions, or feedback? I'd love to hear from you! Visit the [project page](https://www.seagers.co.za/projects/traffic-simulator/) to get in touch.
 
 ---
 
