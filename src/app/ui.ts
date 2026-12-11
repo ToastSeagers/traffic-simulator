@@ -24,6 +24,7 @@ import type { Shortcut, ShortcutId } from './ui/shortcuts';
 import { onMac, ShortcutsDialog } from './ui/shortcutsDialog';
 import { startWarning } from './ui/startCheck';
 import { clearMessage, showMessage, TOOL_HINTS } from './ui/status';
+import { UnsavedChanges } from './unsaved';
 
 /**
  * Wires the panel together: the mode and tool buttons, Export / Import, the keyboard shortcuts,
@@ -36,6 +37,10 @@ export class UIManager {
     onEnterEdit: () => void = () => {};
     /** True while a dialog this class does not own (the welcome) is open, so keys do nothing behind it. */
     isOtherDialogOpen: () => boolean = () => false;
+    /** Whether autosave is keeping the map (UX-02). Startup sets it; the Unsaved changes marker reads it. */
+    autosaveWorking: () => boolean = () => true;
+    /** The map as it was at the last export, import, example load or Start fresh (UX-14). */
+    readonly unsaved: UnsavedChanges;
 
     private readonly state: EditorState = { mode: 'edit', editSubMode: 'select' };
     private readonly selection: SelectionModel;
@@ -64,6 +69,7 @@ export class UIManager {
     private readonly toolInstruction = byId('tool-instruction');
     private readonly btnRemovePoint = byId<HTMLButtonElement>('btn-remove-point');
     private readonly fileImport = byId<HTMLInputElement>('file-import');
+    private readonly unsavedMarker = byId('unsaved-marker');
 
     constructor(
         private readonly graph: Graph,
@@ -73,6 +79,8 @@ export class UIManager {
         this.selection = renderer.selection;
         // First, so a refused scenario edit is put back before undo history records it.
         this.scenarios = new ScenarioController(graph);
+        // Taken now, while the map is still empty: a new page has nothing unsaved.
+        this.unsaved = new UnsavedChanges(() => this.scenarios.toProjectText(true));
         this.scenarios.onBlocked = (reason) => {
             this.mapInput.abortGestures();
             this.selection.clear();
@@ -106,6 +114,8 @@ export class UIManager {
         this.history.onUpdate = () => this.updateHistoryButtons();
         // A rename or delete changes no road, so the graph does not announce it: record it here.
         this.scenarios.subscribe(() => this.history.record());
+        this.scenarios.subscribe(() => this.refreshUnsaved());
+        graph.onChange(() => this.refreshUnsaved());
         this.inspector.scenarioName = () => this.scenarios.active?.name ?? null;
         new ScenarioPanel(this.scenarios, (message) => this.afterScenarioSwitch(message));
         new FastRunPanel(this.scenarios, graph);
@@ -177,6 +187,24 @@ export class UIManager {
         return this.latePanels;
     }
 
+    /**
+     * Records that the map is safe in a file now: after an export, a file import, an example load
+     * or Start fresh (UX-14). Other loads (an OpenStreetMap import, a restored autosave) do not count.
+     */
+    markSaved(): void {
+        this.unsaved.markSaved();
+        this.refreshUnsaved();
+    }
+
+    /**
+     * Shows "Unsaved changes" next to Export Map while autosave is not working and the map differs
+     * from the last file. With autosave working the map is kept, so there is no marker. Cheap when
+     * autosave works: the map is not read at all.
+     */
+    refreshUnsaved(): void {
+        this.unsavedMarker.hidden = this.autosaveWorking() || !this.unsaved.dirty;
+    }
+
     /** True in Edit Mode. */
     get editing(): boolean {
         return this.state.mode === 'edit';
@@ -240,7 +268,10 @@ export class UIManager {
         byId('btn-import-trigger').addEventListener('click', () => this.fileImport.click());
         this.fileImport.addEventListener('change', () =>
             importMap(this.fileImport, (text) => this.scenarios.loadProjectText(text), {
-                onLoaded: (w) => this.afterImport(w),
+                onLoaded: (w) => {
+                    this.markSaved();
+                    this.afterImport(w);
+                },
             })
         );
 
@@ -327,6 +358,7 @@ export class UIManager {
     private exportMap(): void {
         this.graph.view = this.mapManager.getView();
         exportMap(this.scenarios.toProjectText());
+        this.markSaved();
     }
 
     /** Goes back one step. The run restarts, because the map under it changed. */

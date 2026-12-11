@@ -151,6 +151,7 @@ src/
     io/share.ts           share by link (EXP-06): `encodeShare`/`decodeShare` (compact project JSON in an envelope `{share:1, app, project}`, `CompressionStream('deflate-raw')`, base64url, over 8,000 characters refused), `readFragment`, `summariseProject`. Pure, codec injectable, tested in tests/app/share.test.ts
     ui/shareLink.ts       the Copy link button (`ShareLink`) and `openSharedFragment` (asks in `#share-open-modal`, clears the `#p=` fragment first, bad link leaves the map alone)
     startup.ts            startSession(): what happens when the page opens: autosave restore, the example picker, the welcome, the empty-map start (UX-02, UX-07). Its styles are in ui/startup.css
+    unsaved.ts            Unsaved changes (UX-14): `shouldWarnOnLeave` (beforeunload only when the map has changes not in a file, autosave is not working, the map is not empty and the page is over a second old) and `UnsavedChanges`, which compares the project text (without view or run number) with the last export, import, example load or Start fresh. The Export Map button shows "Unsaved changes" in the same case; pure and tested
     io/examples.ts        reads public/examples/index.json and fetches an example map (relative URLs, so a sub-path deploy works)
     ui/welcome.ts         the welcome <dialog> (first visit only, localStorage key trafficSim.welcomeSeen) and its show/seen rules
     ui/notice.ts          showNotice(): a notice with buttons under the Help button (restored map, other tab, autosave off)
@@ -280,7 +281,7 @@ Any task that changes how something looks or is laid out (editor, panels, dashbo
 
 Any change a user can see, or that changes what a number means, must update `docs/user/` in the same pull request: the reference page, the guide page, `docs/user/whats-new.md`, the page's `applies_to` and `last_verified`, its `_sources.json` entry, and any `<!-- verified: ... -->` comment whose line changed. If a limit is fixed, update the limits page and its `status`. If you add a feature that is not documented yet, add the page or mark it `planned`. Use plain words, South African English and no em-dashes. If nothing user-visible changed, say so in the pull request. `.github/pull_request_template.md` has the checklist.
 
-`docs/user/` is not set up yet (DOC-01, the documentation plan, waits on Toast's decision), so `whats-new.md` is the only page for now. The in-app Help text in `public/help.md` is updated in the same branch.
+`docs/user/` holds the guide (DOC-01 set up the plan and skeleton). Where it lives and why is in `docs/user/about-these-docs.md` and `docs/decisions.md`. **Read `docs/user/STYLE.md` before writing or editing any page**: it has the writing rules, front matter, banners and verification comments. Most pages are still stubs with `status: planned`; `whats-new.md` and `about-these-docs.md` are complete. The in-app Help text in `public/help.md` is updated in the same branch.
 
 ## Git and secrets
 
