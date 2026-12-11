@@ -25,6 +25,8 @@ export class UIManager {
     onGraphReplaced: () => void = () => {};
     /** Called when the user switches to Edit Mode. Engine sets it to pause the run. */
     onEnterEdit: () => void = () => {};
+    /** True while a dialog this class does not own (the welcome) is open, so keys do nothing behind it. */
+    isOtherDialogOpen: () => boolean = () => false;
 
     private readonly state: EditorState = { mode: 'edit', editSubMode: 'select' };
     private readonly selection: SelectionModel;
@@ -61,10 +63,26 @@ export class UIManager {
         this.history.onUpdate = () => this.updateHistoryButtons();
 
         this.initEventListeners();
+        graph.onChange(() => this.updateEmptyState());
         this.addShortcutTooltips();
         this.updateHistoryButtons();
         // Make the starting state consistent (also turns double-click zoom off in Edit Mode).
         this.setMode('edit');
+    }
+
+    /** True in Edit Mode. */
+    get editing(): boolean {
+        return this.state.mode === 'edit';
+    }
+
+    /** Picks the Select or Draw Road tool (the startup code picks Draw for an empty map). */
+    chooseTool(tool: 'select' | 'draw'): void {
+        this.setEditSubMode(tool);
+    }
+
+    /** Opens Help (the welcome offers it). */
+    openHelp(): void {
+        this.help.open();
     }
 
     /**
@@ -127,7 +145,7 @@ export class UIManager {
     private handleKey(e: KeyboardEvent): void {
         const shortcut = resolveShortcut(e, {
             mode: this.state.mode,
-            dialogOpen: this.help.isOpen || this.shortcuts.isOpen,
+            dialogOpen: this.help.isOpen || this.shortcuts.isOpen || this.isOtherDialogOpen(),
             focus: focusKind(e.target),
         });
         if (!shortcut) return;
@@ -260,6 +278,7 @@ export class UIManager {
             this.running = false;
             this.onEnterEdit();
         }
+        this.updateEmptyState();
         this.btnEditMode.classList.toggle('active', editing);
         this.btnSimMode.classList.toggle('active', !editing);
         this.btnEditMode.setAttribute('aria-pressed', String(editing));
@@ -284,6 +303,16 @@ export class UIManager {
         this.toolInstruction.textContent = selecting ? TOOL_HINTS.select : TOOL_HINTS.draw;
         if (selecting) this.selection.setDrawingStart(null);
         else this.selection.clear();
+    }
+
+    /**
+     * On an empty map in Edit Mode, shows how to begin and hides the Selection box ("Nothing
+     * selected" has nothing to say yet).
+     */
+    private updateEmptyState(): void {
+        const empty = this.graph.nodes.size === 0;
+        byId('empty-hint').hidden = !(empty && this.editing);
+        byId('selection-info').classList.toggle('hidden', empty);
     }
 
     private warnIfNothingToRun(): void {

@@ -1,0 +1,222 @@
+/**
+ * Writes the teaching maps in public/examples/ (UX-07): single-light, t-junction, loop and merge.
+ * Nodes are given in metres east (x) and north (y) of one anchor point, so the shapes are easy to
+ * read and change. Run it with `node scripts/make-examples.mjs`; it rewrites those four files and
+ * public/examples/index.json. kenilworth.json is the real Murray Road map and is not touched.
+ *
+ * The files follow the layout Graph.toJSON() writes (map file version 3). tests/app/examples.test.ts
+ * loads every file through Graph.fromJSON, checks it gives no warnings, and checks that saving it
+ * again gives the same map, so the two cannot drift apart.
+ *
+ * Moving the maps: change ANCHOR only. It is the open ground of Kenilworth Racecourse, close to the
+ * default view; check it on the map and nudge it if the roads land on buildings.
+ */
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const ANCHOR = { lat: -34.0012, lng: 18.4732 };
+const VIEW_ZOOM = 17;
+const METRES_PER_DEG_LAT = 111_320;
+const SEED = 1; // DEFAULT_SEED in src/sim/rng.ts
+
+const outDir = fileURLToPath(new URL('../public/examples/', import.meta.url));
+
+/** Metres east and north of the anchor to latitude and longitude. */
+function toLatLng(x, y) {
+    const lat = ANCHOR.lat + y / METRES_PER_DEG_LAT;
+    const lng = ANCHOR.lng + x / (METRES_PER_DEG_LAT * Math.cos((ANCHOR.lat * Math.PI) / 180));
+    // Six decimals is about 10 cm, and keeps the files short and steady.
+    return { lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)) };
+}
+
+/** Collects nodes and roads, then writes them in the shape Graph.toJSON() uses. */
+class MapBuilder {
+    nodes = [];
+    edges = [];
+
+    node(name, x, y, type = 'none', inflowRate = 0) {
+        const id = `node_${this.nodes.length}`;
+        this.nodes.push({ id, ...toLatLng(x, y), name, type, inflowRate, phaseTimings: {} });
+        return id;
+    }
+
+    /** One one-way road. `bends` are [x, y] points between the two nodes. */
+    road(from, to, speedLimit, bends = []) {
+        const id = `edge_${this.edges.length}`;
+        this.edges.push({
+            id,
+            startNodeId: from,
+            endNodeId: to,
+            speedLimit,
+            controlPoints: bends.map(([x, y]) => toLatLng(x, y)),
+            pairedEdgeId: null,
+        });
+        return id;
+    }
+
+    /** A two-way road: two roads that point at each other, as the editor makes them. */
+    twoWay(a, b, speedLimit, bends = []) {
+        const forward = this.road(a, b, speedLimit, bends);
+        const back = this.road(b, a, speedLimit, [...bends].reverse());
+        this.edges.find((e) => e.id === forward).pairedEdgeId = back;
+        this.edges.find((e) => e.id === back).pairedEdgeId = forward;
+    }
+
+    toFile(meta) {
+        return {
+            version: 3,
+            nodes: this.nodes,
+            edges: this.edges,
+            nodeCounter: this.nodes.length,
+            edgeCounter: this.edges.length,
+            run: { seed: SEED },
+            view: { ...toLatLng(0, 0), zoom: VIEW_ZOOM },
+            meta,
+        };
+    }
+}
+
+/** A four-way crossing with a light and a spawn and exit point on each arm. */
+function singleLight() {
+    const m = new MapBuilder();
+    const centre = m.node('Crossing (lights)', 0, 0, 'traffic_light');
+    const arms = [
+        ['North arm', 0, 150],
+        ['East arm', 150, 0],
+        ['South arm', 0, -150],
+        ['West arm', -150, 0],
+    ];
+    for (const [name, x, y] of arms) {
+        const end = m.node(name, x, y, 'inflow_outflow', 20);
+        m.twoWay(end, centre, 60);
+    }
+    return m.toFile({
+        title: 'One crossing with a light',
+        description:
+            'A four-way crossing with one traffic light and a spawn and exit point on each arm.',
+    });
+}
+
+/** A main road with a side road joining it from the south, and a light at the join. */
+function tJunction() {
+    const m = new MapBuilder();
+    const junction = m.node('Junction (lights)', 0, 0, 'traffic_light');
+    const west = m.node('Main road west', -200, 0, 'inflow_outflow', 20);
+    const east = m.node('Main road east', 200, 0, 'inflow_outflow', 20);
+    const side = m.node('Side road', 0, -150, 'inflow_outflow', 10);
+    m.twoWay(west, junction, 60);
+    m.twoWay(east, junction, 60);
+    m.twoWay(side, junction, 50);
+    return m.toFile({
+        title: 'T-junction with a light',
+        description:
+            'A main road with a side road joining it from one side, and a light at the join.',
+    });
+}
+
+/** Four one-way roads in a ring, with a two-way arm and a spawn and exit point at each corner. */
+function loop() {
+    const m = new MapBuilder();
+    const radius = 50;
+    const corners = [0, 1, 2, 3].map((i) => {
+        const angle = (i * Math.PI) / 2;
+        return {
+            ring: m.node(`Ring ${i + 1}`, radius * Math.cos(angle), radius * Math.sin(angle)),
+            angle,
+        };
+    });
+    corners.forEach(({ ring, angle }, i) => {
+        const outer = m.node(
+            `Arm ${i + 1}`,
+            (radius + 120) * Math.cos(angle),
+            (radius + 120) * Math.sin(angle),
+            'inflow_outflow',
+            8
+        );
+        m.twoWay(outer, ring, 50);
+    });
+    // Anticlockwise, bowed outwards through the middle of each quarter so the ring looks round.
+    corners.forEach(({ ring }, i) => {
+        const next = corners[(i + 1) % 4].ring;
+        const mid = i * (Math.PI / 2) + Math.PI / 4;
+        const bulge = radius / Math.cos(Math.PI / 4);
+        m.road(ring, next, 30, [[bulge * Math.cos(mid), bulge * Math.sin(mid)]]);
+    });
+    return m.toFile({
+        title: 'Loop (not yet a roundabout)',
+        description:
+            'Four one-way roads in a ring with a spawn and exit point on each arm. There are no give-way rules yet, so this is a loop and not a real roundabout.',
+    });
+}
+
+/** Two one-way roads joining into one. */
+function merge() {
+    const m = new MapBuilder();
+    const north = m.node('North entry', -180, 60, 'inflow_outflow', 12);
+    const south = m.node('South entry', -180, -60, 'inflow_outflow', 12);
+    const join = m.node('Merge point', 0, 0);
+    const exit = m.node('Exit', 220, 0, 'inflow_outflow', 0);
+    m.road(north, join, 60, [[-90, 30]]);
+    m.road(south, join, 60, [[-90, -30]]);
+    m.road(join, exit, 60);
+    return m.toFile({
+        title: 'Merge (not yet with give-way)',
+        description:
+            'Two one-way roads joining into one. Vehicles overlap at the merge until give-way rules arrive.',
+    });
+}
+
+const maps = {
+    'single-light': singleLight(),
+    't-junction': tJunction(),
+    loop: loop(),
+    merge: merge(),
+};
+
+mkdirSync(outDir, { recursive: true });
+for (const [name, data] of Object.entries(maps)) {
+    writeFileSync(`${outDir}${name}.json`, `${JSON.stringify(data, null, 2)}\n`);
+}
+
+// The picker lists all of these. "featured" ones are also offered in the welcome.
+const index = [
+    {
+        file: 'kenilworth.json',
+        title: 'Kenilworth, Murray Road',
+        description:
+            'The real roads and traffic lights around Murray Road in Kenilworth, Cape Town.',
+        teaches: 'A real network with several lights, to see how queues build up and clear.',
+        featured: true,
+    },
+    {
+        file: 'single-light.json',
+        title: maps['single-light'].meta.title,
+        description: maps['single-light'].meta.description,
+        teaches: 'How one traffic light splits time between roads, and how the queues grow.',
+        featured: true,
+    },
+    {
+        file: 't-junction.json',
+        title: maps['t-junction'].meta.title,
+        description: maps['t-junction'].meta.description,
+        teaches:
+            'How the side road waits while the main road has green, and what that does to journey times.',
+        featured: true,
+    },
+    {
+        file: 'loop.json',
+        title: maps.loop.meta.title,
+        description: maps.loop.meta.description,
+        teaches: 'How traffic flows round a ring of one-way roads.',
+        featured: false,
+    },
+    {
+        file: 'merge.json',
+        title: maps.merge.meta.title,
+        description: maps.merge.meta.description,
+        teaches: 'What happens where two lanes of traffic become one.',
+        featured: false,
+    },
+];
+writeFileSync(`${outDir}index.json`, `${JSON.stringify(index, null, 2)}\n`);
+console.log(`Wrote ${Object.keys(maps).length} maps and index.json to ${outDir}`);

@@ -1,0 +1,65 @@
+import { describe, it, expect } from 'vitest';
+import { readFileSync, readdirSync } from 'node:fs';
+import { Graph, Simulation } from '../../src/sim';
+import { parseExampleIndex } from '../../src/app/io/examples';
+
+const dir = new URL('../../public/examples/', import.meta.url);
+const read = (name: string): string => readFileSync(new URL(name, dir), 'utf8');
+const mapFiles = readdirSync(dir).filter((f) => f.endsWith('.json') && f !== 'index.json');
+
+describe('example maps', () => {
+    it('has the five maps and they are all in the index', () => {
+        const index = parseExampleIndex(JSON.parse(read('index.json')));
+        expect(index.map((e) => e.file).sort()).toEqual(mapFiles.sort());
+        expect(mapFiles).toHaveLength(5);
+        expect(index.filter((e) => e.featured).length).toBeGreaterThanOrEqual(2);
+        for (const e of index) {
+            expect(e.description.length, e.file).toBeGreaterThan(10);
+            expect(e.teaches.length, e.file).toBeGreaterThan(10);
+        }
+    });
+
+    for (const file of mapFiles) {
+        describe(file, () => {
+            it('passes Graph.fromJSON with zero warnings and has a view', () => {
+                const graph = new Graph();
+                const { warnings } = graph.fromJSON(read(file));
+                expect(warnings).toEqual([]);
+                expect(graph.view).not.toBeNull();
+                expect(graph.nodes.size).toBeGreaterThan(2);
+                expect(JSON.parse(read(file)).meta.title).toEqual(expect.any(String));
+            });
+
+            it('spawns vehicles and lets them leave', () => {
+                const graph = new Graph();
+                graph.fromJSON(read(file));
+                const sim = new Simulation(graph, { seed: 7 });
+                sim.init();
+                sim.runFor(240);
+                expect(sim.physics.completedJourneys).toBeGreaterThan(0);
+            });
+        });
+    }
+
+    it('are what Graph.toJSON writes, apart from the title', () => {
+        for (const file of mapFiles.filter((f) => f !== 'kenilworth.json')) {
+            const graph = new Graph();
+            graph.fromJSON(read(file));
+            const { meta, ...saved } = JSON.parse(read(file));
+            expect(meta).toBeDefined();
+            expect(JSON.parse(graph.toJSON()), file).toEqual(saved);
+        }
+    });
+
+    it('kenilworth.json has the same roads and lights as the map the golden test uses', () => {
+        const original = JSON.parse(
+            readFileSync(
+                new URL('../../examples/kenilworth-murray-road.json', import.meta.url),
+                'utf8'
+            )
+        );
+        const copy = JSON.parse(read('kenilworth.json'));
+        expect(copy.nodes).toEqual(original.nodes);
+        expect(copy.edges).toEqual(original.edges);
+    });
+});

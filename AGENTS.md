@@ -89,7 +89,9 @@ src/
       shortcutsDialog.ts  the Keyboard shortcuts dialog (opens with ?), built from the same table
     io/mapFile.ts         export to and import from a map file in the browser
     autosave.ts           Autosave: saves the map and view to localStorage (key trafficSim.autosave.v1, 500 ms after the last edit, view after 1 s), restores it through Graph.fromJSON, pauses on another tab's change (UX-02); pure and tested with a fake storage
-    startup.ts            startSession(): what happens when the page opens (restore, notices; welcome and examples after UX-07)
+    startup.ts            startSession(): what happens when the page opens: autosave restore, the example picker, the welcome, the empty-map start (UX-02, UX-07). Its styles are in ui/startup.css
+    io/examples.ts        reads public/examples/index.json and fetches an example map (relative URLs, so a sub-path deploy works)
+    ui/welcome.ts         the welcome <dialog> (first visit only, localStorage key trafficSim.welcomeSeen) and its show/seen rules
     ui/notice.ts          showNotice(): a notice with buttons under the Help button (restored map, other tab, autosave off)
     map.ts                Leaflet setup and lat/lng to screen conversion
     renderer.ts           Canvas drawing only
@@ -99,7 +101,8 @@ src/
     dom.ts                byId(): getElementById that throws when the element is missing
 tsconfig.sim.json         compiles src/sim with no DOM lib, so browser APIs there fail to compile
 public/                   copied as is into the build (includes help.md, the in-app Help text)
-examples/                 sample maps to import (kenilworth-murray-road.json)
+examples/                 kenilworth-murray-road.json, the map the golden test and boundary test run on
+public/examples/          the maps the app offers: index.json (file, title, description, teaches, featured), kenilworth.json (a copy of the test map plus view and meta), and single-light, t-junction, loop, merge written by scripts/make-examples.mjs (anchor, metres east/north); each has an optional top-level meta {title, description} that the loader ignores
 tests/                    Vitest tests: sim/ (core, plus boundary.test.ts that runs it headless), app/, fixtures/ (small maps), golden.test.ts with __snapshots__/ (the golden snapshot)
 docs/handoff/, docs/review/   the plan (see above)
 ```
@@ -121,6 +124,7 @@ A saved map is JSON written by `Graph.toJSON()` and read by `Graph.fromJSON()`:
 - `version` (currently `3`, `MAP_FILE_VERSION` in `src/sim/graph.ts`; the file's shape is `GraphJSON` in `src/sim/types.ts`), `nodes`, `edges`, `nodeCounter`, `edgeCounter`, an optional `view` (`lat`, `lng`, `zoom`, the saved map view; `Graph` only carries it, the UI reads and writes it) and `run: { seed }` (the run number, an unsigned 32-bit whole number, CORE-03; added in version 3, files without it load with seed 1, a bad seed loads as 1 with a warning).
 - Node: `id`, `lat`, `lng`, `name`, `type`, `inflowRate` (vehicles per minute, 0 to 100), `phaseTimings` (an object `{ [incomingEdgeId]: seconds }`, 5 to 120 s per road, default 15 s; BUG-08). A phase uses the value of its first road. Keyed by road, so timings survive roads being added or removed.
 - Node `type` is one of `none`, `traffic_light`, `stop_sign`, `inflow_outflow`.
+- Optional `meta: { title, description }` (example maps only; `fromJSON` ignores it and `toJSON` does not write it).
 - Edge: `id`, `startNodeId`, `endNodeId`, `speedLimit` (km/h), `controlPoints` (bend points), `pairedEdgeId`.
 - `fromJSON` validates everything first and only then replaces the map. A bad file throws `MapFileError` (message safe to show to the user) and leaves the current map untouched. Problems it can repair are returned as `{ warnings }`. Version 1 files (phase timings as a positional array per node) are converted on load.
 - **Saved maps keep loading.** Never break an existing map file. If the format changes, bump `version` and convert older files on load.

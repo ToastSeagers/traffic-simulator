@@ -1,0 +1,209 @@
+{
+  "version": 3,
+  "nodes": [
+    {
+      "id": "node_0",
+      "lat": -34.0012,
+      "lng": 18.473742,
+      "name": "Ring 1",
+      "type": "none",
+      "inflowRate": 0,
+      "phaseTimings": {}
+    },
+    {
+      "id": "node_1",
+      "lat": -34.000751,
+      "lng": 18.4732,
+      "name": "Ring 2",
+      "type": "none",
+      "inflowRate": 0,
+      "phaseTimings": {}
+    },
+    {
+      "id": "node_2",
+      "lat": -34.0012,
+      "lng": 18.472658,
+      "name": "Ring 3",
+      "type": "none",
+      "inflowRate": 0,
+      "phaseTimings": {}
+    },
+    {
+      "id": "node_3",
+      "lat": -34.001649,
+      "lng": 18.4732,
+      "name": "Ring 4",
+      "type": "none",
+      "inflowRate": 0,
+      "phaseTimings": {}
+    },
+    {
+      "id": "node_4",
+      "lat": -34.0012,
+      "lng": 18.475042,
+      "name": "Arm 1",
+      "type": "inflow_outflow",
+      "inflowRate": 8,
+      "phaseTimings": {}
+    },
+    {
+      "id": "node_5",
+      "lat": -33.999673,
+      "lng": 18.4732,
+      "name": "Arm 2",
+      "type": "inflow_outflow",
+      "inflowRate": 8,
+      "phaseTimings": {}
+    },
+    {
+      "id": "node_6",
+      "lat": -34.0012,
+      "lng": 18.471358,
+      "name": "Arm 3",
+      "type": "inflow_outflow",
+      "inflowRate": 8,
+      "phaseTimings": {}
+    },
+    {
+      "id": "node_7",
+      "lat": -34.002727,
+      "lng": 18.4732,
+      "name": "Arm 4",
+      "type": "inflow_outflow",
+      "inflowRate": 8,
+      "phaseTimings": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge_0",
+      "startNodeId": "node_4",
+      "endNodeId": "node_0",
+      "speedLimit": 50,
+      "controlPoints": [],
+      "pairedEdgeId": "edge_1"
+    },
+    {
+      "id": "edge_1",
+      "startNodeId": "node_0",
+      "endNodeId": "node_4",
+      "speedLimit": 50,
+      "controlPoints": [],
+      "pairedEdgeId": "edge_0"
+    },
+    {
+      "id": "edge_2",
+      "startNodeId": "node_5",
+      "endNodeId": "node_1",
+      "speedLimit": 50,
+      "controlPoints": [],
+      "pairedEdgeId": "edge_3"
+    },
+    {
+      "id": "edge_3",
+      "startNodeId": "node_1",
+      "endNodeId": "node_5",
+      "speedLimit": 50,
+      "controlPoints": [],
+      "pairedEdgeId": "edge_2"
+    },
+    {
+      "id": "edge_4",
+      "startNodeId": "node_6",
+      "endNodeId": "node_2",
+      "speedLimit": 50,
+      "controlPoints": [],
+      "pairedEdgeId": "edge_5"
+    },
+    {
+      "id": "edge_5",
+      "startNodeId": "node_2",
+      "endNodeId": "node_6",
+      "speedLimit": 50,
+      "controlPoints": [],
+      "pairedEdgeId": "edge_4"
+    },
+    {
+      "id": "edge_6",
+      "startNodeId": "node_7",
+      "endNodeId": "node_3",
+      "speedLimit": 50,
+      "controlPoints": [],
+      "pairedEdgeId": "edge_7"
+    },
+    {
+      "id": "edge_7",
+      "startNodeId": "node_3",
+      "endNodeId": "node_7",
+      "speedLimit": 50,
+      "controlPoints": [],
+      "pairedEdgeId": "edge_6"
+    },
+    {
+      "id": "edge_8",
+      "startNodeId": "node_0",
+      "endNodeId": "node_1",
+      "speedLimit": 30,
+      "controlPoints": [
+        {
+          "lat": -34.000751,
+          "lng": 18.473742
+        }
+      ],
+      "pairedEdgeId": null
+    },
+    {
+      "id": "edge_9",
+      "startNodeId": "node_1",
+      "endNodeId": "node_2",
+      "speedLimit": 30,
+      "controlPoints": [
+        {
+          "lat": -34.000751,
+          "lng": 18.472658
+        }
+      ],
+      "pairedEdgeId": null
+    },
+    {
+      "id": "edge_10",
+      "startNodeId": "node_2",
+      "endNodeId": "node_3",
+      "speedLimit": 30,
+      "controlPoints": [
+        {
+          "lat": -34.001649,
+          "lng": 18.472658
+        }
+      ],
+      "pairedEdgeId": null
+    },
+    {
+      "id": "edge_11",
+      "startNodeId": "node_3",
+      "endNodeId": "node_0",
+      "speedLimit": 30,
+      "controlPoints": [
+        {
+          "lat": -34.001649,
+          "lng": 18.473742
+        }
+      ],
+      "pairedEdgeId": null
+    }
+  ],
+  "nodeCounter": 8,
+  "edgeCounter": 12,
+  "run": {
+    "seed": 1
+  },
+  "view": {
+    "lat": -34.0012,
+    "lng": 18.4732,
+    "zoom": 17
+  },
+  "meta": {
+    "title": "Loop (not yet a roundabout)",
+    "description": "Four one-way roads in a ring with a spawn and exit point on each arm. There are no give-way rules yet, so this is a loop and not a real roundabout."
+  }
+}
