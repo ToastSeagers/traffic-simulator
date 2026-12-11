@@ -18,7 +18,7 @@ Type a suburb, town or street into **Search for a place** at the top left of the
 
 - The search runs only when you press Enter or Search, not as you type, and it waits at least a second between searches.
 - Only the text you typed is sent, to the free Nominatim search service run by OpenStreetMap. Your map, your roads and your position are not sent. Your browser also tells the service which website the request came from, as it does for every web request.
-- Search by Nominatim, © OpenStreetMap contributors.
+- Search by Nominatim, Â© OpenStreetMap contributors.
 - Results are remembered in your browser, so searching for the same place again sends nothing.
 - If the service refuses a request, the box says "Search is unavailable right now" and stops trying for an hour. Panning and zooming the map still work.
 
@@ -50,7 +50,7 @@ Using the **Select** tool, you can click on Nodes or Roads to modify their prope
 
 **Road (Edge) Properties:**
 - **Speed Limit:** Set the maximum speed limit (in km/h).
-- **Direction:** Toggle between **One-Way** and **Two-Way**. Setting it to two-way will automatically create a reverse road mirroring your curve control points.
+- **Direction:** Toggle between **One-Way** and **Two-Way**. Setting it to two-way will automatically create a reverse road mirroring your curve control points. A two-way road is drawn as two lines side by side, one for each direction, with cars on the left of their own direction. Click either line to select the road; both light up. Cars are drawn to scale, so zoom in to see them at their real length.
 
 **Intersection (Node) Properties:**
 - **Type:** Change the node type.

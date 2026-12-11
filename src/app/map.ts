@@ -5,6 +5,7 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { Bounds, LatLng, MapView } from '../sim';
+import { pixelsPerMetre } from './ui/roadScale';
 
 // Initial coordinates for Kenilworth area around Murray Road
 const INITIAL_LAT = -33.9958;
@@ -112,6 +113,11 @@ export class MapManager {
     latLngToPixel(lat: number, lng: number): { x: number; y: number } {
         const point = this.map.latLngToContainerPoint([lat, lng]);
         return { x: point.x, y: point.y };
+    }
+
+    /** Screen pixels in one ground metre at the middle of the map, at the current zoom. */
+    pixelsPerMetre(): number {
+        return pixelsPerMetre(this.map.getCenter().lat, this.map.getZoom());
     }
 
     /**

@@ -181,10 +181,18 @@
  ],
  "CORE-06": [
   "doing",
-  "Sonnet agent in its own worktree."
+  "Sonnet agent finished; being reviewed."
  ],
  "UX-17": [
   "done",
-  "Merged (task/UX-17-draw-tool). Dashed preview line, snapping to nodes, 12 px gap with hints, clicking a road splits it (both directions, timings carried) and continues drawing; Enter or double-click finishes; split plus side road is one undo step."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/35. Dashed preview line, snapping to nodes, 12 px gap with hints, clicking a road splits it (both directions, timings carried) and continues drawing; Enter or double-click finishes; split plus side road is one undo step."
+ ],
+ "UX-04": [
+  "done",
+  "Merged (task/UX-04-scale). Cars drawn to scale (minimum 5 by 3 px); two-way roads drawn as two lines with traffic on the left; each line selectable; hit tests follow the drawn line. Also fixed a Latin-1 byte in help.md and added a UTF-8 test."
+ ],
+ "EXP-01": [
+  "doing",
+  "Sonnet agent in its own worktree."
  ]
 }
