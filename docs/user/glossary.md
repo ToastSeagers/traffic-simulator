@@ -13,6 +13,8 @@ task: DOC-09
 
 Every term used in the guide, in plain words, with a South African example where possible. This page is a stub: the headings below are the seed terms, and DOC-09 writes the definitions. Link to a term with `glossary.md#term-in-lower-case`, for example `glossary.md#cycle-length`.
 
+## 95% range
+
 ## Actuated signal
 
 ## All-red
@@ -25,7 +27,11 @@ Every term used in the guide, in plain words, with a South African example where
 
 ## Calibration
 
+## Car following
+
 ## Control point
+
+## Critical gap
 
 ## Cycle
 
@@ -38,6 +44,8 @@ Every term used in the guide, in plain words, with a South African example where
 ## Density
 
 ## Discharge
+
+## Dwell time
 
 ## Effective green
 
@@ -55,7 +63,11 @@ Every term used in the guide, in plain words, with a South African example where
 
 ## Green wave
 
+## Gridlock
+
 ## Headway
+
+## Intelligent driver model
 
 ## Lane
 
@@ -71,6 +83,8 @@ Every term used in the guide, in plain words, with a South African example where
 
 ## Minibus taxi
 
+## MOBIL
+
 ## Node
 
 ## Offset
@@ -78,6 +92,8 @@ Every term used in the guide, in plain words, with a South African example where
 ## Optimiser
 
 ## Origin-destination
+
+## Paired runs
 
 ## Peak hour
 
@@ -108,6 +124,8 @@ Every term used in the guide, in plain words, with a South African example where
 ## Spawn and exit point
 
 ## Throughput
+
+## Time step
 
 ## Travel time
 

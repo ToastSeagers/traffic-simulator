@@ -158,6 +158,35 @@ describe('the project file', () => {
         expect(must(other.nodes.get('node_1')).phaseTimings.edge_0).toBe(15);
     });
 
+    it('a loaded file brings its own view and run number (BUG-18)', () => {
+        const source = junctionGraph();
+        source.view = { lat: -34.0012, lng: 18.4732, zoom: 17 };
+        source.run.seed = 42;
+        const text = new ScenarioController(source).toProjectText();
+
+        const graph = junctionGraph();
+        graph.view = { lat: -33.995, lng: 18.467, zoom: 16 };
+        graph.run.seed = 7;
+        const controller = new ScenarioController(graph);
+        controller.loadProjectText(text);
+        expect(graph.view).toEqual({ lat: -34.0012, lng: 18.4732, zoom: 17 });
+        expect(graph.run.seed).toBe(42);
+    });
+
+    it('undo keeps the view and run number the user has now', () => {
+        const source = junctionGraph();
+        source.view = { lat: -34.0012, lng: 18.4732, zoom: 17 };
+        source.run.seed = 42;
+        const text = new ScenarioController(source).toProjectText();
+
+        const graph = junctionGraph();
+        graph.view = { lat: -33.995, lng: 18.467, zoom: 16 };
+        graph.run.seed = 7;
+        new ScenarioController(graph).loadProjectText(text, { keepRunAndView: true });
+        expect(graph.view).toEqual({ lat: -33.995, lng: 18.467, zoom: 16 });
+        expect(graph.run.seed).toBe(7);
+    });
+
     it('a file with no scenarios is the plain map file', () => {
         const { graph, controller } = setup();
         expect(JSON.parse(controller.toProjectText())).toEqual(JSON.parse(graph.toJSON()));

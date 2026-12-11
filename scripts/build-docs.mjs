@@ -54,6 +54,38 @@ const OUT_DIR = join(ROOT, 'dist', 'docs');
 const ASSETS_DIR = join(ROOT, 'scripts', 'docs', 'assets');
 
 /** Plain text of an mdast node (what a reader sees in a heading). */
+
+/**
+ * STYLE.md lets a page name a screenshot before it exists: `![alt](img/NN-name.png)` next to a
+ * `<!-- TODO screenshot -->` comment (DOC-11 makes the images). A missing image marked like that
+ * becomes a visible "Screenshot to come" note instead of failing the build; any other missing
+ * image still fails it.
+ */
+function markScreenshotPlaceholders(root, ctx) {
+    const isTodo = (n) => n && n.type === 'html' && /TODO screenshot/i.test(n.value);
+    const kids = root.children;
+    for (let i = 0; i < kids.length; i++) {
+        const para = kids[i];
+        if (para.type !== 'paragraph') continue;
+        const images = para.children.filter((c) => c.type === 'image');
+        const others = para.children.filter(
+            (c) => c.type !== 'image' && !(c.type === 'text' && c.value.trim() === '') && !isTodo(c)
+        );
+        if (images.length !== 1 || others.length > 0) continue;
+        const todo = isTodo(kids[i - 1]) || isTodo(kids[i + 1]) || para.children.some(isTodo);
+        const url = images[0].url;
+        if (!todo || /^[a-z][a-z0-9+.-]*:/i.test(url) || ctx.exists(url)) continue;
+        const alt = String(images[0].alt ?? '').replace(
+            /[&<>"]/g,
+            (ch) => `&#${ch.charCodeAt(0)};`
+        );
+        kids[i] = {
+            type: 'html',
+            value: `<p class="screenshot-todo"><strong>Screenshot to come.</strong> ${alt}</p>`,
+        };
+    }
+}
+
 function textOf(node) {
     if (typeof node.value === 'string' && node.type !== 'html') return node.value;
     return (node.children ?? []).map(textOf).join('');
@@ -69,6 +101,7 @@ function guidePlugin(state) {
         const slugs = new SlugCounter();
         function walk(node, isRoot) {
             if (!node.children) return;
+            if (isRoot) markScreenshotPlaceholders(node, state.linkContext);
             for (const child of node.children) walk(child, false);
             node.children = node.children.filter((child) => {
                 if (child.type !== 'html') return true;
