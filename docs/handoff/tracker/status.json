@@ -281,6 +281,10 @@
  ],
  "EXP-07": [
   "done",
-  "Merged (task/EXP-07-optimiser). Signal timings box: Webster cycle and splits from the trips, then a search over cycle (40 to 120 s) and greens (at least 7 s) with the same traffic for every candidate, a coarse screen, re-runs of the best 3, then a check on fresh runs through Compare scenarios. A clear improvement becomes an \"Optimised: <light>\" scenario; otherwise the current plan is kept. Refuses lights with Y of 1 or more. Browser: two-junction map at half demand, 24.5 s less delay a vehicle (95% range 10.5 to 38.6 s); at full demand, check runs gridlock and there is no verdict. The optimiser picks longer cycles than Webster (75 s against 40 s), worth a look in ADV-07."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/58. Signal timings box: Webster cycle and splits from the trips, then a search over cycle (40 to 120 s) and greens (at least 7 s) with the same traffic for every candidate, a coarse screen, re-runs of the best 3, then a check on fresh runs through Compare scenarios. A clear improvement becomes an \"Optimised: <light>\" scenario; otherwise the current plan is kept. Refuses lights with Y of 1 or more. Browser: two-junction map at half demand, 24.5 s less delay a vehicle (95% range 10.5 to 38.6 s); at full demand, check runs gridlock and there is no verdict. The optimiser picks longer cycles than Webster (75 s against 40 s), worth a look in ADV-07."
+ ],
+ "ADV-01": [
+  "done",
+  "Merged (task/ADV-01-lanes). Design in docs/design/lanes.md. Roads have 1 to 4 lanes each way (laneCount, map version 10), lane 0 the kerb lane; per-lane vehicle lists and leader search; lane chosen at entry by most room, no lane changes yet (ADV-02); zip merge where lanes drop; signals and bans apply to every lane; lane counts from OSM tags and in scenarios; road panel sets lanes, roads drawn wider with dashed dividers. One lane everywhere is bit-identical (golden and bench digest unchanged). Two lanes discharge 56 cars in 60 s of green against 28. Browser: two-lane road on the two-junction map, both lanes used equally, 0 overlaps, Undo and Redo one step each."
  ]
 }
