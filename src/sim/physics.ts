@@ -4,8 +4,9 @@ import { cachedEdgeLength, positionAlongEdge } from './geometry';
 import type { VehiclePosition } from './geometry';
 import type { Edge, Graph } from './graph';
 import { createOccupancy, findLeader, occupancyInsertAtStart, occupancyRemove } from './following';
-import type { EdgeOccupancy, FollowingContext } from './following';
+import type { EdgeOccupancy, FollowingContext, LeaderResult } from './following';
 import { calculateIDM, equilibriumGap } from './idm';
+import { connectedLane, entryLanes, highestLaneInto } from './lanes';
 import { MetricsCollector } from './metrics';
 import {
     arrivalTimeUnderLimit,
@@ -58,8 +59,11 @@ export class PhysicsEngine {
     trafficLights: TrafficLightSystem;
     vehicles: Vehicle[] = [];
 
-    /** Who is on each road, in order, by road id (CORE-05). Kept in step with `vehicles`. */
-    occupancy: Map<string, EdgeOccupancy> = new Map();
+    /**
+     * Who is on each road, by road id: one ordered list per lane, index = lane (CORE-05, ADV-01).
+     * Kept in step with `vehicles`.
+     */
+    occupancy: Map<string, EdgeOccupancy[]> = new Map();
 
     /** Entry queues, first in first out: entry road id -> vehicles waiting to enter that road. */
     entryQueues: Map<string, Vehicle[]> = new Map();
@@ -86,7 +90,8 @@ export class PhysicsEngine {
     private junctionGraph: Graph | null = null;
     /**
      * The run of vehicles that last went through each movement, close behind each other: when the
-     * first and the latest crossed (sim seconds) and how many. For the follow-up headway.
+     * first and the latest crossed (sim seconds) and how many. For the follow-up headway. Kept per
+     * lane (ADV-01): the movement id for lane 0, `<id>#<lane>` for the others.
      */
     private platoons: Map<string, { first: number; last: number; count: number }> = new Map();
     /** The amber counts already handled (CORE-08), by controller, so clearing is marked once per green. */
@@ -119,10 +124,12 @@ export class PhysicsEngine {
         this.arrivals = new ArrivalGenerator(streams);
         this.followingContext = {
             occupancy: (edge) => this.occupancy.get(edge.id),
+            entryLane: (v, next) => this.entryLaneOnto(v, next),
             edgeLength: (edge) => this.getEdgeLength(edge),
             edgeById: (id) => this.syncedGraph?.edges.get(id),
             lightState: (edge, outEdgeId) => this.trafficLights.getState(edge, outEdgeId),
             maxDecel: DEFAULT_PARAMS.vehicle.maxDecel,
+            zipZone: DEFAULT_PARAMS.lanes.zipZone,
         };
         this.scanContext = {
             occupancy: (edge) => this.occupancy.get(edge.id),
@@ -144,7 +151,7 @@ export class PhysicsEngine {
         return w.amberDecision === 'go';
     }
 
-    /** Puts a vehicle on the road it is on, at the end of that road's list (it is the rearmost). */
+    /** Puts a vehicle on the road it is on, at the end of its lane's list (it is the rearmost). */
     addVehicle(v: Vehicle): void {
         if (v.id === 0) v.id = this.nextVehicleId++;
         this.vehicles.push(v);
@@ -160,17 +167,54 @@ export class PhysicsEngine {
     }
 
     private enterEdge(v: Vehicle): void {
-        let occ = this.occupancy.get(v.edge.id);
-        if (!occ) {
-            occ = createOccupancy();
-            this.occupancy.set(v.edge.id, occ);
+        let lanes = this.occupancy.get(v.edge.id);
+        if (!lanes) {
+            lanes = [];
+            this.occupancy.set(v.edge.id, lanes);
         }
-        occupancyInsertAtStart(occ, v);
+        // One list per lane of the road (and for a lane it no longer has, after an edit mid-run).
+        while (lanes.length < Math.max(v.edge.laneCount, v.lane + 1)) lanes.push(createOccupancy());
+        occupancyInsertAtStart(lanes[v.lane], v);
     }
 
     private leaveEdge(v: Vehicle): void {
-        const occ = this.occupancy.get(v.edge.id);
+        const occ = this.occupancy.get(v.edge.id)?.[v.lane];
         if (occ) occupancyRemove(occ, v);
+    }
+
+    /**
+     * The lane of `next`, the road after its own, that this vehicle takes (ADV-01, lanes.ts): the
+     * connected lane, or, on a lane gain, the allowed lane with the largest gap at its start (ties to
+     * the lower lane). Worked out the same way by the leader search and when the vehicle crosses,
+     * so the lane it follows is the lane it takes.
+     */
+    entryLaneOnto(v: Vehicle, next: Edge): number {
+        const lanesOut = next.laneCount;
+        if (lanesOut === 1) return 0;
+        const lo = connectedLane(v.lane, lanesOut);
+        const hi = highestLaneInto(v.lane, v.edge.laneCount, lanesOut);
+        return lo === hi ? lo : this.emptiestLane(next, lo, hi);
+    }
+
+    /** Of the lanes `lo` to `hi` of a road, the one with the most room at its start (ties: the lower). */
+    private emptiestLane(edge: Edge, lo: number, hi: number): number {
+        const lists = this.occupancy.get(edge.id);
+        let best = lo;
+        let bestGap = -Infinity;
+        for (let lane = lo; lane <= hi; lane++) {
+            const last = lists?.[lane]?.last;
+            const gap = last ? last.progress - last.length : Infinity;
+            if (gap > bestGap) {
+                best = lane;
+                bestGap = gap;
+            }
+        }
+        return best;
+    }
+
+    /** The platoon key of a movement in a lane (see `platoons`). */
+    private platoonKey(movementId: string, lane: number): string {
+        return lane === 0 ? movementId : `${movementId}#${lane}`;
     }
 
     /** Clears every vehicle, backlog and statistic, as at the start of a run. */
@@ -196,6 +240,11 @@ export class PhysicsEngine {
         // The length is cached on the edge itself, so it is dropped with the edge and
         // never shared with another map that happens to use the same id.
         return edge.lengthMetres ?? cachedEdgeLength(edge);
+    }
+
+    /** What this vehicle follows now (CORE-05, per lane since ADV-01): the same search the step uses. */
+    leaderOf(v: Vehicle): LeaderResult {
+        return findLeader(v, this.followingContext, DEFAULT_PARAMS.lookAhead);
     }
 
     /** Finds the lat/lng position of a vehicle given its progress along an edge. */
@@ -294,8 +343,13 @@ export class PhysicsEngine {
                 this.entryQueues.delete(edgeId);
                 continue;
             }
-            // The vehicle nearest the start of the entry road
-            const last = this.occupancy.get(edge.id)?.last ?? null;
+            // The lane with the most room (ADV-01), and the vehicle nearest the start of it
+            let lane = 0;
+            if (edge.laneCount > 1) {
+                const [lo, hi] = entryLanes(edge, vehicle.route[1]);
+                lane = this.emptiestLane(edge, lo, hi);
+            }
+            const last = this.occupancy.get(edge.id)?.[lane]?.last ?? null;
             const gap = last === null ? Infinity : last.progress - last.length;
             // Released once there is room for it to enter at a sensible speed (CORE-16): the
             // leader's speed, but no more than `entrySpeedFraction` of the limit. That gap is the
@@ -314,6 +368,7 @@ export class PhysicsEngine {
                         : Math.sqrt(last.speed ** 2 + 2 * vehicle.b * Math.max(0, gap - vehicle.s0))
                 );
                 vehicle.spawnTime = this.nowMs;
+                vehicle.lane = lane;
                 this.addVehicle(vehicle);
                 queue.shift();
             }
@@ -365,13 +420,13 @@ export class PhysicsEngine {
     }
 
     /** Notes a vehicle going through a movement, for the follow-up headway of the next one. */
-    private recordCrossing(movementId: string, followUp: number, now: number): void {
-        const run = this.platoons.get(movementId);
+    private recordCrossing(key: string, followUp: number, now: number): void {
+        const run = this.platoons.get(key);
         if (run && now - run.last < followUp + 1) {
             run.last = now;
             run.count++;
         } else {
-            this.platoons.set(movementId, { first: now, last: now, count: 1 });
+            this.platoons.set(key, { first: now, last: now, count: 1 });
         }
     }
 
@@ -513,7 +568,7 @@ export class PhysicsEngine {
             : arrivalTimeUnderLimit(distanceToLine, v.speed, v.v0, v.a, v.b, lineSpeed);
         const now = this.nowMs / 1000;
         const arrival = now + timeToLine;
-        const run = this.platoons.get(movement.id);
+        const run = this.platoons.get(this.platoonKey(movement.id, v.lane));
         const following = run !== undefined && arrival - run.last < movement.followUp + 1;
         const verdict = canEnter(
             movement,
@@ -578,7 +633,6 @@ export class PhysicsEngine {
      * movement of the same phase. They still check oncoming vehicles that chose to go.
      */
     private markClearing(): void {
-        const { clearingPerCycle, clearingSpeed, clearingTimeout } = DEFAULT_PARAMS.signal;
         const now = this.nowMs / 1000;
         for (const controller of this.trafficLights.controllers.values()) {
             if (controller.state !== 'amber') continue;
@@ -588,40 +642,44 @@ export class PhysicsEngine {
             if (!phase) continue;
             for (const edge of phase.edges) {
                 const length = this.getEdgeLength(edge);
-                let place = 0;
-                for (
-                    let w = this.occupancy.get(edge.id)?.first ?? null;
-                    w !== null && place < clearingPerCycle;
-                    w = w.behind
-                ) {
-                    place++;
-                    const next = w.route[w.routeIndex + 1];
-                    const m =
-                        next === undefined
-                            ? undefined
-                            : this.junctions.lookup.get(edge.id)?.get(next);
-                    // Only a right turn this phase lets go: a through car ahead of it would block it
-                    // anyway, and one the phase holds at red is not clearing.
-                    if (!m || m.cls !== 'majorRight' || !phase.allows(edge.id, next ?? '')) break;
-                    const permissive = m.conflicts.some((c) => {
-                        const other = this.junctions.junctions
-                            .get(m.nodeId)
-                            ?.byId.get(c.movementId);
-                        return (
-                            other !== undefined &&
-                            other.rank < m.rank &&
-                            phase.allows(other.inEdge.id, other.outEdge.id)
-                        );
-                    });
-                    if (!permissive) break;
-                    if (
-                        w.speed >= clearingSpeed ||
-                        length - w.progress > place * (w.length + w.s0) + 2
-                    )
-                        break;
-                    w.clearingUntil = now + clearingTimeout;
+                for (const occ of this.occupancy.get(edge.id) ?? []) {
+                    this.markClearingInLane(occ, edge, phase, length, now);
                 }
             }
+        }
+    }
+
+    /** `markClearing` for one lane: up to `clearingPerCycle` right turners from its head. */
+    private markClearingInLane(
+        occ: EdgeOccupancy,
+        edge: Edge,
+        phase: { allows(inEdgeId: string, outEdgeId: string): boolean },
+        length: number,
+        now: number
+    ): void {
+        const { clearingPerCycle, clearingSpeed, clearingTimeout } = DEFAULT_PARAMS.signal;
+        let place = 0;
+        for (let w = occ.first; w !== null && place < clearingPerCycle; w = w.behind) {
+            place++;
+            const next = w.route[w.routeIndex + 1];
+            const m =
+                next === undefined ? undefined : this.junctions.lookup.get(edge.id)?.get(next);
+            // Only a right turn this phase lets go: a through car ahead of it would block it
+            // anyway, and one the phase holds at red is not clearing.
+            if (!m || m.cls !== 'majorRight' || !phase.allows(edge.id, next ?? '')) break;
+            const permissive = m.conflicts.some((c) => {
+                const other = this.junctions.junctions.get(m.nodeId)?.byId.get(c.movementId);
+                return (
+                    other !== undefined &&
+                    other.rank < m.rank &&
+                    phase.allows(other.inEdge.id, other.outEdge.id)
+                );
+            });
+            if (!permissive) break;
+            if (w.speed >= clearingSpeed || length - w.progress > place * (w.length + w.s0) + 2) {
+                break;
+            }
+            w.clearingUntil = now + clearingTimeout;
         }
     }
 
@@ -741,14 +799,21 @@ export class PhysicsEngine {
         }
         const edgeLength = this.getEdgeLength(v.edge);
         const overshot = v.progress - edgeLength;
-        const last = this.occupancy.get(nextEdge.id)?.last;
+        const lane = this.entryLaneOnto(v, nextEdge);
+        const last = this.occupancy.get(nextEdge.id)?.[lane]?.last;
         if (last && last.progress - last.length - overshot < DEFAULT_PARAMS.vehicle.minEntryGap) {
             v.progress = edgeLength; // wait at the end of the road
             v.speed = 0;
             return false;
         }
         const taken = this.junctions.lookup.get(v.edge.id)?.get(nextEdge.id);
-        if (taken) this.recordCrossing(taken.id, taken.followUp, this.nowMs / 1000);
+        if (taken) {
+            this.recordCrossing(
+                this.platoonKey(taken.id, v.lane),
+                taken.followUp,
+                this.nowMs / 1000
+            );
+        }
         v.committed = false;
         // The front crossed the line a little before the end of this step.
         const now = this.nowMs / 1000;
@@ -760,6 +825,7 @@ export class PhysicsEngine {
         );
         this.leaveEdge(v);
         v.edge = nextEdge;
+        v.lane = lane;
         v.routeIndex++;
         v.progress = overshot; // Transfer momentum to next edge
         v.v0 = v.desiredSpeedOn(nextEdge);

@@ -7,9 +7,11 @@
  * plan, which behaves as they always did. Version 8 added the optional banned turns of a junction
  * (OSM-09): `[fromRoad, toRoad]` pairs that routing never uses. A file without them has none. Version 9
  * added the optional vehicle mix of a trip (ADV-04): shares of cars, taxis, buses and trucks. A trip
- * without one is all cars, so older files behave as they did.
+ * without one is all cars, so older files behave as they did. Version 10 added the optional lane count of a
+ * road (ADV-01, `laneCount`, 1 to 4). A road without one has one lane, so older files (even imported ones
+ * that carry OpenStreetMap's `lanes`) run as one lane everywhere, as they did.
  */
-export const MAP_FILE_VERSION = 9;
+export const MAP_FILE_VERSION = 10;
 /** The credit every map with imported roads carries (ODbL needs it). */
 export const OSM_ATTRIBUTION = '\u00a9 OpenStreetMap contributors';
 export const OSM_LICENSE = 'ODbL 1.0';
@@ -35,6 +37,7 @@ import { clonePlan, readSignalPlan, renamedRoads, withoutRoads } from './signalP
 import { cloneBans, readBannedTurns, renamedBans, withoutBansOn } from './bannedTurns';
 import { DEFAULT_SEED, isValidSeed } from './rng';
 import { normaliseMix } from './vehicleTypes';
+import { clampLaneCount, MAX_LANES } from './lanes';
 import { cloneTrip, isValidRate, migrateInflowRates, pairKey } from './demand';
 import { HIGHWAY_CLASSES } from './types';
 import type {
@@ -155,10 +158,18 @@ export class Edge {
     pairedEdgeId: string | null;
     /** Cached road length in metres; PhysicsEngine fills it in. null means recompute. */
     lengthMetres: number | null;
+    /**
+     * Lanes the simulation drives in this direction, 1 to 4 (ADV-01; lanes.ts). Lane 0 is the kerb
+     * lane. Every lane is as long as the road's line.
+     */
+    laneCount = 1;
     /** Set by an OpenStreetMap import (OSM-02). The simulation ignores them; the file keeps them. */
     name?: string;
     highway?: HighwayClass;
-    /** Lanes in this direction only, 1 to 6. Absent means unknown. */
+    /**
+     * OpenStreetMap's lanes in this direction only, 1 to 6. Absent means unknown. A record: the
+     * simulation reads `laneCount`, which the import fills from this.
+     */
     lanes?: number;
     turnLanes?: string;
     /** 'tag' when the speed came from OpenStreetMap, 'default' when it was guessed. */
@@ -184,8 +195,12 @@ export class Edge {
     }
 }
 
-/** Gives `to` the OpenStreetMap details of `from` (a split road keeps them on both parts). */
+/**
+ * Gives `to` the OpenStreetMap details and the lane count of `from` (a split road keeps them on both
+ * parts, and so does a road a merge brings in).
+ */
 export function copyOsmFields(from: Edge, to: Edge): void {
+    to.laneCount = from.laneCount;
     if (from.name !== undefined) to.name = from.name;
     if (from.highway !== undefined) to.highway = from.highway;
     if (from.lanes !== undefined) to.lanes = from.lanes;
@@ -551,6 +566,7 @@ export class Graph {
                 controlPoints: [...edge.controlPoints],
                 pairedEdgeId: edge.pairedEdgeId,
             };
+            if (edge.laneCount > 1) out.laneCount = edge.laneCount;
             if (edge.name !== undefined) out.name = edge.name;
             if (edge.highway !== undefined) out.highway = edge.highway;
             if (edge.lanes !== undefined) out.lanes = edge.lanes;
@@ -771,6 +787,7 @@ export class Graph {
                     warnings.push(`Road "${id}" had unreadable bend points, so they were dropped.`);
                 }
             }
+            readLaneCount(e, edge, warnings);
             readOsmEdgeFields(e, edge, warnings);
             pairClaims.set(edge.id, e.pairedEdgeId);
             startNode.edges.push(edge);
@@ -1009,6 +1026,25 @@ export class Graph {
         this.demand = demand;
         this.notifyChanged('import');
         return { warnings };
+    }
+}
+
+/**
+ * Reads a road's lane count (ADV-01, version 10). Absent: one lane. A number outside 1 to 4 is
+ * clamped and anything else is dropped, each with a warning.
+ */
+function readLaneCount(raw: Record<string, unknown>, edge: Edge, warnings: string[]): void {
+    const n = raw.laneCount;
+    if (n === undefined || n === null) return;
+    if (typeof n !== 'number' || !Number.isFinite(n)) {
+        warnings.push(`Road "${edge.id}" had an unreadable lane count, so it has one lane.`);
+        return;
+    }
+    edge.laneCount = clampLaneCount(n);
+    if (edge.laneCount !== n) {
+        warnings.push(
+            `Road "${edge.id}" had a lane count outside 1 to ${MAX_LANES}, so it was set to ${edge.laneCount}.`
+        );
     }
 }
 

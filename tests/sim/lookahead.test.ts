@@ -37,7 +37,7 @@ function engine(lights: StubLights, seed = 7) {
 
 /** Fails if two vehicles on one road are closer than MIN_GAP, or the road's list is out of order. */
 function expectNoOverlap(physics: PhysicsEngine): void {
-    for (const occ of physics.occupancy.values()) {
+    for (const occ of [...physics.occupancy.values()].flat()) {
         let n = 0;
         for (let v = occ.first; v; v = v.behind) {
             n++;

@@ -180,6 +180,21 @@ export const DEFAULT_PARAMS = {
         /** Degrees. A heading change up to this either way counts as going straight on. */
         throughAngleDegrees: 30,
     },
+    /**
+     * Multi-lane roads (ADV-01, design lanes.md section 5.3). There are no lane changes yet, so
+     * where lanes drop at the end of a road their vehicles zip into the one lane in order of
+     * position.
+     */
+    lanes: {
+        /**
+         * m. A vehicle ahead in another lane that merges into the same lane counts with its full
+         * gap only this close to the line; further back the gap is taken as longer by the extra
+         * distance, so a driver falls in behind gently instead of braking hard 150 m out. About the
+         * length of a merge taper at urban speeds. Unsourced: ADV-02 replaces the rule with real
+         * lane changes.
+         */
+        zipZone: 30,
+    },
     /** Limits for the trip rates a user can type. */
     demand: {
         /** Vehicles per hour, per origin and destination pair. */

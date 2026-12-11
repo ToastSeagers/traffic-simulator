@@ -576,9 +576,13 @@ export function canEnter(
     return { allowed: true };
 }
 
+/** No lists, for a road nobody is on. */
+const NO_LANES: readonly EdgeOccupancy[] = [];
+
 /** What the scan needs to know about the roads. */
 export interface ScanContext {
-    occupancy(edge: Edge): EdgeOccupancy | undefined;
+    /** The vehicles on a road, one list per lane (index = lane, ADV-01), or undefined for none. */
+    occupancy(edge: Edge): readonly EdgeOccupancy[] | undefined;
     edgeLength(edge: Edge): number;
     /**
      * At a signalised junction: will this vehicle go through `edge`'s light, now or soon? False
@@ -620,48 +624,70 @@ export function gatherConflicting(
         const other = junction.byId.get(c.movementId);
         if (!other) continue;
 
-        // Vehicles still in the junction: just onto the exit road, by this movement.
-        for (
-            let w: Vehicle | null = ctx.occupancy(other.outEdge)?.last ?? null;
-            w !== null && w.progress - w.length < params.clearDistance;
-            w = w.ahead
-        ) {
-            if (w !== self && w.routeIndex >= 1 && w.route[w.routeIndex - 1] === other.inEdge.id) {
-                found.push({ id: w.id, movementId: other.id, timeToLine: 0, inZone: true });
+        // Vehicles still in the junction: just onto the exit road, by this movement, in any lane.
+        for (const occ of ctx.occupancy(other.outEdge) ?? NO_LANES) {
+            for (
+                let w: Vehicle | null = occ.last;
+                w !== null && w.progress - w.length < params.clearDistance;
+                w = w.ahead
+            ) {
+                if (
+                    w !== self &&
+                    w.routeIndex >= 1 &&
+                    w.route[w.routeIndex - 1] === other.inEdge.id
+                ) {
+                    found.push({ id: w.id, movementId: other.id, timeToLine: 0, inZone: true });
+                }
             }
         }
 
-        // Vehicles on their way. On each road, the first stopped vehicle (the head of a queue) is
-        // counted, and the ones behind it are not: they cannot reach the line before it moves.
-        // Without this, two queues each waiting for the other's followers would wait for ever.
+        // Vehicles on their way. In each lane of each road, the first stopped vehicle (the head of
+        // a queue) is counted, and the ones behind it are not: they cannot reach the line before it
+        // moves. Without this, two queues each waiting for the other's followers would wait for ever.
         for (const f of junction.feeders.get(other.id) ?? []) {
             const length = ctx.edgeLength(f.edge);
-            for (let w = ctx.occupancy(f.edge)?.first ?? null; w !== null; w = w.behind) {
-                const distance = f.offset + length - w.progress;
-                if (distance > params.scanDistance) break;
-                const stopped = w.speed < params.queuedSpeed;
-                const goes =
-                    junction.control !== 'signal' || (ctx.proceeds?.(w, other.inEdge) ?? true);
-                if (w !== self && goes && takesMovement(w, other, f.hops)) {
-                    found.push({
-                        id: w.id,
-                        movementId: other.id,
-                        timeToLine: arrivalTimeUnderLimit(
-                            distance,
-                            w.speed,
-                            w.v0,
-                            w.a,
-                            w.b,
-                            f.hops === 0 ? (ctx.lineSpeed?.(w) ?? Infinity) : Infinity
-                        ),
-                        inZone: false,
-                    });
-                }
-                if (stopped) break;
+            for (const occ of ctx.occupancy(f.edge) ?? NO_LANES) {
+                gatherApproaching(self, other, f, length, occ, junction, ctx, params, found);
             }
         }
     }
     return found;
+}
+
+/** `gatherConflicting` for one lane of one road that leads to the conflicting movement. */
+function gatherApproaching(
+    self: Vehicle,
+    other: Movement,
+    f: Feeder,
+    length: number,
+    occ: EdgeOccupancy,
+    junction: Junction,
+    ctx: ScanContext,
+    params: JunctionParams,
+    found: ConflictingVehicle[]
+): void {
+    for (let w = occ.first; w !== null; w = w.behind) {
+        const distance = f.offset + length - w.progress;
+        if (distance > params.scanDistance) break;
+        const stopped = w.speed < params.queuedSpeed;
+        const goes = junction.control !== 'signal' || (ctx.proceeds?.(w, other.inEdge) ?? true);
+        if (w !== self && goes && takesMovement(w, other, f.hops)) {
+            found.push({
+                id: w.id,
+                movementId: other.id,
+                timeToLine: arrivalTimeUnderLimit(
+                    distance,
+                    w.speed,
+                    w.v0,
+                    w.a,
+                    w.b,
+                    f.hops === 0 ? (ctx.lineSpeed?.(w) ?? Infinity) : Infinity
+                ),
+                inZone: false,
+            });
+        }
+        if (stopped) break;
+    }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -805,31 +831,37 @@ export function gatherAllWayStop(
     const found: StopVehicle[] = [];
     const seen = new Set<string>();
     for (const m of junction.movements) {
-        for (
-            let w: Vehicle | null = ctx.occupancy(m.outEdge)?.last ?? null;
-            w !== null && w.progress - w.length < clearDistance;
-            w = w.ahead
-        ) {
-            if (w !== self && w.routeIndex >= 1 && w.route[w.routeIndex - 1] === m.inEdge.id) {
-                found.push({ id: w.id, movementId: m.id, holdStart: null, inZone: true });
+        for (const occ of ctx.occupancy(m.outEdge) ?? NO_LANES) {
+            for (
+                let w: Vehicle | null = occ.last;
+                w !== null && w.progress - w.length < clearDistance;
+                w = w.ahead
+            ) {
+                if (w !== self && w.routeIndex >= 1 && w.route[w.routeIndex - 1] === m.inEdge.id) {
+                    found.push({ id: w.id, movementId: m.id, holdStart: null, inZone: true });
+                }
             }
         }
         if (seen.has(m.inEdge.id)) continue;
         seen.add(m.inEdge.id);
-        const front = ctx.occupancy(m.inEdge)?.first ?? null;
-        if (front === null || front === self) continue;
-        const next = front.route[front.routeIndex + 1];
-        const taken = next === undefined ? undefined : junction.byId.get(`${m.inEdge.id}>${next}`);
-        if (taken === undefined) continue;
-        if (front.committed) {
-            found.push({ id: front.id, movementId: taken.id, holdStart: null, inZone: true });
-        } else if (front.stopHoldStart !== null) {
-            found.push({
-                id: front.id,
-                movementId: taken.id,
-                holdStart: front.stopHoldStart,
-                inZone: false,
-            });
+        // The front vehicle of each lane (ADV-01) holds and takes its turn.
+        for (const occ of ctx.occupancy(m.inEdge) ?? NO_LANES) {
+            const front = occ.first;
+            if (front === null || front === self) continue;
+            const next = front.route[front.routeIndex + 1];
+            const taken =
+                next === undefined ? undefined : junction.byId.get(`${m.inEdge.id}>${next}`);
+            if (taken === undefined) continue;
+            if (front.committed) {
+                found.push({ id: front.id, movementId: taken.id, holdStart: null, inZone: true });
+            } else if (front.stopHoldStart !== null) {
+                found.push({
+                    id: front.id,
+                    movementId: taken.id,
+                    holdStart: front.stopHoldStart,
+                    inZone: false,
+                });
+            }
         }
     }
     return found;

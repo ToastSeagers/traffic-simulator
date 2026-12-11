@@ -11,6 +11,15 @@ export { PhysicsEngine } from './physics';
 export type { PhysicsOptions } from './physics';
 export { Vehicle } from './vehicle';
 export {
+    LANE_WIDTH_METRES,
+    MAX_LANES,
+    clampLaneCount,
+    connectedLane,
+    isLaneCount,
+    laneOffsetMetres,
+    lanesInto,
+} from './lanes';
+export {
     CAPE_TOWN_TYPICAL_MIX,
     CAR,
     VEHICLE_TYPES,

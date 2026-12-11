@@ -159,7 +159,7 @@ describe('a protected right-turn phase', () => {
                     }
                 }
             }
-            for (const occ of sim.physics.occupancy.values()) {
+            for (const occ of [...sim.physics.occupancy.values()].flat()) {
                 for (let v = occ.first; v?.behind; v = v.behind) {
                     expect(v.progress - v.length - v.behind.progress).toBeGreaterThan(0);
                 }
@@ -448,7 +448,7 @@ describe('signal plans in scenarios', () => {
 
 /** Fails if two cars on one road touch. */
 function expectNoOverlap(sim: Simulation): void {
-    for (const occ of sim.physics.occupancy.values()) {
+    for (const occ of [...sim.physics.occupancy.values()].flat()) {
         for (let v = occ.first; v?.behind; v = v.behind) {
             expect(v.progress - v.length - v.behind.progress).toBeGreaterThan(0);
         }
