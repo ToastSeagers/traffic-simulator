@@ -160,6 +160,11 @@ export class MapManager {
         this.map.fitBounds(bounds, { padding: [40, 40], maxZoom: 18 });
     }
 
+    /** Moves the map to a point, but only when the point is out of sight (or near the edge). */
+    panToIfHidden(lat: number, lng: number): void {
+        if (!this.map.getBounds().pad(-0.1).contains([lat, lng])) this.map.panTo([lat, lng]);
+    }
+
     /** Tells Leaflet its container changed size. */
     invalidateSize(): void {
         this.map.invalidateSize();
