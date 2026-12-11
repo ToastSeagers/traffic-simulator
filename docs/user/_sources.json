@@ -1,1 +1,21 @@
-{}
+{
+  "index.html": ["06-reference-controls.md", "07-reference-numbers.md"],
+  "src/app/ui/shortcuts.ts": ["06-reference-controls.md"],
+  "src/app/ui/inspector.ts": ["06-reference-controls.md"],
+  "src/app/ui/phases.ts": ["06-reference-controls.md"],
+  "src/app/ui/fastRun.ts": ["06-reference-controls.md"],
+  "src/sim/validate.ts": ["06-reference-controls.md", "08-reference-file-format.md"],
+  "src/sim/metrics.ts": ["07-reference-numbers.md"],
+  "src/sim/compare.ts": ["07-reference-numbers.md"],
+  "src/sim/optimise.ts": ["07-reference-numbers.md"],
+  "src/app/export/runExport.ts": ["07-reference-numbers.md"],
+  "src/sim/graph.ts": ["08-reference-file-format.md"],
+  "src/sim/signalPlan.ts": ["08-reference-file-format.md"],
+  "src/sim/scenario.ts": ["08-reference-file-format.md"],
+  "src/sim/stops.ts": ["08-reference-file-format.md"],
+  "src/sim/behaviour.ts": ["07-reference-numbers.md", "08-reference-file-format.md"],
+  "metric: mean delay": ["07-reference-numbers.md"],
+  "metric: queue": ["07-reference-numbers.md"],
+  "metric: stops per car": ["07-reference-numbers.md"],
+  "metric: throughput": ["07-reference-numbers.md"]
+}

@@ -365,6 +365,10 @@
  ],
  "DOC-13": [
   "done",
-  "Merged (task/DOC-13-docs-build). npm run build now also builds the user guide: scripts/build-docs.mjs turns docs/user/*.md into dist/docs/ (44 pages, about 415 KB) with a contents list, heading anchors, banners from status, print styles, light and dark, previous and next links and a small search; works without JavaScript. npm run docs builds only the guide; npm run docs:serve previews it at localhost:4174/docs/. Broken page links or bad front matter fail the build. Assets carry a content hash; .htaccess caches /docs/assets/ for a year."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/76. npm run build now also builds the user guide: scripts/build-docs.mjs turns docs/user/*.md into dist/docs/ (44 pages, about 415 KB) with a contents list, heading anchors, banners from status, print styles, light and dark, previous and next links and a small search; works without JavaScript. npm run docs builds only the guide; npm run docs:serve previews it at localhost:4174/docs/. Broken page links or bad front matter fail the build. Assets carry a content hash; .htaccess caches /docs/assets/ for a year."
+ ],
+ "DOC-03": [
+  "doing",
+  "Merged (task/DOC-03-reference). Pages 06 (every control, grouped by panel, with shortcuts and gotchas), 07 (every number the app shows, with status chips) and 08 (the version-14 map and project file, field by field) are written and merged. A test checks every id in index.html is documented in 06 or 07, and another loads page 08's example through the loader. Still to do under DOC-03: pages 12 (lanes and turn arrows), 13 (vehicle types and stops) and 15 (actuated lights and green waves)."
  ]
 }
