@@ -62,7 +62,8 @@ Once your network is built, click **Simulation Mode** in the top-left panel.
 ### Controls
 - **Start:** Begins the vehicle simulation and activates the traffic light cycles.
 - **Pause:** Pauses the simulation while preserving the current state.
-- **Reset:** Clears all vehicles from the network and resets the traffic light cycles, allowing you to start fresh.
+- **Reset:** Clears all vehicles from the network and resets the traffic light cycles, allowing you to start fresh. The same run number gives the same traffic again.
+- **Run number:** The number under the speed buttons decides which random choices the traffic makes (where cars enter, which way they turn). Same number, same traffic, every time. Type another number or press Pick random to see a different run; this restarts the run. The number is saved with your map.
 
 ### Dashboard Metrics
 While the simulation is running, the dashboard provides live data:

@@ -191,6 +191,27 @@
                         </div>
                         <span id="speed-readout" class="speed-readout" role="status"></span>
                     </div>
+                    <div class="seed-control">
+                        <label for="seed-input" class="seed-label">
+                            Run number (same number, same traffic)
+                        </label>
+                        <div class="seed-row">
+                            <input
+                                type="number"
+                                id="seed-input"
+                                class="seed-input"
+                                min="0"
+                                max="4294967295"
+                                step="1"
+                                inputmode="numeric"
+                                aria-describedby="seed-message"
+                            />
+                            <button type="button" id="btn-random-seed" class="seed-btn">
+                                Pick random
+                            </button>
+                        </div>
+                        <span id="seed-message" class="seed-message" role="status"></span>
+                    </div>
                     <div class="dashboard">
                         <h3>Dashboard</h3>
                         <div class="metric">

@@ -191,6 +191,49 @@ button.active {
     color: var(--warn-colour);
 }
 
+/* Run number: a text box and a button on one row, under the speed control */
+.seed-control {
+    margin-bottom: 20px;
+}
+
+.seed-label {
+    display: block;
+    font-size: 0.85rem;
+    margin-bottom: 5px;
+    color: #ccc;
+}
+
+.seed-row {
+    display: flex;
+    gap: 8px;
+}
+
+.seed-row .seed-input {
+    flex: 1;
+    min-width: 0;
+    margin-bottom: 0;
+    font-variant-numeric: tabular-nums;
+}
+
+.seed-btn {
+    flex: 0 0 auto;
+    padding: 6px 10px;
+    font-size: 0.85rem;
+}
+
+.seed-btn:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: -3px;
+}
+
+.seed-message {
+    display: block;
+    min-height: 1.2em;
+    margin-top: 6px;
+    font-size: 0.8rem;
+    color: var(--warn-colour);
+}
+
 /* Input Fields */
 label {
     display: block;
