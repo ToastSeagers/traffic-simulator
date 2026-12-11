@@ -3,7 +3,7 @@ title: "What's new"
 audience: [resident, advocate, student, hobbyist]
 status: ready
 applies_to: "0.5"
-last_verified: 2026-12-11
+last_verified: 2026-12-12
 needs: []
 time: "3 min read"
 ---
@@ -11,6 +11,10 @@ time: "3 min read"
 # What's new
 
 This page lists the changes you can see in the Traffic Simulator, newest first. Each entry says what changed for you, so you can tell whether an old result still means what you think it means.
+
+## 12 December 2026
+
+- **The Kenilworth example no longer jams from the start.** Its trips asked for about three times what its light can carry, so queues grew without end and waiting vehicles piled up. The trips are now about a tenth of what they were (the busy road still carries twice the others), and the map runs steadily with delays of about 20 seconds. Raise the trips to see the junction fail. Your own maps are not changed.
 
 ## 11 December 2026
 

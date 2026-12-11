@@ -113,32 +113,32 @@
     {
       "from": "node_0",
       "to": "node_2",
-      "vehPerHour": 900
+      "vehPerHour": 90
     },
     {
       "from": "node_0",
       "to": "node_3",
-      "vehPerHour": 900
+      "vehPerHour": 90
     },
     {
       "from": "node_2",
       "to": "node_0",
-      "vehPerHour": 900
+      "vehPerHour": 90
     },
     {
       "from": "node_2",
       "to": "node_3",
-      "vehPerHour": 900
+      "vehPerHour": 90
     },
     {
       "from": "node_3",
       "to": "node_0",
-      "vehPerHour": 1800
+      "vehPerHour": 180
     },
     {
       "from": "node_3",
       "to": "node_2",
-      "vehPerHour": 1800
+      "vehPerHour": 180
     }
   ],
   "view": {
@@ -148,6 +148,6 @@
   },
   "meta": {
     "title": "Kenilworth, Murray Road",
-    "description": "The real roads and traffic lights around Murray Road in Kenilworth, Cape Town."
+    "description": "The real roads and traffic lights around Murray Road in Kenilworth, Cape Town. The trips are set below what the light can carry, so raising them shows the junction failing."
   }
 }
