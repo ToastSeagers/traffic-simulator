@@ -131,6 +131,39 @@ button.active {
     border-color: var(--accent-colour);
 }
 
+/* The Export / Import row, the Help button row and the Select / Draw Road toggle. */
+.file-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.help-actions {
+    display: flex;
+    margin-top: 10px;
+}
+
+.sub-mode-toggle {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 15px;
+}
+
+/* Blue so the Help button stands out from the grey ones; stays blue on hover. */
+.btn-help,
+.btn-help:hover {
+    background-color: #2196f3;
+    border-color: #2196f3;
+}
+
+#btn-update-node {
+    margin-bottom: 10px;
+}
+
+#btn-delete-edge {
+    margin-top: 10px;
+}
+
 .sim-actions {
     display: flex;
     gap: 10px;
@@ -212,6 +245,15 @@ select.dropdown-input {
     justify-content: space-between;
     margin-bottom: 8px;
     font-size: 0.9rem;
+}
+
+/* A long road name is cut short with an ellipsis instead of widening the panel. */
+.metric .metric-bottleneck {
+    text-align: right;
+    max-width: 150px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .metric span:last-child {
@@ -344,6 +386,37 @@ select.dropdown-input {
     border: 0;
     border-top: 1px solid var(--border-colour);
     margin: 20px 0;
+}
+
+/* Inline code in the Help dialog. */
+.markdown-body code {
+    background: #333;
+    padding: 2px 4px;
+    border-radius: 3px;
+    color: #eee;
+}
+
+/* One green-time row per signal phase in the node form. */
+.phase-row {
+    margin-bottom: 8px;
+}
+
+.phase-label {
+    display: inline-block;
+    width: 160px;
+    font-size: 0.9em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+input[type='number'].phase-input {
+    width: 50px;
+}
+
+.phase-empty {
+    color: #888;
+    font-size: 0.9em;
 }
 
 /* Message under a number field that was refused. */

@@ -69,27 +69,19 @@
                         <button id="btn-edit-mode" class="active">Edit Mode</button>
                         <button id="btn-sim-mode">Simulation Mode</button>
                     </div>
-                    <div class="file-actions" style="margin-top: 10px; display: flex; gap: 10px">
+                    <div class="file-actions">
                         <button id="btn-export">Export Map</button>
                         <button id="btn-import-trigger">Import Map</button>
                         <input type="file" id="file-import" accept=".json" class="hidden" />
                     </div>
-                    <div style="margin-top: 10px; display: flex">
-                        <button
-                            id="btn-readme"
-                            style="background-color: #2196f3; border-color: #2196f3"
-                        >
-                            Read Me / Help
-                        </button>
+                    <div class="help-actions">
+                        <button id="btn-readme" class="btn-help">Read Me / Help</button>
                     </div>
                 </section>
 
                 <section id="edit-tools" class="tools-section active">
                     <h2>Edit Tools</h2>
-                    <div
-                        class="sub-mode-toggle"
-                        style="display: flex; gap: 10px; margin-bottom: 15px"
-                    >
+                    <div class="sub-mode-toggle">
                         <button id="btn-tool-select" class="active">Select</button>
                         <button id="btn-tool-draw">Draw Road</button>
                     </div>
@@ -121,9 +113,7 @@
                             <div id="node-phases-container" class="hidden">
                                 <!-- Dynamic phase inputs will be injected here -->
                             </div>
-                            <button id="btn-update-node" style="margin-bottom: 10px">
-                                Update Node
-                            </button>
+                            <button id="btn-update-node">Update Node</button>
                             <button id="btn-delete-node" class="btn-danger">Delete Node</button>
                         </div>
                         <div id="edge-controls" class="hidden">
@@ -135,13 +125,7 @@
                                 <option value="two-way">Two-Way</option>
                             </select>
                             <button id="btn-update-edge">Update Road</button>
-                            <button
-                                id="btn-delete-edge"
-                                class="btn-danger"
-                                style="margin-top: 10px"
-                            >
-                                Delete Road
-                            </button>
+                            <button id="btn-delete-edge" class="btn-danger">Delete Road</button>
                         </div>
                     </div>
                 </section>
@@ -177,17 +161,7 @@
                         </div>
                         <div class="metric">
                             <span>Bottleneck:</span>
-                            <span
-                                id="metric-bottleneck"
-                                style="
-                                    text-align: right;
-                                    max-width: 150px;
-                                    white-space: nowrap;
-                                    overflow: hidden;
-                                    text-overflow: ellipsis;
-                                "
-                                >None</span
-                            >
+                            <span id="metric-bottleneck" class="metric-bottleneck">None</span>
                         </div>
                     </div>
                 </section>

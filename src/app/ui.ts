@@ -505,12 +505,12 @@ export class UIManager {
         for (let i = 0; i < phaseObjects.length; i++) {
             const phase = phaseObjects[i];
             const div = document.createElement('div');
-            div.style.marginBottom = '8px';
+            div.className = 'phase-row';
 
             const labelText = `Phase ${i + 1} (${phase.label}):`;
 
-            div.innerHTML = `<label style="display:inline-block; width: 160px; font-size: 0.9em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${phase.label}">${labelText}</label>
-                             <input type="number" class="phase-input" data-edge-ids="${phase.edges.map((e) => e.id).join(',')}" data-phase="${i + 1}" value="${getPhaseGreenSeconds(this.selection.node, phase.edges)}" min="${LIMITS.phaseTime.min}" max="${LIMITS.phaseTime.max}" style="width: 50px;">`;
+            div.innerHTML = `<label class="phase-label" title="${phase.label}">${labelText}</label>
+                             <input type="number" class="phase-input" data-edge-ids="${phase.edges.map((e) => e.id).join(',')}" data-phase="${i + 1}" value="${getPhaseGreenSeconds(this.selection.node, phase.edges)}" min="${LIMITS.phaseTime.min}" max="${LIMITS.phaseTime.max}">`;
 
             div.addEventListener('mouseenter', () => {
                 this.renderer.hoveredEdges = phase.edges;
@@ -526,7 +526,7 @@ export class UIManager {
         }
         if (phaseObjects.length === 0) {
             this.nodePhasesContainer.innerHTML =
-                '<p style="color:#888; font-size: 0.9em;">Connect incoming roads to configure phases.</p>';
+                '<p class="phase-empty">Connect incoming roads to configure phases.</p>';
         }
     }
 
@@ -770,10 +770,7 @@ export class UIManager {
                     .replace(/<\/ol>\r?\n<ol>/gim, '')
                     .replace(/\*\*(.*?)\*\*/gim, '<strong>$1</strong>')
                     .replace(/\*(.*?)\*/gim, '<em>$1</em>')
-                    .replace(
-                        /`(.*?)`/gim,
-                        '<code style="background:#333;padding:2px 4px;border-radius:3px;color:#eee;">$1</code>'
-                    )
+                    .replace(/`(.*?)`/gim, '<code>$1</code>')
                     .replace(
                         /\[([^\]]+)\]\((https?:\/\/[^)]+)\)/gim,
                         '<a href="$2" target="_blank" rel="noopener">$1</a>'
