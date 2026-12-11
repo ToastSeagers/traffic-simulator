@@ -56,6 +56,7 @@ src/                      the simulator (plain JS modules)
   graph.js                Graph, Node, Edge; JSON save and load; MapFileError
   physics.js              IDM car-following, spawning, entry queues, routing choice, metrics
   trafficLights.js        signal controllers and phase grouping
+  geo.js                  bearings (latitude-corrected, radians anticlockwise from east) and distances in metres
   loopTiming.js           frame-time clamp (100 ms)
   validate.js             limits for typed numbers and the editor fields
 public/                   copied as is into the build (includes help.md, the in-app Help text)
@@ -121,7 +122,7 @@ Any task that changes how something looks or is laid out (editor, panels, dashbo
 
 Any change a user can see, or that changes what a number means, must update `docs/user/` in the same pull request: the reference page, the guide page, `docs/user/whats-new.md`, the page's `applies_to` and `last_verified`, its `_sources.json` entry, and any `<!-- verified: ... -->` comment whose line changed. If a limit is fixed, update the limits page and its `status`. If you add a feature that is not documented yet, add the page or mark it `planned`. Use plain words, South African English and no em-dashes. If nothing user-visible changed, say so in the pull request. `.github/pull_request_template.md` has the checklist.
 
-`docs/user/` is not set up yet (DOC-01 needs an owner), so `whats-new.md` is the only page for now. The in-app Help text in `public/help.md` is updated in the same branch.
+`docs/user/` is not set up yet (DOC-01, the documentation plan, waits on Toast's decision), so `whats-new.md` is the only page for now. The in-app Help text in `public/help.md` is updated in the same branch.
 
 ## Git and secrets
 
