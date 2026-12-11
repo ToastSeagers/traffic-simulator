@@ -62,17 +62,20 @@ export interface MidpointHandle {
 /** Segments shorter than this (pixels) get no handle: it would sit on top of its neighbours. */
 export const MIN_HANDLE_SEGMENT_PX = 30;
 
-/** The midpoint handles of a road, one per segment that is long enough. */
+/** The midpoint handles of a road, one per segment that is long enough (at the chord's middle unless `mids` says where). */
 export function midpointHandles(
     points: readonly Pixel[],
-    minLengthPx: number = MIN_HANDLE_SEGMENT_PX
+    minLengthPx: number = MIN_HANDLE_SEGMENT_PX,
+    mids?: readonly Pixel[]
 ): MidpointHandle[] {
     const handles: MidpointHandle[] = [];
     for (let i = 0; i < points.length - 1; i++) {
         const a = points[i];
         const b = points[i + 1];
         if (Math.hypot(b.x - a.x, b.y - a.y) < minLengthPx) continue;
-        handles.push({ index: i, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+        // `mids` puts the handle somewhere else (on a curved road, on the curve).
+        const at = mids?.[i] ?? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+        handles.push({ index: i, x: at.x, y: at.y });
     }
     return handles;
 }

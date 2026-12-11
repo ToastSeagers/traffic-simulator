@@ -91,7 +91,16 @@ export {
     MAX_SCENARIOS,
 } from './scenario';
 export type { ChangeLine, DiffResult } from './scenario';
-export { getDistanceInMetres, bearingRadians, nearestPointOnPath } from './geometry';
+export {
+    getDistanceInMetres,
+    bearingRadians,
+    nearestPointOnPath,
+    edgePath,
+    controlSegmentOfPath,
+    controlSegmentMidpoint,
+    MAX_PATH_STRAY_METRES,
+    PATH_SAMPLE_SPACING_METRES,
+} from './geometry';
 export type { VehiclePosition } from './geometry';
 export { LIMITS, validateNumber } from './validate';
 export type { NumberLimits, NumberRules, NumberResult } from './validate';

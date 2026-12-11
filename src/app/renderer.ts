@@ -1,5 +1,6 @@
 import { byId } from './dom';
 import type { Edge, Graph, LatLng, Node, PhysicsEngine, TrafficLightSystem, Vehicle } from '../sim';
+import { controlSegmentMidpoint, controlSegmentOfPath, edgePath } from '../sim';
 import type { MapManager } from './map';
 import { SelectionModel } from './ui/selection';
 import { backingStoreSize, DrawScheduler } from './canvasSize';
@@ -9,6 +10,7 @@ import {
     nearestSegmentIndex,
     pointToSegmentDistance,
 } from './ui/curveGeometry';
+import type { MidpointHandle } from './ui/curveGeometry';
 import { MIN_NODE_GAP_PX, pickDrawTarget } from './ui/drawSnap';
 import type { DrawTarget } from './ui/drawSnap';
 import { closestOnPath } from './ui/drawSnap';
@@ -369,10 +371,8 @@ export class Renderer {
                     else if (state === 'amber') color = '#ff9800';
 
                     // Find angle from node TO the incoming road
-                    const prevP =
-                        edge.controlPoints.length > 0
-                            ? edge.controlPoints[edge.controlPoints.length - 1]
-                            : edge.startNode;
+                    const path = edgePath(edge);
+                    const prevP = path[path.length - 2];
                     const prevPixel = this.mapManager.latLngToPixel(prevP.lat, prevP.lng);
                     const angle = Math.atan2(prevPixel.y - y, prevPixel.x - x);
 
@@ -448,7 +448,6 @@ export class Renderer {
 
     drawEdge(edge: Edge): void {
         const twoWay = this.twoWayCache ?? this.twoWayIds();
-        const centre = this.centrePixels(edge);
         const points = this.edgePixels(edge, twoWay);
         const selected = this.isSelectedRoad(edge);
 
@@ -464,7 +463,8 @@ export class Renderer {
 
         // Bend points belong to both directions, so the handles stay on the middle of the road.
         if (edge === this.selection.edge) {
-            for (const h of midpointHandles(centre)) this.drawHandle(h.x, h.y);
+            const centre = this.controlPixels(edge);
+            for (const h of this.handlesOf(edge)) this.drawHandle(h.x, h.y);
             for (let i = 1; i < centre.length - 1; i++) {
                 const chosen = this.selection.bendPoint === i - 1;
                 this.ctx.beginPath();
@@ -502,11 +502,26 @@ export class Renderer {
         this.ctx.stroke();
     }
 
-    /** The road's points on the ground, in pixels: start node, bend points, end node. */
+    /** The road's drawn middle line in pixels: the smooth path through its bend points (UX-15). */
     centrePixels(edge: Edge): Pixel[] {
+        return edgePath(edge).map((p) => this.mapManager.latLngToPixel(p.lat, p.lng));
+    }
+
+    /** The road's control points in pixels: start node, bend points, end node (where the handles are). */
+    controlPixels(edge: Edge): Pixel[] {
         return [edge.startNode, ...edge.controlPoints, edge.endNode].map((p) =>
             this.mapManager.latLngToPixel(p.lat, p.lng)
         );
+    }
+
+    /** The "+" handles of a road: one per long enough segment, sitting on the drawn curve. */
+    private handlesOf(edge: Edge): MidpointHandle[] {
+        const mids = [];
+        for (let i = 0; i < edge.controlPoints.length + 1; i++) {
+            const m = controlSegmentMidpoint(edge, i);
+            mids.push(this.mapManager.latLngToPixel(m.lat, m.lng));
+        }
+        return midpointHandles(this.controlPixels(edge), undefined, mids);
     }
 
     /**
@@ -635,7 +650,7 @@ export class Renderer {
     findMidpointHandleAt(lat: number, lng: number): MidpointHit | null {
         const edge = this.selection.edge;
         if (!edge) return null;
-        const handles = midpointHandles(this.centrePixels(edge));
+        const handles = this.handlesOf(edge);
         const hit = handleAt(
             handles,
             this.mapManager.latLngToPixel(lat, lng),
@@ -664,7 +679,12 @@ export class Renderer {
 
     /** The index to splice a new bend point into edge.controlPoints: the nearest segment. */
     findBestControlPointInsertion(edge: Edge, lat: number, lng: number): number {
-        return nearestSegmentIndex(this.edgePixels(edge), this.mapManager.latLngToPixel(lat, lng));
+        const along = nearestSegmentIndex(
+            this.edgePixels(edge),
+            this.mapManager.latLngToPixel(lat, lng)
+        );
+        // The drawn road has many small segments: say which pair of bend points it lies between.
+        return controlSegmentOfPath(edge, along);
     }
 
     pointToSegmentDistance(

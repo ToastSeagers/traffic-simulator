@@ -1,4 +1,11 @@
-import { bearingRadians, edgeEndHeading, edgeStartHeading, getDistanceInMetres } from './geometry';
+import {
+    bearingRadians,
+    controlPointDistance,
+    edgeEndHeading,
+    edgeStartHeading,
+    getDistanceInMetres,
+    positionAlongEdge,
+} from './geometry';
 import type { Edge } from './graph';
 import { DEFAULT_PARAMS } from './params';
 import type { Rng } from './rng';
@@ -53,12 +60,28 @@ export interface CurveLimit {
     speed: number;
 }
 
+/** Radius in metres of the circle through three ground points (Infinity when they are in line). */
+function circumradius(
+    a: { lat: number; lng: number },
+    b: { lat: number; lng: number },
+    c: { lat: number; lng: number }
+): number {
+    const ab = getDistanceInMetres(a.lat, a.lng, b.lat, b.lng);
+    const bc = getDistanceInMetres(b.lat, b.lng, c.lat, c.lng);
+    const ca = getDistanceInMetres(c.lat, c.lng, a.lat, a.lng);
+    // Twice the triangle's area, from the chord lengths (Heron), so no coordinate frame is needed.
+    const s = (ab + bc + ca) / 2;
+    const area = Math.sqrt(Math.max(0, s * (s - ab) * (s - bc) * (s - ca)));
+    return area === 0 ? Infinity : (ab * bc * ca) / (4 * area);
+}
+
 /**
- * The bends in a road's own bend points that need slowing for: at each bend point, the corner is
- * treated as a circular arc that fits the two segments either side (it starts and ends half way
- * along the shorter one), so radius = half the shorter segment / tan(half the heading change). The
- * speed is `sqrt(maxLateralAccel * radius)`, never below `minSpeed`. Gentle bends that a vehicle
- * can take at the limit are left out.
+ * The bends in a road's own bend points that need slowing for. The road is the smooth curve
+ * through its bend points (UX-15), so the radius is read off that curve: the circle through the
+ * road at the bend point and half the shorter neighbouring segment either side of it (where the
+ * old fitted arc began and ended). The speed is `sqrt(maxLateralAccel * radius)`, never
+ * below `minSpeed`. A bend point is left out when the two segments either side of it turn by less
+ * than `minCurveAngleDegrees` (as drawn, a gentle bend), or when the vehicle can take it at the limit.
  */
 export function curveLimits(edge: Edge): CurveLimit[] {
     const { maxLateralAccel, minCurveAngleDegrees, speeds } = DEFAULT_PARAMS.turn;
@@ -66,20 +89,27 @@ export function curveLimits(edge: Edge): CurveLimit[] {
     const limit = edge.speedLimit / 3.6;
     const points = [edge.startNode, ...edge.controlPoints, edge.endNode];
     const found: CurveLimit[] = [];
-    let s = 0;
     for (let i = 1; i < points.length - 1; i++) {
         const p = points[i - 1];
         const q = points[i];
         const r = points[i + 1];
-        const before = getDistanceInMetres(p.lat, p.lng, q.lat, q.lng);
-        const after = getDistanceInMetres(q.lat, q.lng, r.lat, r.lng);
-        s += before;
         const degrees = headingChangeDegrees(
             bearingRadians(p.lat, p.lng, q.lat, q.lng),
             bearingRadians(q.lat, q.lng, r.lat, r.lng)
         );
         if (degrees < minCurveAngleDegrees) continue;
-        const radius = Math.min(before, after) / 2 / Math.tan((degrees * DEG) / 2);
+        const s = controlPointDistance(edge, i);
+        const before = s - controlPointDistance(edge, i - 1);
+        const after = controlPointDistance(edge, i + 1) - s;
+        const reach = Math.min(before, after) / 2;
+        const radius =
+            reach > 0
+                ? circumradius(
+                      positionAlongEdge(edge, s - reach),
+                      positionAlongEdge(edge, s),
+                      positionAlongEdge(edge, s + reach)
+                  )
+                : 0;
         const speed = Math.max(minSpeed, Math.sqrt(maxLateralAccel * radius));
         if (speed < limit) found.push({ s, speed });
     }

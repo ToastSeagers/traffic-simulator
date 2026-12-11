@@ -205,8 +205,8 @@ describe('getVehiclePosition on a road with bend points (CORE-12)', () => {
         const b = p.getVehiclePosition(vehicleAt(edge, second));
         expect(a.heading).toBeCloseTo(Math.PI / 2, 6); // north
         expect(a.lng).toBeCloseTo(BASE.lng, 9);
-        expect(b.heading).toBeCloseTo(0, 2); // east
-        expect(b.lat).toBeCloseTo(BASE.lat + 0.001, 9);
+        expect(Math.abs(b.heading)).toBeLessThan(0.15); // east (the road is a smooth curve now)
+        expect(b.lat).toBeCloseTo(BASE.lat + 0.001, 4);
         expect(b.lng).toBeGreaterThan(BASE.lng);
     });
 

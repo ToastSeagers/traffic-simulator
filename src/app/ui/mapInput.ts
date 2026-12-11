@@ -1,4 +1,5 @@
 import type { Edge, Graph, LatLng, Node } from '../../sim';
+import { controlSegmentMidpoint } from '../../sim';
 import type { MapManager } from '../map';
 import type { ControlPointHit, Renderer } from '../renderer';
 import { pairedBendIndex } from './curveGeometry';
@@ -331,10 +332,8 @@ export class MapInput {
 
     /** Presses a "+" handle: adds a bend point halfway along that segment, ready to be dragged. */
     private insertAtHandle(edge: Edge, segment: number): ControlPointHit {
-        const points = [edge.startNode, ...edge.controlPoints, edge.endNode];
-        const a = points[segment];
-        const b = points[segment + 1];
-        this.insertBendPoint(edge, segment, { lat: (a.lat + b.lat) / 2, lng: (a.lng + b.lng) / 2 });
+        // On the drawn curve, so the road does not jump when the new point is picked up.
+        this.insertBendPoint(edge, segment, controlSegmentMidpoint(edge, segment));
         this.lastHandleInsert = performance.now();
         this.selection.selectBendPoint(edge, segment);
         return { edge, index: segment };
