@@ -381,6 +381,10 @@
  ],
  "BUG-18": [
   "done",
-  "Merged (task/BUG-18-loaded-view). Added 12 Dec 2026, found by the DOC-02 quick-start test: loading an example, importing a map file or opening a shared link kept the old map's view and run number, because ScenarioController.loadProjectText reused show(), which keeps them for scenario switching. Now a loaded file brings its own view and seed; undo and redo still keep the user's. Test fails before the fix and passes after; checked in the browser by loading examples one after another."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/80. Added 12 Dec 2026, found by the DOC-02 quick-start test: loading an example, importing a map file or opening a shared link kept the old map's view and run number, because ScenarioController.loadProjectText reused show(), which keeps them for scenario switching. Now a loaded file brings its own view and seed; undo and redo still keep the user's. Test fails before the fix and passes after; checked in the browser by loading examples one after another."
+ ],
+ "BUG-17": [
+  "done",
+  "Merged (task/BUG-17-stale-text-and-stops). Added 12 Dec 2026 from the DOC-03 and DOC-04 reviews. Stops per car now counts only stops after the warm-up (two-junction fixture, seed 1: 5.70 before, 5.38 after; same 559 cars). The footer reads \"Version 0.5.0, built <date>\" from the build instead of a fixed April date. Stale comments fixed (map version history, all-way stops, lane changes, roundabout warning, metrics header), two stale it.todo tests resolved, AGENTS.md corrected (deploy exists; only single-light and t-junction examples are at or over capacity). Golden and bench unchanged."
  ]
 }
