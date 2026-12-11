@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import type { Edge } from '../src/graph';
+import type { Edge } from '../../src/sim/graph';
 import {
     getCardinalDirection,
     groupEdgesIntoPhases,
     TrafficLightSystem,
-} from '../src/trafficLights';
+} from '../../src/sim/signals';
 import {
     makeGraph,
     junction,

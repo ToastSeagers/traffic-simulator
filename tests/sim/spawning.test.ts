@@ -1,11 +1,13 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import type { Graph } from '../src/graph';
-import type { NodeType } from '../src/types';
-import { PhysicsEngine, Vehicle } from '../src/physics';
+import type { Graph } from '../../src/sim/graph';
+import type { NodeType } from '../../src/sim/types';
+import { PhysicsEngine } from '../../src/sim/physics';
+import { Vehicle } from '../../src/sim/vehicle';
 import { makeGraph, StubLights } from './helpers';
 
 const green = () => new StubLights('green');
 const DT_MS = 50;
+let clockMs = 0; // simulated time passed to update(), as the app passes the frame timestamp
 
 function road(lengthM: number, rate: number, endType: NodeType = 'none') {
     const g = makeGraph({
@@ -24,7 +26,7 @@ function road(lengthM: number, rate: number, endType: NodeType = 'none') {
 function countSpawns(physics: PhysicsEngine, graph: Graph, seconds: number) {
     const seen = new Set<Vehicle>();
     for (let i = 0; i < Math.round(seconds * (1000 / DT_MS)) + 1; i++) {
-        physics.update(DT_MS, graph);
+        physics.update(DT_MS, graph, (clockMs += DT_MS));
         for (const v of physics.vehicles) seen.add(v);
     }
     return seen.size;
@@ -56,7 +58,7 @@ describe('spawning', () => {
         const physics = new PhysicsEngine(green());
         const edge = g.edges[0];
         const step = () => {
-            physics.update(DT_MS, g.graph);
+            physics.update(DT_MS, g.graph, (clockMs += DT_MS));
             const onEdge = physics.vehicles
                 .filter((v) => v.edge === edge)
                 .map((v) => v.progress)
@@ -112,7 +114,7 @@ describe('spawning', () => {
         const g = road(60, 60, 'inflow_outflow');
         const physics = new PhysicsEngine(green());
         for (let i = 0; i < 40 * (1000 / DT_MS) && physics.completedJourneys === 0; i++) {
-            physics.update(DT_MS, g.graph);
+            physics.update(DT_MS, g.graph, (clockMs += DT_MS));
         }
         expect(physics.completedJourneys).toBeGreaterThanOrEqual(1);
         expect(physics.vehicles.every((v) => !v.markedForDespawn)).toBe(true);
@@ -124,12 +126,11 @@ describe('PhysicsEngine.reset', () => {
 
     it('clears vehicles, journey totals and throughput windows', () => {
         let simMs = 0;
-        vi.spyOn(performance, 'now').mockImplementation(() => simMs);
         const { graph } = road(100, 60, 'inflow_outflow');
         const physics = new PhysicsEngine(green());
         for (let i = 0; i < 1200; i++) {
             simMs += DT_MS;
-            physics.update(DT_MS, graph);
+            physics.update(DT_MS, graph, simMs);
         }
         expect(physics.completedJourneys).toBeGreaterThan(0);
         expect(physics.totalJourneyTimesMs).toBeGreaterThan(0);

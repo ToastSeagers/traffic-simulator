@@ -1,6 +1,6 @@
 /**
  * Shared types: positions, the junction and signal vocabulary, and the shapes of the saved map file.
- * Names follow docs/design/sim-core.md section 5 (REPO-09 moves this file to src/sim/types.ts).
+ * Names follow docs/design/sim-core.md section 5.
  */
 
 /** A position on the ground, in degrees. */

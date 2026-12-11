@@ -1,9 +1,13 @@
-import { groupEdgesIntoPhases, getPhaseGreenSeconds, setPhaseGreenSeconds } from './trafficLights';
-import { LIMITS, validateNumber } from './validate';
-import type { NumberRules } from './validate';
+import {
+    groupEdgesIntoPhases,
+    getPhaseGreenSeconds,
+    setPhaseGreenSeconds,
+    LIMITS,
+    validateNumber,
+    isNodeType,
+} from '../sim';
+import type { Edge, Graph, Node, NumberRules } from '../sim';
 import { byId } from './dom';
-import { isNodeType } from './graph';
-import type { Edge, Graph, Node } from './graph';
 import type { MapManager } from './map';
 import type { ControlPointHit, Renderer } from './renderer';
 

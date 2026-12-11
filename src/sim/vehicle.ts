@@ -1,0 +1,47 @@
+import type { Edge } from './graph';
+
+export class Vehicle {
+    edge: Edge;
+    /** Metres along the current edge. */
+    progress: number;
+    /** m/s */
+    speed: number;
+    /** m/s^2 */
+    acceleration: number;
+    /** Average car length, in metres. */
+    length: number;
+
+    // IDM parameters
+    /** Desired speed, m/s. */
+    v0: number;
+    /** Minimum gap, m. */
+    s0: number;
+    /** Safe time headway, s. */
+    T: number;
+    /** Max acceleration, m/s^2. */
+    a: number;
+    /** Comfortable deceleration, m/s^2. */
+    b: number;
+
+    /** When the vehicle entered the network, in the same milliseconds as `PhysicsEngine.update`'s `nowMs`. */
+    spawnTime: number;
+    markedForDespawn: boolean;
+
+    constructor(edge: Edge, spawnTimeMs: number) {
+        this.edge = edge;
+        this.progress = 0; // Metres
+        this.speed = 0; // m/s
+        this.acceleration = 0; // m/s^2
+        this.length = 4.5; // Average car length
+
+        // IDM Parameters
+        this.v0 = edge.speedLimit / 3.6; // Convert km/h to m/s
+        this.s0 = 2.0; // Minimum gap (m)
+        this.T = 1.2; // Safe time headway (s)
+        this.a = 1.5; // Max acceleration (m/s^2)
+        this.b = 2.0; // Comfortable deceleration (m/s^2)
+
+        this.spawnTime = spawnTimeMs;
+        this.markedForDespawn = false;
+    }
+}

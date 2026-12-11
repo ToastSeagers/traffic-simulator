@@ -1,5 +1,15 @@
 // Geometry helpers shared by the physics and the traffic lights.
 
+import type { Edge } from './graph';
+import type { LatLng } from './types';
+
+/** Where a vehicle is on the ground, and which way it faces (radians anticlockwise from east). */
+export interface VehiclePosition {
+    lat: number;
+    lng: number;
+    heading: number;
+}
+
 // Haversine formula to calculate distance in metres between two lat/lng points
 export function getDistanceInMetres(
     lat1: number,
@@ -31,4 +41,66 @@ export function getDistanceInMetres(
  */
 export function bearingRadians(lat1: number, lng1: number, lat2: number, lng2: number): number {
     return Math.atan2(lat2 - lat1, (lng2 - lng1) * Math.cos((((lat1 + lat2) / 2) * Math.PI) / 180));
+}
+
+/** The points an edge runs through, in order: start node, bend points, end node. */
+function edgePoints(edge: Edge): LatLng[] {
+    return [edge.startNode, ...edge.controlPoints, edge.endNode];
+}
+
+/**
+ * Length of an edge along its bend points.
+ * @param edge The road segment.
+ * @returns Length in metres.
+ */
+export function computeEdgeLength(edge: Edge): number {
+    const points = edgePoints(edge);
+    let length = 0;
+    for (let i = 0; i < points.length - 1; i++) {
+        length += getDistanceInMetres(
+            points[i].lat,
+            points[i].lng,
+            points[i + 1].lat,
+            points[i + 1].lng
+        );
+    }
+    return length;
+}
+
+/**
+ * Finds the ground position and heading of a point a distance along an edge.
+ * @param edge The road segment.
+ * @param progress Distance from the start of the edge, in metres.
+ * @returns Latitude and longitude in degrees, heading in radians anticlockwise from east.
+ */
+export function positionAlongEdge(edge: Edge, progress: number): VehiclePosition {
+    const points = edgePoints(edge);
+
+    let remainingProgress = progress;
+
+    for (let i = 0; i < points.length - 1; i++) {
+        const p1 = points[i];
+        const p2 = points[i + 1];
+        const segDist = getDistanceInMetres(p1.lat, p1.lng, p2.lat, p2.lng);
+
+        if (remainingProgress <= segDist) {
+            // Interpolate
+            const ratio = segDist === 0 ? 0 : remainingProgress / segDist;
+            return {
+                lat: p1.lat + (p2.lat - p1.lat) * ratio,
+                lng: p1.lng + (p2.lng - p1.lng) * ratio,
+                heading: bearingRadians(p1.lat, p1.lng, p2.lat, p2.lng),
+            };
+        }
+        remainingProgress -= segDist;
+    }
+
+    // Off the end (shouldn't happen often if we handle routing correctly)
+    const lastP = points[points.length - 1];
+    const prevP = points[points.length - 2];
+    return {
+        lat: lastP.lat,
+        lng: lastP.lng,
+        heading: bearingRadians(prevP.lat, prevP.lng, lastP.lat, lastP.lng),
+    };
 }

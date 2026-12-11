@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { validateNumber, LIMITS } from '../src/validate';
+import { validateNumber, LIMITS } from '../../src/sim/validate';
 
 const speed = { label: 'Speed limit', ...LIMITS.speedLimit, unit: 'km/h' };
 

@@ -1,8 +1,8 @@
-import { Graph } from '../src/graph';
-import type { Edge, Node } from '../src/graph';
-import { Vehicle } from '../src/physics';
-import { TrafficLightSystem } from '../src/trafficLights';
-import type { LightState, NodeType } from '../src/types';
+import { Graph } from '../../src/sim/graph';
+import type { Edge, Node } from '../../src/sim/graph';
+import { Vehicle } from '../../src/sim/vehicle';
+import { TrafficLightSystem } from '../../src/sim/signals';
+import type { LightState, NodeType } from '../../src/sim/types';
 
 // Base position used by every fixture (Cape Town). Offsets are raw degrees.
 export const BASE = { lat: -34, lng: 18.5 };
@@ -29,7 +29,7 @@ export class StubLights extends TrafficLightSystem {
 
 /** A vehicle `progress` metres along `edge`, with the default driver. */
 export function vehicleAt(edge: Edge, progress: number): Vehicle {
-    const vehicle = new Vehicle(edge);
+    const vehicle = new Vehicle(edge, 0);
     vehicle.progress = progress;
     return vehicle;
 }
