@@ -9,7 +9,7 @@ export default defineConfig({
     },
     test: {
         environment: 'node',
-        include: ['tests/**/*.test.js'],
+        include: ['tests/**/*.test.ts'],
         coverage: {
             // No threshold yet; coverage output is not tracked.
             reportsDirectory: 'coverage',
