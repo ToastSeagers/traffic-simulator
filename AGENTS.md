@@ -68,6 +68,8 @@ src/
     idm.ts                calculateIDM: the IDM car-following formula
     signals.ts            signal controllers and phase grouping
     runner.ts             runSimulation(request, hooks): one headless run from project text, scenario id and seed, in chunks of 10 simulated seconds, with progress and cancel; the worker message types (EXP-02). The same code runs in Node tests and in the Worker, so results equal a main-thread run
+    stats.ts              pure statistics for comparing runs: mean, sample sd, the t quantile (table to df 30, then interpolated), `summarise` (95% interval of the mean), `pairedDifference` (per seed, proposal minus baseline, percentage only when the baseline mean is big enough), `verdictFor` (better, worse or unclear from whether the interval excludes 0) (EXP-03)
+    compare.ts            `compareRuns`: finished runs per scenario (same seeds, same order) in, rows of measures out (overall, per approach, per exit) with each scenario's summary and each proposal's paired difference and verdict; `runProblem` leaves out gridlocked runs and runs with a large backlog (25% of cars generated and at least 10 still waiting to enter) and the row verdict becomes `unreliable` (EXP-03)
     scenario.ts           scenarios as pure data: apply overrides to a base, diff a map against its base, read and validate scenarios from a file (EXP-01)
     graph.ts              Graph, Node, Edge; JSON save and load; MapFileError; splitEdge (joins a side road onto a road)
     geometry.ts           distances in metres, bearings (radians anticlockwise from east), edge length and position along an edge
@@ -127,6 +129,10 @@ src/
     headless.ts           runHeadless(request, onProgress) and runSeeds(base, seeds): start the Web Worker, progress, cancel (terminates it), a pool of up to min(4, cores - 1) workers with results in seed order; the worker is injected so tests use a fake (EXP-02)
     headless.worker.ts    the thin worker shell: calls runSimulation, posts progress about 4 times a second, then the result or an error. Vite emits it to dist/assets/ (EXP-02)
     ui/fastRun.ts         the Fast run box: warm-up and run length, Run now (fast), progress bar, Cancel, the result list (EXP-02)
+    compareRun.ts         `runComparison`: baseline then each proposal through `runSeeds` on seeds 1..N, one scenario after another, then `compareRuns`; progress and cancel; `runSeeds` injectable for tests (EXP-03; no DOM)
+    ui/comparePanel.ts    the Compare scenarios box: tick scenarios, runs (3 to 50), warm-up and length, Run, Cancel, Show results; opens the results dialog; a change to the project clears the result (styles in ui/compare.css)
+    ui/compareResults.ts  draws a Comparison into the results dialog: warnings first, one table per proposal (Base, proposal, difference with range, verdict), approaches and exits under `<details>`; text only via textContent
+    ui/compareText.ts     the comparison in plain words: figures, plus-or-minus, change, verdict sentences, few-runs and left-out-run warnings (no DOM, tested)
     seedControl.ts        the run number box and its "Pick random" button (the app may use Math.random, the core may not)
     dom.ts                byId(): getElementById that throws when the element is missing
 tsconfig.sim.json         compiles src/sim with no DOM lib, so browser APIs there fail to compile

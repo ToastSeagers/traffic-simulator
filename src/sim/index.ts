@@ -102,3 +102,25 @@ export type {
     WorkerRequest,
     WorkerResponse,
 } from './runner';
+export { mean, sampleSd, summarise, pairedDifference, verdictFor, tQuantile975 } from './stats';
+export type { Summary, PairedDifference, Verdict, Direction } from './stats';
+export {
+    compareRuns,
+    runProblem,
+    CompareError,
+    BACKLOG_MIN_WAITING,
+    BACKLOG_FRACTION,
+} from './compare';
+export type {
+    CompareInput,
+    Comparison,
+    ComparisonRow,
+    ScenarioRuns,
+    ProposalCell,
+    Cell,
+    RowVerdict,
+    ExcludedRun,
+    RunProblem,
+    MeasureUnit,
+    MeasureGroup,
+} from './compare';
