@@ -201,14 +201,14 @@
  ],
  "CORE-07": [
   "done",
-  "Merged (task/CORE-07-08). Stop signs work as all-way stops: full stop and a 1 s hold, then first stopped goes first, ties to the car on the right; non-crossing movements go together."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/40. Stop signs work as all-way stops: full stop and a 1 s hold, then first stopped goes first, ties to the car on the right; non-crossing movements go together."
  ],
  "CORE-08": [
   "done",
-  "Merged (task/CORE-07-08). Right turns on green wait for a 4.1 s gap in oncoming traffic; up to 2 waiting right turners finish the turn on amber. Golden at 120 s: 88 vehicles, 28 completed."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/40. Right turns on green wait for a 4.1 s gap in oncoming traffic; up to 2 waiting right turners finish the turn on amber. Golden at 120 s: 88 vehicles, 28 completed."
  ],
  "CORE-13": [
-  "doing",
-  "Started 11 Dec 2026."
+  "done",
+  "Merged (task/CORE-13-physics-tests). tests/sim/physics.test.ts: 12 checks pass, 12 marked it.fails with the measured value (discharge headway 2.60 s, saturation 1,385 veh/h, entry cap 1,130 veh/h, minor-road capacity 22% to 73% under HCM above 300 veh/h). Causes and fixes in docs/design/physics-validation.md; fixes are CORE-16."
  ]
 }
