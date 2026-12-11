@@ -12,6 +12,7 @@ Live at https://traffic.seagers.co.za. Owner: Toast Seagers, who directs the wor
 
 - `docs/handoff/00-README.md`: **start here.** Ground rules for every agent, the list of briefs and the suggested order. Each brief (`01-*.md` to `10-*.md`) holds tasks with IDs (REPO, OPS, BUG, CORE, UX, EXP, OSM, ADV, DOC, WEB), each with "Done when", size, suggested model and dependencies.
 - `docs/handoff/tracker/`: the task tracker source (`tasks.json`, `status.json`). Do not edit it unless your task says so.
+- `docs/decisions.md`: the choices the briefs left to Toast (licences, where the guide lives, hosting, look, phones, sharing and more), made on 12 December 2026. **Where a brief says "Needs Toast" or "Decision for Toast", follow this file instead.**
 - `docs/review/`: the review notes behind the briefs. The briefs win where they differ.
 - Do one task per session, on a branch named `task/<ID>-short-name`. Never commit to `main` directly. Ask Toast before pushing, merging, deploying or deleting anything.
 
