@@ -1,6 +1,7 @@
 import { byId } from './dom';
 import type { Edge, Graph, Node, PhysicsEngine, TrafficLightSystem, Vehicle } from '../sim';
 import type { MapManager } from './map';
+import { SelectionModel } from './ui/selection';
 
 /** A bend point of a road, found under the pointer. */
 export interface ControlPointHit {
@@ -21,8 +22,8 @@ export class Renderer {
     physics: PhysicsEngine;
     trafficLights: TrafficLightSystem;
 
-    selectedNode: Node | null = null;
-    selectedEdge: Edge | null = null;
+    /** What the editor has selected. The renderer only reads it. */
+    selection: SelectionModel;
     hoveredEdges: Edge[] | null = null;
 
     // Colors
@@ -42,8 +43,10 @@ export class Renderer {
         mapManager: MapManager,
         graph: Graph,
         physics: PhysicsEngine,
-        trafficLights: TrafficLightSystem
+        trafficLights: TrafficLightSystem,
+        selection: SelectionModel = new SelectionModel()
     ) {
+        this.selection = selection;
         this.canvas = byId<HTMLCanvasElement>(canvasId);
         const ctx = this.canvas.getContext('2d');
         if (!ctx) throw new Error('This browser cannot draw on a canvas.');
@@ -63,11 +66,6 @@ export class Renderer {
         if (!parent) return;
         this.canvas.width = parent.clientWidth;
         this.canvas.height = parent.clientHeight;
-    }
-
-    setSelection(node: Node | null, edge: Edge | null): void {
-        this.selectedNode = node;
-        this.selectedEdge = edge;
     }
 
     draw(): void {
@@ -105,7 +103,7 @@ export class Renderer {
         this.ctx.beginPath();
         this.ctx.arc(x, y, this.NODE_RADIUS, 0, 2 * Math.PI);
         this.ctx.fillStyle =
-            node === this.selectedNode ? this.NODE_SELECTED_COLOR : this.NODE_COLOR;
+            node === this.selection.highlightedNode ? this.NODE_SELECTED_COLOR : this.NODE_COLOR;
         this.ctx.fill();
         this.ctx.strokeStyle = '#000000';
         this.ctx.lineWidth = 1.5;
@@ -195,7 +193,7 @@ export class Renderer {
         }
 
         this.ctx.strokeStyle =
-            edge === this.selectedEdge ? this.EDGE_SELECTED_COLOR : this.EDGE_COLOR;
+            edge === this.selection.edge ? this.EDGE_SELECTED_COLOR : this.EDGE_COLOR;
         this.ctx.lineWidth = this.EDGE_WIDTH;
         this.ctx.stroke();
 
@@ -205,7 +203,7 @@ export class Renderer {
         this.drawArrowhead(prevP.x, prevP.y, lastP.x, lastP.y, this.ctx.strokeStyle);
 
         // Draw control points if selected
-        if (edge === this.selectedEdge) {
+        if (edge === this.selection.edge) {
             for (let i = 1; i < points.length - 1; i++) {
                 this.ctx.beginPath();
                 this.ctx.arc(points[i].x, points[i].y, this.CP_RADIUS, 0, 2 * Math.PI);
@@ -287,10 +285,10 @@ export class Renderer {
     }
 
     findControlPointAt(lat: number, lng: number): ControlPointHit | null {
-        if (!this.selectedEdge) return null;
+        const edge = this.selection.edge;
+        if (!edge) return null;
 
         const targetPixel = this.mapManager.latLngToPixel(lat, lng);
-        const edge = this.selectedEdge;
 
         for (let i = 0; i < edge.controlPoints.length; i++) {
             const cp = edge.controlPoints[i];

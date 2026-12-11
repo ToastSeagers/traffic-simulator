@@ -2,9 +2,14 @@
     --bg-colour: #121212;
     --panel-bg: #1e1e1e;
     --text-colour: #e0e0e0;
-    --accent-colour: #4caf50;
-    --accent-hover: #45a049;
-    --border-colour: #333;
+    --accent-colour: #4caf50; /* green text and lines on the dark panel (6.0:1) */
+    --accent-fill: #2e7d32; /* green behind white text (5.1:1); #4caf50 gave only 2.8:1 */
+    --accent-hover: #1b5e20;
+    --help-fill: #1565c0; /* white text 5.7:1 */
+    --danger-fill: #c62828; /* white text 5.6:1 */
+    --danger-hover: #b71c1c;
+    --border-colour: #333333;
+    --control-border: #777777; /* edges of boxes you type in: 3.2:1 on the field, 1.1:1 before */
     --warn-colour: #ffb74d;
 
     --font-family: 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
@@ -127,9 +132,49 @@ button:hover {
 }
 
 button.active {
-    background-color: var(--accent-colour);
+    background-color: var(--accent-fill);
     color: #fff;
-    border-color: var(--accent-colour);
+    border-color: var(--accent-fill);
+}
+
+/* Keyboard focus: one visible ring for every control. Mouse clicks do not show it. */
+:focus-visible {
+    outline: 2px solid var(--accent-colour);
+    outline-offset: 2px;
+}
+
+/* The Export / Import row, the Help button row and the Select / Draw Road toggle. */
+.file-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.help-actions {
+    display: flex;
+    margin-top: 10px;
+}
+
+.sub-mode-toggle {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 15px;
+}
+
+/* Blue so the Help button stands out from the grey ones; stays blue on hover. */
+.btn-help,
+.btn-help:hover {
+    background-color: var(--help-fill);
+    border-color: var(--help-fill);
+    color: #fff;
+}
+
+#btn-update-node {
+    margin-bottom: 10px;
+}
+
+#btn-delete-edge {
+    margin-top: 10px;
 }
 
 .sim-actions {
@@ -169,7 +214,7 @@ button.active {
 }
 
 .speed-btn[aria-pressed='true'] {
-    background-color: var(--accent-colour);
+    background-color: var(--accent-fill);
     color: #fff;
 }
 
@@ -245,7 +290,7 @@ label {
 input[type='number'] {
     width: 100%;
     background-color: #2a2a2a;
-    border: 1px solid var(--border-colour);
+    border: 1px solid var(--control-border);
     color: var(--text-colour);
     padding: 8px;
     border-radius: 4px;
@@ -256,7 +301,6 @@ input[type='number'] {
 input[type='number']:focus,
 input[type='text']:focus,
 select.dropdown-input:focus {
-    outline: none;
     border-color: var(--accent-colour);
 }
 
@@ -264,7 +308,7 @@ input[type='text'],
 select.dropdown-input {
     width: 100%;
     background-color: #2a2a2a;
-    border: 1px solid var(--border-colour);
+    border: 1px solid var(--control-border);
     color: var(--text-colour);
     padding: 8px;
     border-radius: 4px;
@@ -274,18 +318,18 @@ select.dropdown-input {
 
 .btn-danger {
     width: 100%;
-    background-color: #f44336;
-    border-color: #f44336;
+    background-color: var(--danger-fill);
+    border-color: var(--danger-fill);
     color: white;
 }
 .btn-danger:hover {
-    background-color: #d32f2f;
+    background-color: var(--danger-hover);
 }
 
 #btn-update-edge {
     width: 100%;
-    background-color: var(--accent-colour);
-    border-color: var(--accent-colour);
+    background-color: var(--accent-fill);
+    border-color: var(--accent-fill);
     color: white;
 }
 #btn-update-edge:hover {
@@ -309,6 +353,15 @@ select.dropdown-input {
     justify-content: space-between;
     margin-bottom: 8px;
     font-size: 0.9rem;
+}
+
+/* A long road name is cut short with an ellipsis instead of widening the panel. */
+.metric .metric-bottleneck {
+    text-align: right;
+    max-width: 150px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .metric span:last-child {
@@ -365,47 +418,53 @@ select.dropdown-input {
     display: none;
 }
 
-/* Modal */
-.modal {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100vw;
-    height: 100vh;
-    background-color: rgba(0, 0, 0, 0.7);
-    z-index: 2000;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-}
-
-.modal.hidden {
-    display: none !important;
-}
-
-.modal-content {
-    background-color: var(--panel-bg);
-    padding: 30px;
-    border-radius: 8px;
+/* Help dialog: a native <dialog> opened with showModal() (focus trap, Escape and inert page). */
+.help-dialog {
     width: 80%;
     max-width: 800px;
     max-height: 80vh;
-    overflow-y: auto;
-    position: relative;
+    margin: auto;
+    padding: 0;
+    background-color: var(--panel-bg);
+    color: var(--text-colour);
     border: 1px solid var(--border-colour);
+    border-radius: 8px;
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+}
+
+.help-dialog::backdrop {
+    background-color: rgba(0, 0, 0, 0.7);
+}
+
+.modal-content {
+    position: relative;
+    padding: 30px;
+    max-height: 80vh;
+    overflow-y: auto;
+}
+
+.modal-title {
+    margin: 0 40px 10px 0;
+    color: var(--text-colour);
 }
 
 .close-button {
     position: absolute;
-    top: 15px;
-    right: 20px;
+    top: 12px;
+    right: 16px;
+    flex: none;
+    width: 36px;
+    height: 36px;
+    padding: 0;
     font-size: 24px;
-    cursor: pointer;
+    line-height: 1;
+    background: transparent;
+    border-color: transparent;
     color: #aaa;
 }
 
 .close-button:hover {
+    background: #333;
     color: #fff;
 }
 
@@ -443,9 +502,70 @@ select.dropdown-input {
     margin: 20px 0;
 }
 
+/* Inline code in the Help dialog. */
+.markdown-body code {
+    background: #333;
+    padding: 2px 4px;
+    border-radius: 3px;
+    color: #eee;
+}
+
+/* One green-time row per signal phase in the node form. */
+.phase-row {
+    margin-bottom: 8px;
+}
+
+.phase-label {
+    display: inline-block;
+    width: 160px;
+    font-size: 0.9em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+input[type='number'].phase-input {
+    width: 50px;
+}
+
+.phase-empty {
+    color: #888;
+    font-size: 0.9em;
+}
+
 /* Message under a number field that was refused. */
 input[aria-invalid='true'] {
     border-color: #ef5350;
+}
+
+/* Messages from the app (saved, deleted, import problems). Plain colours, one stripe says the kind. */
+.status {
+    margin: 15px 20px 0;
+    padding: 8px 12px;
+    background-color: #2a2a2a;
+    color: var(--text-colour);
+    border: 1px solid var(--border-colour);
+    border-left: 4px solid var(--accent-colour);
+    border-radius: 4px;
+    font-size: 0.85rem;
+    line-height: 1.4;
+}
+
+.status[hidden] {
+    display: none;
+}
+
+.status.warning {
+    border-left-color: var(--warn-colour);
+}
+
+.status.error {
+    border-left-color: #ef5350;
+}
+
+/* The map takes keyboard focus for arrow-key panning; the ring sits inside so it is not clipped. */
+#leaflet-map:focus-visible {
+    outline-offset: -3px;
 }
 .field-error {
     color: #ff8a80;

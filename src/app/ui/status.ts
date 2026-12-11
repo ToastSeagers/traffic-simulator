@@ -1,0 +1,48 @@
+import { byId } from '../dom';
+
+export type MessageKind = 'info' | 'warning' | 'error';
+
+/** How long an info or warning message stays before it hides. Errors stay until replaced. */
+export const MESSAGE_TIMEOUT_MS = 6000;
+
+/** The hint under the tool buttons for each tool. Says the whole truth about what the tool does. */
+export const TOOL_HINTS = {
+    select: 'Click a node or road to edit it. Drag a node to move it. Double-click a selected road to add a curve point. Delete removes the selection.',
+    draw: 'Click empty ground to place a node. Click a node to start a road, then click another to finish. Esc stops.',
+} as const;
+
+/** Milliseconds until a message hides, or null to keep it. An explicit value wins. */
+export function messageTimeout(kind: MessageKind, timeoutMs?: number | null): number | null {
+    if (timeoutMs !== undefined) return timeoutMs;
+    return kind === 'error' ? null : MESSAGE_TIMEOUT_MS;
+}
+
+let hideTimer: ReturnType<typeof setTimeout> | null = null;
+
+/**
+ * Shows one line in the status area under the Help button (a screen reader reads it out).
+ * A newer message replaces the one showing. Errors stay until the next message.
+ */
+export function showMessage(
+    text: string,
+    kind: MessageKind = 'info',
+    options: { timeoutMs?: number | null } = {}
+): void {
+    const el = byId('status');
+    if (hideTimer !== null) clearTimeout(hideTimer);
+    hideTimer = null;
+    el.textContent = text;
+    el.className = kind === 'info' ? 'status' : `status ${kind}`;
+    el.hidden = false;
+    const wait = messageTimeout(kind, options.timeoutMs);
+    if (wait !== null) hideTimer = setTimeout(clearMessage, wait);
+}
+
+/** Hides the status line. */
+export function clearMessage(): void {
+    const el = byId('status');
+    if (hideTimer !== null) clearTimeout(hideTimer);
+    hideTimer = null;
+    el.hidden = true;
+    el.textContent = '';
+}

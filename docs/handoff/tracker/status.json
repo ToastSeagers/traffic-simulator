@@ -117,10 +117,26 @@
  ],
  "CORE-02": [
   "done",
-  "Merged (task/CORE-02-sim-clock). SimClock with a fixed 0.1 s step, accumulator loop capped at 200 steps a frame, speed control 1x/5x/20x/Max. Golden updated (fixed step)."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/24 (merge commit 55ccc1f). SimClock (fixed 0.1 s step), accumulator loop, speed control 1x/5x/20x/Max. Golden updated."
  ],
  "UX-10": [
+  "done",
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/25 (merge commit a9eadc6). ui.ts split into src/app/ui/ and src/app/io/mapFile.ts; no inline styles."
+ ],
+ "CORE-03": [
   "doing",
-  "Sonnet agent in its own worktree (branch task/UX-10-ui-split)."
+  "Sonnet agent, then CORE-09, in its own worktree (branch task/CORE-03-09)."
+ ],
+ "CORE-09": [
+  "doing",
+  "Sonnet agent, after CORE-03, in its own worktree (branch task/CORE-03-09)."
+ ],
+ "UX-09": [
+  "done",
+  "Merged (task/UX-09-06). Status line with info/warning/error, plain-words selection and messages, tool hints, Start warning, not-applied reminder. Run state badge and Start/Pause disabled states left: they need main.ts."
+ ],
+ "UX-06": [
+  "done",
+  "Merged (task/UX-09-06). Native Help dialog (focus trap, Escape, focus return), button contrast to 5:1+, input borders 3:1, phase labels, aria-pressed, focus rings, map label."
  ]
 }

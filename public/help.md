@@ -6,6 +6,12 @@ The application operates in two distinct modes, toggled via the buttons on the l
 
 ---
 
+## Messages
+
+Short messages (saved, deleted, a map that would not load) appear in a line under the Help button. They fade after six seconds, except errors, which stay until the next message. Press **Escape** to close this Help window.
+
+---
+
 ## Building the Road Network (Edit Mode)
 
 In **Edit Mode**, you interact directly with the map to draw your network.
