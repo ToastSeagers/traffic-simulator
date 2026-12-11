@@ -200,7 +200,7 @@ function merge() {
     return m.toFile({
         title: 'Merge (not yet with give-way)',
         description:
-            'Two one-way roads joining into one. Vehicles overlap at the merge until give-way rules arrive.',
+            'Two one-way roads joining into one. Vehicles queue without overlapping, but neither road gives way to the other yet.',
     });
 }
 
