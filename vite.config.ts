@@ -24,6 +24,11 @@ export default defineConfig({
         __APP_VERSION__: JSON.stringify(pkg.version),
         __APP_COMMIT__: JSON.stringify(commitHash()),
     },
+    server: {
+        // Agents edit copies of the app in git worktrees under .claude/. Without this, the dev server
+        // reloads the page whenever one of them saves index.html.
+        watch: { ignored: ['**/.claude/**'] },
+    },
     build: {
         outDir: 'dist',
         sourcemap: false,
