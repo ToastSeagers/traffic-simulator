@@ -95,33 +95,13 @@ export class UIManager {
 
         // Edge properties
         this.btnUpdateEdge.addEventListener('click', () => this.updateSelectedEdge());
-        this.btnDeleteEdge.addEventListener('click', () => {
-            if (this.selectedEdge) {
-                // Clear the selection first: the engine may report a reset in the selection panel.
-                const edge = this.selectedEdge;
-                this.clearSelection();
-                // If it's a two way road, delete the paired edge too
-                if (edge.pairedEdgeId) {
-                    const paired = this.graph.edges.get(edge.pairedEdgeId);
-                    if (paired) this.graph.removeEdge(paired);
-                }
-                this.graph.removeEdge(edge);
-                this.renderer.draw();
-            }
-        });
+        this.btnDeleteEdge.addEventListener('click', () => this.deleteSelection());
 
         // Node properties
         this.inputNodeType.addEventListener('change', () => this.toggleNodePropertyFields());
         this.btnUpdateNode.addEventListener('click', () => this.updateSelectedNode());
         
-        this.btnDeleteNode.addEventListener('click', () => {
-            if (this.selectedNode) {
-                const node = this.selectedNode;
-                this.clearSelection();
-                this.graph.removeNode(node);
-                this.renderer.draw();
-            }
-        });
+        this.btnDeleteNode.addEventListener('click', () => this.deleteSelection());
 
         // Keyboard shortcuts
         document.addEventListener('keydown', (e) => {
@@ -134,23 +114,14 @@ export class UIManager {
                 return;
             }
 
-            if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+            // Typing, or a focused button or dropdown, must never delete the selection.
+            if (e.target instanceof Element && e.target.closest('input, select, textarea, button, [contenteditable]')) return;
+            if (!this.readmeModal.classList.contains('hidden')) return;
 
             if (e.key === 'Delete' || e.key === 'Backspace') {
-                if (this.selectedNode) {
-                    const node = this.selectedNode;
-                    this.clearSelection();
-                    this.graph.removeNode(node);
-                    this.renderer.draw();
-                } else if (this.selectedEdge) {
-                    const edge = this.selectedEdge;
-                    this.clearSelection();
-                    if (edge.pairedEdgeId) {
-                        const paired = this.graph.edges.get(edge.pairedEdgeId);
-                        if (paired) this.graph.removeEdge(paired);
-                    }
-                    this.graph.removeEdge(edge);
-                    this.renderer.draw();
+                if (this.deleteSelection() && e.key === 'Backspace') {
+                    // Old browsers treat Backspace as "back".
+                    e.preventDefault();
                 }
             }
         });
@@ -245,6 +216,38 @@ export class UIManager {
                 }
             }
         });
+    }
+
+    /**
+     * Deletes the selected node or road. Asks first when it would remove a junction that has roads
+     * or a two-way road; an unconnected node or a one-way road goes without a prompt.
+     * Returns true when something was deleted.
+     */
+    deleteSelection() {
+        const node = this.selectedNode;
+        const edge = this.selectedEdge;
+        if (!node && !edge) return false;
+
+        // confirm() goes away once undo exists (UX-01).
+        if (node) {
+            const hasRoads = [...this.graph.edges.values()].some((e) => e.startNode === node || e.endNode === node);
+            if (hasRoads && !window.confirm('Delete this node and the roads connected to it? This cannot be undone.')) return false;
+        } else if (edge.pairedEdgeId && !window.confirm('Delete this two-way road, both directions? This cannot be undone.')) {
+            return false;
+        }
+
+        // Clear the selection first: the engine may report a reset in the selection panel.
+        this.clearSelection();
+        if (node) {
+            this.graph.removeNode(node);
+        } else {
+            // A two-way road goes in both directions.
+            const paired = edge.pairedEdgeId ? this.graph.edges.get(edge.pairedEdgeId) : null;
+            if (paired) this.graph.removeEdge(paired);
+            this.graph.removeEdge(edge);
+        }
+        this.renderer.draw();
+        return true;
     }
 
     /** Ends a node or bend-point drag, however it ended. Safe to call when nothing is being dragged. */
