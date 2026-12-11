@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { makeGraph } from './helpers.js';
+import { makeGraph, must } from './helpers';
 
 // A to B and B to A as two separate, unpaired roads, plus a third node C.
 function twoOpposite() {
@@ -80,12 +80,12 @@ describe('two-way pairing', () => {
         // One-way: the UI removes the reverse road, then two-way adds one and pairs it.
         graph.removeEdge(edges[1]);
         expect(edges[0].pairedEdgeId).toBeNull();
-        const rev = graph.addEdge(edges[0].endNode, edges[0].startNode);
+        const rev = must(graph.addEdge(edges[0].endNode, edges[0].startNode));
         expect(graph.pairEdges(edges[0], rev)).toBe(true);
         const between = [...graph.edges.values()].filter((e) => e.startNode === edges[0].startNode && e.endNode === edges[0].endNode
             || e.startNode === edges[0].endNode && e.endNode === edges[0].startNode);
         expect(between).toHaveLength(2);
-        expect(graph.edges.get(rev.pairedEdgeId)).toBe(edges[0]);
+        expect(graph.edges.get(must(rev.pairedEdgeId))).toBe(edges[0]);
     });
 });
 

@@ -1,9 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { Graph, MapFileError } from '../src/graph.js';
-import { makeGraph } from './helpers.js';
+import { Graph, MapFileError } from '../src/graph';
+import { makeGraph, must } from './helpers';
+import type { ChangeReason } from '../src/graph';
 
-function roundTrip(json) {
+function roundTrip(json: string) {
     const first = new Graph();
     first.fromJSON(json);
     const out1 = first.toJSON();
@@ -24,16 +25,16 @@ describe('Graph save and load', () => {
         ];
         edges[1].pairedEdgeId = edges[2].id;
         edges[2].pairedEdgeId = edges[1].id;
-        graph.nodes.get('node_1').type = 'traffic_light';
-        graph.nodes.get('node_0').inflowRate = 12;
+        must(graph.nodes.get('node_1')).type = 'traffic_light';
+        must(graph.nodes.get('node_0')).inflowRate = 12;
 
         const { first, second, out1, out2 } = roundTrip(graph.toJSON());
         expect(out2).toBe(out1);
         expect(out1).toBe(graph.toJSON());
         expect(second.nodeCounter).toBe(3);
         expect(second.edgeCounter).toBe(3);
-        expect(first.edges.get('edge_0').controlPoints).toHaveLength(2);
-        expect(second.edges.get('edge_1').pairedEdgeId).toBe('edge_2');
+        expect(must(first.edges.get('edge_0')).controlPoints).toHaveLength(2);
+        expect(must(second.edges.get('edge_1')).pairedEdgeId).toBe('edge_2');
     });
 
     it('round trips the Kenilworth example', () => {
@@ -76,8 +77,8 @@ describe('Graph save and load', () => {
                 edges: [],
             })
         );
-        expect(graph.nodes.get('node_0').phaseTimings).toEqual({});
-        expect(graph.nodes.get('node_0').inflowRate).toBe(0);
+        expect(must(graph.nodes.get('node_0')).phaseTimings).toEqual({});
+        expect(must(graph.nodes.get('node_0')).inflowRate).toBe(0);
     });
 
     it('fromJSON leaves the old map untouched when the file is invalid', () => {
@@ -158,7 +159,7 @@ describe('Graph.fromJSON validation (BUG-01)', () => {
             })
         );
         expect([...graph.edges.keys()]).toEqual(['edge_0']);
-        expect(graph.nodes.get('node_0').edges).toHaveLength(1);
+        expect(must(graph.nodes.get('node_0')).edges).toHaveLength(1);
         expect(warnings).toHaveLength(2);
     });
 
@@ -191,13 +192,13 @@ describe('Graph.fromJSON validation (BUG-01)', () => {
                 edges: [],
             })
         );
-        const a = graph.nodes.get('node_4');
+        const a = must(graph.nodes.get('node_4'));
         expect(a.type).toBe('none');
         expect(a.name).toBe('Intersection 4');
         expect(a.phaseTimings).toEqual({});
-        expect(graph.nodes.get('odd').name).toBe('Intersection odd');
+        expect(must(graph.nodes.get('odd')).name).toBe('Intersection odd');
         // Legacy positional timings with no roads to attach to: nothing to keep, and the stray 5 and 120 are reported.
-        expect(graph.nodes.get('odd').phaseTimings).toEqual({});
+        expect(must(graph.nodes.get('odd')).phaseTimings).toEqual({});
     });
 
     it('clamps speed limit and inflow rate', () => {
@@ -216,12 +217,12 @@ describe('Graph.fromJSON validation (BUG-01)', () => {
                 ],
             })
         );
-        expect(graph.nodes.get('node_0').inflowRate).toBe(100);
-        expect(graph.nodes.get('node_1').inflowRate).toBe(0);
-        expect(graph.nodes.get('node_2').inflowRate).toBe(0);
-        expect(graph.edges.get('edge_0').speedLimit).toBe(120);
-        expect(graph.edges.get('edge_1').speedLimit).toBe(10);
-        expect(graph.edges.get('edge_2').speedLimit).toBe(60);
+        expect(must(graph.nodes.get('node_0')).inflowRate).toBe(100);
+        expect(must(graph.nodes.get('node_1')).inflowRate).toBe(0);
+        expect(must(graph.nodes.get('node_2')).inflowRate).toBe(0);
+        expect(must(graph.edges.get('edge_0')).speedLimit).toBe(120);
+        expect(must(graph.edges.get('edge_1')).speedLimit).toBe(10);
+        expect(must(graph.edges.get('edge_2')).speedLimit).toBe(60);
     });
 
     it('replaces bad controlPoints with an empty list', () => {
@@ -229,7 +230,7 @@ describe('Graph.fromJSON validation (BUG-01)', () => {
         graph.fromJSON(
             file({ edges: [{ id: 'edge_0', startNodeId: 'node_0', endNodeId: 'node_1', controlPoints: [{ lat: 1 }] }] })
         );
-        expect(graph.edges.get('edge_0').controlPoints).toEqual([]);
+        expect(must(graph.edges.get('edge_0')).controlPoints).toEqual([]);
     });
 
     it('derives counters so addNode after load does not reuse an id', () => {
@@ -241,7 +242,7 @@ describe('Graph.fromJSON validation (BUG-01)', () => {
             })
         );
         expect(graph.addNode(-35, 18.5).id).toBe('node_5');
-        expect(graph.addEdge(graph.nodes.get('node_1'), graph.nodes.get('node_2')).id).toBe('edge_7');
+        expect(must(graph.addEdge(must(graph.nodes.get('node_1')), must(graph.nodes.get('node_2')))).id).toBe('edge_7');
     });
 
     it('drops pairedEdgeId when partner does not point back', () => {
@@ -255,8 +256,8 @@ describe('Graph.fromJSON validation (BUG-01)', () => {
                 ],
             })
         );
-        expect(graph.edges.get('edge_0').pairedEdgeId).toBeNull();
-        expect(graph.edges.get('edge_1').pairedEdgeId).toBeNull();
+        expect(must(graph.edges.get('edge_0')).pairedEdgeId).toBeNull();
+        expect(must(graph.edges.get('edge_1')).pairedEdgeId).toBeNull();
     });
 
     it('keeps a valid pairedEdgeId', () => {
@@ -269,7 +270,7 @@ describe('Graph.fromJSON validation (BUG-01)', () => {
                 ],
             })
         );
-        expect(graph.edges.get('edge_0').pairedEdgeId).toBe('edge_1');
+        expect(must(graph.edges.get('edge_0')).pairedEdgeId).toBe('edge_1');
         expect(warnings).toEqual([]);
     });
 
@@ -286,9 +287,9 @@ describe('Graph.fromJSON validation (BUG-01)', () => {
     it('keeps the Graph object and its node list wiring after a load', () => {
         const graph = new Graph();
         graph.fromJSON(file());
-        const edge = graph.edges.get('edge_0');
-        expect(graph.nodes.get('node_0').edges).toEqual([edge]);
-        expect(edge.startNode).toBe(graph.nodes.get('node_0'));
+        const edge = must(graph.edges.get('edge_0'));
+        expect(must(graph.nodes.get('node_0')).edges).toEqual([edge]);
+        expect(edge.startNode).toBe(must(graph.nodes.get('node_0')));
     });
 });
 
@@ -322,14 +323,14 @@ describe('Graph map view (BUG-01)', () => {
 describe('Graph.onChange (BUG-04)', () => {
     it('graph.onChange fires for addNode, addEdge, removeEdge, removeNode and fromJSON', () => {
         const graph = new Graph();
-        const reasons = [];
+        const reasons: ChangeReason[] = [];
         graph.onChange((reason) => reasons.push(reason));
 
         const a = graph.addNode(-34, 18.5);
         const b = graph.addNode(-34.001, 18.5);
         expect(reasons).toEqual(['edit', 'edit']);
 
-        const edge = graph.addEdge(a, b);
+        const edge = must(graph.addEdge(a, b));
         expect(reasons.length).toBe(3);
         graph.addEdge(a, b); // duplicate: nothing was added
         expect(reasons.length).toBe(3);

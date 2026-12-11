@@ -1,11 +1,13 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { PhysicsEngine } from '../src/physics.js';
-import { makeGraph } from './helpers.js';
+import type { Graph } from '../src/graph';
+import type { NodeType } from '../src/types';
+import { PhysicsEngine, Vehicle } from '../src/physics';
+import { makeGraph, StubLights } from './helpers';
 
-const green = () => ({ getState: () => 'green', controllers: new Map() });
+const green = () => (new StubLights('green'));
 const DT_MS = 50;
 
-function road(lengthM, rate, endType = 'none') {
+function road(lengthM: number, rate: number, endType: NodeType = 'none') {
     const g = makeGraph({
         nodes: [[0, 0], [0, lengthM / 111194.93]],
         edges: [[0, 1, 60]],
@@ -16,8 +18,8 @@ function road(lengthM, rate, endType = 'none') {
 }
 
 // Counts spawns by watching the length of spawnTimestamps' source: new Vehicle objects.
-function countSpawns(physics, graph, seconds) {
-    const seen = new Set();
+function countSpawns(physics: PhysicsEngine, graph: Graph, seconds: number) {
+    const seen = new Set<Vehicle>();
     for (let i = 0; i < Math.round(seconds * (1000 / DT_MS)) + 1; i++) {
         physics.update(DT_MS, graph);
         for (const v of physics.vehicles) seen.add(v);
@@ -116,7 +118,7 @@ describe('PhysicsEngine.reset', () => {
     it('clears vehicles, journey totals and throughput windows', () => {
         let simMs = 0;
         vi.spyOn(performance, 'now').mockImplementation(() => simMs);
-        const graph = road(100, 60, 'inflow_outflow');
+        const { graph } = road(100, 60, 'inflow_outflow');
         const physics = new PhysicsEngine(green());
         for (let i = 0; i < 1200; i++) {
             simMs += DT_MS;

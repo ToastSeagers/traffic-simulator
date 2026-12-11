@@ -1,21 +1,22 @@
 import { describe, it, expect } from 'vitest';
-import { TrafficLightSystem } from '../src/trafficLights.js';
-import { crossroads, makeGraph } from './helpers.js';
+import type { Edge } from '../src/graph';
+import { TrafficLightSystem } from '../src/trafficLights';
+import { crossroads, makeGraph, must } from './helpers';
 
 function setup() {
     const { graph, edges, junction } = crossroads();
     const lights = new TrafficLightSystem();
     lights.init(graph);
-    const [phase0, phase1] = lights.controllers.get(junction.id).phases;
+    const [phase0, phase1] = must(lights.controllers.get(junction.id)).phases;
     let t = 0; // milliseconds of simulated time
     // Steps in 100 ms (the controller throws away overshoot, so step size matters).
-    const advanceTo = (seconds) => {
+    const advanceTo = (seconds: number) => {
         while (t < seconds * 1000 - 1e-6) {
             lights.update(100);
             t += 100;
         }
     };
-    const states = (list) => list.map((e) => lights.getState(e));
+    const states = (list: Edge[]) => list.map((e) => lights.getState(e));
     return { lights, edges, phase0, phase1, advanceTo, states };
 }
 
@@ -86,7 +87,7 @@ describe('pausing and resetting the lights (BUG-12)', () => {
         lights.reset(graph);
         const afterReset = edges.filter((e) => lights.getState(e) === 'green');
         expect(afterReset).not.toEqual(nowGreen);
-        const controller = lights.controllers.values().next().value;
+        const controller = must(lights.controllers.values().next().value);
         expect(afterReset).toEqual(controller.phases[0]);
     });
 });
