@@ -30,8 +30,8 @@ import type { VehicleType, VehicleTypeId } from './vehicleTypes';
  *     delay = max(0, (tCross - tEnterRoad) - roadLength / min(v0, speedLimit))
  * where tEnterRoad is when its front entered the road (its entry time on a first road), tCross
  * when its front crossed the stop line, and v0 its desired speed. It counts only vehicles that
- * cross after the warm-up. Waiting to enter the map is not delay (it is shown separately). Slowing for
- * a turn is not removed from the free-flow time yet (CORE-14), so a turning approach shows a few
+ * cross after the warm-up. Waiting to enter the map is not delay (it is shown separately). Cars slow for
+ * turns (CORE-14), but that is not taken out of the free-flow time, so a turning approach shows a few
  * seconds even when empty. Mean delay is the mean over all vehicles served.
  *
  * Queue (per approach). Every 1 s of sim time, the number of vehicles on the road that are slower

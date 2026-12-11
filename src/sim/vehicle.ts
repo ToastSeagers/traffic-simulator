@@ -45,7 +45,7 @@ export class Vehicle {
 
     /**
      * The lane it drives in on its current road (ADV-01), 0 = the kerb lane. Chosen when it enters
-     * the network and carried on at each junction (lanes.ts); nothing changes it along a road yet.
+     * the network and carried on at each junction (lanes.ts); it changes only by a MOBIL lane change (mobil.ts).
      */
     lane = 0;
     /**
