@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { PhysicsEngine } from '../src/physics';
-import { Graph } from '../src/graph';
+import { PhysicsEngine } from '../../src/sim/physics';
+import { Graph } from '../../src/sim/graph';
 import { makeGraph, BASE, must, StubLights, vehicleAt } from './helpers';
 
 const physics = () => new PhysicsEngine(new StubLights('green'));

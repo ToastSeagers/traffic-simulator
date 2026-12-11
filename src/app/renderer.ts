@@ -1,8 +1,6 @@
 import { byId } from './dom';
-import type { Edge, Graph, Node } from './graph';
+import type { Edge, Graph, Node, PhysicsEngine, TrafficLightSystem, Vehicle } from '../sim';
 import type { MapManager } from './map';
-import type { PhysicsEngine, Vehicle } from './physics';
-import type { TrafficLightSystem } from './trafficLights';
 
 /** A bend point of a road, found under the pointer. */
 export interface ControlPointHit {

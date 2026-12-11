@@ -38,5 +38,55 @@ export default tseslint.config(
         files: ['tests/**/*.ts', 'vite.config.ts', 'scripts/**/*.{js,mjs,ts}', 'eslint.config.js'],
         languageOptions: { globals: globals.node },
     },
+    // The simulation core (src/sim) must run in Node and in a Web Worker: no DOM, no Leaflet,
+    // nothing from src/app, no clock and no bare Math.random (REPO-09). Time and randomness are
+    // passed in. tsconfig.sim.json enforces the same boundary at compile time.
+    {
+        files: ['src/sim/**/*.ts'],
+        rules: {
+            'no-restricted-globals': [
+                'error',
+                ...[
+                    'window',
+                    'document',
+                    'performance',
+                    'localStorage',
+                    'fetch',
+                    'requestAnimationFrame',
+                    'alert',
+                ].map((name) => ({
+                    name,
+                    message: 'src/sim must not touch the browser. Pass what it needs in.',
+                })),
+            ],
+            'no-restricted-imports': [
+                'error',
+                {
+                    patterns: [
+                        {
+                            group: ['**/app/**', '**/app'],
+                            message: 'src/sim must not import from src/app.',
+                        },
+                        {
+                            group: ['leaflet', 'leaflet/**'],
+                            message: 'src/sim must not use Leaflet.',
+                        },
+                    ],
+                },
+            ],
+            'no-restricted-syntax': [
+                'error',
+                {
+                    selector: "MemberExpression[object.name='Math'][property.name='random']",
+                    message:
+                        'Use the random function passed in. Only src/sim/random.ts may call Math.random.',
+                },
+            ],
+        },
+    },
+    {
+        files: ['src/sim/random.ts'],
+        rules: { 'no-restricted-syntax': 'off' },
+    },
     eslintConfigPrettier
 );

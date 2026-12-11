@@ -4,7 +4,7 @@
  */
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import type { Bounds, LatLng, MapView } from './types';
+import type { Bounds, LatLng, MapView } from '../sim';
 
 // Initial coordinates for Kenilworth area around Murray Road
 const INITIAL_LAT = -33.9958;

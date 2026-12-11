@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { bearingRadians, getDistanceInMetres } from '../src/geo';
-import type { Edge } from '../src/graph';
-import { PhysicsEngine } from '../src/physics';
-import { groupEdgesIntoPhases } from '../src/trafficLights';
+import { bearingRadians, getDistanceInMetres } from '../../src/sim/geometry';
+import type { Edge } from '../../src/sim/graph';
+import { PhysicsEngine } from '../../src/sim/physics';
+import { groupEdgesIntoPhases } from '../../src/sim/signals';
 import { makeGraph, StubLights, vehicleAt } from './helpers';
 
 const COS_LAT = Math.cos((34 * Math.PI) / 180);

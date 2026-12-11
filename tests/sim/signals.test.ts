@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import type { Edge } from '../src/graph';
-import { TrafficLightSystem } from '../src/trafficLights';
+import type { Edge } from '../../src/sim/graph';
+import { TrafficLightSystem } from '../../src/sim/signals';
 import { crossroads, makeGraph, must } from './helpers';
 
 function setup() {

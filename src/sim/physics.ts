@@ -1,12 +1,16 @@
-import { getDistanceInMetres, bearingRadians } from './geo';
+import { computeEdgeLength, positionAlongEdge } from './geometry';
+import type { VehiclePosition } from './geometry';
 import type { Edge, Graph, Node } from './graph';
-import type { TrafficLightSystem } from './trafficLights';
+import { calculateIDM } from './idm';
+import { defaultRandom } from './random';
+import type { RandomFn } from './random';
+import type { TrafficLightSystem } from './signals';
+import { Vehicle } from './vehicle';
 
-/** Where a vehicle is on the ground, and which way it faces (radians anticlockwise from east, see geo.ts). */
-export interface VehiclePosition {
-    lat: number;
-    lng: number;
-    heading: number;
+/** Options for `PhysicsEngine`. */
+export interface PhysicsOptions {
+    /** Source of randomness, a number in [0, 1). Default: `defaultRandom` (random.ts). */
+    random?: RandomFn;
 }
 
 export class PhysicsEngine {
@@ -24,12 +28,25 @@ export class PhysicsEngine {
     completedJourneys = 0;
     currentBottleneckName = 'None';
 
-    /** Throughput sliding windows (1 minute): when each vehicle entered and left. */
+    /** Throughput over the last minute: when each vehicle entered and left. */
     spawnTimestamps: number[] = [];
     despawnTimestamps: number[] = [];
 
-    constructor(trafficLights: TrafficLightSystem) {
+    /**
+     * The time of the current step in milliseconds, as given to `update`. Used for throughput
+     * the one-minute counts and journey times. CORE-02 replaces it with sim time.
+     */
+    nowMs = 0;
+
+    /** Random numbers in [0, 1) for choosing entry and onward roads. */
+    random: RandomFn;
+
+    constructor(
+        trafficLights: TrafficLightSystem,
+        { random = defaultRandom }: PhysicsOptions = {}
+    ) {
         this.trafficLights = trafficLights;
+        this.random = random;
     }
 
     /** Clears every vehicle, spawn timer, backlog and statistic, as at the start of a run. */
@@ -47,61 +64,24 @@ export class PhysicsEngine {
     getEdgeLength(edge: Edge): number {
         // The length is cached on the edge itself, so it is dropped with the edge and
         // never shared with another map that happens to use the same id.
-        const length = (edge.lengthMetres ??= (() => {
-            const points = [edge.startNode, ...edge.controlPoints, edge.endNode];
-            let length = 0;
-            for (let i = 0; i < points.length - 1; i++) {
-                length += getDistanceInMetres(
-                    points[i].lat,
-                    points[i].lng,
-                    points[i + 1].lat,
-                    points[i + 1].lng
-                );
-            }
-            return length;
-        })());
-        return length;
+        return (edge.lengthMetres ??= computeEdgeLength(edge));
+    }
+
+    /** Finds the lat/lng position of a vehicle given its progress along an edge. */
+    getVehiclePosition(vehicle: Vehicle): VehiclePosition {
+        return positionAlongEdge(vehicle.edge, vehicle.progress);
     }
 
     /**
-     * Finds the lat/lng position of a vehicle given its progress along an edge.
+     * Advances the traffic by one step.
+     * @param deltaTimeMs Length of the step, in milliseconds.
+     * @param graph The road network.
+     * @param nowMs Time of this step in milliseconds. The browser passes the animation frame
+     *   timestamp, tests pass simulated time. Timestamps and journey times are measured on it.
      */
-    getVehiclePosition(vehicle: Vehicle): VehiclePosition {
-        const edge = vehicle.edge;
-        const points = [edge.startNode, ...edge.controlPoints, edge.endNode];
-
-        let remainingProgress = vehicle.progress;
-
-        for (let i = 0; i < points.length - 1; i++) {
-            const p1 = points[i];
-            const p2 = points[i + 1];
-            const segDist = getDistanceInMetres(p1.lat, p1.lng, p2.lat, p2.lng);
-
-            if (remainingProgress <= segDist) {
-                // Interpolate
-                const ratio = segDist === 0 ? 0 : remainingProgress / segDist;
-                return {
-                    lat: p1.lat + (p2.lat - p1.lat) * ratio,
-                    lng: p1.lng + (p2.lng - p1.lng) * ratio,
-                    // calculate heading
-                    heading: bearingRadians(p1.lat, p1.lng, p2.lat, p2.lng),
-                };
-            }
-            remainingProgress -= segDist;
-        }
-
-        // Off the end (shouldn't happen often if we handle routing correctly)
-        const lastP = points[points.length - 1];
-        const prevP = points[points.length - 2];
-        return {
-            lat: lastP.lat,
-            lng: lastP.lng,
-            heading: bearingRadians(prevP.lat, prevP.lng, lastP.lat, lastP.lng),
-        };
-    }
-
-    update(deltaTimeMs: number, graph: Graph): void {
+    update(deltaTimeMs: number, graph: Graph, nowMs: number): void {
         const dt = deltaTimeMs / 1000; // seconds
+        this.nowMs = nowMs;
 
         this.handleSpawning(dt, graph);
         this.updateVehicles(dt, graph);
@@ -109,7 +89,7 @@ export class PhysicsEngine {
     }
 
     filterThroughputWindows(): void {
-        const now = performance.now();
+        const now = this.nowMs;
         const oneMinuteAgo = now - 60000;
 
         while (this.spawnTimestamps.length > 0 && this.spawnTimestamps[0] < oneMinuteAgo) {
@@ -156,7 +136,7 @@ export class PhysicsEngine {
 
             // Release at most one vehicle per step, and only if the entry has room.
             if (waiting > 0) {
-                const edge = outgoingEdges[Math.floor(Math.random() * outgoingEdges.length)];
+                const edge = outgoingEdges[Math.floor(this.random() * outgoingEdges.length)];
 
                 // Nearest vehicle to the start of the entry edge
                 let nearest: Vehicle | null = null;
@@ -167,7 +147,7 @@ export class PhysicsEngine {
 
                 if (nearest === null || nearest.progress > 8) {
                     // 8 metres clearance
-                    const vehicle = new Vehicle(edge);
+                    const vehicle = new Vehicle(edge, this.nowMs);
                     // Enter at the speed limit, unless the car ahead is close: then enter no faster
                     // than a comfortable braking distance allows (so it can still stop behind it)
                     vehicle.speed = vehicle.v0;
@@ -177,7 +157,7 @@ export class PhysicsEngine {
                         vehicle.speed = Math.min(vehicle.v0, safeSpeed);
                     }
                     this.vehicles.push(vehicle);
-                    this.spawnTimestamps.push(performance.now());
+                    this.spawnTimestamps.push(this.nowMs);
                     waiting--;
                 }
             }
@@ -235,7 +215,7 @@ export class PhysicsEngine {
             }
 
             // Calculate IDM acceleration
-            v.acceleration = this.calculateIDM(v, distanceToLeader, leaderSpeed);
+            v.acceleration = calculateIDM(v, distanceToLeader, leaderSpeed);
         }
 
         // Apply kinematics and routing
@@ -253,7 +233,7 @@ export class PhysicsEngine {
                 // Route to next edge
                 this.routeVehicle(v);
                 if (v.markedForDespawn) {
-                    const now = performance.now();
+                    const now = this.nowMs;
                     this.totalJourneyTimesMs += now - v.spawnTime;
                     this.completedJourneys++;
                     this.despawnTimestamps.push(now);
@@ -263,28 +243,6 @@ export class PhysicsEngine {
         }
 
         this.calculateBottleneck(graph);
-    }
-
-    calculateIDM(vehicle: Vehicle, distanceToLeader: number, leaderSpeed: number): number {
-        // Intelligent Driver Model (IDM) equation
-        const v = vehicle.speed;
-        const v0 = vehicle.v0; // Desired speed
-        const s0 = vehicle.s0; // Minimum gap
-        const T = vehicle.T; // Safe time headway
-        const a = vehicle.a; // Max acceleration
-        const b = vehicle.b; // Comfortable deceleration
-        const deltaV = v - leaderSpeed;
-
-        // Desired dynamic gap
-        const s_star = s0 + Math.max(0, v * T + (v * deltaV) / (2 * Math.sqrt(a * b)));
-
-        // Acceleration
-        let accel = a * (1 - Math.pow(v / v0, 4) - Math.pow(s_star / distanceToLeader, 2));
-
-        // Cap acceleration/deceleration
-        if (accel < -b * 2) accel = -b * 2; // Emergency braking
-
-        return accel;
     }
 
     routeVehicle(v: Vehicle): void {
@@ -307,7 +265,7 @@ export class PhysicsEngine {
         }
 
         // Pick random edge
-        const nextEdge = validEdges[Math.floor(Math.random() * validEdges.length)];
+        const nextEdge = validEdges[Math.floor(this.random() * validEdges.length)];
 
         const overshot = v.progress - this.getEdgeLength(v.edge);
         v.edge = nextEdge;
@@ -337,50 +295,5 @@ export class PhysicsEngine {
         } else {
             this.currentBottleneckName = 'None';
         }
-    }
-}
-
-export class Vehicle {
-    edge: Edge;
-    /** Metres along the current edge. */
-    progress: number;
-    /** m/s */
-    speed: number;
-    /** m/s^2 */
-    acceleration: number;
-    /** Average car length, in metres. */
-    length: number;
-
-    // IDM parameters
-    /** Desired speed, m/s. */
-    v0: number;
-    /** Minimum gap, m. */
-    s0: number;
-    /** Safe time headway, s. */
-    T: number;
-    /** Max acceleration, m/s^2. */
-    a: number;
-    /** Comfortable deceleration, m/s^2. */
-    b: number;
-
-    spawnTime: number;
-    markedForDespawn: boolean;
-
-    constructor(edge: Edge) {
-        this.edge = edge;
-        this.progress = 0; // Metres
-        this.speed = 0; // m/s
-        this.acceleration = 0; // m/s^2
-        this.length = 4.5; // Average car length
-
-        // IDM Parameters
-        this.v0 = edge.speedLimit / 3.6; // Convert km/h to m/s
-        this.s0 = 2.0; // Minimum gap (m)
-        this.T = 1.2; // Safe time headway (s)
-        this.a = 1.5; // Max acceleration (m/s^2)
-        this.b = 2.0; // Comfortable deceleration (m/s^2)
-
-        this.spawnTime = performance.now();
-        this.markedForDespawn = false;
     }
 }

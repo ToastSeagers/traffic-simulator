@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { Graph, MapFileError } from '../src/graph';
+import { Graph, MapFileError } from '../../src/sim/graph';
 import { makeGraph, must } from './helpers';
-import type { ChangeReason } from '../src/graph';
+import type { ChangeReason } from '../../src/sim/graph';
 
 function roundTrip(json: string) {
     const first = new Graph();
@@ -47,7 +47,7 @@ describe('Graph save and load', () => {
 
     it('round trips the Kenilworth example', () => {
         const text = readFileSync(
-            new URL('../examples/kenilworth-murray-road.json', import.meta.url),
+            new URL('../../examples/kenilworth-murray-road.json', import.meta.url),
             'utf8'
         );
         const original = JSON.parse(text);

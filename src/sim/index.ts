@@ -1,0 +1,38 @@
+/**
+ * The only import path for `src/app/`. Nothing in `src/sim/` may touch the DOM, the map library or
+ * `src/app/` (enforced by tsconfig.sim.json and the ESLint rules).
+ */
+export { Simulation } from './simulation';
+export type { SimMetrics } from './simulation';
+export { PhysicsEngine } from './physics';
+export type { PhysicsOptions } from './physics';
+export { Vehicle } from './vehicle';
+export { defaultRandom } from './random';
+export type { RandomFn } from './random';
+export { Graph, Node, Edge, MapFileError, MAP_FILE_VERSION, isNodeType } from './graph';
+export type { ChangeReason } from './graph';
+export {
+    TrafficLightSystem,
+    TrafficLightController,
+    groupEdgesIntoPhases,
+    getPhaseGreenSeconds,
+    setPhaseGreenSeconds,
+    getCardinalDirection,
+    DEFAULT_GREEN_SECONDS,
+} from './signals';
+export type { PhaseGroup } from './signals';
+export { getDistanceInMetres, bearingRadians } from './geometry';
+export type { VehiclePosition } from './geometry';
+export { LIMITS, validateNumber } from './validate';
+export type { NumberLimits, NumberRules, NumberResult } from './validate';
+export type {
+    LatLng,
+    NodeType,
+    LightState,
+    MapView,
+    Bounds,
+    PhaseTimings,
+    NodeJSON,
+    EdgeJSON,
+    GraphJSON,
+} from './types';

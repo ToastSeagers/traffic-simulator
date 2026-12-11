@@ -1,4 +1,4 @@
-import { bearingRadians } from './geo';
+import { bearingRadians } from './geometry';
 import type { Edge, Graph, Node } from './graph';
 import type { LightState } from './types';
 

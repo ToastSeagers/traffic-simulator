@@ -14,7 +14,7 @@ export class MapFileError extends Error {
 }
 
 import { LIMITS } from './validate';
-import { groupEdgesIntoPhases, DEFAULT_GREEN_SECONDS } from './trafficLights';
+import { groupEdgesIntoPhases, DEFAULT_GREEN_SECONDS } from './signals';
 import type { Bounds, GraphJSON, LatLng, MapView, NodeType, PhaseTimings } from './types';
 
 /** Why the map changed: 'edit' for an ordinary edit, 'import' after a saved file replaced the whole map. */

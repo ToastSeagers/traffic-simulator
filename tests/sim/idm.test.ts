@@ -1,10 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import { PhysicsEngine, Vehicle } from '../src/physics';
-import { TrafficLightSystem } from '../src/trafficLights';
+import { PhysicsEngine } from '../../src/sim/physics';
+import { Vehicle } from '../../src/sim/vehicle';
+import { calculateIDM } from '../../src/sim/idm';
+import { TrafficLightSystem } from '../../src/sim/signals';
 import { makeGraph, StubLights, must } from './helpers';
 
 const redLight = () => new StubLights('red');
 const DT_MS = 50;
+let clockMs = 0; // simulated time passed to update(), as the app passes the frame timestamp
 
 // 300 m of due-north road: 300 / 111,195 degrees of latitude.
 const METRES_300 = 300 / 111194.93;
@@ -30,7 +33,8 @@ describe('IDM at a red light', () => {
         const g = withInflow(approachGraph(), 60);
         const physics = new PhysicsEngine(redLight());
         const length = physics.getEdgeLength(g.edges[0]);
-        for (let i = 0; i < 90 * (1000 / DT_MS); i++) physics.update(DT_MS, g.graph);
+        for (let i = 0; i < 90 * (1000 / DT_MS); i++)
+            physics.update(DT_MS, g.graph, (clockMs += DT_MS));
 
         const first = physics.vehicles[0];
         expect(first.speed).toBeLessThan(0.1);
@@ -46,7 +50,7 @@ describe('IDM at a red light', () => {
         const physics = new PhysicsEngine(redLight());
         let worst = Infinity;
         for (let i = 0; i < 90 * (1000 / DT_MS); i++) {
-            physics.update(DT_MS, g.graph);
+            physics.update(DT_MS, g.graph, (clockMs += DT_MS));
             const sorted = [...physics.vehicles].sort((a, b) => b.progress - a.progress);
             for (let k = 1; k < sorted.length; k++) {
                 worst = Math.min(worst, sorted[k - 1].progress - sorted[k].progress);
@@ -82,7 +86,7 @@ describe('IDM at a red light', () => {
         let first: Vehicle | undefined;
         const step = () => {
             lights.update(DT_MS);
-            physics.update(DT_MS, g.graph);
+            physics.update(DT_MS, g.graph, (clockMs += DT_MS));
             first ??= physics.vehicles[0];
         };
         for (let i = 0; i < 19.9 * (1000 / DT_MS); i++) step();
@@ -117,7 +121,7 @@ describe('IDM on a free road', () => {
         let reachedAt = null;
         let t = 0;
         for (let i = 0; i < 120 * (1000 / DT_MS); i++) {
-            physics.update(DT_MS, g.graph);
+            physics.update(DT_MS, g.graph, (clockMs += DT_MS));
             t += DT_MS / 1000;
             first ??= physics.vehicles[0];
             if (!first) continue;
@@ -134,20 +138,20 @@ describe('calculateIDM', () => {
     function aVehicle() {
         const g = withInflow(approachGraph(), 60);
         const physics = new PhysicsEngine(redLight());
-        while (physics.vehicles.length === 0) physics.update(DT_MS, g.graph);
+        while (physics.vehicles.length === 0) physics.update(DT_MS, g.graph, (clockMs += DT_MS));
         return { physics, vehicle: physics.vehicles[0] };
     }
 
     it('is about zero at v = v0 with no leader', () => {
-        const { physics, vehicle } = aVehicle();
+        const { vehicle } = aVehicle();
         vehicle.speed = vehicle.v0;
-        expect(physics.calculateIDM(vehicle, Infinity, 0)).toBeCloseTo(0, 6);
+        expect(calculateIDM(vehicle, Infinity, 0)).toBeCloseTo(0, 6);
     });
 
     it('brakes behind a stationary leader 30 m ahead, capped at -2b', () => {
-        const { physics, vehicle } = aVehicle();
+        const { vehicle } = aVehicle();
         vehicle.speed = vehicle.v0;
-        const accel = physics.calculateIDM(vehicle, 30, 0);
+        const accel = calculateIDM(vehicle, 30, 0);
         expect(accel).toBeLessThan(0);
         expect(accel).toBeGreaterThanOrEqual(-2 * vehicle.b);
         expect(accel).toBe(-2 * vehicle.b); // the uncapped value is about -9 m/s^2

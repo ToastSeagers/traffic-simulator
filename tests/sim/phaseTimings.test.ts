@@ -1,14 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { Graph } from '../src/graph';
+import { Graph } from '../../src/sim/graph';
 import {
     groupEdgesIntoPhases,
     getPhaseGreenSeconds,
     setPhaseGreenSeconds,
     TrafficLightSystem,
-} from '../src/trafficLights';
+} from '../../src/sim/signals';
 import { makeGraph, junction, crossroads, BASE, must } from './helpers';
-import type { Edge, Node } from '../src/graph';
+import type { Edge, Node } from '../../src/sim/graph';
 
 /** The parts of the fixture the tests edit; a map file read as JSON is otherwise untyped. */
 interface MapFixture {
@@ -17,7 +17,7 @@ interface MapFixture {
     edges: unknown[];
 }
 const fixture = (): MapFixture =>
-    JSON.parse(readFileSync(new URL('./fixtures/two-junctions.json', import.meta.url), 'utf8'));
+    JSON.parse(readFileSync(new URL('../fixtures/two-junctions.json', import.meta.url), 'utf8'));
 const loadMap = (data: unknown) => {
     const graph = new Graph();
     const { warnings } = graph.fromJSON(JSON.stringify(data));
@@ -69,7 +69,7 @@ describe('phase timings keyed by approach (BUG-08)', () => {
     it('legacy array timings are converted onto the matching groups on import', () => {
         const kenilworth = JSON.parse(
             readFileSync(
-                new URL('../examples/kenilworth-murray-road.json', import.meta.url),
+                new URL('../../examples/kenilworth-murray-road.json', import.meta.url),
                 'utf8'
             )
         );
