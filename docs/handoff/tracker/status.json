@@ -180,8 +180,8 @@
   "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/34. Node and road fields apply on change or leaving the field (one undo step each, snapping with a message); Update buttons removed; collapsible Map contents list with arrow keys, Enter and pan-to. Ctrl+Z now works on dropdowns."
  ],
  "CORE-06": [
-  "doing",
-  "Sonnet agent finished; being reviewed."
+  "done",
+  "Merged (task/CORE-06-give-way). Give way at junctions without lights: movements ranked automatically (speed limit, then straightness), conflicts from geometry (merge, cross, opposing), gap acceptance with HCM critical gaps; no deadlock rule for opposing minor queues. Main-road choice by the user is left for later. Golden unchanged."
  ],
  "UX-17": [
   "done",
@@ -189,7 +189,7 @@
  ],
  "UX-04": [
   "done",
-  "Merged (task/UX-04-scale). Cars drawn to scale (minimum 5 by 3 px); two-way roads drawn as two lines with traffic on the left; each line selectable; hit tests follow the drawn line. Also fixed a Latin-1 byte in help.md and added a UTF-8 test."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/36. Cars drawn to scale (minimum 5 by 3 px); two-way roads drawn as two lines with traffic on the left; each line selectable; hit tests follow the drawn line. Also fixed a Latin-1 byte in help.md and added a UTF-8 test."
  ],
  "EXP-01": [
   "doing",
