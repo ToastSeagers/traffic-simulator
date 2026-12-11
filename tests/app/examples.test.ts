@@ -59,7 +59,13 @@ describe('example maps', () => {
             )
         );
         const copy = JSON.parse(read('kenilworth.json'));
-        expect(copy.nodes).toEqual(original.nodes);
+        // The copy is in the version 4 layout: the old per-node inflowRate became trips and the
+        // old positional light timings became timings per road, so compare what was drawn.
+        type DrawnNode = { id: string; lat: number; lng: number; name: string; type: string };
+        const drawn = (nodes: DrawnNode[]) =>
+            nodes.map(({ id, lat, lng, name, type }) => ({ id, lat, lng, name, type }));
+        expect(drawn(copy.nodes)).toEqual(drawn(original.nodes));
         expect(copy.edges).toEqual(original.edges);
+        expect(copy.demand.length).toBeGreaterThan(0);
     });
 });

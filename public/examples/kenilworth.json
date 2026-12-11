@@ -1,4 +1,5 @@
 {
+  "version": 4,
   "nodes": [
     {
       "id": "node_0",
@@ -6,13 +7,9 @@
       "lng": 18.472759723663334,
       "name": "Intersection 0",
       "type": "inflow_outflow",
-      "inflowRate": 30,
-      "phaseTimings": [
-        15,
-        15,
-        15,
-        15
-      ]
+      "phaseTimings": {
+        "edge_6": 15
+      }
     },
     {
       "id": "node_1",
@@ -20,13 +17,11 @@
       "lng": 18.469004631042484,
       "name": "Intersection 1",
       "type": "traffic_light",
-      "inflowRate": 0,
-      "phaseTimings": [
-        5,
-        10,
-        15,
-        15
-      ]
+      "phaseTimings": {
+        "edge_0": 5,
+        "edge_5": 10,
+        "edge_7": 10
+      }
     },
     {
       "id": "node_2",
@@ -34,13 +29,9 @@
       "lng": 18.46910119056702,
       "name": "Intersection 2",
       "type": "inflow_outflow",
-      "inflowRate": 30,
-      "phaseTimings": [
-        15,
-        15,
-        15,
-        15
-      ]
+      "phaseTimings": {
+        "edge_1": 15
+      }
     },
     {
       "id": "node_3",
@@ -48,13 +39,9 @@
       "lng": 18.4686291217804,
       "name": "Intersection 3",
       "type": "inflow_outflow",
-      "inflowRate": 60,
-      "phaseTimings": [
-        15,
-        15,
-        15,
-        15
-      ]
+      "phaseTimings": {
+        "edge_3": 15
+      }
     }
   ],
   "edges": [
@@ -119,6 +106,41 @@
   ],
   "nodeCounter": 5,
   "edgeCounter": 8,
+  "run": {
+    "seed": 1
+  },
+  "demand": [
+    {
+      "from": "node_0",
+      "to": "node_2",
+      "vehPerHour": 900
+    },
+    {
+      "from": "node_0",
+      "to": "node_3",
+      "vehPerHour": 900
+    },
+    {
+      "from": "node_2",
+      "to": "node_0",
+      "vehPerHour": 900
+    },
+    {
+      "from": "node_2",
+      "to": "node_3",
+      "vehPerHour": 900
+    },
+    {
+      "from": "node_3",
+      "to": "node_0",
+      "vehPerHour": 1800
+    },
+    {
+      "from": "node_3",
+      "to": "node_2",
+      "vehPerHour": 1800
+    }
+  ],
   "view": {
     "lat": -33.9958,
     "lng": 18.475,

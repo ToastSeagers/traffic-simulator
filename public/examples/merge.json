@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "nodes": [
     {
       "id": "node_0",
@@ -7,7 +7,6 @@
       "lng": 18.47125,
       "name": "North entry",
       "type": "inflow_outflow",
-      "inflowRate": 12,
       "phaseTimings": {}
     },
     {
@@ -16,7 +15,6 @@
       "lng": 18.47125,
       "name": "South entry",
       "type": "inflow_outflow",
-      "inflowRate": 12,
       "phaseTimings": {}
     },
     {
@@ -25,7 +23,6 @@
       "lng": 18.4732,
       "name": "Merge point",
       "type": "none",
-      "inflowRate": 0,
       "phaseTimings": {}
     },
     {
@@ -34,7 +31,6 @@
       "lng": 18.475584,
       "name": "Exit",
       "type": "inflow_outflow",
-      "inflowRate": 0,
       "phaseTimings": {}
     }
   ],
@@ -79,6 +75,18 @@
   "run": {
     "seed": 1
   },
+  "demand": [
+    {
+      "from": "node_0",
+      "to": "node_3",
+      "vehPerHour": 720
+    },
+    {
+      "from": "node_1",
+      "to": "node_3",
+      "vehPerHour": 720
+    }
+  ],
   "view": {
     "lat": -34.0012,
     "lng": 18.4732,

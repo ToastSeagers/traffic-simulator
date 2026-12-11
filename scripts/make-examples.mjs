@@ -4,7 +4,7 @@
  * read and change. Run it with `node scripts/make-examples.mjs`; it rewrites those four files and
  * public/examples/index.json. kenilworth.json is the real Murray Road map and is not touched.
  *
- * The files follow the layout Graph.toJSON() writes (map file version 3). tests/app/examples.test.ts
+ * The files follow the layout Graph.toJSON() writes (map file version 4). tests/app/examples.test.ts
  * loads every file through Graph.fromJSON, checks it gives no warnings, and checks that saving it
  * again gives the same map, so the two cannot drift apart.
  *
@@ -33,10 +33,13 @@ function toLatLng(x, y) {
 class MapBuilder {
     nodes = [];
     edges = [];
+    rates = new Map();
 
     node(name, x, y, type = 'none', inflowRate = 0) {
         const id = `node_${this.nodes.length}`;
-        this.nodes.push({ id, ...toLatLng(x, y), name, type, inflowRate, phaseTimings: {} });
+        this.nodes.push({ id, ...toLatLng(x, y), name, type, phaseTimings: {} });
+        // Cars a minute leaving here, turned into trips by demand() below. Not written to the file.
+        this.rates.set(id, inflowRate);
         return id;
     }
 
@@ -62,14 +65,49 @@ class MapBuilder {
         this.edges.find((e) => e.id === back).pairedEdgeId = forward;
     }
 
+    /** Spawn and exit points reachable by road from `from`, in node order. */
+    reachableExits(from) {
+        const seen = new Set([from]);
+        const queue = [from];
+        while (queue.length > 0) {
+            const at = queue.shift();
+            for (const e of this.edges) {
+                if (e.startNodeId === at && !seen.has(e.endNodeId)) {
+                    seen.add(e.endNodeId);
+                    queue.push(e.endNodeId);
+                }
+            }
+        }
+        return this.nodes
+            .filter((n) => n.id !== from && n.type === 'inflow_outflow' && seen.has(n.id))
+            .map((n) => n.id);
+    }
+
+    /**
+     * Trips: each spawn point's cars a minute, times 60, shared evenly between the spawn and exit
+     * points it can reach. This is the same rule the app uses to convert an old map file.
+     */
+    demand() {
+        const trips = [];
+        for (const n of this.nodes) {
+            const rate = this.rates.get(n.id) ?? 0;
+            if (n.type !== 'inflow_outflow' || rate <= 0) continue;
+            const exits = this.reachableExits(n.id);
+            for (const to of exits)
+                trips.push({ from: n.id, to, vehPerHour: (rate * 60) / exits.length });
+        }
+        return trips;
+    }
+
     toFile(meta) {
         return {
-            version: 3,
+            version: 4,
             nodes: this.nodes,
             edges: this.edges,
             nodeCounter: this.nodes.length,
             edgeCounter: this.edges.length,
             run: { seed: SEED },
+            demand: this.demand(),
             view: { ...toLatLng(0, 0), zoom: VIEW_ZOOM },
             meta,
         };

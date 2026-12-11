@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "nodes": [
     {
       "id": "node_0",
@@ -7,7 +7,6 @@
       "lng": 18.473742,
       "name": "Ring 1",
       "type": "none",
-      "inflowRate": 0,
       "phaseTimings": {}
     },
     {
@@ -16,7 +15,6 @@
       "lng": 18.4732,
       "name": "Ring 2",
       "type": "none",
-      "inflowRate": 0,
       "phaseTimings": {}
     },
     {
@@ -25,7 +23,6 @@
       "lng": 18.472658,
       "name": "Ring 3",
       "type": "none",
-      "inflowRate": 0,
       "phaseTimings": {}
     },
     {
@@ -34,7 +31,6 @@
       "lng": 18.4732,
       "name": "Ring 4",
       "type": "none",
-      "inflowRate": 0,
       "phaseTimings": {}
     },
     {
@@ -43,7 +39,6 @@
       "lng": 18.475042,
       "name": "Arm 1",
       "type": "inflow_outflow",
-      "inflowRate": 8,
       "phaseTimings": {}
     },
     {
@@ -52,7 +47,6 @@
       "lng": 18.4732,
       "name": "Arm 2",
       "type": "inflow_outflow",
-      "inflowRate": 8,
       "phaseTimings": {}
     },
     {
@@ -61,7 +55,6 @@
       "lng": 18.471358,
       "name": "Arm 3",
       "type": "inflow_outflow",
-      "inflowRate": 8,
       "phaseTimings": {}
     },
     {
@@ -70,7 +63,6 @@
       "lng": 18.4732,
       "name": "Arm 4",
       "type": "inflow_outflow",
-      "inflowRate": 8,
       "phaseTimings": {}
     }
   ],
@@ -197,6 +189,68 @@
   "run": {
     "seed": 1
   },
+  "demand": [
+    {
+      "from": "node_4",
+      "to": "node_5",
+      "vehPerHour": 160
+    },
+    {
+      "from": "node_4",
+      "to": "node_6",
+      "vehPerHour": 160
+    },
+    {
+      "from": "node_4",
+      "to": "node_7",
+      "vehPerHour": 160
+    },
+    {
+      "from": "node_5",
+      "to": "node_4",
+      "vehPerHour": 160
+    },
+    {
+      "from": "node_5",
+      "to": "node_6",
+      "vehPerHour": 160
+    },
+    {
+      "from": "node_5",
+      "to": "node_7",
+      "vehPerHour": 160
+    },
+    {
+      "from": "node_6",
+      "to": "node_4",
+      "vehPerHour": 160
+    },
+    {
+      "from": "node_6",
+      "to": "node_5",
+      "vehPerHour": 160
+    },
+    {
+      "from": "node_6",
+      "to": "node_7",
+      "vehPerHour": 160
+    },
+    {
+      "from": "node_7",
+      "to": "node_4",
+      "vehPerHour": 160
+    },
+    {
+      "from": "node_7",
+      "to": "node_5",
+      "vehPerHour": 160
+    },
+    {
+      "from": "node_7",
+      "to": "node_6",
+      "vehPerHour": 160
+    }
+  ],
   "view": {
     "lat": -34.0012,
     "lng": 18.4732,

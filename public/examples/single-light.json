@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "nodes": [
     {
       "id": "node_0",
@@ -7,7 +7,6 @@
       "lng": 18.4732,
       "name": "Crossing (lights)",
       "type": "traffic_light",
-      "inflowRate": 0,
       "phaseTimings": {}
     },
     {
@@ -16,7 +15,6 @@
       "lng": 18.4732,
       "name": "North arm",
       "type": "inflow_outflow",
-      "inflowRate": 20,
       "phaseTimings": {}
     },
     {
@@ -25,7 +23,6 @@
       "lng": 18.474825,
       "name": "East arm",
       "type": "inflow_outflow",
-      "inflowRate": 20,
       "phaseTimings": {}
     },
     {
@@ -34,7 +31,6 @@
       "lng": 18.4732,
       "name": "South arm",
       "type": "inflow_outflow",
-      "inflowRate": 20,
       "phaseTimings": {}
     },
     {
@@ -43,7 +39,6 @@
       "lng": 18.471575,
       "name": "West arm",
       "type": "inflow_outflow",
-      "inflowRate": 20,
       "phaseTimings": {}
     }
   ],
@@ -118,6 +113,68 @@
   "run": {
     "seed": 1
   },
+  "demand": [
+    {
+      "from": "node_1",
+      "to": "node_2",
+      "vehPerHour": 400
+    },
+    {
+      "from": "node_1",
+      "to": "node_3",
+      "vehPerHour": 400
+    },
+    {
+      "from": "node_1",
+      "to": "node_4",
+      "vehPerHour": 400
+    },
+    {
+      "from": "node_2",
+      "to": "node_1",
+      "vehPerHour": 400
+    },
+    {
+      "from": "node_2",
+      "to": "node_3",
+      "vehPerHour": 400
+    },
+    {
+      "from": "node_2",
+      "to": "node_4",
+      "vehPerHour": 400
+    },
+    {
+      "from": "node_3",
+      "to": "node_1",
+      "vehPerHour": 400
+    },
+    {
+      "from": "node_3",
+      "to": "node_2",
+      "vehPerHour": 400
+    },
+    {
+      "from": "node_3",
+      "to": "node_4",
+      "vehPerHour": 400
+    },
+    {
+      "from": "node_4",
+      "to": "node_1",
+      "vehPerHour": 400
+    },
+    {
+      "from": "node_4",
+      "to": "node_2",
+      "vehPerHour": 400
+    },
+    {
+      "from": "node_4",
+      "to": "node_3",
+      "vehPerHour": 400
+    }
+  ],
   "view": {
     "lat": -34.0012,
     "lng": 18.4732,

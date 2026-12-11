@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "nodes": [
     {
       "id": "node_0",
@@ -7,7 +7,6 @@
       "lng": 18.4732,
       "name": "Junction (lights)",
       "type": "traffic_light",
-      "inflowRate": 0,
       "phaseTimings": {}
     },
     {
@@ -16,7 +15,6 @@
       "lng": 18.471033,
       "name": "Main road west",
       "type": "inflow_outflow",
-      "inflowRate": 20,
       "phaseTimings": {}
     },
     {
@@ -25,7 +23,6 @@
       "lng": 18.475367,
       "name": "Main road east",
       "type": "inflow_outflow",
-      "inflowRate": 20,
       "phaseTimings": {}
     },
     {
@@ -34,7 +31,6 @@
       "lng": 18.4732,
       "name": "Side road",
       "type": "inflow_outflow",
-      "inflowRate": 10,
       "phaseTimings": {}
     }
   ],
@@ -93,6 +89,38 @@
   "run": {
     "seed": 1
   },
+  "demand": [
+    {
+      "from": "node_1",
+      "to": "node_2",
+      "vehPerHour": 600
+    },
+    {
+      "from": "node_1",
+      "to": "node_3",
+      "vehPerHour": 600
+    },
+    {
+      "from": "node_2",
+      "to": "node_1",
+      "vehPerHour": 600
+    },
+    {
+      "from": "node_2",
+      "to": "node_3",
+      "vehPerHour": 600
+    },
+    {
+      "from": "node_3",
+      "to": "node_1",
+      "vehPerHour": 300
+    },
+    {
+      "from": "node_3",
+      "to": "node_2",
+      "vehPerHour": 300
+    }
+  ],
   "view": {
     "lat": -34.0012,
     "lng": 18.4732,
