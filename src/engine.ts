@@ -1,12 +1,23 @@
-import { MapManager } from './map.js';
-import { Graph } from './graph.js';
-import { UIManager } from './ui.js';
-import { Renderer } from './renderer.js';
-import { TrafficLightSystem } from './trafficLights.js';
-import { PhysicsEngine } from './physics.js';
-import { clampFrameDelta } from './loopTiming.js';
+import { MapManager } from './map';
+import { Graph } from './graph';
+import { UIManager } from './ui';
+import { Renderer } from './renderer';
+import { TrafficLightSystem } from './trafficLights';
+import { PhysicsEngine } from './physics';
+import { clampFrameDelta } from './loopTiming';
+import { byId } from './dom';
+import type { ChangeReason } from './graph';
 
 class Engine {
+    graph: Graph;
+    mapManager: MapManager;
+    trafficLights: TrafficLightSystem;
+    physics: PhysicsEngine;
+    renderer: Renderer;
+    uiManager: UIManager;
+    isRunning: boolean;
+    lastTime: number;
+
     constructor() {
         this.graph = new Graph();
         this.mapManager = new MapManager('leaflet-map');
@@ -39,9 +50,9 @@ class Engine {
         this.lastTime = performance.now();
 
         // UI Event overrides for simulation control
-        document.getElementById('btn-start').addEventListener('click', () => this.start());
-        document.getElementById('btn-pause').addEventListener('click', () => this.pause());
-        document.getElementById('btn-reset').addEventListener('click', () => this.reset());
+        byId('btn-start').addEventListener('click', () => this.start());
+        byId('btn-pause').addEventListener('click', () => this.pause());
+        byId('btn-reset').addEventListener('click', () => this.reset());
 
         // Start rendering loop (always running to draw the canvas, physics updates only when isRunning=true)
         requestAnimationFrame((t) => this.loop(t));
@@ -50,7 +61,7 @@ class Engine {
         this.renderer.draw();
     }
 
-    start() {
+    start(): void {
         if (!this.isRunning) {
             // Controllers are rebuilt on reset and on every map change, so keep them as they are
             // (Pause then Start must carry on with the same phase and timer). Safety net only:
@@ -67,7 +78,7 @@ class Engine {
      * reset and the user is told. With no run, only the lights are rebuilt, so a new traffic light
      * is coloured straight away. An import is not an edit: onGraphReplaced already resets for it.
      */
-    onGraphChanged(reason) {
+    onGraphChanged(reason: ChangeReason): void {
         if (reason === 'import') return;
         if (this.physics.vehicles.length > 0 || this.isRunning) {
             this.reset();
@@ -77,11 +88,11 @@ class Engine {
         }
     }
 
-    pause() {
+    pause(): void {
         this.isRunning = false;
     }
 
-    reset() {
+    reset(): void {
         this.isRunning = false;
         this.physics.reset();
         this.trafficLights.reset(this.graph);
@@ -89,7 +100,7 @@ class Engine {
         this.renderer.draw();
     }
 
-    loop(timestamp) {
+    loop(timestamp: number): void {
         // lastTime is updated on every frame, paused or not, so a pause never builds up a backlog.
         // The clamp covers a hidden tab (rAF stalls) and a slow device. Stopgap, replaced by the
         // fixed step in CORE-02.
@@ -108,21 +119,21 @@ class Engine {
         requestAnimationFrame((t) => this.loop(t));
     }
 
-    updateDashboard() {
-        document.getElementById('metric-vehicles').innerText = this.physics.vehicles.length;
-        document.getElementById('metric-inflow').innerText = this.physics.getSystemInflow() + ' veh/min';
-        document.getElementById('metric-waiting').innerText = this.physics.getVehiclesWaitingToEnter();
-        document.getElementById('metric-outflow').innerText = this.physics.getSystemOutflow() + ' veh/min';
+    updateDashboard(): void {
+        byId('metric-vehicles').innerText = String(this.physics.vehicles.length);
+        byId('metric-inflow').innerText = this.physics.getSystemInflow() + ' veh/min';
+        byId('metric-waiting').innerText = String(this.physics.getVehiclesWaitingToEnter());
+        byId('metric-outflow').innerText = this.physics.getSystemOutflow() + ' veh/min';
         
         let avgJourney = 0;
         if (this.physics.completedJourneys > 0) {
             avgJourney = (this.physics.totalJourneyTimesMs / this.physics.completedJourneys) / 1000;
         }
-        document.getElementById('metric-journey').innerText = avgJourney.toFixed(1) + 's';
+        byId('metric-journey').innerText = avgJourney.toFixed(1) + 's';
         
-        document.getElementById('metric-bottleneck').innerText = this.physics.currentBottleneckName;
+        byId('metric-bottleneck').innerText = this.physics.currentBottleneckName;
     }
 }
 
 // Initialize the engine when the DOM is ready (or script is loaded as module)
-const engine = new Engine();
+new Engine();

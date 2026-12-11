@@ -4,6 +4,7 @@
  */
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import type { Bounds, LatLng, MapView } from './types';
 
 // Initial coordinates for Kenilworth area around Murray Road
 const INITIAL_LAT = -33.9958;
@@ -15,7 +16,12 @@ const TILE_ERROR_LIMIT = 3;
 const TILE_ERROR_WINDOW_MS = 10000;
 
 export class MapManager {
-    constructor(containerId) {
+    map: L.Map;
+    tileLayer: L.TileLayer;
+    onMapClickCallback: ((lat: number, lng: number) => void) | null;
+    onMapChangeCallback: (() => void) | null;
+
+    constructor(containerId: string) {
         // Zoom buttons sit bottom-right (touch users have no scroll wheel).
         this.map = L.map(containerId, {
             zoomControl: true
@@ -61,9 +67,9 @@ export class MapManager {
      * goes offline), once only, and clears on the next successful tile or when the
      * browser comes back online.
      */
-    setupTileNotice() {
+    setupTileNotice(): void {
         const el = document.getElementById('map-notice');
-        let errorTimes = [];
+        let errorTimes: number[] = [];
         let shown = false;
 
         const show = () => {
@@ -93,30 +99,28 @@ export class MapManager {
 
     /**
      * Converts Latitude and Longitude to X and Y pixel coordinates on the canvas.
-     * @param {number} lat 
-     * @param {number} lng 
-     * @returns {{x: number, y: number}}
+     * @param lat 
+     * @param lng 
      */
-    latLngToPixel(lat, lng) {
+    latLngToPixel(lat: number, lng: number): { x: number; y: number } {
         const point = this.map.latLngToContainerPoint([lat, lng]);
         return { x: point.x, y: point.y };
     }
 
     /**
      * Converts a specific pixel coordinate back to lat/lng.
-     * @param {number} x 
-     * @param {number} y 
-     * @returns {{lat: number, lng: number}}
+     * @param x 
+     * @param y 
      */
-    pixelToLatLng(x, y) {
+    pixelToLatLng(x: number, y: number): LatLng {
         const latlng = this.map.containerPointToLatLng([x, y]);
         return { lat: latlng.lat, lng: latlng.lng };
     }
 
     /**
-     * @returns {{lat: number, lng: number, zoom: number}} The view the user is looking at now.
+     * @returns The view the user is looking at now.
      */
-    getView() {
+    getView(): MapView {
         const c = this.map.getCenter();
         return { lat: c.lat, lng: c.lng, zoom: this.map.getZoom() };
     }
@@ -124,10 +128,10 @@ export class MapManager {
     /**
      * Moves the map to a saved view, or to the given bounds when there is no saved view.
      * Does nothing when neither is available.
-     * @param {{lat: number, lng: number, zoom: number}|null} view
-     * @param {{south: number, west: number, north: number, east: number}|null} bounds
+     * @param view
+     * @param bounds
      */
-    showView(view, bounds) {
+    showView(view: MapView | null, bounds: Bounds | null): void {
         if (view) {
             this.map.flyTo([view.lat, view.lng], view.zoom);
         } else if (bounds) {
@@ -135,11 +139,11 @@ export class MapManager {
         }
     }
 
-    onMapClick(callback) {
+    onMapClick(callback: (lat: number, lng: number) => void): void {
         this.onMapClickCallback = callback;
     }
 
-    onMapChange(callback) {
+    onMapChange(callback: () => void): void {
         this.onMapChangeCallback = callback;
     }
 }

@@ -1,44 +1,72 @@
+import { byId } from './dom';
+import type { Edge, Graph, Node } from './graph';
+import type { MapManager } from './map';
+import type { PhysicsEngine, Vehicle } from './physics';
+import type { TrafficLightSystem } from './trafficLights';
+
+/** A bend point of a road, found under the pointer. */
+export interface ControlPointHit {
+    edge: Edge;
+    index: number;
+}
+
+interface Pixel {
+    x: number;
+    y: number;
+}
+
 export class Renderer {
-    constructor(canvasId, mapManager, graph, physics, trafficLights) {
-        this.canvas = document.getElementById(canvasId);
-        this.ctx = this.canvas.getContext('2d');
+    canvas: HTMLCanvasElement;
+    ctx: CanvasRenderingContext2D;
+    mapManager: MapManager;
+    graph: Graph;
+    physics: PhysicsEngine;
+    trafficLights: TrafficLightSystem;
+
+    selectedNode: Node | null = null;
+    selectedEdge: Edge | null = null;
+    hoveredEdges: Edge[] | null = null;
+
+    // Colors
+    NODE_RADIUS = 8;
+    NODE_COLOR = '#ffffff';
+    NODE_SELECTED_COLOR = '#ffeb3b'; // Yellow
+
+    EDGE_WIDTH = 4;
+    EDGE_COLOR = '#888888';
+    EDGE_SELECTED_COLOR = '#ffeb3b'; // Yellow
+
+    CP_RADIUS = 5;
+    CP_COLOR = '#03a9f4'; // Blue
+
+    constructor(canvasId: string, mapManager: MapManager, graph: Graph, physics: PhysicsEngine, trafficLights: TrafficLightSystem) {
+        this.canvas = byId<HTMLCanvasElement>(canvasId);
+        const ctx = this.canvas.getContext('2d');
+        if (!ctx) throw new Error('This browser cannot draw on a canvas.');
+        this.ctx = ctx;
         this.mapManager = mapManager;
         this.graph = graph;
         this.physics = physics;
         this.trafficLights = trafficLights;
 
-        this.selectedNode = null;
-        this.selectedEdge = null;
-        this.hoveredEdges = null;
-
-        // Colors
-        this.NODE_RADIUS = 8;
-        this.NODE_COLOR = '#ffffff';
-        this.NODE_SELECTED_COLOR = '#ffeb3b'; // Yellow
-
-        this.EDGE_WIDTH = 4;
-        this.EDGE_COLOR = '#888888';
-        this.EDGE_SELECTED_COLOR = '#ffeb3b'; // Yellow
-        
-        this.CP_RADIUS = 5;
-        this.CP_COLOR = '#03a9f4'; // Blue
-
         this.resize();
         window.addEventListener('resize', () => this.resize());
     }
 
-    resize() {
+    resize(): void {
         // Sync canvas size with its container
-        this.canvas.width = this.canvas.parentElement.clientWidth;
-        this.canvas.height = this.canvas.parentElement.clientHeight;
+        const parent = this.canvas.parentElement;
+        if (!parent) return;
+        this.canvas.width = parent.clientWidth;
+        this.canvas.height = parent.clientHeight;
     }
 
-    setSelection(node, edge) {
+    setSelection(node: Node | null, edge: Edge | null): void {
         this.selectedNode = node;
         this.selectedEdge = edge;
     }
 
-    draw() {
+    draw(): void {
         // Clear canvas
         this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
 
@@ -67,7 +95,7 @@ export class Renderer {
         }
     }
 
-    drawNode(node) {
+    drawNode(node: Node): void {
         const { x, y } = this.mapManager.latLngToPixel(node.lat, node.lng);
         
         this.ctx.beginPath();
@@ -80,8 +108,8 @@ export class Renderer {
 
         // Draw type indicators
         if (node.type === 'traffic_light') {
-            if (this.trafficLights && this.trafficLights.controllers.has(node.id)) {
-                const controller = this.trafficLights.controllers.get(node.id);
+            const controller = this.trafficLights ? this.trafficLights.controllers.get(node.id) : undefined;
+            if (controller) {
                 for (const edge of controller.incomingEdges) {
                     const state = controller.getStateForEdge(edge);
                     let color = '#f44336'; // red
@@ -120,7 +148,7 @@ export class Renderer {
         }
     }
 
-    drawVehicle(vehicle) {
+    drawVehicle(vehicle: Vehicle): void {
         const pos = this.physics.getVehiclePosition(vehicle);
         const { x, y } = this.mapManager.latLngToPixel(pos.lat, pos.lng);
         
@@ -139,12 +167,12 @@ export class Renderer {
         this.ctx.restore();
     }
 
-    drawEdge(edge) {
+    drawEdge(edge: Edge): void {
         const start = this.mapManager.latLngToPixel(edge.startNode.lat, edge.startNode.lng);
         const end = this.mapManager.latLngToPixel(edge.endNode.lat, edge.endNode.lng);
         
         // Build array of all points
-        const points = [start];
+        const points: Pixel[] = [start];
         for (const cp of edge.controlPoints) {
             points.push(this.mapManager.latLngToPixel(cp.lat, cp.lng));
         }
@@ -179,11 +207,11 @@ export class Renderer {
         }
     }
 
-    drawHoveredEdge(edge) {
+    drawHoveredEdge(edge: Edge): void {
         const start = this.mapManager.latLngToPixel(edge.startNode.lat, edge.startNode.lng);
         const end = this.mapManager.latLngToPixel(edge.endNode.lat, edge.endNode.lng);
         
-        const points = [start];
+        const points: Pixel[] = [start];
         for (const cp of edge.controlPoints) {
             points.push(this.mapManager.latLngToPixel(cp.lat, cp.lng));
         }
@@ -203,7 +231,7 @@ export class Renderer {
         this.ctx.restore();
     }
 
-    drawArrowhead(fromX, fromY, toX, toY, color) {
+    drawArrowhead(fromX: number, fromY: number, toX: number, toY: number, color: string | CanvasGradient | CanvasPattern): void {
         const headlen = 10;
         const dx = toX - fromX;
         const dy = toY - fromY;
@@ -222,7 +250,7 @@ export class Renderer {
         this.ctx.fill();
     }
 
-    findNodeAt(lat, lng) {
+    findNodeAt(lat: number, lng: number): Node | null {
         const targetPixel = this.mapManager.latLngToPixel(lat, lng);
         
         for (const node of this.graph.nodes.values()) {
@@ -235,7 +263,7 @@ export class Renderer {
         return null;
     }
 
-    findControlPointAt(lat, lng) {
+    findControlPointAt(lat: number, lng: number): ControlPointHit | null {
         if (!this.selectedEdge) return null;
         
         const targetPixel = this.mapManager.latLngToPixel(lat, lng);
@@ -252,7 +280,7 @@ export class Renderer {
         return null;
     }
 
-    findEdgeAt(lat, lng) {
+    findEdgeAt(lat: number, lng: number): Edge | null {
         const targetPixel = this.mapManager.latLngToPixel(lat, lng);
         const threshold = this.EDGE_WIDTH + 5;
 
@@ -270,7 +298,7 @@ export class Renderer {
         return null;
     }
 
-    findBestControlPointInsertion(edge, lat, lng) {
+    findBestControlPointInsertion(edge: Edge, lat: number, lng: number): number {
         const targetPixel = this.mapManager.latLngToPixel(lat, lng);
         const points = [edge.startNode, ...edge.controlPoints, edge.endNode];
         
@@ -290,7 +318,7 @@ export class Renderer {
         return bestIndex;
     }
 
-    pointToSegmentDistance(x, y, x1, y1, x2, y2) {
+    pointToSegmentDistance(x: number, y: number, x1: number, y1: number, x2: number, y2: number): number {
         const A = x - x1;
         const B = y - y1;
         const C = x2 - x1;
@@ -303,7 +331,7 @@ export class Renderer {
         if (len_sq != 0) 
             param = dot / len_sq;
 
-        let xx, yy;
+        let xx: number, yy: number;
 
         if (param < 0) {
             xx = x1;
