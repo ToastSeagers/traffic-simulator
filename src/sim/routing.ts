@@ -1,3 +1,4 @@
+import { isTurnBanned } from './bannedTurns';
 import { cachedEdgeLength, edgeEndHeading, edgeStartHeading } from './geometry';
 import type { Edge, Graph } from './graph';
 import { DEFAULT_PARAMS } from './params';
@@ -100,7 +101,7 @@ class EdgeHeap {
  * The quickest route from one node to another, by free-flow time (road length over speed limit)
  * plus a small penalty at each turn. Dijkstra over roads, not nodes, so a turn's cost depends on
  * the road you arrived by. A road is never driven against its direction. A U-turn is allowed only
- * at a dead end. Ties break by the order of the roads in the map, so the answer is repeatable.
+ * at a dead end. A turn banned at a junction (`bannedTurns`, OSM-09) is never used. Ties break by the order of the roads in the map, so the answer is repeatable.
  * @returns The route, or null when there is no way to get there (or `from` is `to`).
  */
 export function findRoute(
@@ -153,6 +154,7 @@ export function findRoute(
         }
         const here = edge.endNode;
         for (const next of here.edges) {
+            if (isTurnBanned(here, edge.id, next.id)) continue; // a turn that is not allowed (OSM-09)
             const kind = classifyTurn(edge, next, params.throughAngleDegrees);
             if (kind === 'uturn' && here.edges.length > 1) continue; // only at a dead end
             const total = cost + penalty(kind) + freeFlowSeconds(next);

@@ -7,12 +7,14 @@ import type { Graph } from '../sim';
 import { convertOverpass, validateResponse } from './convert';
 import { EDGE_CONFIRM, MAX_IMPORT_EDGES, MAX_IMPORT_NODES } from './config';
 import { applyControls } from './controls';
+import { applyRestrictions } from './restrictions';
 import { simplifyGeometry, simplifyTopology } from './simplify';
 import { OsmImportError } from './types';
 import type { ImportContext, ImportOptions, ImportResult, ImportSummary } from './types';
 
 export { convertOverpass, validateResponse } from './convert';
 export { applyControls } from './controls';
+export { applyRestrictions } from './restrictions';
 export { simplifyGeometry, simplifyTopology } from './simplify';
 export { mergeGraphs, MERGE } from './merge';
 export type { MergeSummary, MergeResult } from './merge';
@@ -91,7 +93,8 @@ export function importOverpass(json: unknown, options: ImportOptions): ImportRes
     const { graph, ctx, summary } = convertOverpass(response, options);
     simplifyTopology(graph, ctx, summary, options); // OSM-03: stubs, junction clusters, degree-2 joins, islands
     applyControls(graph, ctx, summary); // OSM-04: signals and signs, on the junctions that remain
-    // OSM-09 (restrictions) and OSM-08 (stops) plug in here, on the final junctions.
+    applyRestrictions(graph, ctx, summary); // OSM-09: banned turns, on the junctions that remain
+    // OSM-08 (stops) plugs in here, on the final junctions.
     simplifyGeometry(graph, ctx, summary, options); // OSM-03: bend points last, it only drops points
     finish(graph, ctx, summary, options);
     return { graph, summary };
