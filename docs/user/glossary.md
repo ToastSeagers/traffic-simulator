@@ -101,7 +101,11 @@ Every term used in the guide, in plain words, with a South African example where
 
 ## Pedestrian phase
 
+## Personal information
+
 ## Phase
+
+## POPIA
 
 ## Protected turn
 
