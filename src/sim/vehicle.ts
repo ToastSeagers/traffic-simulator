@@ -1,4 +1,5 @@
 import type { Edge } from './graph';
+import type { CurveLimit } from './turns';
 
 export class Vehicle {
     /**
@@ -70,6 +71,20 @@ export class Vehicle {
     holding = false;
     /** Steps left before a stopped vehicle that has begun to move off may actually accelerate. */
     reactionStepsLeft = 0;
+
+    /**
+     * What lies at the end of the current road, worked out once per road instead of once per step
+     * (CORE-12; filled and checked by `PhysicsEngine.hop`). The next road of the route, the speed
+     * the turn onto it allows, and the tight bends in the current road. Read only through `hop`:
+     * it is valid only while `hopEdge`, `hopRoute`, `hopIndex` and `hopEpoch` still match.
+     */
+    hopEdge: Edge | null = null;
+    hopRoute: string[] | null = null;
+    hopIndex = -1;
+    hopEpoch = -1;
+    hopNext: Edge | undefined = undefined;
+    hopTurn = Infinity;
+    hopCurves: readonly CurveLimit[] = [];
 
     // Bookkeeping for the metrics (metrics.ts). It is only ever read there: it never changes how a car drives.
     /** Sim seconds when the trip was made (joined its entry queue). */
