@@ -57,6 +57,16 @@ export class Vehicle {
     lastLaneChange = -Infinity;
     /** Sim seconds of its next lane-change evaluation; 0 until it is first looked at. */
     nextLaneEval = 0;
+    /**
+     * The lane it last left and the vehicle that was ahead of it there (lanes.md section 12.7):
+     * a discretionary change back waits until that vehicle is passed. -1 / null when none.
+     */
+    returnLane = -1;
+    /** The road that `returnLane` and `returnRef` belong to. */
+    returnEdge: Edge | null = null;
+    returnRef: Vehicle | null = null;
+    /** Sim seconds when the hold above ends whatever happens. */
+    returnUntil = 0;
     /** Lane changes made so far (metrics only). */
     laneChanges = 0;
     /**

@@ -127,6 +127,17 @@ function leaderInLane(
 }
 
 /**
+ * True while `v` may not choose to go back to `returnLane` (section 12.7): the vehicle it pulled
+ * out for is still ahead of it (on this road, or on a later one) and the cap time is not up.
+ */
+function returnHeld(v: Vehicle, now: number): boolean {
+    const ref = v.returnRef;
+    if (ref === null || now >= v.returnUntil || v.returnEdge !== v.edge) return false;
+    if (ref.markedForDespawn) return false;
+    return ref.edge !== v.edge || ref.progress > v.progress;
+}
+
+/**
  * Weighs up a lane change for `v` (call it every `evalInterval` seconds, once the cooldown is
  * over). Discretionary changes follow the incentive criterion above; if `requiredLane` is set the
  * choice is replaced by a needed change towards it, which needs only the safety criterion, with a
@@ -135,12 +146,14 @@ function leaderInLane(
  * @param ctx Network and signal lookups (`changing` included).
  * @param required The lane its route needs it in, or null for any (`requiredLane` in lanes.ts).
  * @param allowChange False during the cooldown: only the passing-rule cap is worked out.
+ * @param now Sim seconds, for the hold on returning to the lane it just left.
  */
 export function evaluateLaneChange(
     v: Vehicle,
     ctx: FollowingContext,
     required: number | null,
-    allowChange = true
+    allowChange = true,
+    now = 0
 ): LaneEvaluation {
     const mobil = DEFAULT_PARAMS.lanes.mobil;
     const { p, deltaAth, bSafe } = v.type.mobil;
@@ -191,6 +204,13 @@ export function evaluateLaneChange(
         if (required === v.lane) continue;
         const discretionary = mandatoryLane === null;
         if (!discretionary && target !== mandatoryLane) continue;
+        // Two extra rules for chosen changes only (lanes.md section 12.7), neither in the paper.
+        if (discretionary) {
+            // Not from a near standstill: queues would swap cars between lanes.
+            if (v.speed < mobil.minChangeSpeed) continue;
+            // Not straight back into the lane it just left, until it has passed who it pulled out for.
+            if (target === v.returnLane && returnHeld(v, now)) continue;
+        }
 
         // Physical room: a gap each side of at least s0 plus half this vehicle's length.
         const n = next.follower;

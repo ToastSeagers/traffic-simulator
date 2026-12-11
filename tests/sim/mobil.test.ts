@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { Graph } from '../../src/sim/graph';
 import type { Edge, Node } from '../../src/sim/graph';
 import { PhysicsEngine } from '../../src/sim/physics';
@@ -477,5 +478,69 @@ describe('mobil: a mixed network', () => {
         expect(sim.physics.completedJourneys).toBeGreaterThan(200);
         expect(sim.physics.laneChangeCount).toBeGreaterThan(5);
         expect(sim.physics.getVehiclesWaitingToEnter()).toBeLessThan(20);
+    });
+});
+
+describe('mobil: no flip-flopping', () => {
+    // The two-junctions map with its six Main Road roads at two lanes, every trip on the Cape Town
+    // typical mix, the default seed, 10 minutes. Before the two extra rules (lanes.md 12.7) this
+    // run made 552 changes, 62 of them back into the lane just left within 4 s, and 35 below 2 m/s.
+    it('makes few quick returns and no chosen change at a near standstill', () => {
+        const graph = new Graph();
+        graph.fromJSON(
+            readFileSync(new URL('../fixtures/two-junctions.json', import.meta.url), 'utf8')
+        );
+        for (const id of ['edge_0', 'edge_1', 'edge_2', 'edge_3', 'edge_4', 'edge_5']) {
+            must(graph.edges.get(id)).laneCount = 2;
+        }
+        graph.setDemand(graph.demand.map((d) => ({ ...d, mix: { ...CAPE_TOWN_TYPICAL_MIX } })));
+        const sim = new Simulation(graph, {});
+        sim.init();
+        interface Made {
+            t: number;
+            edge: string;
+            from: number;
+            to: number;
+        }
+        const last = new Map<number, Made>();
+        const seen = new Map<number, number>();
+        let changes = 0;
+        let quick = 0;
+        let slowest = Infinity;
+        let worst = Infinity;
+        for (let i = 0; i < 6000; i++) {
+            // The speed each vehicle had when it weighed up the change (the start of the step).
+            const before = new Map(sim.physics.vehicles.map((v) => [v.id, v.speed]));
+            sim.step();
+            for (const v of sim.physics.vehicles) {
+                if (v.laneChanges > (seen.get(v.id) ?? 0)) {
+                    changes++;
+                    const now: Made = {
+                        t: sim.clock.now,
+                        edge: v.edge.id,
+                        from: v.laneFrom,
+                        to: v.lane,
+                    };
+                    const prev = last.get(v.id);
+                    if (
+                        prev &&
+                        prev.edge === now.edge &&
+                        now.to === prev.from &&
+                        now.t - prev.t < 5
+                    )
+                        quick++;
+                    last.set(v.id, now);
+                    slowest = Math.min(slowest, before.get(v.id) ?? Infinity);
+                }
+                seen.set(v.id, v.laneChanges);
+            }
+            worst = Math.min(worst, minGap(sim.physics));
+        }
+        expect(changes).toBeGreaterThan(200);
+        expect(quick / changes).toBeLessThan(0.02);
+        expect(slowest).toBeGreaterThanOrEqual(DEFAULT_PARAMS.lanes.mobil.minChangeSpeed);
+        expect(worst).toBeGreaterThan(0);
+        expect(sim.getMetrics().gridlocked).toBe(false);
+        expect(sim.physics.completedJourneys).toBeGreaterThan(250);
     });
 });

@@ -213,6 +213,17 @@ export const DEFAULT_PARAMS = {
             congestedKmh: 60,
             /** Fraction of the limit. The congested speed is never above this share of the limit, so the rule still bites on a 50 or 60 km/h road. Unsourced. */
             congestedLimitFraction: 0.5,
+            /**
+             * m/s. No discretionary change below this speed: in a standing queue the IDM gain
+             * from a car's length of difference is large, so cars would hop between queues. Unsourced.
+             */
+            minChangeSpeed: 2,
+            /**
+             * s. After a change, a discretionary change back into the lane just left waits until
+             * the vehicle has passed the one that was ahead of it there, or this long. A cap only,
+             * so a stuck reference cannot hold a car for ever. Unsourced.
+             */
+            returnHoldMax: 20,
             /** m. A change does not start nearer than this to the end of the road. Unsourced. */
             minToLine: 5,
             /** m. A needed change gets more urgent within this distance of the line (brief: 50). */

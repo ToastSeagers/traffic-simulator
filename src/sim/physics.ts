@@ -579,7 +579,8 @@ export class PhysicsEngine {
                 v,
                 this.followingContext,
                 this.requiredLaneOf(v),
-                allow
+                allow,
+                now
             );
             v.passCap = evaluation.passCap;
             v.seeking = evaluation.seeking;
@@ -596,6 +597,11 @@ export class PhysicsEngine {
         const lists = this.occupancy.get(v.edge.id);
         if (!lists) return;
         const from = v.lane;
+        // Remember who it pulled out for, so it does not slip straight back behind them.
+        v.returnLane = from;
+        v.returnEdge = v.edge;
+        v.returnRef = findLeader(v, this.followingContext, DEFAULT_PARAMS.lookAhead).vehicle;
+        v.returnUntil = now + DEFAULT_PARAMS.lanes.mobil.returnHoldMax;
         while (lists.length <= target) lists.push(createOccupancy());
         occupancyRemove(lists[from], v);
         v.laneFrom = from;
