@@ -11,7 +11,7 @@ import { seededRandom } from './sim/helpers';
 const round = (n: number) => Math.round(n * 1000) / 1000;
 
 describe('golden run: Kenilworth Murray Road', () => {
-    it.skip('matches the recorded state at 10, 30, 60 and 120 s', () => {
+    it('matches the recorded state at 10, 30, 60 and 120 s', () => {
         const graph = new Graph();
         graph.fromJSON(
             readFileSync(
