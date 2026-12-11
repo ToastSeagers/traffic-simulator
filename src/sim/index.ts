@@ -153,3 +153,12 @@ export type {
     MeasureUnit,
     MeasureGroup,
 } from './compare';
+export {
+    buildProvenance,
+    canonicalJson,
+    sha256Hex,
+    shortHash,
+    provenanceDifferences,
+    sameFigures,
+} from './provenance';
+export type { Provenance, ProvenanceInput, ProvenanceScenario } from './provenance';
