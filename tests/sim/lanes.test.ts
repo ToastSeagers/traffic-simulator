@@ -7,14 +7,7 @@ import { Simulation } from '../../src/sim/simulation';
 import { TrafficLightSystem } from '../../src/sim/signals';
 import { Vehicle } from '../../src/sim/vehicle';
 import { CAPE_TOWN_TYPICAL_MIX } from '../../src/sim/vehicleTypes';
-import {
-    clampLaneCount,
-    connectedLane,
-    entryLanes,
-    laneOffsetMetres,
-    lanesInto,
-    requiredLane,
-} from '../../src/sim/lanes';
+import { clampLaneCount, connectedLane, laneOffsetMetres, lanesInto } from '../../src/sim/lanes';
 import {
     applyScenarioJSON,
     countChanges,
@@ -101,8 +94,6 @@ describe('lanes: the lane maths (lanes.ts)', () => {
         });
         const edge = must(edges[0]);
         edge.laneCount = 3;
-        expect(entryLanes(edge, undefined)).toEqual([0, 2]);
-        expect(requiredLane(new Vehicle(edge, 0))).toBeNull();
         expect(clampLaneCount(9)).toBe(4);
         expect(clampLaneCount(0)).toBe(1);
         expect(clampLaneCount(Number.NaN)).toBe(1);

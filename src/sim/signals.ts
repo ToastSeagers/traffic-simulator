@@ -10,6 +10,7 @@ import {
     isActuated,
     ownPlan,
 } from './signalPlan';
+import { laneMaskFor } from './laneConnections';
 import { groupEdgesIntoPhases } from './phaseGroups';
 import type { LightState, SignalPhase, SignalPlan } from './types';
 
@@ -78,15 +79,16 @@ export class TrafficLightSystem {
      * Gets the current light state ('green', 'amber', 'red') for a vehicle on `edge`. Give the road
      * it turns onto (`outEdgeId`) to get the light for that one movement: a protected right-turn
      * phase shows green to the turn and red to the through traffic on the same road. Without it,
-     * the answer is the best any movement from the road has.
+     * the answer is the best any movement from the road has. Give the lane too and a movement that
+     * a phase serves for some lanes only (a lane group, ADV-03) is red to the others.
      */
-    getState(edge: Edge, outEdgeId?: string): LightState {
+    getState(edge: Edge, outEdgeId?: string, lane?: number): LightState {
         if (!edge.endNode || edge.endNode.type !== 'traffic_light') {
             return 'green'; // No traffic light, free to go (a stop sign is handled in junctions.ts, CORE-07)
         }
         const controller = this.controllers.get(edge.endNode.id);
         if (controller) {
-            return controller.getStateForEdge(edge, outEdgeId);
+            return controller.getStateForEdge(edge, outEdgeId, lane);
         }
         return 'green';
     }
@@ -111,9 +113,22 @@ export interface RunningPhase {
     greenMs: number;
     amberMs: number;
     allRedMs: number;
-    /** Does this phase give green to the movement from road `inEdgeId` to road `outEdgeId`? */
-    allows(inEdgeId: string, outEdgeId: string): boolean;
+    /**
+     * Does this phase give green to the movement from road `inEdgeId` to road `outEdgeId`? With a
+     * `lane`, only when that lane is in the movement's lane group (every lane when it has none).
+     */
+    allows(inEdgeId: string, outEdgeId: string, lane?: number): boolean;
+    /**
+     * The lanes of road `inEdgeId` whose traffic this phase serves, as a mask: the lanes the
+     * movements of the phase may use (their lane groups and the road's turn lanes). Every lane
+     * for a road the phase has no movement from. The detectors of an actuated light read only
+     * these (ADV-03).
+     */
+    servedLanes(inEdgeId: string): number;
 }
+
+/** A lane mask with every lane set: a movement with no lane group. */
+const EVERY_LANE = -1;
 
 /** Looks up the roads of a plan's phases. Movements whose roads are not on the node are left out. */
 export function runPlan(plan: SignalPlan, incoming: readonly Edge[], node: Node): RunningPhase[] {
@@ -122,15 +137,22 @@ export function runPlan(plan: SignalPlan, incoming: readonly Edge[], node: Node)
     return plan.phases.map((p) => {
         const movements: RunningMovement[] = [];
         // By road in, then road out: no string is built per lookup (this is asked every step).
-        const allowed = new Map<string, Set<string>>();
+        const allowed = new Map<string, Map<string, number>>();
+        const served = new Map<string, number>();
         for (const m of p.movements) {
             const inEdge = ins.get(m.inEdgeId);
             const outEdge = outs.get(m.outEdgeId);
             if (!inEdge || !outEdge) continue;
             movements.push({ inEdge, outEdge });
-            let set = allowed.get(m.inEdgeId);
-            if (!set) allowed.set(m.inEdgeId, (set = new Set()));
-            set.add(m.outEdgeId);
+            let row = allowed.get(m.inEdgeId);
+            if (!row) allowed.set(m.inEdgeId, (row = new Map()));
+            const group = m.lanes ? m.lanes.reduce((bits, l) => bits | (1 << l), 0) : EVERY_LANE;
+            row.set(m.outEdgeId, group);
+            // The lanes that really carry this movement: its group and the turn lanes.
+            served.set(
+                m.inEdgeId,
+                (served.get(m.inEdgeId) ?? 0) | (group & laneMaskFor(inEdge, outEdge))
+            );
         }
         return {
             id: p.id,
@@ -140,7 +162,12 @@ export function runPlan(plan: SignalPlan, incoming: readonly Edge[], node: Node)
             greenMs: p.green * 1000,
             amberMs: p.amber * 1000,
             allRedMs: p.allRed * 1000,
-            allows: (inEdgeId, outEdgeId) => allowed.get(inEdgeId)?.has(outEdgeId) ?? false,
+            allows: (inEdgeId, outEdgeId, lane) => {
+                const group = allowed.get(inEdgeId)?.get(outEdgeId);
+                if (group === undefined) return false;
+                return group === EVERY_LANE || lane === undefined || ((group >> lane) & 1) === 1;
+            },
+            servedLanes: (inEdgeId) => served.get(inEdgeId) ?? EVERY_LANE,
         };
     });
 }
@@ -260,7 +287,7 @@ export class TrafficLightController {
                     this.stopLineMetres,
                     this.advanceMetres
                 );
-                if (approachOccupied(d)) occupied = true;
+                if (approachOccupied(d, step.servedLanes(edge.id))) occupied = true;
             }
             this.occupiedNow[i] = occupied;
             // A road sensed under two phases would be read twice, which is harmless.
@@ -370,13 +397,15 @@ export class TrafficLightController {
      * movement the phase does not list is red. Without it, it is the best state any movement
      * from the road has in this phase.
      */
-    getStateForEdge(edge: Edge, outEdgeId?: string): LightState {
+    getStateForEdge(edge: Edge, outEdgeId?: string, lane?: number): LightState {
         if (this.steps.length === 0) return 'green';
 
         const phase = this.steps[this.currentPhaseIndex];
         if (!phase) return 'green';
         const open =
-            outEdgeId === undefined ? phase.edges.includes(edge) : phase.allows(edge.id, outEdgeId);
+            outEdgeId === undefined
+                ? phase.edges.includes(edge)
+                : phase.allows(edge.id, outEdgeId, lane);
         if (!open) return 'red';
         if (this.state === 'all_red') return 'red';
         return this.state; // 'green' or 'amber'

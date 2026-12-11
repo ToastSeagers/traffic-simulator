@@ -23,6 +23,8 @@
 import { findLeader, leaderAlongRoute } from './following';
 import type { FollowingContext, LeaderResult } from './following';
 import { calculateIDM } from './idm';
+import { maskHas } from './lanes';
+import { nearestLaneIn } from './laneConnections';
 import { DEFAULT_PARAMS } from './params';
 import type { Vehicle } from './vehicle';
 
@@ -79,7 +81,7 @@ export function neighboursIn(ctx: FollowingContext, v: Vehicle, lane: number): N
 function lightGap(x: Vehicle, ctx: FollowingContext): number {
     const toLine = ctx.edgeLength(x.edge) - x.progress;
     if (toLine > DEFAULT_PARAMS.lookAhead || x.committed) return Infinity;
-    const state = ctx.lightState(x.edge, x.route[x.routeIndex + 1]);
+    const state = ctx.lightState(x.edge, x.route[x.routeIndex + 1], x.lane);
     if (state === 'green') return Infinity;
     if (x.amberDecision === 'go') return Infinity;
     if (state === 'red') return toLine;
@@ -144,7 +146,8 @@ function returnHeld(v: Vehicle, now: number): boolean {
  * higher safe braking limit the nearer the line (urgency).
  * @param v The vehicle, on a road with more than one lane and not already changing.
  * @param ctx Network and signal lookups (`changing` included).
- * @param required The lane its route needs it in, or null for any (`requiredLane` in lanes.ts).
+ * @param required The lanes its next movement allows, as a mask (bit `i` is lane `i`), or null for
+ *   any (`requiredLane` in laneConnections.ts).
  * @param allowChange False during the cooldown: only the passing-rule cap is worked out.
  * @param now Sim seconds, for the hold on returning to the lane it just left.
  */
@@ -180,10 +183,14 @@ export function evaluateLaneChange(
     let bestLane: number | null = null;
     let bestMargin = 0;
     let seeking = false;
+    // A needed change (ADV-03): the lane is outside the set its next movement allows, so it moves
+    // one lane at a time towards the nearest lane in the set.
     const mandatoryLane =
-        required !== null && required !== v.lane ? v.lane + Math.sign(required - v.lane) : null;
+        required !== null && !maskHas(required, v.lane)
+            ? v.lane + Math.sign(nearestLaneIn(required, v.lane, lanes) - v.lane)
+            : null;
     const urgency =
-        required === null ? 0 : Math.min(1, Math.max(0, 1 - toLine / mobil.urgencyDistance));
+        mandatoryLane === null ? 0 : Math.min(1, Math.max(0, 1 - toLine / mobil.urgencyDistance));
     const safeBraking =
         mandatoryLane === null ? bSafe : bSafe + Math.max(0, mobil.urgentBSafe - bSafe) * urgency;
 
@@ -200,8 +207,8 @@ export function evaluateLaneChange(
             if (slower && aNew < aC) passCap = aNew;
         }
 
-        // In the lane its route needs it in, it stays: no change is worth leaving it for.
-        if (required === v.lane) continue;
+        // In a lane its next movement allows, it never moves into one it does not.
+        if (mandatoryLane === null && required !== null && !maskHas(required, target)) continue;
         const discretionary = mandatoryLane === null;
         if (!discretionary && target !== mandatoryLane) continue;
         // Two extra rules for chosen changes only (lanes.md section 12.7), neither in the paper.

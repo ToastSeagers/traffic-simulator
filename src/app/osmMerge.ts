@@ -108,6 +108,15 @@ export function carryScenarios(
             }
             overrides.lanes = lanes;
         }
+        // Lane arrows (ADV-03) belong to the junction at the end of the road, so the last piece takes them.
+        if (isObject(o.arrows)) {
+            const arrows: Record<string, unknown> = {};
+            for (const [id, value] of Object.entries(o.arrows)) {
+                const pieces = replaced[id] ?? [id];
+                arrows[pieces[pieces.length - 1]] = value;
+            }
+            overrides.arrows = arrows;
+        }
         if (isObject(o.lights)) {
             const lights: Record<string, unknown> = {};
             for (const [nodeId, timings] of Object.entries(o.lights)) {
