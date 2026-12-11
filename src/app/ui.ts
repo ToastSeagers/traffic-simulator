@@ -10,6 +10,7 @@ import type { Edge, Graph, Node, NumberRules } from '../sim';
 import { byId } from './dom';
 import type { MapManager } from './map';
 import type { ControlPointHit, Renderer } from './renderer';
+import type { SelectionModel } from './ui/selection';
 
 export class UIManager {
     graph: Graph;
@@ -25,11 +26,8 @@ export class UIManager {
     /** 'select' or 'draw' */
     editSubMode: 'select' | 'draw' = 'select';
 
-    // Edit mode state
-    selectedNode: Node | null = null;
-    selectedEdge: Edge | null = null;
-    /** Used in 'draw' submode */
-    drawingStartNode: Node | null = null;
+    /** What is selected. Shared with the renderer, which draws it. */
+    selection: SelectionModel;
 
     draggingNode: Node | null = null;
     draggingControlPoint: ControlPointHit | null = null;
@@ -70,6 +68,7 @@ export class UIManager {
     constructor(graph: Graph, renderer: Renderer, mapManager: MapManager) {
         this.graph = graph;
         this.renderer = renderer;
+        this.selection = renderer.selection;
         this.mapManager = mapManager;
 
         // DOM Elements
@@ -162,7 +161,7 @@ export class UIManager {
 
             if (e.key === 'Escape') {
                 this.clearSelection();
-                this.drawingStartNode = null;
+                this.selection.setDrawingStart(null);
                 this.renderer.draw();
                 return;
             }
@@ -255,13 +254,13 @@ export class UIManager {
         map.on('dblclick', (e) => {
             if (this.mode !== 'edit') return;
 
-            if (this.editSubMode === 'select' && this.selectedEdge) {
+            if (this.editSubMode === 'select' && this.selection.edge) {
                 const clickedEdge = this.renderer.findEdgeAt(e.latlng.lat, e.latlng.lng);
                 if (
-                    clickedEdge === this.selectedEdge ||
-                    clickedEdge?.pairedEdgeId === this.selectedEdge.id
+                    clickedEdge === this.selection.edge ||
+                    clickedEdge?.pairedEdgeId === this.selection.edge.id
                 ) {
-                    const edgeToUpdate = this.selectedEdge;
+                    const edgeToUpdate = this.selection.edge;
                     const index = this.renderer.findBestControlPointInsertion(
                         edgeToUpdate,
                         e.latlng.lat,
@@ -297,8 +296,8 @@ export class UIManager {
      * Returns true when something was deleted.
      */
     deleteSelection(): boolean {
-        const node = this.selectedNode;
-        const edge = this.selectedEdge;
+        const node = this.selection.node;
+        const edge = this.selection.edge;
         if (!node && !edge) return false;
 
         // confirm() goes away once undo exists (UX-01).
@@ -348,7 +347,7 @@ export class UIManager {
     setMode(mode: 'edit' | 'sim'): void {
         this.mode = mode;
         // Drop half-finished gestures and highlights so nothing stale carries across modes.
-        this.drawingStartNode = null;
+        this.selection.setDrawingStart(null);
         this.draggingNode = null;
         this.draggingControlPoint = null;
         this.renderer.hoveredEdges = null;
@@ -376,7 +375,7 @@ export class UIManager {
             this.btnToolSelect.classList.add('active');
             this.btnToolDraw.classList.remove('active');
             this.toolInstruction.innerText = 'Select nodes or roads to edit their properties.';
-            this.drawingStartNode = null;
+            this.selection.setDrawingStart(null);
         } else {
             this.btnToolDraw.classList.add('active');
             this.btnToolSelect.classList.remove('active');
@@ -407,32 +406,23 @@ export class UIManager {
             }
         } else if (this.editSubMode === 'draw') {
             if (clickedNode) {
-                if (this.drawingStartNode && this.drawingStartNode !== clickedNode) {
+                if (this.selection.drawingStart && this.selection.drawingStart !== clickedNode) {
                     // Create road
-                    this.connectNodes(this.drawingStartNode, clickedNode);
-                    this.drawingStartNode = clickedNode;
-                } else {
-                    this.drawingStartNode = clickedNode;
+                    this.connectNodes(this.selection.drawingStart, clickedNode);
                 }
-                // Visual feedback
-                this.renderer.setSelection(this.drawingStartNode, null);
+                // The renderer highlights the node the next road starts from.
+                this.selection.setDrawingStart(clickedNode);
             } else {
                 // Clicked empty space: Create a new node
                 let newNode: Node | null = null;
                 this.graph.batch(() => {
                     newNode = this.graph.addNode(lat, lng);
-                    if (this.drawingStartNode) {
-                        this.connectNodes(this.drawingStartNode, newNode);
+                    if (this.selection.drawingStart) {
+                        this.connectNodes(this.selection.drawingStart, newNode);
                     }
                 });
-                this.drawingStartNode = newNode;
-                this.renderer.setSelection(this.drawingStartNode, null);
+                this.selection.setDrawingStart(newNode);
             }
-        }
-
-        // The renderer uses selectedNode for highlighting.
-        if (this.editSubMode === 'select') {
-            this.renderer.setSelection(this.selectedNode, this.selectedEdge);
         }
     }
 
@@ -468,8 +458,7 @@ export class UIManager {
 
     selectNode(node: Node): void {
         this.clearFieldErrors();
-        this.selectedNode = node;
-        this.selectedEdge = null;
+        this.selection.selectNode(node);
         this.updateSelectionUI(`Node selected: ${node.name || node.id}`);
 
         this.inputNodeName.value = node.name;
@@ -503,11 +492,11 @@ export class UIManager {
         // The rows below are about to be replaced, so a hovered row can no longer fire mouseleave.
         this.renderer.hoveredEdges = null;
         this.nodePhasesContainer.innerHTML = '';
-        if (!this.selectedNode) return;
+        if (!this.selection.node) return;
 
         const incomingEdges: Edge[] = [];
         for (const edge of this.graph.edges.values()) {
-            if (edge.endNode === this.selectedNode) {
+            if (edge.endNode === this.selection.node) {
                 incomingEdges.push(edge);
             }
         }
@@ -521,7 +510,7 @@ export class UIManager {
             const labelText = `Phase ${i + 1} (${phase.label}):`;
 
             div.innerHTML = `<label style="display:inline-block; width: 160px; font-size: 0.9em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${phase.label}">${labelText}</label>
-                             <input type="number" class="phase-input" data-edge-ids="${phase.edges.map((e) => e.id).join(',')}" data-phase="${i + 1}" value="${getPhaseGreenSeconds(this.selectedNode, phase.edges)}" min="${LIMITS.phaseTime.min}" max="${LIMITS.phaseTime.max}" style="width: 50px;">`;
+                             <input type="number" class="phase-input" data-edge-ids="${phase.edges.map((e) => e.id).join(',')}" data-phase="${i + 1}" value="${getPhaseGreenSeconds(this.selection.node, phase.edges)}" min="${LIMITS.phaseTime.min}" max="${LIMITS.phaseTime.max}" style="width: 50px;">`;
 
             div.addEventListener('mouseenter', () => {
                 this.renderer.hoveredEdges = phase.edges;
@@ -580,8 +569,8 @@ export class UIManager {
     }
 
     updateSelectedNode(): void {
-        if (this.selectedNode) {
-            const node = this.selectedNode;
+        if (this.selection.node) {
+            const node = this.selection.node;
             const type = this.inputNodeType.value;
 
             // Check every number first: if any is bad, refuse the whole update and change nothing.
@@ -628,7 +617,7 @@ export class UIManager {
             for (const [phaseEdges, seconds] of phaseChanges)
                 setPhaseGreenSeconds(node, phaseEdges, seconds);
 
-            this.updateSelectionUI(`Node updated: ${this.selectedNode.name}`);
+            this.updateSelectionUI(`Node updated: ${this.selection.node.name}`);
             // After the message above, so a reset notice from the engine is not overwritten.
             this.graph.notifyChanged();
             this.renderer.draw();
@@ -637,8 +626,7 @@ export class UIManager {
 
     selectEdge(edge: Edge): void {
         this.clearFieldErrors();
-        this.selectedEdge = edge;
-        this.selectedNode = null;
+        this.selection.selectEdge(edge);
         this.updateSelectionUI(`Edge selected: ${edge.id}`);
 
         this.inputSpeedLimit.value = String(edge.speedLimit);
@@ -649,14 +637,12 @@ export class UIManager {
     }
 
     clearSelection(): void {
-        this.selectedNode = null;
-        this.selectedEdge = null;
+        this.selection.clear();
         this.clearFieldErrors();
         this.renderer.hoveredEdges = null;
         this.updateSelectionUI('None');
         this.edgeControls.classList.add('hidden');
         this.nodeControls.classList.add('hidden');
-        this.renderer.setSelection(null, null);
     }
 
     updateSelectionUI(text: string): void {
@@ -664,7 +650,7 @@ export class UIManager {
     }
 
     updateSelectedEdge(): void {
-        if (this.selectedEdge) {
+        if (this.selection.edge) {
             const newSpeed = this.readField(this.inputSpeedLimit, {
                 label: 'Speed limit',
                 ...LIMITS.speedLimit,
@@ -676,9 +662,9 @@ export class UIManager {
                 );
                 return;
             }
-            this.selectedEdge.speedLimit = newSpeed;
+            this.selection.edge.speedLimit = newSpeed;
 
-            const edge = this.selectedEdge;
+            const edge = this.selection.edge;
             const dir = this.inputEdgeDirection.value;
             // One user action, so the listeners hear about it once, after the message below.
             this.graph.batch(() => {
