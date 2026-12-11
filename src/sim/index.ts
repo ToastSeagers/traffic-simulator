@@ -192,3 +192,43 @@ export {
     sameFigures,
 } from './provenance';
 export type { Provenance, ProvenanceInput, ProvenanceScenario } from './provenance';
+export {
+    WEBSTER,
+    websterCycle,
+    websterGreens,
+    websterPlan,
+    phaseLostSeconds,
+    phaseFlowRatios,
+    movementFlows,
+    intergreenSeconds,
+    distributeSeconds,
+    shortestCycle,
+    withGreens,
+} from './webster';
+export type { WebsterParams, WebsterPlan } from './webster';
+export {
+    optimiseSignals,
+    prepareOptimise,
+    signalisedJunctions,
+    overridesWithPlans,
+    optimisedMap,
+    scoreOf,
+    OptimiseError,
+    DEFAULT_OPTIMISE,
+    SEARCH_SEED_START,
+    CANDIDATE_ID,
+} from './optimise';
+export type {
+    OptimiseScope,
+    OptimiseSettings,
+    OptimiseRequest,
+    OptimiseProgress,
+    OptimiseHooks,
+    OptimiseStage,
+    OptimiseSetup,
+    OptimiseResult,
+    JunctionSetup,
+    JunctionResult,
+    PhaseTimes,
+    Finalist,
+} from './optimise';
