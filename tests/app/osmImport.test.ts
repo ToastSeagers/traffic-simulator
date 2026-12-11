@@ -26,6 +26,16 @@ describe('app: import roads', () => {
         expect(JSON.parse(prepared.text).scenarios).toBeUndefined();
     });
 
+    it('writes the credit, the licence and where and when the roads were fetched into the file', async () => {
+        const { text } = await prepareImport(KENILWORTH_BOX, { fetchRoads: fixture() });
+        const data = JSON.parse(text) as Record<string, unknown>;
+        expect(data.attribution).toBe('\u00a9 OpenStreetMap contributors');
+        expect(data.license).toBe('ODbL 1.0');
+        expect(data.sources).toMatchObject([
+            { endpoint: 'https://example.test/api', fetchedAt: '2026-12-11T08:00:00.000Z' },
+        ]);
+    });
+
     it('is byte-identical for the same input', async () => {
         const a = await prepareImport(KENILWORTH_BOX, { fetchRoads: fixture() });
         const b = await prepareImport(KENILWORTH_BOX, { fetchRoads: fixture() });

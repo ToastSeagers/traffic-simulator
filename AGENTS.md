@@ -84,7 +84,7 @@ src/
     query.ts              roundBox, boxAreaKm2, checkBox, buildQuery, cacheKey
     tags.ts               wayVerdict, parseDirection, parseMaxspeed, speedFor, lanesFor, turnLanesFor, roadName
     convert.ts            validateResponse and convertOverpass: clip to the box, junctions, segments, paired edges, names (deterministic: ways in id order, no map iteration decides anything)
-    overpass.ts           fetchOverpass: POST, one fallback endpoint, runtime-error remarks count as failures, one request at a time, IndexedDB cache (7 days, 20 entries); fetch, cache and clock injectable (browser only)
+    overpass.ts           fetchOverpass: POST (keeps the Referer), one fallback endpoint, runtime-error remarks and HTML error pages count as failures, one request at a time, 30 s per request and 50 s in all, 5 s between network requests and 30 s after both servers fail (a `wait` error says how long; `resetOverpassState()` for tests), IndexedDB cache (7 days, 20 entries); fetch, cache and clock injectable (browser only)
     simplify.ts           simplifyTopology (drop stubs under 15 m, fold real junctions joined by a road under 20 m into one, join plain degree-2 nodes when name, class, speed, lanes and one-way shape agree, drop cut-off pieces unless they hold a boundary point) and simplifyGeometry (Ramer-Douglas-Peucker, 1.5 m, mirrored on two-way roads). Never merges boundary points or a roundabout. `options.simplify = false` skips both (the tests' `options()` helper does; pass `simplify: {}` to turn it on) (OSM-03)
     index.ts              importOverpass(json, options) -> { graph, summary }: convert, simplifyTopology, [controls, restrictions, stops: OSM-04, 09, 08 plug in here], simplifyGeometry, finish
   app/                    the browser app: needs a DOM; may import from ../sim (index.ts) only
@@ -117,7 +117,7 @@ src/
     io/examples.ts        reads public/examples/index.json and fetches an example map (relative URLs, so a sub-path deploy works)
     ui/welcome.ts         the welcome <dialog> (first visit only, localStorage key trafficSim.welcomeSeen) and its show/seen rules
     ui/notice.ts          showNotice(): a notice with buttons under the Help button (restored map, other tab, autosave off)
-    map.ts                Leaflet setup and lat/lng to screen conversion
+    map.ts                Leaflet setup and lat/lng to screen conversion; setRoadCredit() adds the OpenStreetMap road credit while imported roads are on the map (OSM-05)
     osmImport.ts          Import roads (OSM-02), app side, no DOM: size check, fetch (injectable), convert, the summary in words
     ui/importRoads.ts     the Import roads block in the Edit panel: size line, confirm before replacing a map, progress with Cancel, the summary, the ODbL credit (styles in ui/importRoads.css)
     search.ts             Search for a place (OSM-06): Nominatim URL, one request queue (1.1 s gap), cache, 403 or 429 stop; no DOM

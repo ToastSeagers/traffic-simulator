@@ -118,6 +118,8 @@ export class UIManager {
 
         this.initEventListeners();
         graph.onChange(() => this.updateEmptyState());
+        // Imported roads carry OpenStreetMap's licence: show the credit on the map while they are there.
+        graph.onChange(() => mapManager.setRoadCredit(graph.sources.length > 0));
         this.addShortcutTooltips();
         this.updateHistoryButtons();
         // Make the starting state consistent (also turns double-click zoom off in Edit Mode).

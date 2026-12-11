@@ -13,7 +13,11 @@ export type { HighwayClass };
  * the main instance discourages app use. https://wiki.openstreetmap.org/wiki/Overpass_API
  * Fair use on overpass-api.de: about 10 000 requests and 1 GB a day per user, HTTP 429 over the rate
  * limit, 504 when resources are short, queues up to 15 s.
- * https://dev.overpass-api.de/overpass-doc/en/preface/commons.html
+ * https://dev.overpass-api.de/overpass-doc/en/preface/commons.html (re-read 11 December 2026, numbers
+ * unchanged: requests wait up to 15 s for a slot, 429 over the rate limit, 504 over the resource limits,
+ * "don't resend in a tight loop", no User-Agent rule). Other policies: https://operations.osmfoundation.org/policies/
+ * A browser cannot set User-Agent, and a custom header would force a CORS preflight, so the app is
+ * identified by the Referer the browser sends (fetch is told to keep it: referrerPolicy below).
  */
 export const OVERPASS_ENDPOINTS = [
     'https://overpass.private.coffee/api/interpreter',
@@ -23,8 +27,19 @@ export const OVERPASS_ENDPOINTS = [
 export const QUERY_VERSION = 1;
 export const SERVER_TIMEOUT_S = 25;
 export const SERVER_MAXSIZE = 67108864;
-/** Server 25 s, queue up to 15 s, then the transfer. */
-export const CLIENT_TIMEOUT_MS = 45000;
+/**
+ * Longest one request may take before the app gives up on that server. The server stops its own work
+ * at 25 s; the main instance has been seen hanging well past that. Was 45 s until OSM-05.
+ */
+export const CLIENT_TIMEOUT_MS = 30000;
+/** Longest the whole import may take, both servers together. The fallback gets what is left. */
+export const TOTAL_TIMEOUT_MS = 50000;
+/** The fallback is not tried with less than this left, because it could not finish. */
+export const MIN_ATTEMPT_MS = 5000;
+/** Least time between two requests that reach the network (a cache hit sends nothing). */
+export const MIN_REQUEST_GAP_MS = 5000;
+/** After both servers fail, no new request for this long: no hammering a busy service. */
+export const FAILURE_COOLDOWN_MS = 30000;
 export const MAX_RESPONSE_CHARS = 32 * 1024 * 1024;
 export const CACHE_DAYS = 7;
 export const CACHE_MAX_ENTRIES = 20;
