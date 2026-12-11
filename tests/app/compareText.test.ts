@@ -19,6 +19,7 @@ const cellFor = (base: number[], prop: number[]): ProposalCell => {
     const diff = pairedDifference(base, prop, 0.5);
     return {
         name: 'Longer green',
+        values: prop,
         summary: summarise(prop),
         excluded: 0,
         diff,
@@ -29,9 +30,11 @@ const row = (cell: ProposalCell): ComparisonRow => ({
     key: 'delay',
     group: 'overall',
     label: 'Mean delay at junctions',
+    metric: 'mean_delay_s',
+    item: null,
     unit: 'seconds',
     direction: 'lower',
-    baseline: { name: 'Base map', summary: null, excluded: 0 },
+    baseline: { name: 'Base map', values: [], summary: null, excluded: 0 },
     proposals: [cell],
 });
 

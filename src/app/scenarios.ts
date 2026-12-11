@@ -67,6 +67,14 @@ export class ScenarioController {
         return listChanges(this.base, active.overrides);
     }
 
+    /** What a scenario changes in words, whichever scenario is open (for the report, EXP-05). */
+    changeLinesFor(id: string): ChangeLine[] {
+        const scenario = this.scenarios.find((s) => s.id === id);
+        if (!scenario) return [];
+        const base = this.base ?? (JSON.parse(this.graph.toJSON()) as GraphJSON);
+        return listChanges(base, scenario.overrides);
+    }
+
     // --- Switching and managing ---------------------------------------------------------------
 
     /** Opens a scenario, or the base map for null. Returns false when there is no such scenario. */

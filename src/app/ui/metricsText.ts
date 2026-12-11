@@ -7,6 +7,17 @@ import type { SimMetrics } from '../../sim';
 
 const NONE = 'None yet';
 
+/** A duration in seconds as "32 min 10 s" style words. */
+export function formatDuration(seconds: number): string {
+    const total = Math.max(0, Math.round(seconds));
+    const h = Math.floor(total / 3600);
+    const m = Math.floor((total % 3600) / 60);
+    const s = total % 60;
+    if (h > 0) return `${h} h ${m} min`;
+    if (m > 0) return s > 0 ? `${m} min ${s} s` : `${m} min`;
+    return `${s} s`;
+}
+
 /** Seconds with one decimal, "12.4 s", or "None yet". */
 export function formatSeconds(seconds: number | null): string {
     return seconds === null ? NONE : `${seconds.toFixed(1)} s`;

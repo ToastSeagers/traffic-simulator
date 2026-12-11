@@ -190,5 +190,6 @@ describe('two roads merging into one', () => {
             }
             expect(physics.completedJourneys).toBeGreaterThan(100);
         }
-    });
+        // Three 10-minute runs take about 3 s alone and over 5 s when the whole suite runs at once.
+    }, 30_000);
 });
