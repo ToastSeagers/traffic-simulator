@@ -1,3 +1,4 @@
+import L from 'leaflet';
 import { groupEdgesIntoPhases } from './trafficLights.js';
 
 export class UIManager {
