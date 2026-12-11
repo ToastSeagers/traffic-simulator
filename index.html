@@ -65,9 +65,11 @@
                 </header>
 
                 <section class="controls">
-                    <div class="mode-toggle">
-                        <button id="btn-edit-mode" class="active">Edit Mode</button>
-                        <button id="btn-sim-mode">Simulation Mode</button>
+                    <div class="mode-toggle" role="group" aria-label="Mode">
+                        <button id="btn-edit-mode" class="active" aria-pressed="true">
+                            Edit Mode
+                        </button>
+                        <button id="btn-sim-mode" aria-pressed="false">Simulation Mode</button>
                     </div>
                     <div class="file-actions">
                         <button id="btn-export">Export Map</button>
@@ -75,21 +77,32 @@
                         <input type="file" id="file-import" accept=".json" class="hidden" />
                     </div>
                     <div class="help-actions">
-                        <button id="btn-readme" class="btn-help">Read Me / Help</button>
+                        <button id="btn-readme" class="btn-help" aria-haspopup="dialog">
+                            Read Me / Help
+                        </button>
                     </div>
                 </section>
 
+                <div id="status" class="status" role="status" aria-live="polite" hidden></div>
+
                 <section id="edit-tools" class="tools-section active">
                     <h2>Edit Tools</h2>
-                    <div class="sub-mode-toggle">
-                        <button id="btn-tool-select" class="active">Select</button>
-                        <button id="btn-tool-draw">Draw Road</button>
+                    <div class="sub-mode-toggle" role="group" aria-label="Edit tool">
+                        <button id="btn-tool-select" class="active" aria-pressed="true">
+                            Select
+                        </button>
+                        <button id="btn-tool-draw" aria-pressed="false">Draw Road</button>
                     </div>
-                    <p id="tool-instruction">Select nodes or roads to edit their properties.</p>
+                    <p id="tool-instruction">
+                        Click a node or road to edit it. Drag a node to move it. Double-click a
+                        selected road to add a curve point. Delete removes the selection.
+                    </p>
 
                     <div class="selection-info" id="selection-info">
                         <h3>Selection</h3>
-                        <p id="selection-details">None</p>
+                        <p id="selection-details" role="status" aria-live="polite">
+                            Nothing selected
+                        </p>
                         <div id="node-controls" class="hidden">
                             <label for="node-name">Name:</label>
                             <input type="text" id="node-name" value="" />
@@ -236,7 +249,12 @@
 
             <!-- Map & Canvas Container -->
             <main id="map-container">
-                <div id="leaflet-map"></div>
+                <div
+                    id="leaflet-map"
+                    tabindex="0"
+                    role="group"
+                    aria-label="Map. Arrow keys pan, plus and minus zoom."
+                ></div>
                 <div
                     id="map-notice"
                     class="map-notice"
@@ -249,13 +267,21 @@
             </main>
         </div>
 
-        <!-- Modal -->
-        <div id="readme-modal" class="modal hidden">
+        <!-- Help dialog: opened with showModal(), so Tab stays inside and Escape closes it -->
+        <dialog id="readme-modal" class="help-dialog" aria-labelledby="readme-title">
             <div class="modal-content">
-                <span id="btn-close-modal" class="close-button">&times;</span>
+                <h2 id="readme-title" class="modal-title">Help</h2>
+                <button
+                    type="button"
+                    id="btn-close-modal"
+                    class="close-button"
+                    aria-label="Close help"
+                >
+                    &times;
+                </button>
                 <div id="readme-content" class="markdown-body">Loading...</div>
             </div>
-        </div>
+        </dialog>
 
         <!-- App Entry -->
         <script type="module" src="/src/app/main.ts"></script>

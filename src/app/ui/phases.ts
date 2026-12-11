@@ -29,10 +29,25 @@ export function renderPhaseInputs(
         const div = document.createElement('div');
         div.className = 'phase-row';
 
-        const labelText = `Phase ${i + 1} (${phase.label}):`;
+        const inputId = `phase-input-${i + 1}`;
 
-        div.innerHTML = `<label class="phase-label" title="${phase.label}">${labelText}</label>
-                             <input type="number" class="phase-input" data-edge-ids="${phase.edges.map((e) => e.id).join(',')}" data-phase="${i + 1}" value="${getPhaseGreenSeconds(node, phase.edges)}" min="${LIMITS.phaseTime.min}" max="${LIMITS.phaseTime.max}">`;
+        const label = document.createElement('label');
+        label.className = 'phase-label';
+        label.htmlFor = inputId;
+        label.title = phase.label;
+        label.textContent = `Phase ${i + 1} (${phase.label}):`;
+
+        const input = document.createElement('input');
+        input.type = 'number';
+        input.id = inputId;
+        input.className = 'phase-input';
+        input.dataset.edgeIds = phase.edges.map((e) => e.id).join(',');
+        input.dataset.phase = String(i + 1);
+        input.value = String(getPhaseGreenSeconds(node, phase.edges));
+        input.min = String(LIMITS.phaseTime.min);
+        input.max = String(LIMITS.phaseTime.max);
+
+        div.append(label, input);
 
         div.addEventListener('mouseenter', () => {
             renderer.hoveredEdges = phase.edges;

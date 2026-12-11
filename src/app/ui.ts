@@ -9,6 +9,8 @@ import { Inspector } from './ui/inspector';
 import { MapInput } from './ui/mapInput';
 import type { EditorState } from './ui/mapInput';
 import type { SelectionModel } from './ui/selection';
+import { startWarning } from './ui/startCheck';
+import { showMessage, TOOL_HINTS } from './ui/status';
 
 /**
  * Wires the panel together: the mode and tool buttons, Export / Import, the keyboard shortcuts,
@@ -55,9 +57,9 @@ export class UIManager {
         this.mapInput.handleClick(lat, lng);
     }
 
-    /** Writes a message on the line under "Selection". */
+    /** Shows a message in the status area (main.ts uses it to say the run was reset). */
     updateSelectionUI(text: string): void {
-        this.inspector.setMessage(text);
+        showMessage(text);
     }
 
     private initEventListeners(): void {
@@ -74,12 +76,17 @@ export class UIManager {
             importMap(this.fileImport, this.graph, { onLoaded: (w) => this.afterImport(w) })
         );
 
+        // Warn when Start would give an empty run. Start itself is wired in main.ts.
+        byId('btn-start').addEventListener('click', () => this.warnIfNothingToRun());
+
         clearFieldErrorOnInput();
         document.addEventListener('keydown', (e) => this.handleKey(e));
     }
 
     private handleKey(e: KeyboardEvent): void {
         if (this.state.mode !== 'edit') return;
+        // Escape inside the Help dialog closes the dialog (the browser does that), nothing else.
+        if (this.help.isOpen) return;
 
         if (e.key === 'Escape') {
             this.mapInput.dismiss();
@@ -92,7 +99,6 @@ export class UIManager {
             e.target.closest('input, select, textarea, button, [contenteditable]')
         )
             return;
-        if (this.help.isOpen) return;
 
         if (e.key === 'Delete' || e.key === 'Backspace') {
             if (this.inspector.deleteSelection() && e.key === 'Backspace') {
@@ -109,7 +115,8 @@ export class UIManager {
         this.mapManager.showView(this.graph.view, this.graph.getBounds());
         this.renderer.draw();
         const message = describeWarnings(warnings);
-        if (message) this.updateSelectionUI(message);
+        if (message) showMessage(message, 'warning');
+        else showMessage('Map loaded.');
     }
 
     private setMode(mode: 'edit' | 'sim'): void {
@@ -121,6 +128,8 @@ export class UIManager {
         if (editing) this.onEnterEdit();
         this.btnEditMode.classList.toggle('active', editing);
         this.btnSimMode.classList.toggle('active', !editing);
+        this.btnEditMode.setAttribute('aria-pressed', String(editing));
+        this.btnSimMode.setAttribute('aria-pressed', String(!editing));
         this.editTools.classList.toggle('hidden', !editing);
         this.simTools.classList.toggle('hidden', editing);
         if (editing) {
@@ -136,10 +145,19 @@ export class UIManager {
         const selecting = subMode === 'select';
         this.btnToolSelect.classList.toggle('active', selecting);
         this.btnToolDraw.classList.toggle('active', !selecting);
-        this.toolInstruction.innerText = selecting
-            ? 'Select nodes or roads to edit their properties.'
-            : 'Click to place nodes. Click two nodes consecutively to connect them.';
+        this.btnToolSelect.setAttribute('aria-pressed', String(selecting));
+        this.btnToolDraw.setAttribute('aria-pressed', String(!selecting));
+        this.toolInstruction.textContent = selecting ? TOOL_HINTS.select : TOOL_HINTS.draw;
         if (selecting) this.selection.setDrawingStart(null);
         else this.selection.clear();
+    }
+
+    private warnIfNothingToRun(): void {
+        const spawnInflows: number[] = [];
+        for (const node of this.graph.nodes.values()) {
+            if (node.type === 'inflow_outflow') spawnInflows.push(node.inflowRate);
+        }
+        const warning = startWarning({ roadCount: this.graph.edges.size, spawnInflows });
+        if (warning) showMessage(warning, 'warning');
     }
 }
