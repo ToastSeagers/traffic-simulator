@@ -1,6 +1,7 @@
 import { isNodeType, LIMITS } from '../../sim';
 import type { DemandEntry, Edge, Graph, Node } from '../../sim';
 import { byId } from '../dom';
+import { editBans, renderBannedTurns } from './bans';
 import { readDemandInputs, renderDemandRows, withNodeTrips } from './demand';
 import type { Renderer } from '../renderer';
 import { clearFieldErrors, readSnapped } from './fields';
@@ -32,6 +33,7 @@ export class Inspector {
     private readonly nodeType = byId<HTMLSelectElement>('node-type');
     private readonly demandBox = byId('node-demand-container');
     private readonly phasesBox = byId('node-phases-container');
+    private readonly bansBox = byId('node-bans-container');
     private readonly edgeControls = byId('edge-controls');
     private readonly speedLimit = byId<HTMLInputElement>('speed-limit');
     private readonly edgeDirection = byId<HTMLSelectElement>('edge-direction');
@@ -52,6 +54,9 @@ export class Inspector {
         // The plan editor has buttons as well as fields, so it also listens for clicks.
         this.phasesBox.addEventListener('click', (e) => {
             if (e.target instanceof HTMLButtonElement) this.applyPhases(e.target);
+        });
+        this.bansBox.addEventListener('click', (e) => {
+            if (e.target instanceof HTMLButtonElement) this.applyBans(e.target);
         });
         byId('btn-delete-node').addEventListener('click', () => this.deleteSelection());
         byId('btn-delete-edge').addEventListener('click', () => this.deleteSelection());
@@ -103,6 +108,11 @@ export class Inspector {
         if (type === 'traffic_light') {
             renderPhaseInputs(this.phasesBox, this.selection.node, this.graph, this.renderer);
         }
+        // Banned turns apply at every junction except a spawn/exit point.
+        this.bansBox.classList.toggle('hidden', type === 'inflow_outflow');
+        if (type !== 'inflow_outflow') {
+            renderBannedTurns(this.bansBox, this.selection.node, this.graph);
+        }
     }
 
     /** Shows "Saved: ..." with any snapped-value notes in front, then tells the map it changed. */
@@ -121,6 +131,8 @@ export class Inspector {
         else if (this.demandBox.contains(target)) this.applyDemand(this.selection.node);
         else if (this.phasesBox.contains(target) && !(target instanceof HTMLButtonElement))
             this.applyPhases(target);
+        else if (this.bansBox.contains(target) && !(target instanceof HTMLButtonElement))
+            this.applyBans(target);
     }
 
     private applyName(node: Node): void {
@@ -180,6 +192,18 @@ export class Inspector {
         this.commit(edit.what, edit.notes);
         // The blocks were built from the old plan: build them again from the new one.
         renderPhaseInputs(this.phasesBox, node, this.graph, this.renderer);
+    }
+
+    /** A click on "Allow" or a choice in "Ban a turn" (OSM-09). */
+    private applyBans(target: HTMLElement): void {
+        const node = this.selection.node;
+        if (!node || !this.bansBox.contains(target)) return;
+        const edit = editBans(node, this.graph, target);
+        if (edit === null) return;
+        this.commit(edit.what);
+        // The list was built from the old bans: build it again, and the plan editor with it, because
+        // a banned turn is no longer offered there.
+        this.toggleNodeFields();
     }
 
     /** Sends a finished edit in the road form to the right apply method. */

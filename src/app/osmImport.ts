@@ -156,6 +156,17 @@ export function describeImport(
             `Check: ${plural(signals.ambiguous, 'traffic signal', 'traffic signals')} sat between two junctions and ${signals.ambiguous === 1 ? 'was' : 'were'} given to the nearer one.`
         );
     }
+    const { restrictions } = summary;
+    if (restrictions.bans > 0) {
+        lines.push(
+            `Turn restrictions: ${plural(restrictions.bans, 'turn', 'turns')} banned, so cars will not make ${restrictions.bans === 1 ? 'it' : 'them'}.`
+        );
+    }
+    if (restrictions.notImported.total > 0) {
+        lines.push(
+            `Not imported: ${plural(restrictions.notImported.total, 'turn restriction', 'turn restrictions')} (see the things to check).`
+        );
+    }
     if (mode === 'done') lines.push(TRIPS_HINT);
     return lines;
 }

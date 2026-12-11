@@ -10,11 +10,12 @@
  *   Two imported junctions never collapse into one existing junction.
  * - A road that is already there (same two junctions) is not added twice, and neither is one that
  *   runs along an existing road between junctions it has joined.
+ * - Banned turns (OSM-09) of imported junctions come along with the new ids of their roads.
  * - An imported boundary point that lands on the existing map stops being a boundary point: the edge
  *   of the box is no longer an edge of the map. The existing junction keeps its own type, and picks
  *   up an imported traffic light or stop sign only when it had no control of its own.
  */
-import { Graph, copyOsmFields, nearestPointOnPath } from '../sim';
+import { Graph, banTurn, copyOsmFields, nearestPointOnPath } from '../sim';
 import type { Edge, LatLng, Node } from '../sim';
 import { MAX_IMPORT_EDGES, MAX_IMPORT_NODES } from './config';
 import { createProjection } from './context';
@@ -406,6 +407,21 @@ export function mergeGraphs(base: Graph, incoming: Graph): MergeResult {
         for (const [roadId, seconds] of Object.entries(inc.phaseTimings)) {
             const made = added.get(roadId);
             if (made && made.endNode === target) target.phaseTimings[made.id] = seconds;
+        }
+    }
+
+    // Banned turns follow the roads to their new ids (OSM-09). A road that was already there counts
+    // too, so a ban on the imported side still lands on the road it was meant for.
+    const roadIn = (id: string): Edge | undefined => added.get(id) ?? matchedExisting.get(id);
+    for (const inc of incoming.nodes.values()) {
+        const target = placed.get(inc.id);
+        if (!target) continue;
+        for (const [fromId, toId] of inc.bannedTurns ?? []) {
+            const from = roadIn(fromId);
+            const to = roadIn(toId);
+            if (from && to && from.endNode === target && to.startNode === target) {
+                banTurn(target, from.id, to.id);
+            }
         }
     }
 

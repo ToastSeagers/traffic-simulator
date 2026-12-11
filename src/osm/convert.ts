@@ -270,6 +270,13 @@ export function convertOverpass(
                 allWayStops: 0,
             },
         },
+        restrictions: {
+            found: 0,
+            imported: 0,
+            bans: 0,
+            notForCars: 0,
+            notImported: { total: 0, viaWay: 0, unmatched: 0, unsupported: 0 },
+        },
         warnings,
     };
 
