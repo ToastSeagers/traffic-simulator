@@ -284,7 +284,7 @@ The roads are fetched from the OpenStreetMap **Overpass** service, which is free
 ### Example maps
 The **Example maps** list under Export and Import has six maps to open and try. Pick one and press **Load**; the map moves to it and a line says what it is good for. Loading is one step, so **Undo** brings your old map back.
 
-- **Kenilworth, Murray Road:** the real roads and lights around Murray Road in Cape Town.
+- **Kenilworth, Murray Road:** a simple T-junction with one light, roughly where Murray Road meets Main Road in Kenilworth. For the real roads and lights of the area, use Import roads from OpenStreetMap. The trips are set below what the light can carry, so raising them shows the junction failing.
 - **One crossing with a light:** a four-way crossing with one light and a spawn and exit point on each arm.
 - **T-junction with a light:** a main road, a side road and a light, to see how long the side road waits.
 - **Corridor with three lights:** a main road with three lights 300 m apart on a 60 s cycle, each crossed by a side road, with most cars driving the whole main road. It is for trying green waves (see Green waves below).
@@ -299,6 +299,7 @@ As you work, the simulator keeps your map and the part of the map you are lookin
 - The saved map belongs to this browser on this computer, and to this web address. Another browser, or the same page on another address, has its own.
 - If you open the page in two tabs and change the map in one, the other says **This map was changed in another tab**. It waits for you: **Reload it** shows the other tab's map, **Keep this one** keeps yours. Nothing is replaced until you choose.
 - If the browser will not let the page save, a notice says **Autosave is off in this browser**. Everything else still works.
+- Only while autosave is off does the page help you keep your map: **Unsaved changes** shows next to Export Map once the map differs from your last export, import or example, and closing or refreshing the page asks you to confirm.
 
 ---
 
