@@ -14,7 +14,10 @@ export interface LatLng {
     lng: number;
 }
 
-/** What a node is. `inflow_outflow` spawns and removes vehicles; `stop_sign` is stored and drawn only. */
+/**
+ * What a node is. `inflow_outflow` spawns and removes vehicles; `stop_sign` is an all-way stop:
+ * every car stops at the line, then they take turns (CORE-07).
+ */
 export type NodeType = 'none' | 'traffic_light' | 'stop_sign' | 'inflow_outflow';
 
 /** A sign on the approach to a junction: this road must stop, or give way (OSM-04). */
@@ -188,7 +191,7 @@ export interface EdgeJSON {
      * for the others); absent means all default. A one-lane road writes none.
      */
     laneArrows?: (LaneArrow[] | null)[];
-    /** Added in version 13 (ADV-05): the taxi and bus stops on this road, in order along it. Absent means none. */
+    /** Added in version 14 (ADV-05): the taxi and bus stops on this road, in order along it. Absent means none. */
     stops?: RoadStop[];
     speedSource?: 'tag' | 'default';
     osmWayIds?: number[];
@@ -240,7 +243,7 @@ export interface GraphJSON {
     /** Added in version 11 (ADV-06). Groups of lights that share a cycle. Older files have none. */
     coordination?: CoordinationGroup[];
     /**
-     * Added in version 12 (ADV-07). Calibrated driver behaviour (behaviour.ts): car headway and
+     * Added in version 13 (ADV-07). Calibrated driver behaviour (behaviour.ts): car headway and
      * acceleration, the mean speed factor and the start-up reaction time. Absent means the defaults.
      */
     behaviour?: Behaviour;
