@@ -44,11 +44,6 @@
     border-radius: 4px;
 }
 
-.osm-box[hidden],
-.osm-warnings[hidden] {
-    display: none;
-}
-
 .osm-box p {
     margin-bottom: 8px;
     font-size: 0.85rem;
@@ -154,10 +149,6 @@
     margin-bottom: 10px;
 }
 
-.osm-size[hidden] {
-    display: none;
-}
-
 /* The preview: what would come in, and the choice. */
 .osm-preview-title {
     margin-bottom: 6px;
@@ -181,12 +172,6 @@
 .osm-subhead {
     margin-top: 10px;
     font-weight: 600;
-}
-
-.osm-lines[hidden],
-.osm-subhead[hidden],
-.osm-choices button[hidden] {
-    display: none;
 }
 
 .osm-choices {

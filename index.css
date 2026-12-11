@@ -368,6 +368,11 @@ select.dropdown-input {
 }
 
 /* Utilities */
+/* The hidden attribute alone loses to any rule that sets display (BUG-14), so make it win everywhere. */
+[hidden] {
+    display: none !important;
+}
+
 .hidden {
     display: none !important;
 }
@@ -484,10 +489,6 @@ select.dropdown-input {
     pointer-events: none;
 }
 
-.vehicle-legend[hidden] {
-    display: none;
-}
-
 .vehicle-legend li {
     display: flex;
     align-items: center;
@@ -550,10 +551,6 @@ select.dropdown-input {
     line-height: 1.4;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
     pointer-events: none;
-}
-
-.map-notice[hidden] {
-    display: none;
 }
 
 /* Search for a place (OSM-06): top left of the map, clear of the zoom buttons at the bottom right. */
@@ -653,11 +650,6 @@ select.dropdown-input {
 
 .place-search-credit a {
     color: #bbb;
-}
-
-.place-search-status[hidden],
-.place-search-results[hidden] {
-    display: none;
 }
 
 .visually-hidden {
@@ -1067,10 +1059,6 @@ input[aria-invalid='true'] {
     border-radius: 4px;
     font-size: 0.85rem;
     line-height: 1.4;
-}
-
-.status[hidden] {
-    display: none;
 }
 
 .status.warning {

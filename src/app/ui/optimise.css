@@ -8,10 +8,6 @@
     border-radius: 4px;
 }
 
-.optimise-fields[hidden] {
-    display: none;
-}
-
 .optimise-fields select {
     width: 100%;
 }
@@ -28,10 +24,6 @@
 
 .optimise-summary {
     margin-top: 8px;
-}
-
-.optimise-summary[hidden] {
-    display: none;
 }
 
 .optimise-verdict {
@@ -136,15 +128,6 @@
     font-size: 0.8rem;
     line-height: 1.45;
     color: #aaa;
-}
-
-#optimise-result-actions[hidden] {
-    display: none;
-}
-
-/* `.fast-progress` sets display: block, which beats the hidden attribute. */
-#optimise-progress[hidden] {
-    display: none;
 }
 
 @media (max-width: 600px) {
