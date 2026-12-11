@@ -342,6 +342,12 @@ Reset has no key on purpose, because it throws away the run.
 
 ---
 
+## Privacy
+
+This site uses Cloudflare Web Analytics to count visits. It sets no cookies and collects no personal data. The maps you draw stay in your browser (they are saved in this browser's own storage and are never uploaded). Map tiles are loaded from OpenStreetMap.
+
+---
+
 ## Project Info
 
 - **Version:** 0.5
