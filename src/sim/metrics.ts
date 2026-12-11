@@ -40,8 +40,14 @@ import type { VehicleType, VehicleTypeId } from './vehicleTypes';
  * project's own, not a standard.
  *
  * Stops per vehicle. A stop is counted when a vehicle's speed falls below 0.3 m/s after it was
- * at least 1.4 m/s since its last stop (entering at speed 0 is not a stop). The mean over
- * vehicles that complete their trip after the warm-up.
+ * at least 1.4 m/s since its last stop (entering at speed 0 is not a stop). Only stops that
+ * start after the warm-up count (BUG-17), like every other figure here: a car that stopped in the
+ * warm-up and then finished in the window brings only its later stops. The mean is over the
+ * vehicles that complete their trip after the warm-up (the same cars as travel time), so the
+ * figure is stops after the warm-up per finished car. A car that was already on the road when
+ * the warm-up ended has had less of its trip to stop in, so a short warm-up or a long trip pulls
+ * the mean down a little; dividing by completed cars is still the fair choice, because a stop
+ * can only be credited to a car once it has finished and so is part of the measured figures.
  *
  * Travel time. For vehicles that complete in the window: completedAt - generatedAt (includes
  * waiting to enter) and completedAt - enteredAt (on the roads only). Means.
@@ -462,7 +468,7 @@ export class MetricsCollector {
         sums.completed++;
         sums.travelSum += t - v.generatedAt;
         this.travelNetSum += t - v.enteredAt;
-        this.stopsSum += v.stops;
+        this.stopsSum += v.stopsMeasured;
         this.laneChangesSum += v.laneChanges;
         this.exitCounts.set(destinationId, (this.exitCounts.get(destinationId) ?? 0) + 1);
     }
@@ -489,6 +495,7 @@ export class MetricsCollector {
             if (v.speed >= restartSpeed) v.hasMoved = true;
             else if (v.speed < stopSpeed && v.hasMoved) {
                 v.stops++;
+                if (measuring) v.stopsMeasured++;
                 v.hasMoved = false;
             }
             if (measuring) {

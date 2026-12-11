@@ -150,6 +150,8 @@ export class Vehicle {
     edgeEnteredAt: number;
     /** Stops so far (see the definition in metrics.ts). */
     stops = 0;
+    /** The stops that started after the warm-up: the ones the stops-per-car figure counts (BUG-17). */
+    stopsMeasured = 0;
     /** True once it has reached 1.4 m/s since its last stop. */
     hasMoved = false;
 
