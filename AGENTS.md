@@ -68,6 +68,8 @@ src/
     geometry.ts           distances in metres, bearings (radians anticlockwise from east), edge length and position along an edge
     validate.ts           limits for typed numbers and the editor fields
     params.ts             DEFAULT_PARAMS: tunable values with their sources (amber deceleration, start-up reaction time so far)
+    routing.ts            findRoute (Dijkstra on free-flow time), RouteCache, classifyTurn
+    demand.ts             trips: validateDemand/checkDemand, ArrivalGenerator, migrateInflowRates
     rng.ts                seeded random numbers: createRng (mulberry32), named streams (deriveStream, RngStreams), hashSeed
     types.ts              shared types: LatLng, NodeType, LightState, MapView, Bounds and the map file (NodeJSON, EdgeJSON, GraphJSON)
   app/                    the browser app: needs a DOM; may import from ../sim (index.ts) only
@@ -78,6 +80,7 @@ src/
       selection.ts        SelectionModel: the selected node or road, the road start while drawing, subscribe(); the renderer reads it
       inspector.ts        the Selection panel: node and road forms, message line, deleteSelection()
       phases.ts           the green-time rows for a traffic light
+      demand.ts           "Where do cars from here go?": the trip rows of a spawn/exit point
       fields.ts           number field checks and the messages under them
       mapInput.ts         pointer handling on the map: select, drag, bend points, draw roads
       status.ts           showMessage(): the status line under Help (replaces alert); tool hints
@@ -106,26 +109,26 @@ The boundary is one-way: `src/app` imports `src/sim`, never the other way. `tsco
 2. **The simulation runs independently of the frame rate.** `Simulation.step()` advances exactly 0.1 s (`SimClock`). The app loop (`src/app/loop.ts`) keeps an accumulator: real frame time (clamped to 0.25 s) times the speed (1, 5, 20, or max) gives the steps owed, capped at 200 a frame. Pausing runs no steps. Do not add code that depends on the frame time.
 3. **No new objects in the render loop.** Pre-calculate complex maths. Use object pooling for vehicles if counts pass about 1000 (not done yet).
 4. **The road network is a directed graph.** Nodes are intersections, edges are road segments. A two-way road is two edges linked by `pairedEdgeId`.
-5. **The simulation core is free of the DOM (REPO-09).** Nothing in `src/sim/` touches `document`, `window`, `performance`, Leaflet, `src/app` or bare `Math.random()`: `tsconfig.sim.json` (no DOM lib) and the ESLint rules fail the build if it does. Time is passed in: `Simulation.step(deltaMs, nowMs)` and `PhysicsEngine.update(deltaMs, graph, nowMs)` take the timestamp (the app passes the animation frame timestamp, tests pass simulated time). Randomness is seeded (CORE-03): `new Simulation(graph, { seed })`, and `reset(seed)` reseeds everything. Draws come from named streams in `src/sim/rng.ts` (`RngStreams.get(name)`), one per junction (`entry:<nodeId>`, `turn:<nodeId>`, see `STREAMS` in `physics.ts`), so adding a road elsewhere never changes another junction's draws. Stream names are part of the contract: renaming one changes every seeded result. The seed is saved in the map file as `run.seed`. CORE-02 replaced `nowMs` with the sim clock. `src/app` imports only from `src/sim/index.ts`.
+5. **The simulation core is free of the DOM (REPO-09).** Nothing in `src/sim/` touches `document`, `window`, `performance`, Leaflet, `src/app` or bare `Math.random()`: `tsconfig.sim.json` (no DOM lib) and the ESLint rules fail the build if it does. Time is passed in: `Simulation.step(deltaMs, nowMs)` and `PhysicsEngine.update(deltaMs, graph, nowMs)` take the timestamp (the app passes the animation frame timestamp, tests pass simulated time). Randomness is seeded (CORE-03): `new Simulation(graph, { seed })`, and `reset(seed)` reseeds everything. Draws come from named streams in `src/sim/rng.ts` (`RngStreams.get(name)`), one per trip (`demand:<fromId>><toId>` per trip, `routing` reserved, see `STREAMS` in `physics.ts`), so adding a trip elsewhere never changes another trip's draws. Stream names are part of the contract: renaming one changes every seeded result. The seed is saved in the map file as `run.seed`. CORE-02 replaced `nowMs` with the sim clock. `src/app` imports only from `src/sim/index.ts`.
 
 ## Data model and JSON format
 
 A saved map is JSON written by `Graph.toJSON()` and read by `Graph.fromJSON()`:
 
-- `version` (currently `3`, `MAP_FILE_VERSION` in `src/sim/graph.ts`; the file's shape is `GraphJSON` in `src/sim/types.ts`), `nodes`, `edges`, `nodeCounter`, `edgeCounter`, an optional `view` (`lat`, `lng`, `zoom`, the saved map view; `Graph` only carries it, the UI reads and writes it) and `run: { seed }` (the run number, an unsigned 32-bit whole number, CORE-03; added in version 3, files without it load with seed 1, a bad seed loads as 1 with a warning).
-- Node: `id`, `lat`, `lng`, `name`, `type`, `inflowRate` (vehicles per minute, 0 to 100), `phaseTimings` (an object `{ [incomingEdgeId]: seconds }`, 5 to 120 s per road, default 15 s; BUG-08). A phase uses the value of its first road. Keyed by road, so timings survive roads being added or removed.
+- `version` (currently `4`, `MAP_FILE_VERSION` in `src/sim/graph.ts`; the file's shape is `GraphJSON` in `src/sim/types.ts`), `nodes`, `edges`, `nodeCounter`, `edgeCounter`, an optional `view` (`lat`, `lng`, `zoom`, the saved map view; `Graph` only carries it, the UI reads and writes it) and `run: { seed }` (the run number, an unsigned 32-bit whole number, CORE-03; added in version 3, files without it load with seed 1, a bad seed loads as 1 with a warning) and `demand: DemandEntry[]` (CORE-04, added in version 4: `{ from, to, vehPerHour }`, node ids, 0 to 10000 an hour, fractions allowed; bad entries are skipped with a warning each; `Graph.setDemand` sets them, removing a node removes its trips).
+- Node: `id`, `lat`, `lng`, `name`, `type`, `phaseTimings` (an object `{ [incomingEdgeId]: seconds }`, 5 to 120 s per road, default 15 s; BUG-08). A phase uses the value of its first road. Keyed by road, so timings survive roads being added or removed.
 - Node `type` is one of `none`, `traffic_light`, `stop_sign`, `inflow_outflow`.
 - Edge: `id`, `startNodeId`, `endNodeId`, `speedLimit` (km/h), `controlPoints` (bend points), `pairedEdgeId`.
-- `fromJSON` validates everything first and only then replaces the map. A bad file throws `MapFileError` (message safe to show to the user) and leaves the current map untouched. Problems it can repair are returned as `{ warnings }`. Version 1 files (phase timings as a positional array per node) are converted on load.
+- `fromJSON` validates everything first and only then replaces the map. A bad file throws `MapFileError` (message safe to show to the user) and leaves the current map untouched. Problems it can repair are returned as `{ warnings }`. Version 1 files (phase timings as a positional array per node) are converted on load. Version 3 and older nodes had `inflowRate` (vehicles per minute, 0 to 100): on load each is spread evenly over the other spawn/exit nodes reachable from it (`migrateInflowRates` in `demand.ts`), with a warning to check the trips; one that reaches none is dropped with a warning.
 - **Saved maps keep loading.** Never break an existing map file. If the format changes, bump `version` and convert older files on load.
 
 ## What the simulation does today (and does not)
 
 - Vehicles follow the Intelligent Driver Model (IDM) in `physics.ts`. Traffic lights run phases with amber and an all-red gap. Phases are grouped from approach geometry. On amber a driver decides once: stop if `v^2 / (2 * 3.7) <= distance to the line - 0.75 m`, otherwise go through (CORE-09). A stopped vehicle that is free to move off waits 0.3 s first, so a queue starts as a wave and loses about 1.5 s at the start of green.
-- `inflow_outflow` nodes spawn vehicles at their rate; a blocked entry puts the vehicle in an entry queue ("Waiting to enter" on the dashboard) instead of stacking cars.
-- Vehicles pick a **random** outgoing edge at each junction. There is no routing or trip planning yet (tracked in brief 04).
+- Traffic is **trips** (CORE-04): `graph.demand` is a list of `{ from, to, vehPerHour }` between `inflow_outflow` nodes. Each pair has its own Poisson arrivals (`ArrivalGenerator` in `demand.ts`, stream `demand:<from>><to>`). When a trip starts, `findRoute` (`routing.ts`: Dijkstra over roads on free-flow time, small turn penalties, U-turns only at dead ends) gives the vehicle its `route` (road ids) and the vehicle follows it. It despawns only at its destination. Routes are cached in `RouteCache` and dropped when `graph.revision` changes (every `notifyChanged`). A trip with no path, a bad rate or an end that is not a spawn/exit point is reported by `validateDemand`/`checkDemand` and never spawns. A new vehicle joins a FIFO queue per entry road ("Waiting to enter" on the dashboard) and is released one per step when the gap is at least `s0`, at the IDM speed for that gap.
+- The random stream `routing` is reserved and nothing draws from it yet. `entry:` and `turn:` streams are gone: cars no longer wander.
 - `stop_sign` is stored and drawn but **never read** by the physics: a 4-way stop does nothing. Junctions have no conflict handling (cars can drive through each other).
-- Runs are repeatable: the same run number (seed) gives the same traffic. Treat the numbers as indicative only until brief 04 lands.
+- Runs are repeatable: the same run number (seed) gives the same traffic. Treat the numbers as indicative only until the rest of brief 04 lands.
 - Other gaps (lanes, advanced metrics, pooling) live in the task briefs and `docs/handoff/tracker/tasks.json`, not here. Do not describe them as working.
 
 ## Testing: the safety net

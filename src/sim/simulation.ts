@@ -1,4 +1,5 @@
 import { SimClock } from './clock';
+import type { DemandProblem } from './demand';
 import type { Graph } from './graph';
 import { PhysicsEngine } from './physics';
 import { DEFAULT_SEED, RngStreams } from './rng';
@@ -92,6 +93,11 @@ export class Simulation {
         this.clock.reset();
         this.physics.reset();
         this.trafficLights.reset(this.graph);
+    }
+
+    /** Trips that cannot run, and why (for example no road leads to the destination). */
+    getDemandProblems(): readonly DemandProblem[] {
+        return this.physics.getDemandProblems();
     }
 
     getMetrics(): SimMetrics {

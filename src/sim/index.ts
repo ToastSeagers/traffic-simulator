@@ -30,6 +30,10 @@ export {
     DEFAULT_GREEN_SECONDS,
 } from './signals';
 export type { PhaseGroup } from './signals';
+export { findRoute, RouteCache, classifyTurn } from './routing';
+export type { Route, TurnKind } from './routing';
+export { checkDemand, validateDemand, isValidRate, ArrivalGenerator } from './demand';
+export type { DemandProblem, DemandProblemReason } from './demand';
 export { getDistanceInMetres, bearingRadians } from './geometry';
 export type { VehiclePosition } from './geometry';
 export { LIMITS, validateNumber } from './validate';
@@ -45,4 +49,5 @@ export type {
     EdgeJSON,
     GraphJSON,
     RunSettings,
+    DemandEntry,
 } from './types';

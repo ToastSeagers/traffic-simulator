@@ -1,8 +1,10 @@
 /** Current version of the saved map file format. */
-export const MAP_FILE_VERSION = 3;
+export const MAP_FILE_VERSION = 4;
 const MAX_FILE_CHARS = 5 * 1024 * 1024;
 const MAX_NODES = 5000;
 const MAX_EDGES = 20000;
+/** The old per-node inflow rate (version 3 and older) was limited to this many vehicles per minute. */
+const LEGACY_MAX_INFLOW_PER_MIN = 100;
 const NODE_TYPES: readonly NodeType[] = ['none', 'traffic_light', 'stop_sign', 'inflow_outflow'];
 
 /** Thrown by Graph.fromJSON when a map file cannot be loaded. The message is safe to show to the user. */
@@ -16,8 +18,10 @@ export class MapFileError extends Error {
 import { LIMITS } from './validate';
 import { groupEdgesIntoPhases, DEFAULT_GREEN_SECONDS } from './signals';
 import { DEFAULT_SEED, isValidSeed } from './rng';
+import { isValidRate, migrateInflowRates, pairKey } from './demand';
 import type {
     Bounds,
+    DemandEntry,
     GraphJSON,
     LatLng,
     MapView,
@@ -50,8 +54,6 @@ export class Node {
     lng: number;
     name: string;
     type: NodeType;
-    /** Vehicles per minute. */
-    inflowRate: number;
     phaseTimings: PhaseTimings;
     /** Outgoing edges. */
     edges: Edge[];
@@ -67,7 +69,6 @@ export class Node {
         this.lng = lng;
         this.name = `Intersection ${id.split('_')[1] ?? id}`;
         this.type = 'none';
-        this.inflowRate = 0;
         // Green time in seconds for each road that enters this node: { [incomingEdgeId]: seconds }.
         // A phase uses the value of its first road (lowest angle) and 15 s when there is none. Kept
         // per road, not per list position, so timings survive roads being added or removed.
@@ -121,6 +122,10 @@ export class Graph {
     view: MapView | null = null;
     /** Run settings saved with the map. `Graph` only carries them; the app and `Simulation` use them. */
     run: RunSettings = { seed: DEFAULT_SEED };
+    /** Trips: where cars start and where they go (CORE-04). `Graph` carries them; the sim reads them. */
+    demand: DemandEntry[] = [];
+    /** Goes up by one at every change to the map, so caches (routes) know when to start again. */
+    revision = 0;
     changeCallbacks: Array<(reason: ChangeReason) => void> = [];
     batchDepth = 0;
     batchPending: ChangeReason | null = null;
@@ -140,6 +145,7 @@ export class Graph {
      * @param reason
      */
     notifyChanged(reason: ChangeReason = 'edit'): void {
+        this.revision++;
         if (this.batchDepth > 0) {
             this.batchPending = reason;
             return;
@@ -201,6 +207,12 @@ export class Graph {
         return edge;
     }
 
+    /** Replaces the trips (copies them) and tells the listeners. */
+    setDemand(entries: readonly DemandEntry[]): void {
+        this.demand = entries.map((e) => ({ from: e.from, to: e.to, vehPerHour: e.vehPerHour }));
+        this.notifyChanged();
+    }
+
     /**
      * Removes a node and all edges connected to it.
      * @param node
@@ -216,6 +228,7 @@ export class Graph {
             this._detachEdge(edge);
         }
         this.nodes.delete(node.id);
+        this.demand = this.demand.filter((d) => d.from !== node.id && d.to !== node.id);
         this.notifyChanged();
     }
 
@@ -314,6 +327,7 @@ export class Graph {
             nodeCounter: this.nodeCounter,
             edgeCounter: this.edgeCounter,
             run: { seed: this.run.seed },
+            demand: this.demand.map((d) => ({ from: d.from, to: d.to, vehPerHour: d.vehPerHour })),
         };
 
         for (const node of this.nodes.values()) {
@@ -323,7 +337,6 @@ export class Graph {
                 lng: node.lng,
                 name: node.name,
                 type: node.type,
-                inflowRate: node.inflowRate,
                 phaseTimings: { ...node.phaseTimings },
             });
         }
@@ -393,6 +406,8 @@ export class Graph {
         }
 
         const warnings: string[] = [];
+        const oldInflowFile = version === undefined || (typeof version === 'number' && version < 4);
+        const legacyRates = new Map<string, number>(); // node id -> old inflow rate, vehicles per minute
         const nodes = new Map<string, Node>();
         const edges = new Map<string, Edge>();
         const legacyTimings = new Map<string, number[]>(); // node id -> positional array (version 1)
@@ -429,15 +444,19 @@ export class Graph {
                 if (type !== undefined)
                     warnings.push(`Node "${id}" had an unknown type, so it was set to none.`);
             }
-            const rate =
-                typeof n.inflowRate === 'number' && Number.isFinite(n.inflowRate)
-                    ? n.inflowRate
-                    : 0;
-            node.inflowRate = clamp(rate, LIMITS.inflowRate.min, LIMITS.inflowRate.max);
-            if (rate !== node.inflowRate)
-                warnings.push(
-                    `Node "${id}" had an inflow rate outside 0 to 100, so it was adjusted.`
-                );
+            if (oldInflowFile && n.inflowRate !== undefined) {
+                // Version 3 and older: a rate per node. Kept aside and turned into trips below.
+                const rate =
+                    typeof n.inflowRate === 'number' && Number.isFinite(n.inflowRate)
+                        ? n.inflowRate
+                        : 0;
+                const clamped = clamp(rate, 0, LEGACY_MAX_INFLOW_PER_MIN);
+                if (rate !== clamped)
+                    warnings.push(
+                        `Node "${id}" had an inflow rate outside 0 to ${LEGACY_MAX_INFLOW_PER_MIN}, so it was adjusted.`
+                    );
+                if (clamped > 0 && node.type === 'inflow_outflow') legacyRates.set(id, clamped);
+            }
             if (n.phaseTimings !== undefined && n.phaseTimings !== null) {
                 const t = n.phaseTimings;
                 if (
@@ -629,6 +648,46 @@ export class Graph {
             }
         }
 
+        // Trips arrived in version 4. Older files get theirs from the old node inflow rates.
+        let demand: DemandEntry[] = [];
+        if (oldInflowFile) {
+            if (legacyRates.size > 0) {
+                demand = migrateInflowRates(legacyRates, nodes, warnings);
+                warnings.push(
+                    'Demand was converted from the old per-node inflow rates. Check the trips under "Where do cars from here go?".'
+                );
+            }
+        } else if (data.demand !== undefined && data.demand !== null) {
+            if (isArray(data.demand)) {
+                const seen = new Set<string>();
+                data.demand.forEach((d, i) => {
+                    const label = `Trip ${i + 1}`;
+                    if (!isObject(d) || typeof d.from !== 'string' || typeof d.to !== 'string') {
+                        warnings.push(
+                            `${label} was skipped because it has no valid start and end.`
+                        );
+                    } else if (!nodes.has(d.from) || !nodes.has(d.to)) {
+                        warnings.push(`${label} was skipped because one of its ends is missing.`);
+                    } else if (d.from === d.to) {
+                        warnings.push(
+                            `${label} was skipped because it starts and ends at the same node.`
+                        );
+                    } else if (!isValidRate(d.vehPerHour)) {
+                        warnings.push(
+                            `${label} was skipped because its rate is not a number from 0 to 10000 vehicles an hour.`
+                        );
+                    } else if (seen.has(pairKey(d.from, d.to))) {
+                        warnings.push(`${label} was skipped because that trip is listed twice.`);
+                    } else {
+                        seen.add(pairKey(d.from, d.to));
+                        demand.push({ from: d.from, to: d.to, vehPerHour: d.vehPerHour });
+                    }
+                });
+            } else {
+                warnings.push('The saved trips were not a list, so they were ignored.');
+            }
+        }
+
         // Every check has passed: swap everything in at once.
         this.nodes = nodes;
         this.edges = edges;
@@ -636,6 +695,7 @@ export class Graph {
         this.edgeCounter = nextCounter(data.edgeCounter, edges, /^edge_(\d+)$/);
         this.view = view;
         this.run = run;
+        this.demand = demand;
         this.notifyChanged('import');
         return { warnings };
     }

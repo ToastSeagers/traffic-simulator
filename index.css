@@ -533,6 +533,47 @@ input[type='number'].phase-input {
     font-size: 0.9em;
 }
 
+/* "Where do cars from here go?": one row per destination in the node form. */
+.demand-row {
+    display: grid;
+    grid-template-columns: 1fr 90px;
+    column-gap: 8px;
+    align-items: center;
+    margin-bottom: 4px;
+}
+
+.demand-row label {
+    margin-bottom: 15px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.demand-row .field-error,
+.demand-row .demand-note {
+    grid-column: 1 / -1;
+}
+
+/* A destination no road leads to: the same red as a refused field. */
+.demand-blocked label,
+.demand-note {
+    color: #ff8a80;
+}
+
+.demand-blocked input[type='number'] {
+    border-color: #ef5350;
+}
+
+.demand-note {
+    font-size: 0.85em;
+    margin: -8px 0 12px;
+}
+
+.demand-empty,
+.demand-hint {
+    color: #aaa;
+}
+
 /* Message under a number field that was refused. */
 input[aria-invalid='true'] {
     border-color: #ef5350;

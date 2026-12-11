@@ -31,15 +31,13 @@ export interface Bounds {
 /** Green seconds per incoming road: `{ [incomingEdgeId]: seconds }`. */
 export type PhaseTimings = Record<string, number>;
 
-/** One node in a saved map file (version 2). */
+/** One node in a saved map file. (Version 3 and older also had `inflowRate`, vehicles per minute; it became trips in version 4.) */
 export interface NodeJSON {
     id: string;
     lat: number;
     lng: number;
     name: string;
     type: NodeType;
-    /** Vehicles per minute, 0 to 100. */
-    inflowRate: number;
     phaseTimings: PhaseTimings;
 }
 
@@ -52,6 +50,16 @@ export interface EdgeJSON {
     speedLimit: number;
     controlPoints: LatLng[];
     pairedEdgeId: string | null;
+}
+
+/**
+ * One kind of trip: cars that start at one spawn/exit point and drive to another, at a rate
+ * (vehicles per hour, fractions allowed). `from` and `to` are node ids.
+ */
+export interface DemandEntry {
+    from: string;
+    to: string;
+    vehPerHour: number;
 }
 
 /** Settings of a run, saved with the map. */
@@ -70,4 +78,6 @@ export interface GraphJSON {
     view?: MapView;
     /** Added in version 3. Older files have none and get the default seed. */
     run?: RunSettings;
+    /** Added in version 4. Older files have none (their node inflow rates are converted on load). */
+    demand?: DemandEntry[];
 }

@@ -8,9 +8,9 @@ export interface NumberLimits {
  * Limits for the numbers a user can type, in one place. The editor fields, the
  * map file loader and index.html all use these.
  */
-export const LIMITS: Record<'speedLimit' | 'inflowRate' | 'phaseTime', NumberLimits> = {
+export const LIMITS: Record<'speedLimit' | 'demandRate' | 'phaseTime', NumberLimits> = {
     speedLimit: { min: 10, max: 120 }, // km/h
-    inflowRate: { min: 0, max: 100 }, // vehicles per minute
+    demandRate: { min: 0, max: 10000 }, // vehicles per hour, for one origin and destination pair
     phaseTime: { min: 5, max: 120 }, // seconds of green
 };
 
