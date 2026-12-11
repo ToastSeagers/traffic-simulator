@@ -3,7 +3,9 @@
   "docs/calibration.md": [
     "09-how-it-works.md",
     "10-limits-and-known-issues.md",
-    "11-what-the-numbers-mean.md"
+    "11-what-the-numbers-mean.md",
+    "23-counting-vehicles.md",
+    "26-sanity-checks.md"
   ],
   "docs/decisions.md": ["09-how-it-works.md", "10-limits-and-known-issues.md"],
   "docs/design/osm-import.md": ["10-limits-and-known-issues.md"],
@@ -71,7 +73,8 @@
     "07-reference-numbers.md",
     "09-how-it-works.md",
     "10-limits-and-known-issues.md",
-    "11-what-the-numbers-mean.md"
+    "11-what-the-numbers-mean.md",
+    "25-queues-and-travel-times.md"
   ],
   "src/sim/mobil.ts": ["09-how-it-works.md"],
   "src/sim/optimise.ts": [
@@ -94,7 +97,8 @@
   "src/sim/signalPlan.ts": [
     "08-reference-file-format.md",
     "09-how-it-works.md",
-    "10-limits-and-known-issues.md"
+    "10-limits-and-known-issues.md",
+    "24-timing-the-lights.md"
   ],
   "src/sim/signals.ts": ["09-how-it-works.md", "10-limits-and-known-issues.md"],
   "src/sim/simulation.ts": [
@@ -109,9 +113,38 @@
     "10-limits-and-known-issues.md"
   ],
   "src/sim/turns.ts": ["09-how-it-works.md"],
-  "src/sim/validate.ts": ["06-reference-controls.md", "08-reference-file-format.md"],
+  "src/sim/validate.ts": [
+    "06-reference-controls.md",
+    "08-reference-file-format.md",
+    "24-timing-the-lights.md"
+  ],
   "src/sim/vehicle.ts": ["09-how-it-works.md", "10-limits-and-known-issues.md"],
-  "src/sim/vehicleTypes.ts": ["09-how-it-works.md", "10-limits-and-known-issues.md"],
+  "src/sim/vehicleTypes.ts": [
+    "09-how-it-works.md",
+    "10-limits-and-known-issues.md",
+    "23-counting-vehicles.md"
+  ],
   "tests/fixtures/two-junctions.json": ["11-what-the-numbers-mean.md"],
-  "tests/sim/physics.test.ts": ["10-limits-and-known-issues.md"]
+  "tests/sim/physics.test.ts": ["10-limits-and-known-issues.md"],
+  "public/help.md": [
+    "23-counting-vehicles.md",
+    "24-timing-the-lights.md",
+    "25-queues-and-travel-times.md"
+  ],
+  "src/sim/observations.ts": ["23-counting-vehicles.md", "25-queues-and-travel-times.md"],
+  "external: peak-hour factor (University of Idaho lab manual, https://www.webpages.uidaho.edu/niatt_labmanual/Chapters/capacityandlos/theoryandconcepts/PeakHourFactor.htm, checked 2026-12-12)": [
+    "23-counting-vehicles.md"
+  ],
+  "external: City of Cape Town, battery powered traffic signals and load-shedding, 8 December 2022 (https://www.capetown.gov.za/Media-and-news/Battery%20powered%20traffic%20signals%20impacted%20by%20Stage%204%20load-shedding%20and%20above, checked 2026-12-12)": [
+    "24-timing-the-lights.md"
+  ],
+  "external: FHWA Travel Time Data Collection Handbook, chapter 3, floating car (https://www.fhwa.dot.gov/ohim/handbook/chap3.pdf, checked 2026-12-12)": [
+    "25-queues-and-travel-times.md"
+  ],
+  "external: Google Maps geo guidelines (https://about.google/brand-resource-center/products-and-services/geo-guidelines/, checked 2026-12-12)": [
+    "26-sanity-checks.md"
+  ],
+  "external: Google Maps typical traffic (https://maps.googleblog.com/2012/04/get-typical-traffic-for-roads-not-just.html and https://support.google.com/maps/answer/3092439, checked 2026-12-12)": [
+    "26-sanity-checks.md"
+  ]
 }
