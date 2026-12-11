@@ -4,6 +4,7 @@ import { UIManager } from './ui.js';
 import { Renderer } from './renderer.js';
 import { TrafficLightSystem } from './trafficLights.js';
 import { PhysicsEngine } from './physics.js';
+import { clampFrameDelta } from './loopTiming.js';
 
 class Engine {
     constructor() {
@@ -17,6 +18,9 @@ class Engine {
         this.uiManager = new UIManager(this.graph, this.renderer, this.mapManager);
         // A loaded map starts a fresh run: old vehicles and light timings must not carry over.
         this.uiManager.onGraphReplaced = () => this.reset();
+        // Editing a map under live traffic has no meaningful result: pause on entering Edit Mode.
+        this.uiManager.onEnterEdit = () => this.pause();
+        this.graph.onChange((reason) => this.onGraphChanged(reason));
 
         // Bind map events
         this.mapManager.onMapClick((lat, lng) => {
@@ -31,7 +35,8 @@ class Engine {
 
         // Loop control
         this.isRunning = false;
-        this.lastTime = 0;
+        // Start from now, not 0, so the first frame is not measured from the page's time origin.
+        this.lastTime = performance.now();
 
         // UI Event overrides for simulation control
         document.getElementById('btn-start').addEventListener('click', () => this.start());
@@ -47,9 +52,28 @@ class Engine {
 
     start() {
         if (!this.isRunning) {
-            // Rebuild traffic light controllers based on current graph
-            this.trafficLights.init(this.graph);
+            // Controllers are rebuilt on reset and on every map change, so keep them as they are
+            // (Pause then Start must carry on with the same phase and timer). Safety net only:
+            // build them if there is a traffic light but no controller yet.
+            if (this.trafficLights.controllers.size === 0) {
+                this.trafficLights.init(this.graph);
+            }
             this.isRunning = true;
+        }
+    }
+
+    /**
+     * Called after every map edit. A run in progress cannot carry on over a changed map, so it is
+     * reset and the user is told. With no run, only the lights are rebuilt, so a new traffic light
+     * is coloured straight away. An import is not an edit: onGraphReplaced already resets for it.
+     */
+    onGraphChanged(reason) {
+        if (reason === 'import') return;
+        if (this.physics.vehicles.length > 0 || this.isRunning) {
+            this.reset();
+            this.uiManager.updateSelectionUI('Simulation reset because the map changed');
+        } else {
+            this.trafficLights.init(this.graph);
         }
     }
 
@@ -66,7 +90,10 @@ class Engine {
     }
 
     loop(timestamp) {
-        const deltaTime = timestamp - this.lastTime;
+        // lastTime is updated on every frame, paused or not, so a pause never builds up a backlog.
+        // The clamp covers a hidden tab (rAF stalls) and a slow device. Stopgap, replaced by the
+        // fixed step in CORE-02.
+        const deltaTime = clampFrameDelta(timestamp - this.lastTime);
         this.lastTime = timestamp;
 
         if (this.isRunning) {

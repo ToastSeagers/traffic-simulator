@@ -318,3 +318,13 @@ select.dropdown-input {
     border-top: 1px solid var(--border-colour);
     margin: 20px 0;
 }
+
+/* Message under a number field that was refused. */
+input[aria-invalid="true"] {
+    border-color: #ef5350;
+}
+.field-error {
+    color: #ff8a80;
+    font-size: 0.85em;
+    margin: -8px 0 12px;
+}
