@@ -229,14 +229,14 @@
  ],
  "EXP-03": [
   "done",
-  "Merged (task/EXP-03-compare). Compare scenarios box: Base map against ticked scenarios over 3 to 50 paired runs; mean, 95% t range, paired difference and a verdict only when the range excludes zero; gridlocked or backed-up runs excluded and flagged. Known: \"Longest queue\" can read Better on an overloaded map because queues fill the road."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/46. Compare scenarios box: Base map against ticked scenarios over 3 to 50 paired runs; mean, 95% t range, paired difference and a verdict only when the range excludes zero; gridlocked or backed-up runs excluded and flagged. Known: \"Longest queue\" can read Better on an overloaded map because queues fill the road."
  ],
  "OSM-03": [
-  "doing",
-  "Started 11 Dec 2026."
+  "done",
+  "Merged (task/OSM-03-05). Imports are tidied: plain joints joined, junctions under 20 m apart merged, short stubs and cut-off pieces dropped, bend points thinned (RDP 1.5 m). Kenilworth: 277 to 240 points and 1,283 bend points removed. Target of 30% fewer nodes not met (11 to 19%): most remaining nodes are real junctions."
  ],
  "OSM-05": [
-  "doing",
-  "Started 11 Dec 2026."
+  "done",
+  "Merged (task/OSM-03-05). \"Roads (c) OpenStreetMap contributors (ODbL)\" in the map credit while imported roads are on the map; help section \"Where the roads come from\"; Referer sent; 30 s per request, 50 s in all; 5 s between requests, 30 s pause after both servers fail; \"Still waiting\" after 10 s."
  ]
 }
