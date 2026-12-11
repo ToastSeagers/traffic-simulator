@@ -1,6 +1,6 @@
 import { ArrivalGenerator, demandStream, validateDemand } from './demand';
 import type { DemandProblem } from './demand';
-import { computeEdgeLength, positionAlongEdge } from './geometry';
+import { cachedEdgeLength, positionAlongEdge } from './geometry';
 import type { VehiclePosition } from './geometry';
 import type { Edge, Graph } from './graph';
 import { createOccupancy, findLeader, occupancyInsertAtStart, occupancyRemove } from './following';
@@ -188,7 +188,7 @@ export class PhysicsEngine {
     getEdgeLength(edge: Edge): number {
         // The length is cached on the edge itself, so it is dropped with the edge and
         // never shared with another map that happens to use the same id.
-        return (edge.lengthMetres ??= computeEdgeLength(edge));
+        return edge.lengthMetres ?? cachedEdgeLength(edge);
     }
 
     /** Finds the lat/lng position of a vehicle given its progress along an edge. */
@@ -372,9 +372,34 @@ export class PhysicsEngine {
      * its route ends.
      */
     private lineSpeed(v: Vehicle): number {
+        this.hop(v);
+        return v.hopNext ? v.hopTurn : Infinity;
+    }
+
+    /**
+     * Makes sure the vehicle's `hop*` fields describe the end of its current road: the next road of
+     * its route, the turn speed onto it and the bends in this road. They are looked up once when
+     * the vehicle takes a road (or the map or its route changes), not every step (CORE-12).
+     */
+    private hop(v: Vehicle): void {
+        const limits = this.turnLimits;
+        if (
+            v.hopEdge === v.edge &&
+            v.hopRoute === v.route &&
+            v.hopIndex === v.routeIndex &&
+            v.hopEpoch === limits.epoch
+        ) {
+            return;
+        }
         const nextId = v.route[v.routeIndex + 1];
         const next = nextId === undefined ? undefined : this.syncedGraph?.edges.get(nextId);
-        return next ? this.turnLimits.turn(v.edge, next) : Infinity;
+        v.hopNext = next;
+        v.hopTurn = next ? limits.turn(v.edge, next) : Infinity;
+        v.hopCurves = limits.curve(v.edge);
+        v.hopEdge = v.edge;
+        v.hopRoute = v.route;
+        v.hopIndex = v.routeIndex;
+        v.hopEpoch = limits.epoch;
     }
 
     /**
@@ -387,10 +412,13 @@ export class PhysicsEngine {
         if (!graph) return Infinity;
         const { lookAhead } = DEFAULT_PARAMS;
         let cap = Infinity;
+        this.hop(v);
         let edge = v.edge;
         let base = -v.progress; // metres from the front bumper to the start of `edge`
         for (let i = v.routeIndex; ; i++) {
-            for (const c of this.turnLimits.curve(edge)) {
+            // The first road is the vehicle's own: its answers are kept on the vehicle.
+            const own = i === v.routeIndex;
+            for (const c of own ? v.hopCurves : this.turnLimits.curve(edge)) {
                 const d = base + c.s;
                 if (d <= 0) continue;
                 if (d > lookAhead) break;
@@ -398,13 +426,16 @@ export class PhysicsEngine {
             }
             const end = base + this.getEdgeLength(edge);
             if (end > lookAhead) break;
-            const nextId = v.route[i + 1];
-            const next = nextId === undefined ? undefined : graph.edges.get(nextId);
+            let next: Edge | undefined;
+            if (own) {
+                next = v.hopNext;
+            } else {
+                const nextId = v.route[i + 1];
+                next = nextId === undefined ? undefined : graph.edges.get(nextId);
+            }
             if (!next) break;
-            cap = Math.min(
-                cap,
-                accelerationUnderLimit(v.speed, end, this.turnLimits.turn(edge, next), v.b, dt)
-            );
+            const limit = own ? v.hopTurn : this.turnLimits.turn(edge, next);
+            cap = Math.min(cap, accelerationUnderLimit(v.speed, end, limit, v.b, dt));
             edge = next;
             base = end;
         }

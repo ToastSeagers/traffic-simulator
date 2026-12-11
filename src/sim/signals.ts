@@ -92,13 +92,16 @@ export function runPlan(plan: SignalPlan, incoming: readonly Edge[], node: Node)
     const outs = new Map(node.edges.map((e) => [e.id, e]));
     return plan.phases.map((p) => {
         const movements: RunningMovement[] = [];
-        const allowed = new Set<string>();
+        // By road in, then road out: no string is built per lookup (this is asked every step).
+        const allowed = new Map<string, Set<string>>();
         for (const m of p.movements) {
             const inEdge = ins.get(m.inEdgeId);
             const outEdge = outs.get(m.outEdgeId);
             if (!inEdge || !outEdge) continue;
             movements.push({ inEdge, outEdge });
-            allowed.add(`${m.inEdgeId}>${m.outEdgeId}`);
+            let set = allowed.get(m.inEdgeId);
+            if (!set) allowed.set(m.inEdgeId, (set = new Set()));
+            set.add(m.outEdgeId);
         }
         return {
             id: p.id,
@@ -108,7 +111,7 @@ export function runPlan(plan: SignalPlan, incoming: readonly Edge[], node: Node)
             greenMs: p.green * 1000,
             amberMs: p.amber * 1000,
             allRedMs: p.allRed * 1000,
-            allows: (inEdgeId, outEdgeId) => allowed.has(`${inEdgeId}>${outEdgeId}`),
+            allows: (inEdgeId, outEdgeId) => allowed.get(inEdgeId)?.has(outEdgeId) ?? false,
         };
     });
 }

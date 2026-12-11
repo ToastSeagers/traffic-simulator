@@ -180,3 +180,45 @@ describe('getVehiclePosition', () => {
         expect(pos.lng).toBeCloseTo(nodes[1].lng, 9);
     });
 });
+
+describe('getVehiclePosition on a road with bend points (CORE-12)', () => {
+    // An L: 0.001 degrees north, then 0.001 degrees east.
+    const setup = () => {
+        const { edges, nodes, graph } = makeGraph({
+            nodes: [
+                [0, 0],
+                [0.001, 0.001],
+            ],
+            edges: [[0, 1]],
+        });
+        const edge = edges[0];
+        edge.controlPoints = [{ lat: BASE.lat + 0.001, lng: BASE.lng }];
+        edge.lengthMetres = null;
+        return { p: physics(), edge, nodes, graph };
+    };
+
+    it('finds the right segment and heading on either side of the bend', () => {
+        const { p, edge } = setup();
+        const first = p.getEdgeLength(edge) * 0.25;
+        const second = p.getEdgeLength(edge) * 0.75;
+        const a = p.getVehiclePosition(vehicleAt(edge, first));
+        const b = p.getVehiclePosition(vehicleAt(edge, second));
+        expect(a.heading).toBeCloseTo(Math.PI / 2, 6); // north
+        expect(a.lng).toBeCloseTo(BASE.lng, 9);
+        expect(b.heading).toBeCloseTo(0, 2); // east
+        expect(b.lat).toBeCloseTo(BASE.lat + 0.001, 9);
+        expect(b.lng).toBeGreaterThan(BASE.lng);
+    });
+
+    it('measures the road again after its length has been cleared by an edit', () => {
+        const { p, edge } = setup();
+        const before = p.getVehiclePosition(vehicleAt(edge, 150));
+        // Move the bend point: the road is longer, and clearing the length is how edits say so.
+        edge.controlPoints = [{ lat: BASE.lat + 0.003, lng: BASE.lng }];
+        edge.lengthMetres = null;
+        const after = p.getVehiclePosition(vehicleAt(edge, 150));
+        expect(after.lat).not.toBeCloseTo(before.lat, 6);
+        expect(after.lng).toBeCloseTo(BASE.lng, 9); // still on the first, northward, segment
+        expect(p.getEdgeLength(edge)).toBeGreaterThan(400);
+    });
+});

@@ -93,10 +93,13 @@ export function curveLimits(edge: Edge): CurveLimit[] {
 export class TurnLimits {
     private readonly turns = new Map<string, Map<string, number>>();
     private readonly curves = new Map<string, CurveLimit[]>();
+    /** Goes up every time the memory is emptied, so something that keeps an answer can tell it is out of date. */
+    epoch = 0;
 
     clear(): void {
         this.turns.clear();
         this.curves.clear();
+        this.epoch++;
     }
 
     /** `turnSpeed(e, f)`, remembered. */

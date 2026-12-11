@@ -484,3 +484,58 @@ describe('real maps with turns', () => {
         });
     }
 });
+
+describe('what a vehicle remembers about the end of its road (CORE-12)', () => {
+    // The physics keeps the next road and the turn speed on the vehicle so a step does not look
+    // them up again. It must notice when the route, the road or the map changes underneath.
+    const setup = () => {
+        const { graph, edge } = crossroads();
+        const sim = new Simulation(graph, { seed: 1 });
+        sim.init();
+        sim.step(); // the engine learns the graph
+        const straight = edge('W', 'C');
+        const lineSpeed = (v: Vehicle) =>
+            (sim.physics as unknown as { lineSpeed(v: Vehicle): number }).lineSpeed(v);
+        return { graph, sim, edge, straight, lineSpeed };
+    };
+
+    it('follows a route that is replaced on a vehicle that stays on the same road', () => {
+        const { sim, edge, straight, lineSpeed } = setup();
+        const v = new Vehicle(straight, 0);
+        // Left turn onto C to S (south), or straight on to C to E.
+        v.route = [straight.id, edge('C', 'E').id];
+        expect(lineSpeed(v)).toBe(Infinity); // W to C to E is straight on
+        sim.physics.addVehicle(v);
+        v.route = [straight.id, edge('C', 'N').id];
+        const turn = lineSpeed(v);
+        expect(turn).toBeLessThan(40 * KMH); // a right angle is far under the limit
+        v.route = [straight.id, edge('C', 'E').id];
+        expect(lineSpeed(v)).toBe(Infinity);
+    });
+
+    it('moves to the new road when the vehicle takes the next one', () => {
+        const { sim, edge, lineSpeed } = setup();
+        const first = edge('W', 'C');
+        const second = edge('C', 'N');
+        const v = new Vehicle(first, 0);
+        v.route = [first.id, second.id];
+        sim.physics.addVehicle(v);
+        expect(lineSpeed(v)).toBeLessThan(40 * KMH);
+        sim.physics.routeVehicle(v, sim.graph);
+        // On the last road of its route there is no turn left to make.
+        expect(lineSpeed(v)).toBe(Infinity);
+    });
+
+    it('forgets the answer when the map changes', () => {
+        const { graph, sim, edge, straight, lineSpeed } = setup();
+        const v = new Vehicle(straight, 0);
+        v.route = [straight.id, edge('C', 'N').id];
+        sim.physics.addVehicle(v);
+        const before = lineSpeed(v);
+        expect(before).toBeLessThan(Infinity);
+        // Take the road it was going to turn onto away: the route now ends at the node.
+        graph.removeEdge(edge('C', 'N'));
+        sim.step();
+        expect(lineSpeed(v)).toBe(Infinity);
+    });
+});
