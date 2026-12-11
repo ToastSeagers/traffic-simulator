@@ -137,7 +137,10 @@ src/
       bans.ts             the Banned turns list in the node panel (OSM-09): turns in plain words, Allow, and Ban a turn; reuses the plan editor's classes
       demand.ts           "Where do cars from here go?": the trip rows of a spawn/exit point, each with its folded vehicle mix editor
       fields.ts           number field checks and the messages under them
-      mapInput.ts         pointer handling on the map: select, drag, bend points, draw roads (preview line, snapping, joining onto a road: UX-17)
+      mapInput.ts         Pointer Events on the map container (capture phase, so a press on a junction or bend point is the app's and Leaflet does not pan; a second finger ends the drag): select, drag, bend points, `addCurvePointToSelectedRoad`, draw roads (preview line, snapping, joining onto a road: UX-17)
+      layoutMode.ts       pure (UX-05): `layoutFor(width)` (phone under 700 px, tablet to 999, desktop), `editLocked` (narrow and coarse pointer and no "Edit anyway"), the media query strings. The widths must match the `@media` blocks at the end of index.css
+      phoneLayout.ts      the bottom sheet on phones: the `#btn-sheet-toggle` button (aria-expanded, controls `#ui-panel-body`), `data-sheet` and `.phone-locked` on `#app`, and the "Edit anyway" gate (`#edit-gate`). Anything that draws or drags roads carries the class `needs-edit`, which `.phone-locked` hides
+      touchTargets.ts     pure: hit reach (junction and bend point 22 px, road 16 px) and drawn handle sizes for a coarse pointer; a mouse keeps 13, 10 and half the road width plus 5
       drawSnap.ts         pure: what a Draw Road click would hit (junction, road or ground) within 12 px
       roadScale.ts        pure: pixels per metre, car and road sizes, and the side-by-side offset of two-way roads (UX-04; drawing only); `roadStyle(ppm, twoWay, lanes)`, `laneCentrePx` and `laneDividersPx` for roads with more than one lane (ADV-01)
       status.ts           showMessage(): the status line under Help (replaces alert); tool hints

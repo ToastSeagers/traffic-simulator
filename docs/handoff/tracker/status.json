@@ -341,6 +341,10 @@
  ],
  "EXP-06": [
   "done",
-  "Merged (task/EXP-06-share). Decided 12 Dec 2026 (docs/decisions.md): built as briefed. Copy link packs the whole project (the Export Map format, compressed, base64url) into the address fragment #p=, never the query string, so nothing reaches a server. Limit 8,000 characters with a plain \"too big, download the file\" message. Opening asks first (\"Open shared project?\" with what it holds); Undo brings the old map back; a damaged link shows a message and changes nothing. Browser: two-junction map gives a 975-character link that round-trips; Undo and the damaged-link case checked."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/73. Decided 12 Dec 2026 (docs/decisions.md): built as briefed. Copy link packs the whole project (the Export Map format, compressed, base64url) into the address fragment #p=, never the query string, so nothing reaches a server. Limit 8,000 characters with a plain \"too big, download the file\" message. Opening asks first (\"Open shared project?\" with what it holds); Undo brings the old map back; a damaged link shows a message and changes nothing. Browser: two-junction map gives a 975-character link that round-trips; Undo and the damaged-link case checked."
+ ],
+ "UX-05": [
+  "done",
+  "Merged (task/UX-05-touch-phone). Decided 12 Dec 2026 (docs/decisions.md): phones view and run; editing sits behind \"Edit anyway\". Under 700 px the panel is a bottom sheet (Hide panel / Show panel, 45% of the height), and maps are framed in the part above it without changing the saved view. With a touch screen the road-drawing tools are hidden until Edit anyway; Select, Undo, the Selection forms and Simulation Mode stay. Pointer Events for dragging (one finger drags, two pinch), bigger touch targets, Add curve point and Finish road buttons. Tablet (700 to 999 px): 300 px side panel, everything works. Browser at 375x812 and 768x1024 on the two-junction map."
  ]
 }
