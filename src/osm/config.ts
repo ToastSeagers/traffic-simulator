@@ -72,6 +72,24 @@ export const SPEED = {
 };
 export const LANES = { min: 1, max: 6 };
 
+/**
+ * Simplifying the imported network (OSM-03, docs/design/osm-import.md section 8). Distances are in
+ * metres, measured on the flat projection.
+ */
+export const SIMPLIFY = {
+    /** Ramer-Douglas-Peucker tolerance for bend points: a bend that moves the line less than this goes. */
+    rdpTolerance: 1.5,
+    /** Two real junctions joined by a road this short (along the road) are one junction (dual carriageways, staggered crossings). */
+    junctionMerge: 20,
+    /** A cluster of merged junctions may not be wider than this, so a chain of short roads never swallows a block. */
+    junctionSpan: 40,
+    /** A dead end shorter than this, hanging off a junction, is a stub (a mapping leftover), not a road. */
+    stub: 15,
+    /** Safety cap on repeats of the merge, stub and join steps. */
+    maxPasses: 8,
+};
+export type SimplifyConfig = typeof SIMPLIFY;
+
 export const ATTRIBUTION = OSM_ATTRIBUTION;
 export const LICENSE = OSM_LICENSE;
 export const COPYRIGHT_URL = 'https://www.openstreetmap.org/copyright';

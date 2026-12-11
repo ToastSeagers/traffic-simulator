@@ -42,8 +42,10 @@ export function overpass(spec: {
     };
 }
 
+/** Import options. Simplifying is off unless a test asks for it (`simplify: {}`), so conversion tests see the raw conversion. */
 export function options(over: Partial<ImportOptions> = {}): ImportOptions {
     return {
+        simplify: false,
         box: SYNTH_BOX,
         classes: [...DEFAULT_CLASSES],
         area: 'urban',

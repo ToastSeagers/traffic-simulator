@@ -132,6 +132,8 @@ In Edit Mode, open **Import roads from OpenStreetMap** in the panel. It turns th
 3. A bar shows while the roads are fetched. **Cancel** stops it and changes nothing.
 4. A summary says how many roads, junctions and boundary points came in and what was left out, and lists things to check.
 
+The roads are tidied as they come in. A road that only changes its name in the data, not on the ground, becomes one road, and small bends that barely move a road are dropped. Two junctions less than 20 m apart, such as the two crossings of a dual carriageway, become one junction. Tiny dead ends under 15 m and small pieces of road that do not connect to the rest are left out. Roads with a different speed limit, lane count, name or one-way direction are never joined, and boundary points are never merged.
+
 What you get: two-way and one-way roads, roundabouts as one-way rings, road names, lanes, and speed limits from the map data. Where there is no speed limit in the data, the simulator guesses (60 km/h in town, 30 km/h on service roads) and says so, so check the main roads. Service roads (parking aisles, driveways), footpaths and private roads are left out. Roads that run past the edge of the view stop at it, and the end becomes a **boundary point**, a Spawn/Exit Point. **No cars appear until you add trips**: select a boundary point and use "Where do cars from here go?". Traffic lights, stop signs, turn restrictions and bus stops are not imported yet, so add the lights yourself.
 
 The roads are fetched from the OpenStreetMap Overpass service, and the same area is kept in this browser for a week, so importing it again is instant. If the service is busy it says so: wait a few minutes and try again.

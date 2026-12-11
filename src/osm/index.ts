@@ -6,10 +6,12 @@
 import type { Graph } from '../sim';
 import { convertOverpass, validateResponse } from './convert';
 import { EDGE_CONFIRM, MAX_IMPORT_EDGES, MAX_IMPORT_NODES } from './config';
+import { simplifyGeometry, simplifyTopology } from './simplify';
 import { OsmImportError } from './types';
 import type { ImportContext, ImportOptions, ImportResult, ImportSummary } from './types';
 
 export { convertOverpass, validateResponse } from './convert';
+export { simplifyGeometry, simplifyTopology } from './simplify';
 export { buildQuery, boxAreaKm2, cacheKey, checkBox, roundBox } from './query';
 export type { BoxCheck } from './query';
 export { OsmImportError } from './types';
@@ -74,6 +76,9 @@ function finish(
 export function importOverpass(json: unknown, options: ImportOptions): ImportResult {
     const response = validateResponse(json);
     const { graph, ctx, summary } = convertOverpass(response, options);
+    simplifyTopology(graph, ctx, summary, options); // OSM-03: stubs, junction clusters, degree-2 joins, islands
+    // OSM-04 (controls), OSM-09 (restrictions) and OSM-08 (stops) plug in here, on the final junctions.
+    simplifyGeometry(graph, ctx, summary, options); // OSM-03: bend points last, it only drops points
     finish(graph, ctx, summary, options);
     return { graph, summary };
 }

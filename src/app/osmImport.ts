@@ -90,6 +90,17 @@ export function describeImport(summary: ImportSummary): string[] {
     if (skipped.noAccess > 0) left.push(`${skipped.noAccess} closed to cars`);
     if (skipped.busOnly > 0) left.push(`${skipped.busOnly} for buses only`);
     if (left.length > 0) lines.push(`Left out: ${left.join(', ')}.`);
+    const tidy = summary.simplify;
+    if (tidy && (tidy.nodesAfter < tidy.nodesBefore || tidy.controlPointsDropped > 0)) {
+        lines.push(
+            `Tidied up: ${tidy.nodesBefore} points where roads meet or change became ${tidy.nodesAfter}, and ${plural(tidy.controlPointsDropped, 'bend point', 'bend points')} that barely bent a road ${tidy.controlPointsDropped === 1 ? 'was' : 'were'} removed.`
+        );
+    }
+    if (tidy && tidy.componentsDropped > 0) {
+        lines.push(
+            `Left out: ${plural(tidy.componentsDropped, 'piece', 'pieces')} of road not connected to the rest.`
+        );
+    }
     lines.push(TRIPS_HINT);
     return lines;
 }

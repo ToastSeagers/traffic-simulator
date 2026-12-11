@@ -1,6 +1,6 @@
 import type { Graph } from '../sim';
 import type { Bounds } from '../sim';
-import type { HighwayClass } from './config';
+import type { HighwayClass, SimplifyConfig } from './config';
 import type { Projection } from './context';
 
 export type { Bounds };
@@ -47,6 +47,8 @@ export interface ImportOptions {
     area: 'urban' | 'rural';
     /** From the fetch, so the converter stays pure. */
     source: { endpoint: string; osmTimestamp: string | null; fetchedAt: string };
+    /** Simplifying (OSM-03): leave out for the defaults, pass numbers to change them, `false` to skip it. */
+    simplify?: Partial<SimplifyConfig> | false;
 }
 
 /** Thrown for anything the user should be told in words. The message is safe to show. */
@@ -115,6 +117,23 @@ export interface ImportSummary {
     speeds: { fromTag: number; defaulted: number; suspect: number; clamped: number };
     lanes: { tagged: number; oddSplit: number };
     needsConfirmation: boolean;
+    /** What OSM-03 did. Absent when simplifying was switched off. */
+    simplify?: {
+        nodesBefore: number;
+        edgesBefore: number;
+        nodesAfter: number;
+        edgesAfter: number;
+        /** Degree-2 nodes turned into bend points. */
+        joined: number;
+        /** Junctions folded into a neighbour (a cluster of 3 counts 2). */
+        junctionsMerged: number;
+        stubsRemoved: number;
+        componentsDropped: number;
+        /** Roads removed with a disconnected piece or as a collapsed link between merged junctions. */
+        edgesDropped: number;
+        /** Bend points removed by Ramer-Douglas-Peucker. */
+        controlPointsDropped: number;
+    };
     warnings: ImportWarning[];
 }
 

@@ -80,12 +80,13 @@ src/
   osm/                    the OpenStreetMap import (OSM-02): plain TypeScript, imports only `../sim`; everything but overpass.ts is pure. Design: docs/design/osm-import.md
     config.ts             every constant with its reason: endpoints (private.coffee first), limits (warn 2 km2, refuse 4 km2 or a 3 km side, confirm above 3000 edges), classes, speed defaults
     types.ts              response, options, context and summary types; OsmImportError
-    context.ts            the flat projection centred on the box (same constants as sim-core)
+    context.ts            the flat projection centred on the box (same constants as sim-core) and the graph surgery that keeps `ctx` in step: joinAtNode, mergeNodes, splitEdgeAtPoint, removeEdgeAndPair (OSM-03)
     query.ts              roundBox, boxAreaKm2, checkBox, buildQuery, cacheKey
     tags.ts               wayVerdict, parseDirection, parseMaxspeed, speedFor, lanesFor, turnLanesFor, roadName
     convert.ts            validateResponse and convertOverpass: clip to the box, junctions, segments, paired edges, names (deterministic: ways in id order, no map iteration decides anything)
     overpass.ts           fetchOverpass: POST, one fallback endpoint, runtime-error remarks count as failures, one request at a time, IndexedDB cache (7 days, 20 entries); fetch, cache and clock injectable (browser only)
-    index.ts              importOverpass(json, options) -> { graph, summary }; the later stages (simplify, controls, restrictions, stops: OSM-03, 04, 08, 09) plug in here
+    simplify.ts           simplifyTopology (drop stubs under 15 m, fold real junctions joined by a road under 20 m into one, join plain degree-2 nodes when name, class, speed, lanes and one-way shape agree, drop cut-off pieces unless they hold a boundary point) and simplifyGeometry (Ramer-Douglas-Peucker, 1.5 m, mirrored on two-way roads). Never merges boundary points or a roundabout. `options.simplify = false` skips both (the tests' `options()` helper does; pass `simplify: {}` to turn it on) (OSM-03)
+    index.ts              importOverpass(json, options) -> { graph, summary }: convert, simplifyTopology, [controls, restrictions, stops: OSM-04, 09, 08 plug in here], simplifyGeometry, finish
   app/                    the browser app: needs a DOM; may import from ../sim (index.ts) only
     main.ts               app start and the requestAnimationFrame loop (index.html loads this)
     dashboard.ts          renderDashboard(metrics) writes the numbers into the page; DashboardTimer limits it to 4 Hz
