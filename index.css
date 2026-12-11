@@ -664,26 +664,142 @@ select.dropdown-input {
     color: #eee;
 }
 
-/* One green-time row per signal phase in the node form. */
-.phase-row {
+/* The light plan editor in the node form (CORE-10): one block per phase. */
+.plan-title {
+    font-size: 0.95rem;
+    margin: 4px 0 6px;
+}
+
+.plan-intro {
+    margin-bottom: 10px;
+    font-size: 0.85rem;
+}
+
+.plan-phase {
+    border: 1px solid var(--border-colour);
+    border-left: 3px solid var(--accent-colour);
+    border-radius: 4px;
+    padding: 8px;
+    margin-bottom: 10px;
+    min-width: 0;
+}
+
+.plan-head {
+    display: flex;
+    gap: 4px;
+    align-items: center;
     margin-bottom: 8px;
 }
 
-.phase-label {
-    display: inline-block;
-    width: 160px;
-    font-size: 0.9em;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+input[type='text'].plan-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin-bottom: 0;
+    padding: 5px 8px;
 }
 
-input[type='number'].phase-input {
-    width: 50px;
+.plan-btn {
+    flex: 0 0 auto;
+    padding: 4px 7px;
+    font-size: 0.8rem;
+}
+
+.plan-times {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-bottom: 8px;
+}
+
+.plan-field label {
+    display: block;
+    font-size: 0.8rem;
+    margin-bottom: 2px;
+    color: var(--chart-text);
+}
+
+input[type='number'].plan-number {
+    width: 100%;
+}
+
+.plan-field .field-error {
+    font-size: 0.8rem;
+    margin: 2px 0 0;
+}
+
+.plan-moves {
+    list-style: none;
+    margin-bottom: 8px;
+}
+
+.plan-move {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    padding: 3px 0;
+    border-top: 1px solid var(--border-colour);
+    font-size: 0.85rem;
+}
+
+.plan-move-name {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.plan-none {
+    font-size: 0.85rem;
+    color: var(--chart-text);
+}
+
+select.plan-select {
+    flex: 0 0 auto;
+    max-width: 110px;
+    background-color: #2a2a2a;
+    border: 1px solid var(--control-border);
+    color: var(--text-colour);
+    border-radius: 4px;
+    padding: 3px 4px;
+    font-family: var(--font-family);
+    font-size: 0.8rem;
+}
+
+select.plan-add {
+    max-width: 100%;
+    width: 100%;
+    padding: 5px 6px;
+}
+
+.plan-actions {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.plan-offset {
+    margin-bottom: 12px;
+}
+
+.plan-offset input {
+    width: 90px;
+}
+
+.plan-problems {
+    list-style: none;
+    margin-bottom: 12px;
+    padding: 8px;
+    border: 1px solid var(--warn-colour);
+    border-radius: 4px;
+    color: var(--warn-colour);
+    font-size: 0.85rem;
+    line-height: 1.4;
+}
+
+.plan-problems li + li {
+    margin-top: 6px;
 }
 
 .phase-empty {
-    color: #888;
+    color: var(--chart-text);
     font-size: 0.9em;
 }
 

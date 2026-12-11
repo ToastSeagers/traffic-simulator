@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { Graph } from '../../src/sim/graph';
+import { Graph, MAP_FILE_VERSION } from '../../src/sim/graph';
 import {
     groupEdgesIntoPhases,
     getPhaseGreenSeconds,
@@ -133,7 +133,7 @@ describe('phase timings keyed by approach (BUG-08)', () => {
         setPhaseGreenSeconds(a, phases[0].edges, 25);
         setPhaseGreenSeconds(a, phases[1].edges, 10);
         const json = graph.toJSON();
-        expect(JSON.parse(json).version).toBe(6);
+        expect(JSON.parse(json).version).toBe(MAP_FILE_VERSION);
         expect(
             JSON.parse(json).nodes.find((n: { id: string }) => n.id === 'node_1').phaseTimings
         ).toEqual(a.phaseTimings);

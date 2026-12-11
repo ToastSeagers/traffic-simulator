@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { ArrivalGenerator, checkDemand } from '../../src/sim/demand';
-import { Graph } from '../../src/sim/graph';
+import { Graph, MAP_FILE_VERSION } from '../../src/sim/graph';
 import { RngStreams } from '../../src/sim/rng';
 import { Simulation } from '../../src/sim/simulation';
 import { addTrip, makeGraph, must } from './helpers';
@@ -282,7 +282,7 @@ describe('old files: node inflow rates become trips', () => {
         graph.setDemand([{ from: 'node_0', to: 'node_3', vehPerHour: 0.5 }]);
         const text = graph.toJSON();
         const data = JSON.parse(text);
-        expect(data.version).toBe(6);
+        expect(data.version).toBe(MAP_FILE_VERSION);
         expect(data.demand).toEqual([{ from: 'node_0', to: 'node_3', vehPerHour: 0.5 }]);
         expect(data.nodes[0]).not.toHaveProperty('inflowRate');
         const again = new Graph();

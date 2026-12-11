@@ -48,7 +48,7 @@ export interface FollowingContext {
     /** A road by id, or undefined when it no longer exists. */
     edgeById(id: string): Edge | undefined;
     /** The signal facing traffic that leaves this road. */
-    lightState(edge: Edge): LightState;
+    lightState(edge: Edge, outEdgeId?: string): LightState;
     /** The hardest a vehicle can brake, in m/s squared. */
     maxDecel: number;
 }
@@ -111,7 +111,8 @@ export function findLeader(v: Vehicle, ctx: FollowingContext, lookAhead: number)
             return { gap: dist + last.progress - last.length, speed: last.speed, kind: 'vehicle' };
         }
         dist += ctx.edgeLength(edge);
-        if (ctx.lightState(edge) === 'red') return { gap: dist, speed: 0, kind: 'red' };
+        if (ctx.lightState(edge, v.route[idx + 1]) === 'red')
+            return { gap: dist, speed: 0, kind: 'red' };
     }
     return NONE;
 }
