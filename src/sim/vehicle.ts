@@ -1,6 +1,11 @@
 import type { Edge } from './graph';
 
 export class Vehicle {
+    /**
+     * Whole number, unique in a run: the engine gives it when the vehicle joins a road (counting
+     * from 1, in order). Used to break ties the same way every time (CORE-06). 0 until then.
+     */
+    id = 0;
     edge: Edge;
     /** Metres along the current edge. */
     progress: number;
@@ -44,6 +49,11 @@ export class Vehicle {
      * the vehicle crosses the line or the light turns green. Null when there is nothing to decide.
      */
     amberDecision: 'stop' | 'go' | null = null;
+    /**
+     * True once the vehicle has been allowed into the junction ahead and can no longer stop before
+     * its line (CORE-06): from then on it is never refused. Cleared when it takes the next road.
+     */
+    committed = false;
     /** True while stopped and holding; the next time it wants to move off it waits for its reaction. */
     holding = false;
     /** Steps left before a stopped vehicle that has begun to move off may actually accelerate. */
