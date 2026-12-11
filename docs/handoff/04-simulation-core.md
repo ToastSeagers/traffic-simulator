@@ -232,3 +232,15 @@ Finding from checking the numbers: with the **current** IDM parameters a free-mo
 - **Suggested model:** sonnet
 - **Depends on:** CORE-05
 - **Notes / pitfalls:** Added by the audit: the review missed it, but without it junction throughput is overstated. It changes every result, so land it before anyone calibrates (ADV-07), and re-check the CORE-13 expected values after.
+
+### CORE-16 (new) Fix the discharge, entry and give-way findings from CORE-13
+- **What to change:** Fix the three findings in `docs/design/physics-validation.md` (CORE-13), in this order, one commit each, so their effects can be told apart.
+  1. **`exit-full` in `findLeader`** (`src/sim/following.ts`): a follower now brakes for a phantom stopped obstacle at the line whenever the car ahead is less than 6.5 m past it, which makes queues leave a light 2.60 s apart instead of about 2.0 s, and cuts a stream crossing any node by about 25%. Apply the rule only when the follower could not stop short of the line if the gap closed (for example `dist < v² / (2 · maxDecel) + s0`), or drop it and rely on the ordinary leader gap. Keep CORE-05's guarantee: no overlaps, checked by the existing tests.
+  2. **The entry rule** (`handleSpawning` in `src/sim/physics.ts`): a car is released at `s0` gap and zero speed, which caps every origin at about 1,130 veh/h. Release once the gap is at least the equilibrium gap for a sensible entry speed (for example the leader's speed or `0.8 · v0`) and enter at that speed.
+  3. **Give-way start-up counted twice** (`src/sim/junctions.ts`, `giveWayDistance`/`timeToLine`): a stopped head car is `s0` short of the line, and its time to reach the line plus the reaction time is added to the critical gap, so it needs about 8.1 s instead of 6.2 s. Count from the stop line for a stopped head car.
+- **Files:** `src/sim/following.ts`, `src/sim/physics.ts`, `src/sim/junctions.ts`, `src/sim/params.ts`, `tests/sim/physics.test.ts`, `tests/sim/giveway.test.ts`, the golden snapshot
+- **Done when:** the `it.fails` tests in `tests/sim/physics.test.ts` for discharge headway, saturation flow, start-up lost time, the join and the entry pass and become ordinary `it` tests; the minor-road capacity tests are within 15% of HCM 7 at major flows up to 600 veh/h (or the remaining gap is explained in the report with the shifted-exponential argument); no test anywhere sees an overlap; the golden snapshot is regenerated in its own commit with `golden: CORE-16 <reason>` and the before and after counts in the message; `docs/design/physics-validation.md` gains an "After CORE-16" table.
+- **Size:** M
+- **Suggested model:** sonnet
+- **Depends on:** CORE-13
+- **Notes / pitfalls:** Added after CORE-13. Every result changes (more cars get through lights and side roads), so the example map descriptions and the Kenilworth numbers in docs may need a refresh. Re-run the browser check on the two-junction map: no overlaps over 600 s, and no gridlock. CORE-14 (turn speeds) lowers junction flows again afterwards; do not tune parameters to hit targets here, only remove the three defects.
