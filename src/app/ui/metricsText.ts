@@ -1,0 +1,98 @@
+import type { SimMetrics } from '../../sim';
+
+/*
+ * The metrics in plain words, for the Dashboard and the Fast run list. Pure functions, so they
+ * are tested without a page. The exact definitions are in src/sim/metrics.ts and public/help.md.
+ */
+
+const NONE = 'None yet';
+
+/** Seconds with one decimal, "12.4 s", or "None yet". */
+export function formatSeconds(seconds: number | null): string {
+    return seconds === null ? NONE : `${seconds.toFixed(1)} s`;
+}
+
+/** Minutes and seconds, "3:07". */
+export function formatClock(seconds: number): string {
+    const total = Math.max(0, Math.round(seconds));
+    const s = total % 60;
+    return `${Math.floor(total / 60)}:${s < 10 ? '0' : ''}${s}`;
+}
+
+/** A journey time: "45 s" under two minutes, else "3 min 7 s"; "None yet" when nothing has finished. */
+export function formatJourney(seconds: number | null): string {
+    if (seconds === null) return NONE;
+    const total = Math.round(seconds);
+    if (total < 120) return `${total} s`;
+    const s = total % 60;
+    return `${Math.floor(total / 60)} min${s > 0 ? ` ${s} s` : ''}`;
+}
+
+/** A whole number of vehicles an hour, or "None yet". */
+export function formatPerHour(perHour: number | null): string {
+    return perHour === null ? NONE : `${Math.round(perHour).toLocaleString('en-ZA')} veh/h`;
+}
+
+/** The worst approach as "Murray Road, from North (41.2 s)", or "None yet". */
+export function formatWorst(metrics: SimMetrics): string {
+    const { bottleneck } = metrics;
+    return bottleneck === null
+        ? NONE
+        : `${bottleneck.label} (${bottleneck.meanDelay.toFixed(1)} s)`;
+}
+
+/** Queue now and the longest seen, "3 now, longest 9". */
+export function formatQueues(metrics: SimMetrics): string {
+    const longest = metrics.approaches.reduce((max, a) => Math.max(max, a.maxQueue), 0);
+    return `${metrics.queueNow} now, longest ${longest}`;
+}
+
+/** The line above the figures: warming up, measuring, or nothing to say yet. */
+export function statusLine(metrics: SimMetrics): string {
+    if (!metrics.measuring) {
+        const left = metrics.warmupSeconds - metrics.t;
+        return `Warming up: figures start in ${formatClock(left)}`;
+    }
+    return `Figures cover the last ${formatClock(metrics.window.seconds)} (after a ${formatClock(metrics.warmupSeconds)} warm-up)`;
+}
+
+/** The gridlock warning, or null when there is none. */
+export function gridlockLine(metrics: SimMetrics): string | null {
+    if (!metrics.gridlocked) return null;
+    const at = metrics.gridlockedAt === null ? '' : ` at ${formatClock(metrics.gridlockedAt)}`;
+    return `Gridlock${at}: no car crossed a junction or finished for 5 minutes. Treat these figures with care.`;
+}
+
+/** Label and value pairs for the Dashboard, after the warm-up only (except the two counts). */
+export function dashboardRows(metrics: SimMetrics): Record<string, string> {
+    const w = metrics.window;
+    return {
+        vehicles: String(metrics.totals.inNetwork),
+        waiting: String(metrics.totals.waitingToEnter),
+        delay: formatSeconds(w.meanDelay),
+        worst: formatWorst(metrics),
+        queues: formatQueues(metrics),
+        stops: w.stopsPerVehicle === null ? NONE : w.stopsPerVehicle.toFixed(2),
+        throughput: formatPerHour(w.throughputPerHour),
+        journey: formatJourney(w.meanTravelTime),
+    };
+}
+
+/** The Fast run list: the same figures plus the run's counts. */
+export function resultRows(metrics: SimMetrics): [string, string][] {
+    const rows = dashboardRows(metrics);
+    const w = metrics.window;
+    return [
+        ['Mean delay at junctions', rows.delay],
+        ['Worst approach by delay', rows.worst],
+        ['Queues, now and longest', rows.queues],
+        ['Stops per car', rows.stops],
+        ['Throughput', rows.throughput],
+        ['Journey time, with waiting to enter', formatJourney(w.meanTravelTime)],
+        ['Journey time, on the roads', formatJourney(w.meanTravelTimeInNetwork)],
+        ['Average speed', w.meanSpeed === null ? NONE : `${Math.round(w.meanSpeed * 3.6)} km/h`],
+        ['Cars that finished', String(w.completed)],
+        ['Still on the map at the end', String(metrics.totals.inNetwork)],
+        ['Still waiting to enter at the end', String(metrics.totals.waitingToEnter)],
+    ];
+}

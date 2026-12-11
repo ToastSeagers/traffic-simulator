@@ -161,19 +161,34 @@ describe('PhysicsEngine.reset', () => {
         const { physics, step } = engine();
         for (let i = 0; i < 1200; i++) step(g.graph);
         expect(physics.completedJourneys).toBeGreaterThan(0);
-        expect(physics.totalJourneyTimesMs).toBeGreaterThan(0);
-        expect(physics.getSystemInflow()).toBeGreaterThan(0);
-        expect(physics.getSystemOutflow()).toBeGreaterThan(0);
+        const totals = physics.metrics.getMetrics({
+            t: physics.nowMs / 1000,
+            graph: g.graph,
+            inNetwork: physics.vehicles.length,
+            entryQueues: physics.entryQueues,
+        }).totals;
+        expect(totals.entered).toBeGreaterThan(0);
+        expect(totals.completed).toBe(physics.completedJourneys);
 
         physics.reset();
 
         expect(physics.vehicles).toHaveLength(0);
         expect(physics.entryQueues.size).toBe(0);
         expect(physics.generatedCount).toBe(0);
-        expect(physics.totalJourneyTimesMs).toBe(0);
         expect(physics.completedJourneys).toBe(0);
-        expect(physics.getSystemInflow()).toBe(0);
-        expect(physics.getSystemOutflow()).toBe(0);
-        expect(physics.currentBottleneckName).toBe('None');
+        const after = physics.metrics.getMetrics({
+            t: 0,
+            graph: g.graph,
+            inNetwork: 0,
+            entryQueues: physics.entryQueues,
+        });
+        expect(after.totals).toEqual({
+            generated: 0,
+            entered: 0,
+            completed: 0,
+            inNetwork: 0,
+            waitingToEnter: 0,
+        });
+        expect(after.bottleneck).toBeNull();
     });
 });
