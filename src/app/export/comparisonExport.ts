@@ -1,4 +1,4 @@
-import type { Comparison, ComparisonRow } from '../../sim';
+import type { Comparison, ComparisonRow, Provenance } from '../../sim';
 import { csvFile } from './csv';
 import type { CsvValue } from './csv';
 import { metaLines, runNumbersText } from './meta';
@@ -12,12 +12,13 @@ import type { ExportMeta, RunFacts } from './meta';
  * The unit is in the metric name (mean_delay_s), so the number columns carry that unit.
  */
 
-export function comparisonFacts(c: Comparison): RunFacts {
+export function comparisonFacts(c: Comparison, provenance?: Provenance): RunFacts {
     return {
         scenarios: [c.baselineName, ...c.proposalNames],
         runNumbers: runNumbersText(c.seeds),
         warmupSeconds: c.warmupSeconds,
         durationSeconds: c.durationSeconds,
+        provenance,
     };
 }
 
@@ -88,9 +89,13 @@ export function comparisonSummaryRows(c: Comparison): CsvValue[][] {
     return rows;
 }
 
-export function comparisonSummaryCsv(c: Comparison, meta: ExportMeta): string {
+export function comparisonSummaryCsv(
+    c: Comparison,
+    meta: ExportMeta,
+    provenance?: Provenance
+): string {
     return csvFile({
-        comments: metaLines(meta, 'comparison summary', comparisonFacts(c), UNITS),
+        comments: metaLines(meta, 'comparison summary', comparisonFacts(c, provenance), UNITS),
         header: SUMMARY_HEADER,
         rows: comparisonSummaryRows(c),
     });
@@ -120,9 +125,18 @@ export function comparisonRunRows(c: Comparison): CsvValue[][] {
     return rows;
 }
 
-export function comparisonRunsCsv(c: Comparison, meta: ExportMeta): string {
+export function comparisonRunsCsv(
+    c: Comparison,
+    meta: ExportMeta,
+    provenance?: Provenance
+): string {
     return csvFile({
-        comments: metaLines(meta, 'every run of the comparison', comparisonFacts(c), UNITS),
+        comments: metaLines(
+            meta,
+            'every run of the comparison',
+            comparisonFacts(c, provenance),
+            UNITS
+        ),
         header: RUNS_HEADER,
         rows: comparisonRunRows(c),
     });

@@ -1,4 +1,4 @@
-import type { RunResult } from '../../sim';
+import type { Provenance, RunResult } from '../../sim';
 import { fastRunChartSpecs } from '../ui/chartData';
 import { csvFile } from './csv';
 import type { CsvValue } from './csv';
@@ -10,12 +10,17 @@ import type { ExportMeta, RunFacts } from './meta';
  * unit in the metric name (mean_delay_s), so Excel, Sheets and pandas can pivot it.
  */
 
-export function runFacts(result: RunResult, scenarioName: string): RunFacts {
+export function runFacts(
+    result: RunResult,
+    scenarioName: string,
+    provenance?: Provenance
+): RunFacts {
     return {
         scenarios: [scenarioName],
         runNumbers: runNumbersText([result.seed]),
         warmupSeconds: result.warmupSeconds,
         durationSeconds: result.durationSeconds,
+        provenance,
     };
 }
 
@@ -62,9 +67,19 @@ export function runFigureRows(result: RunResult, scenarioName: string): CsvValue
     return rows;
 }
 
-export function runFiguresCsv(result: RunResult, scenarioName: string, meta: ExportMeta): string {
+export function runFiguresCsv(
+    result: RunResult,
+    scenarioName: string,
+    meta: ExportMeta,
+    provenance?: Provenance
+): string {
     return csvFile({
-        comments: metaLines(meta, 'figures of one run', runFacts(result, scenarioName), UNITS),
+        comments: metaLines(
+            meta,
+            'figures of one run',
+            runFacts(result, scenarioName, provenance),
+            UNITS
+        ),
         header: ['scenario', 'run', 'metric', 'approach_or_exit', 'value'],
         rows: runFigureRows(result, scenarioName),
     });
@@ -92,12 +107,17 @@ export function runSeriesRows(result: RunResult, scenarioName: string): CsvValue
     return rows;
 }
 
-export function runSeriesCsv(result: RunResult, scenarioName: string, meta: ExportMeta): string {
+export function runSeriesCsv(
+    result: RunResult,
+    scenarioName: string,
+    meta: ExportMeta,
+    provenance?: Provenance
+): string {
     return csvFile({
         comments: metaLines(
             meta,
             'one reading a minute of simulated time',
-            runFacts(result, scenarioName),
+            runFacts(result, scenarioName, provenance),
             'time_s is simulated seconds since the start of the run (the warm-up is included). mean_delay_s is the delay of the cars served in that minute. Cars are whole numbers.'
         ),
         header: ['scenario', 'run', 'time_s', 'series', 'value'],
