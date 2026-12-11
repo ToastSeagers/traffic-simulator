@@ -64,6 +64,24 @@ const centre = (g: Graph): Node => {
 };
 
 describe('controls: traffic signals', () => {
+    it('a signal at a dead end or on a plain joint is ignored: no light with nothing to control', () => {
+        // A crossroads plus a 60 m cul-de-sac off the east arm, its far end (node 21) tagged as a signal.
+        const json = crossroads({ east: [at(20, 50)] });
+        json.elements.push(
+            {
+                type: 'node',
+                id: 21,
+                lat: LAT + 60 / M_PER_LAT,
+                lon: LON + 50 / M_PER_LON,
+                tags: SIGNAL,
+            },
+            { type: 'way', id: 3, nodes: [20, 21], tags: road }
+        );
+        const { graph, summary } = run(json);
+        expect(lights(graph)).toHaveLength(0);
+        expect(summary.controls.signals.ignored).toBe(1);
+    });
+
     it('signal on the junction node makes it traffic_light', () => {
         const { graph, summary } = run(crossroads({ centre: SIGNAL }));
         expect(centre(graph).type).toBe('traffic_light');

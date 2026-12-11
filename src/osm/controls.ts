@@ -248,6 +248,23 @@ function clusters(ctx: ImportContext, nodes: Node[]): Node[][] {
  * Applies signals and signs to a converted graph. Changes node types, merges signalised clusters,
  * sets `endControl` on roads, and fills in `summary.controls` (plus a warning about default timings).
  */
+/**
+ * Whether a node can hold a traffic light: at least one road comes in, and roads meet there
+ * (three or more neighbouring points). A dead end or a plain joint on one road is not a junction.
+ */
+function canHoldLight(graph: Graph, node: Node): boolean {
+    if (node.type === 'inflow_outflow') return false;
+    let incoming = 0;
+    const neighbours = new Set<string>();
+    for (const edge of graph.edges.values()) {
+        if (edge.endNode === node) {
+            incoming++;
+            neighbours.add(edge.startNode.id);
+        } else if (edge.startNode === node) neighbours.add(edge.endNode.id);
+    }
+    return incoming > 0 && neighbours.size >= 3;
+}
+
 export function applyControls(graph: Graph, ctx: ImportContext, summary: ImportSummary): void {
     const sig = summary.controls.signals;
     const stp = summary.controls.stops;
@@ -277,7 +294,7 @@ export function applyControls(graph: Graph, ctx: ImportContext, summary: ImportS
         const at = junctionOf(id);
         if (at) {
             sig.onRoads++;
-            if (at.type === 'inflow_outflow') sig.ignored++;
+            if (!canHoldLight(graph, at)) sig.ignored++;
             else {
                 sig.atJunction++;
                 lit.set(at.id, at);
@@ -287,7 +304,7 @@ export function applyControls(graph: Graph, ctx: ImportContext, summary: ImportS
         if (!controls.onRoad(id)) continue;
         sig.onRoads++;
         const snap = controls.snapSignal(id, tags);
-        if (!snap) {
+        if (!snap || !canHoldLight(graph, snap.node)) {
             sig.ignored++;
             continue;
         }
