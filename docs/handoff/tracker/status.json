@@ -261,6 +261,10 @@
  ],
  "OSM-07": [
   "done",
-  "Merged (task/OSM-07-filters). Import panel: road kinds in plain words (main, local through, residential, slow shared, service), a built-up or open-country speed guess, Find roads in view with an orange preview and a summary, then Add to my map, Replace my map or Cancel (Cancel focused). Add to my map keeps old ids, trips and scenarios, joins junctions within 10 m, cuts old roads where needed, skips duplicates, and is one undo step. Browser: two-junction map plus Kenilworth kept all 8 ids and 30 trips; trips across both parts ran 15 min with 0 overlaps."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/53. Import panel: road kinds in plain words (main, local through, residential, slow shared, service), a built-up or open-country speed guess, Find roads in view with an orange preview and a summary, then Add to my map, Replace my map or Cancel (Cancel focused). Add to my map keeps old ids, trips and scenarios, joins junctions within 10 m, cuts old roads where needed, skips duplicates, and is one undo step. Browser: two-junction map plus Kenilworth kept all 8 ids and 30 trips; trips across both parts ran 15 min with 0 overlaps."
+ ],
+ "OSM-09": [
+  "done",
+  "Merged (task/OSM-09-turn-restrictions). OSM turn restrictions (no_* and only_*, car-specific tags, except respected) become bannedTurns on the via junction after simplification; routing never uses a banned turn; banned turns drop out of signal plans; the node panel lists them with Allow and Ban a turn (one undo step each); scenarios can override bans; map file version 8. Via-way and unmatched relations are counted as not imported. Browser: banning Heading East: right at Junction A sent 0 cars that way over 15 min, Undo and Redo worked. Kenilworth has only 1 car restriction, at the box edge, which is not imported."
  ]
 }

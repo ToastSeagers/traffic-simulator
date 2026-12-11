@@ -69,6 +69,12 @@ export interface PlanMovement {
     outEdgeId: string;
 }
 
+/**
+ * A turn nobody may make (OSM-09): `[fromEdgeId, toEdgeId]`, the road that enters a junction and the
+ * road that leaves it. Kept on the junction (the via node) in `bannedTurns`.
+ */
+export type BannedTurn = [fromEdgeId: string, toEdgeId: string];
+
 /** One stage of a signal plan (CORE-10): which movements get green, and for how long. */
 export interface SignalPhase {
     id: string;
@@ -103,6 +109,8 @@ export interface NodeJSON {
     phaseTimings: PhaseTimings;
     /** Added in version 7 (CORE-10): the junction's own signal plan. Absent means the automatic plan. */
     signalPlan?: SignalPlan;
+    /** Added in version 8 (OSM-09): turns that are not allowed at this junction. Absent means none. */
+    bannedTurns?: BannedTurn[];
     /** OpenStreetMap node ids this junction came from (imports only). */
     osmIds?: number[];
 }
@@ -178,6 +186,11 @@ export interface ScenarioOverrides {
      * automatic plan. Absent in files from before version 7 and when nothing differs.
      */
     plans?: Record<string, SignalPlan | null>;
+    /**
+     * Per junction id: the whole list of banned turns (OSM-09) that replaces the base's, an empty
+     * list meaning "no bans here". Absent in older files and when nothing differs.
+     */
+    bans?: Record<string, BannedTurn[]>;
     /** Per road id: a speed limit (km/h) that differs from the base. */
     speeds: Record<string, number>;
     /** Road ids that are closed (the road is taken out of the network). */

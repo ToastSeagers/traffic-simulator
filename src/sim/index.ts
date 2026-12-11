@@ -51,6 +51,7 @@ export {
     addPhase,
     approachHeading,
     autoPlan,
+    bannedMovements,
     clonePlan,
     cycleSeconds,
     describeMovement,
@@ -67,6 +68,7 @@ export {
     samePlan,
 } from './signalPlan';
 export type { ClashSource, MovementEdges, PlanProblem } from './signalPlan';
+export { allowTurn, banTurn, bansKey, isTurnBanned } from './bannedTurns';
 export { buildJunctions } from './junctions';
 export { findRoute, RouteCache, classifyTurn } from './routing';
 export type { Route, TurnKind } from './routing';
@@ -94,6 +96,7 @@ export type { VehiclePosition } from './geometry';
 export { LIMITS, validateNumber } from './validate';
 export type { NumberLimits, NumberRules, NumberResult } from './validate';
 export type {
+    BannedTurn,
     LatLng,
     NodeType,
     EndControl,

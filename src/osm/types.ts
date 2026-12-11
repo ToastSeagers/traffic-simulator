@@ -167,6 +167,19 @@ export interface ImportSummary {
             allWayStops: number;
         };
     };
+    /** What OSM-09 did with turn restriction relations. */
+    restrictions: {
+        /** `type=restriction` relations in the response. */
+        found: number;
+        /** Relations that became banned turns. */
+        imported: number;
+        /** Banned turns now on the map. */
+        bans: number;
+        /** Not for cars: for another vehicle only, or `except` includes motorcars. */
+        notForCars: number;
+        /** Not imported, with the reason. */
+        notImported: { total: number; viaWay: number; unmatched: number; unsupported: number };
+    };
     warnings: ImportWarning[];
 }
 

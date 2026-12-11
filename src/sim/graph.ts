@@ -4,9 +4,10 @@
  * (road names, classes, lanes, way ids, and the attribution, licence and sources of an import, OSM-02).
  * Version 7 added the optional signal plan of a traffic light node (CORE-10): phases of movements with
  * their own green, amber and all-red times. A version 6 file has none and its lights run the automatic
- * plan, which behaves as they always did.
+ * plan, which behaves as they always did. Version 8 added the optional banned turns of a junction
+ * (OSM-09): `[fromRoad, toRoad]` pairs that routing never uses. A file without them has none.
  */
-export const MAP_FILE_VERSION = 7;
+export const MAP_FILE_VERSION = 8;
 /** The credit every map with imported roads carries (ODbL needs it). */
 export const OSM_ATTRIBUTION = '\u00a9 OpenStreetMap contributors';
 export const OSM_LICENSE = 'ODbL 1.0';
@@ -29,10 +30,12 @@ import { LIMITS } from './validate';
 import { nearestPointOnPath } from './geometry';
 import { groupEdgesIntoPhases, DEFAULT_GREEN_SECONDS } from './phaseGroups';
 import { clonePlan, readSignalPlan, renamedRoads, withoutRoads } from './signalPlan';
+import { cloneBans, readBannedTurns, renamedBans, withoutBansOn } from './bannedTurns';
 import { DEFAULT_SEED, isValidSeed } from './rng';
 import { isValidRate, migrateInflowRates, pairKey } from './demand';
 import { HIGHWAY_CLASSES } from './types';
 import type {
+    BannedTurn,
     Bounds,
     DemandEntry,
     EdgeJSON,
@@ -105,6 +108,11 @@ export class Node {
      * movements by road id, so roads added later get no green until they are placed in a phase.
      */
     signalPlan?: SignalPlan;
+    /**
+     * Turns nobody may make here (OSM-09): `[fromEdgeId, toEdgeId]`, the road that enters this
+     * junction and the one that leaves it. Absent means none. Routing never uses one.
+     */
+    bannedTurns?: BannedTurn[];
     /** OpenStreetMap node ids this junction came from (imports only), sorted. */
     osmIds?: number[];
     /** Outgoing edges. */
@@ -408,6 +416,22 @@ export class Graph {
                 new Map([[edge.id, first.id]])
             );
         }
+        // Banned turns name roads too: the turn into the old road at its start now goes into the first
+        // half, and the turn out of the old road at its end now comes out of the second half.
+        if (edge.startNode.bannedTurns) {
+            edge.startNode.bannedTurns = renamedBans(
+                edge.startNode.bannedTurns,
+                'to',
+                new Map([[edge.id, first.id]])
+            );
+        }
+        if (edge.endNode.bannedTurns) {
+            edge.endNode.bannedTurns = renamedBans(
+                edge.endNode.bannedTurns,
+                'from',
+                new Map([[edge.id, second.id]])
+            );
+        }
         const place = edge.startNode.edges.indexOf(edge);
         this._detachEdge(edge);
         // The first half takes the old road's place in the start node's list, so phases keep their order.
@@ -436,6 +460,12 @@ export class Graph {
         // ...and so do its movements in a signal plan.
         for (const n of [edge.endNode, edge.startNode]) {
             if (n.signalPlan) n.signalPlan = withoutRoads(n.signalPlan, new Set([edge.id]));
+            // ...and the turns banned into or out of it (OSM-09).
+            if (n.bannedTurns) {
+                const rest = withoutBansOn(n.bannedTurns, new Set([edge.id]));
+                if (rest) n.bannedTurns = rest;
+                else delete n.bannedTurns;
+            }
         }
         const index = edge.startNode.edges.indexOf(edge);
         if (index > -1) {
@@ -505,6 +535,9 @@ export class Graph {
                 phaseTimings: { ...node.phaseTimings },
             };
             if (node.signalPlan) out.signalPlan = clonePlan(node.signalPlan);
+            if (node.bannedTurns && node.bannedTurns.length > 0) {
+                out.bannedTurns = cloneBans(node.bannedTurns);
+            }
             if (node.osmIds && node.osmIds.length > 0) out.osmIds = [...node.osmIds];
             data.nodes.push(out);
         }
@@ -602,6 +635,7 @@ export class Graph {
         const edges = new Map<string, Edge>();
         const legacyTimings = new Map<string, number[]>(); // node id -> positional array (version 1)
         const rawTimings = new Map<string, Record<string, unknown>>(); // node id -> { edgeId: seconds } as read from the file
+        const rawBans = new Map<string, unknown>(); // node id -> banned turns as read from the file (version 8)
         const rawPlans = new Map<string, unknown>(); // node id -> signal plan as read from the file (version 7)
 
         rawNodes.forEach((n, i) => {
@@ -676,6 +710,8 @@ export class Graph {
             }
             if (n.signalPlan !== undefined && n.signalPlan !== null)
                 rawPlans.set(node.id, n.signalPlan);
+            if (n.bannedTurns !== undefined && n.bannedTurns !== null)
+                rawBans.set(node.id, n.bannedTurns);
             nodes.set(node.id, node);
         });
 
@@ -819,6 +855,24 @@ export class Graph {
             if (notes.length > 0) {
                 warnings.push(
                     `Node "${nodeId}": ${notes.join(', ')}.${plan ? ' The rest of its signal plan was kept.' : ' Its lights use the automatic plan instead.'}`
+                );
+            }
+        }
+
+        // Banned turns (version 8): keep the pairs that name a road into and a road out of the junction.
+        for (const [nodeId, rawList] of rawBans) {
+            const node = nodes.get(nodeId);
+            if (!node) continue;
+            const { bans, dropped } = readBannedTurns(rawList, {
+                inEdgeIds: new Set(
+                    [...edges.values()].filter((e) => e.endNode === node).map((e) => e.id)
+                ),
+                outEdgeIds: new Set(node.edges.map((e) => e.id)),
+            });
+            if (bans.length > 0) node.bannedTurns = bans;
+            if (dropped > 0) {
+                warnings.push(
+                    `Node "${nodeId}": ${dropped} banned ${dropped === 1 ? 'turn' : 'turns'} used roads that are not there, so ${dropped === 1 ? 'it was' : 'they were'} dropped.`
                 );
             }
         }

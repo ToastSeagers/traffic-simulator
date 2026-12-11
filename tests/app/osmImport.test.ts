@@ -151,4 +151,13 @@ describe('app: import roads', () => {
         );
         expect(describeImport(summary, 'preview')).not.toContain(TRIPS_HINT);
     });
+
+    it('says how many turns were banned and how many restrictions were not imported', async () => {
+        const { summary } = await prepareImport(KENILWORTH_BOX, { fetchRoads: fixture() });
+        summary.restrictions.bans = 2;
+        summary.restrictions.notImported = { total: 1, viaWay: 1, unmatched: 0, unsupported: 0 };
+        const lines = describeImport(summary);
+        expect(lines).toContain('Turn restrictions: 2 turns banned, so cars will not make them.');
+        expect(lines).toContain('Not imported: 1 turn restriction (see the things to check).');
+    });
 });

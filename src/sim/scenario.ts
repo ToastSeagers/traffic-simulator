@@ -2,8 +2,10 @@ import { Graph } from './graph';
 import { isValidRate, pairKey } from './demand';
 import { isValidSeed } from './rng';
 import { LIMITS } from './validate';
+import { bansKey, cloneBans, readBannedTurns, withoutBansOn } from './bannedTurns';
 import { clonePlan, cycleSeconds, planKey, readSignalPlan, withoutRoads } from './signalPlan';
 import type {
+    BannedTurn,
     DemandEntry,
     GraphJSON,
     PhaseTimings,
@@ -15,7 +17,7 @@ import type {
 
 /**
  * Scenarios (EXP-01): variants of one base map. A scenario stores only what it changes, as
- * overrides on the base: green times, signal plans, speed limits, closed roads and trips. Everything here is
+ * overrides on the base: green times, signal plans, banned turns, speed limits, closed roads and trips. Everything here is
  * plain data in, plain data out, so it runs in Node and is tested without a browser. This module is
  * the only place that knows how an override is applied to a map.
  *
@@ -55,6 +57,7 @@ export function countChanges(overrides: ScenarioOverrides): number {
     count += Object.keys(overrides.speeds).length;
     for (const timings of Object.values(overrides.lights)) count += Object.keys(timings).length;
     count += Object.keys(overrides.plans ?? {}).length;
+    count += Object.keys(overrides.bans ?? {}).length;
     return count;
 }
 
@@ -87,6 +90,17 @@ export function applyScenarioJSON(
         else if (plan !== undefined) node.signalPlan = clonePlan(plan);
         if (node.signalPlan && closed.size > 0)
             node.signalPlan = withoutRoads(node.signalPlan, closed);
+        // Banned turns (OSM-09): a scenario's list replaces the junction's whole list.
+        const bans = scenario.overrides.bans?.[node.id];
+        if (bans !== undefined) {
+            if (bans.length > 0) node.bannedTurns = cloneBans(bans);
+            else delete node.bannedTurns;
+        }
+        if (node.bannedTurns && closed.size > 0) {
+            const rest = withoutBansOn(node.bannedTurns, closed);
+            if (rest) node.bannedTurns = rest;
+            else delete node.bannedTurns;
+        }
     }
 
     const trips = new Map<string, DemandEntry>();
@@ -123,6 +137,7 @@ export function diffAgainstBase(base: GraphJSON, live: GraphJSON): DiffResult {
     const baseNodes = new Map(base.nodes.map((n) => [n.id, n]));
     const lights: Record<string, PhaseTimings> = {};
     const liveNodes = new Map<string, SignalPlan | undefined>();
+    const liveBans = new Map<string, BannedTurn[]>();
     for (const node of live.nodes) {
         const was = baseNodes.get(node.id);
         if (!was) return blocked;
@@ -138,6 +153,7 @@ export function diffAgainstBase(base: GraphJSON, live: GraphJSON): DiffResult {
             if (was.phaseTimings[edgeId] !== seconds) (lights[node.id] ??= {})[edgeId] = seconds;
         }
         liveNodes.set(node.id, node.signalPlan);
+        liveBans.set(node.id, node.bannedTurns ?? []);
     }
 
     // Roads: every live road is a base road with the same shape; base roads that are gone are closed.
@@ -180,6 +196,13 @@ export function diffAgainstBase(base: GraphJSON, live: GraphJSON): DiffResult {
         if (planKey(plan) !== planKey(expected)) plans[nodeId] = plan ? clonePlan(plan) : null;
     }
 
+    // Banned turns. As with plans, a closed road is also taken out of the base's list.
+    const bans: Record<string, BannedTurn[]> = {};
+    for (const [nodeId, list] of liveBans) {
+        const wasList = withoutBansOn(baseNodes.get(nodeId)?.bannedTurns, closedSet) ?? [];
+        if (bansKey(list) !== bansKey(wasList)) bans[nodeId] = cloneBans(list);
+    }
+
     // Trips.
     const baseTrips = new Map((base.demand ?? []).map((d) => [pairKey(d.from, d.to), d]));
     const liveTrips = new Map((live.demand ?? []).map((d) => [pairKey(d.from, d.to), d]));
@@ -195,6 +218,7 @@ export function diffAgainstBase(base: GraphJSON, live: GraphJSON): DiffResult {
 
     const overrides: ScenarioOverrides = { lights, speeds, closed, demand };
     if (Object.keys(plans).length > 0) overrides.plans = plans;
+    if (Object.keys(bans).length > 0) overrides.bans = bans;
     return { ok: true, overrides };
 }
 
@@ -234,6 +258,14 @@ export function listChanges(base: GraphJSON, overrides: ScenarioOverrides): Chan
             text: plan
                 ? `Signal plan at ${name(nodeId)}: ${plan.phases.length} ${plan.phases.length === 1 ? 'phase' : 'phases'}, ${cycleSeconds(plan)} s cycle`
                 : `Signal plan at ${name(nodeId)}: automatic`,
+        });
+    }
+    for (const [nodeId, list] of Object.entries(overrides.bans ?? {})) {
+        lines.push({
+            text:
+                list.length === 0
+                    ? `Banned turns at ${name(nodeId)}: none`
+                    : `Banned turns at ${name(nodeId)}: ${list.length}`,
         });
     }
     for (const [edgeId, speed] of Object.entries(overrides.speeds)) {
@@ -297,6 +329,18 @@ export function sanitiseOverrides(
                 if (read) (overrides.plans ??= {})[nodeId] = read;
                 else dropped++;
             }
+        }
+    }
+    if (isObject(raw.bans)) {
+        for (const [nodeId, list] of Object.entries(raw.bans)) {
+            if (!nodeIds.has(nodeId)) {
+                dropped++;
+                continue;
+            }
+            // Which roads belong to which junction is checked when the map is built from it.
+            const read = readBannedTurns(list, { inEdgeIds: edgeIds, outEdgeIds: edgeIds });
+            dropped += read.dropped;
+            (overrides.bans ??= {})[nodeId] = read.bans;
         }
     }
     if (isObject(raw.speeds)) {

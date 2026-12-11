@@ -1,3 +1,4 @@
+import { isTurnBanned } from './bannedTurns';
 import { edgeEndHeading } from './geometry';
 import type { Edge, Node } from './graph';
 import { getCardinalDirection, getPhaseGreenSeconds, groupEdgesIntoPhases } from './phaseGroups';
@@ -47,8 +48,22 @@ export function possibleMovements(node: Node, incoming: readonly Edge[]): Moveme
         for (const outEdge of node.edges) {
             const turn = classifyTurn(inEdge, outEdge);
             if (turn === 'uturn' && !deadEnd) continue;
+            // A banned turn (OSM-09) is not a movement: the automatic plan leaves it out and the
+            // plan editor does not offer it.
+            if (isTurnBanned(node, inEdge.id, outEdge.id)) continue;
             out.push({ inEdge, outEdge, turn });
         }
+    }
+    return out;
+}
+
+/** The turns banned at a node whose roads are still there, in the order they were banned. */
+export function bannedMovements(node: Node, incoming: readonly Edge[]): MovementEdges[] {
+    const out: MovementEdges[] = [];
+    for (const [fromId, toId] of node.bannedTurns ?? []) {
+        const inEdge = incoming.find((e) => e.id === fromId);
+        const outEdge = node.edges.find((e) => e.id === toId);
+        if (inEdge && outEdge) out.push({ inEdge, outEdge, turn: classifyTurn(inEdge, outEdge) });
     }
     return out;
 }
