@@ -3,8 +3,10 @@ import type { Graph } from '../../sim';
 import { byId } from '../dom';
 import type { Renderer } from '../renderer';
 import { clearFieldErrors, readField } from './fields';
+import { describeNode, describeRoad, nodeName } from './names';
 import { readPhaseInputs, renderPhaseInputs } from './phases';
 import type { SelectionModel } from './selection';
+import { showMessage } from './status';
 
 /**
  * The Selection panel: the message line, the node form and the road form. It shows whatever the
@@ -29,16 +31,22 @@ export class Inspector {
         private readonly selection: SelectionModel
     ) {
         selection.subscribe(() => this.render());
-        this.nodeType.addEventListener('change', () => this.toggleNodeFields());
+        this.nodeType.addEventListener('change', () => {
+            this.toggleNodeFields();
+            showMessage('Not applied yet: press Update Node.');
+        });
         byId('btn-update-node').addEventListener('click', () => this.updateNode());
         byId('btn-update-edge').addEventListener('click', () => this.updateEdge());
         byId('btn-delete-node').addEventListener('click', () => this.deleteSelection());
         byId('btn-delete-edge').addEventListener('click', () => this.deleteSelection());
     }
 
-    /** Writes a message on the line under "Selection". */
-    setMessage(text: string): void {
-        this.details.innerText = text;
+    /** Says what is selected, in words ("Junction A (lights)"), on the line under "Selection". */
+    private describeSelection(): void {
+        const { node, edge } = this.selection;
+        if (node) this.details.textContent = describeNode(node);
+        else if (edge) this.details.textContent = describeRoad(edge);
+        else this.details.textContent = 'Nothing selected';
     }
 
     /** Shows the selection: fills in and reveals the matching form, or hides both. */
@@ -46,7 +54,7 @@ export class Inspector {
         clearFieldErrors();
         const { node, edge } = this.selection;
         if (node) {
-            this.setMessage(`Node selected: ${node.name || node.id}`);
+            this.describeSelection();
             this.nodeName.value = node.name;
             // A type the dropdown does not offer would leave it blank, so show "none" instead.
             const knownType = [...this.nodeType.options].some((o) => o.value === node.type);
@@ -56,14 +64,14 @@ export class Inspector {
             this.nodeControls.classList.remove('hidden');
             this.edgeControls.classList.add('hidden');
         } else if (edge) {
-            this.setMessage(`Edge selected: ${edge.id}`);
+            this.describeSelection();
             this.speedLimit.value = String(edge.speedLimit);
             this.edgeDirection.value = edge.pairedEdgeId ? 'two-way' : 'one-way';
             this.edgeControls.classList.remove('hidden');
             this.nodeControls.classList.add('hidden');
         } else {
             this.renderer.hoveredEdges = null;
-            this.setMessage('None');
+            this.describeSelection();
             this.edgeControls.classList.add('hidden');
             this.nodeControls.classList.add('hidden');
         }
@@ -103,7 +111,7 @@ export class Inspector {
             phaseChanges = phases.changes;
         }
         if (!valid) {
-            this.setMessage('Nothing was changed. Fix the highlighted fields and try again.');
+            showMessage('Nothing was changed. Fix the highlighted fields and try again.', 'error');
             return;
         }
 
@@ -114,7 +122,8 @@ export class Inspector {
         for (const [phaseEdges, seconds] of phaseChanges)
             setPhaseGreenSeconds(node, phaseEdges, seconds);
 
-        this.setMessage(`Node updated: ${node.name}`);
+        this.describeSelection();
+        showMessage(`${nodeName(node)} updated.`);
         // After the message above, so a reset notice from the engine is not overwritten.
         this.graph.notifyChanged();
         this.renderer.draw();
@@ -129,7 +138,7 @@ export class Inspector {
             unit: 'km/h',
         });
         if (newSpeed === null) {
-            this.setMessage('Nothing was changed. Fix the highlighted field and try again.');
+            showMessage('Nothing was changed. Fix the highlighted field and try again.', 'error');
             return;
         }
         edge.speedLimit = newSpeed;
@@ -137,7 +146,8 @@ export class Inspector {
         const dir = this.edgeDirection.value;
         // One user action, so the listeners hear about it once, after the message below.
         this.graph.batch(() => {
-            let message = `Edge ${edge.id} updated.`;
+            let message = `${describeRoad(edge)} updated.`;
+            let kind: 'info' | 'warning' = 'info';
             if (dir === 'two-way' && !edge.pairedEdgeId) {
                 // Use the road that already runs the other way, or make one. This road's shape wins.
                 const reverse =
@@ -145,7 +155,8 @@ export class Inspector {
                     edge.endNode.edges.find((e) => e.endNode === edge.startNode);
                 if (!reverse || !this.graph.pairEdges(edge, reverse)) {
                     this.edgeDirection.value = 'one-way';
-                    message = `Edge ${edge.id} updated, but it stays one-way because the road coming back could not be joined to it.`;
+                    kind = 'warning';
+                    message = `${describeRoad(edge)} updated, but it stays one-way because the road coming back could not be joined to it.`;
                 }
             } else if (dir === 'one-way' && edge.pairedEdgeId) {
                 // Remove the reverse road. removeEdge clears this road's pairedEdgeId.
@@ -160,7 +171,8 @@ export class Inspector {
                 if (paired) paired.speedLimit = newSpeed;
             }
 
-            this.setMessage(message);
+            this.describeSelection();
+            showMessage(message, kind);
             // Make sure a notification goes out even when only the speed changed.
             this.graph.notifyChanged();
         });
@@ -196,7 +208,15 @@ export class Inspector {
             return false;
         }
 
-        // Clear the selection first: the engine may report a reset in the selection panel.
+        // Say what went before the delete, so a reset notice from the engine is not overwritten.
+        showMessage(
+            node
+                ? `${nodeName(node)} deleted.`
+                : edge?.pairedEdgeId
+                  ? 'Two-way road deleted.'
+                  : 'Road deleted.'
+        );
+        // Clear the selection first: the engine may report a reset in the status area.
         this.selection.clear();
         if (node) {
             this.graph.removeNode(node);

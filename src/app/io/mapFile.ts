@@ -1,4 +1,5 @@
 import type { Graph, MapView } from '../../sim';
+import { showMessage } from '../ui/status';
 
 /** Saves the map as traffic_map.json (the browser's download). Stores the current view in it. */
 export function exportMap(graph: Graph, view: MapView): void {
@@ -37,28 +38,31 @@ export function importMap(input: HTMLInputElement, graph: Graph, hooks: ImportHo
     reader.onload = () => {
         try {
             const text = reader.result;
-            if (typeof text !== 'string') throw new Error('the file could not be read as text.');
+            if (typeof text !== 'string') throw new Error('The file could not be read as text.');
             const { warnings } = graph.fromJSON(text);
             hooks.onLoaded(warnings);
         } catch (err) {
-            alert('Failed to load map: ' + (err instanceof Error ? err.message : String(err)));
+            showMessage(
+                `The map was not loaded. ${err instanceof Error ? err.message : String(err)}`,
+                'error'
+            );
         } finally {
             // Reset file input so the same file can be chosen again
             input.value = '';
         }
     };
     reader.onerror = () => {
-        alert('Failed to load map: the file could not be read.');
+        showMessage('The map was not loaded. The file could not be read.', 'error');
         input.value = '';
     };
     reader.readAsText(file);
 }
 
-/** One line for the selection panel when a loaded map needed repairs, or null when it was clean. */
+/** One line for the status area when a loaded map needed repairs, or null when it was clean. */
 export function describeWarnings(warnings: string[]): string | null {
     if (warnings.length === 0) return null;
     const shown = warnings.slice(0, 3).join(' ');
     const more = warnings.length > 3 ? ` and ${warnings.length - 3} more` : '';
     const count = warnings.length === 1 ? '1 warning' : `${warnings.length} warnings`;
-    return `Loaded with ${count}: ${shown}${more}`;
+    return `Map loaded with ${count}: ${shown}${more}`;
 }

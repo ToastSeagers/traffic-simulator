@@ -21,25 +21,34 @@ function renderHelp(text: string): string {
         .replace(/\n\n/gim, '<p></p>');
 }
 
-/** The Help dialog: opens from the Help button, loads help.md each time, closes on X or backdrop. */
+/**
+ * The Help dialog: a native <dialog> shown with showModal(), so the browser traps Tab inside it,
+ * closes it on Escape and leaves the page behind it inert. Loads help.md each time it opens.
+ * Closing (X, Escape or a click on the backdrop) puts focus back on the Help button.
+ */
 export class HelpDialog {
-    private readonly modal = byId('readme-modal');
+    private readonly modal = byId<HTMLDialogElement>('readme-modal');
     private readonly content = byId('readme-content');
+    private readonly opener = byId('btn-readme');
 
     constructor() {
-        byId('btn-readme').addEventListener('click', () => this.open());
+        this.opener.addEventListener('click', () => this.open());
         byId('btn-close-modal').addEventListener('click', () => this.close());
+        // The dialog fills the screen's centre; a click on the dialog itself (not its content) is
+        // a click on the backdrop.
         this.modal.addEventListener('click', (e) => {
             if (e.target === this.modal) this.close();
         });
+        // Fires for the X, the backdrop and Escape alike.
+        this.modal.addEventListener('close', () => this.opener.focus());
     }
 
     get isOpen(): boolean {
-        return !this.modal.classList.contains('hidden');
+        return this.modal.open;
     }
 
     open(): void {
-        this.modal.classList.remove('hidden');
+        if (!this.modal.open) this.modal.showModal();
         fetch('./help.md')
             .then((res) => res.text())
             .then((text) => {
@@ -51,6 +60,6 @@ export class HelpDialog {
     }
 
     close(): void {
-        this.modal.classList.add('hidden');
+        this.modal.close();
     }
 }
