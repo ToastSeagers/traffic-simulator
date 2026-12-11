@@ -4,6 +4,7 @@ import { byId } from './dom';
 import { HISTORY_LIMIT, GraphHistory } from './history';
 import { ScenarioController } from './scenarios';
 import { ScenarioPanel } from './ui/scenarioPanel';
+import { FastRunPanel } from './ui/fastRun';
 import { describeWarnings, exportMap, importMap } from './io/mapFile';
 import type { MapManager } from './map';
 import type { Renderer } from './renderer';
@@ -99,6 +100,7 @@ export class UIManager {
         this.scenarios.subscribe(() => this.history.record());
         this.inspector.scenarioName = () => this.scenarios.active?.name ?? null;
         new ScenarioPanel(this.scenarios, (message) => this.afterScenarioSwitch(message));
+        new FastRunPanel(this.scenarios, graph);
 
         this.initEventListeners();
         graph.onChange(() => this.updateEmptyState());

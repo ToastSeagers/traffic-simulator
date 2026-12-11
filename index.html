@@ -99,6 +99,51 @@
                             <ul id="scenario-changes-list"></ul>
                         </details>
                     </div>
+                    <div class="fast-run" id="fast-run">
+                        <h2 class="fast-run-title">Fast run</h2>
+                        <div class="fast-run-fields">
+                            <div>
+                                <label for="fast-warmup" class="example-label">
+                                    Warm-up (min)
+                                </label>
+                                <input
+                                    type="number"
+                                    id="fast-warmup"
+                                    min="0"
+                                    max="1440"
+                                    step="1"
+                                    value="5"
+                                />
+                            </div>
+                            <div>
+                                <label for="fast-duration" class="example-label">
+                                    Run length (min)
+                                </label>
+                                <input
+                                    type="number"
+                                    id="fast-duration"
+                                    min="1"
+                                    max="1440"
+                                    step="1"
+                                    value="30"
+                                />
+                            </div>
+                        </div>
+                        <div class="fast-run-actions">
+                            <button id="btn-fast-run" type="button">Run now (fast)</button>
+                            <button id="btn-fast-cancel" type="button" hidden>Cancel</button>
+                        </div>
+                        <progress
+                            id="fast-progress"
+                            class="fast-progress"
+                            max="1"
+                            value="0"
+                            aria-label="Fast run progress"
+                            hidden
+                        ></progress>
+                        <p id="fast-message" class="fast-message" role="status"></p>
+                        <dl id="fast-result" class="fast-result" hidden></dl>
+                    </div>
                     <div class="file-actions">
                         <button id="btn-export">Export Map</button>
                         <button id="btn-import-trigger">Import Map</button>

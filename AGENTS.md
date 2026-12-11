@@ -66,6 +66,7 @@ src/
     junctions.ts          giving way where there is no signal (CORE-06): movements, ranks, conflicts from geometry, the pure canEnter check, the scan for approaching vehicles
     idm.ts                calculateIDM: the IDM car-following formula
     signals.ts            signal controllers and phase grouping
+    runner.ts             runSimulation(request, hooks): one headless run from project text, scenario id and seed, in chunks of 10 simulated seconds, with progress and cancel; the worker message types (EXP-02). The same code runs in Node tests and in the Worker, so results equal a main-thread run
     scenario.ts           scenarios as pure data: apply overrides to a base, diff a map against its base, read and validate scenarios from a file (EXP-01)
     graph.ts              Graph, Node, Edge; JSON save and load; MapFileError; splitEdge (joins a side road onto a road)
     geometry.ts           distances in metres, bearings (radians anticlockwise from east), edge length and position along an edge
@@ -110,6 +111,9 @@ src/
     loop.ts               pure loop maths: planSteps/planFrame (accumulator, step cap), SpeedMeter
     speedControl.ts       the speed buttons (1x, 5x, 20x, Max) and the achieved-speed line
     scenarios.ts          ScenarioController: base map, scenarios, the open one, where an edit goes, project file text (EXP-01; no DOM, tested)
+    headless.ts           runHeadless(request, onProgress) and runSeeds(base, seeds): start the Web Worker, progress, cancel (terminates it), a pool of up to min(4, cores - 1) workers with results in seed order; the worker is injected so tests use a fake (EXP-02)
+    headless.worker.ts    the thin worker shell: calls runSimulation, posts progress about 4 times a second, then the result or an error. Vite emits it to dist/assets/ (EXP-02)
+    ui/fastRun.ts         the Fast run box: warm-up and run length, Run now (fast), progress bar, Cancel, the result list (EXP-02)
     seedControl.ts        the run number box and its "Pick random" button (the app may use Math.random, the core may not)
     dom.ts                byId(): getElementById that throws when the element is missing
 tsconfig.sim.json         compiles src/sim with no DOM lib, so browser APIs there fail to compile
