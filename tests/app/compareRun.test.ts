@@ -34,6 +34,7 @@ const fake = (seed: number, delay: number): RunResult =>
             gridlocked: false,
             gridlockedAt: null,
             approaches: [],
+            byType: [],
             exits: [],
             waitingByNode: [],
             bottleneck: null,

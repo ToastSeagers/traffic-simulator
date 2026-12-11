@@ -5,9 +5,11 @@
  * Version 7 added the optional signal plan of a traffic light node (CORE-10): phases of movements with
  * their own green, amber and all-red times. A version 6 file has none and its lights run the automatic
  * plan, which behaves as they always did. Version 8 added the optional banned turns of a junction
- * (OSM-09): `[fromRoad, toRoad]` pairs that routing never uses. A file without them has none.
+ * (OSM-09): `[fromRoad, toRoad]` pairs that routing never uses. A file without them has none. Version 9
+ * added the optional vehicle mix of a trip (ADV-04): shares of cars, taxis, buses and trucks. A trip
+ * without one is all cars, so older files behave as they did.
  */
-export const MAP_FILE_VERSION = 8;
+export const MAP_FILE_VERSION = 9;
 /** The credit every map with imported roads carries (ODbL needs it). */
 export const OSM_ATTRIBUTION = '\u00a9 OpenStreetMap contributors';
 export const OSM_LICENSE = 'ODbL 1.0';
@@ -32,7 +34,8 @@ import { groupEdgesIntoPhases, DEFAULT_GREEN_SECONDS } from './phaseGroups';
 import { clonePlan, readSignalPlan, renamedRoads, withoutRoads } from './signalPlan';
 import { cloneBans, readBannedTurns, renamedBans, withoutBansOn } from './bannedTurns';
 import { DEFAULT_SEED, isValidSeed } from './rng';
-import { isValidRate, migrateInflowRates, pairKey } from './demand';
+import { normaliseMix } from './vehicleTypes';
+import { cloneTrip, isValidRate, migrateInflowRates, pairKey } from './demand';
 import { HIGHWAY_CLASSES } from './types';
 import type {
     BannedTurn,
@@ -292,7 +295,7 @@ export class Graph {
 
     /** Replaces the trips (copies them) and tells the listeners. */
     setDemand(entries: readonly DemandEntry[]): void {
-        this.demand = entries.map((e) => ({ from: e.from, to: e.to, vehPerHour: e.vehPerHour }));
+        this.demand = entries.map(cloneTrip);
         this.notifyChanged();
     }
 
@@ -522,7 +525,7 @@ export class Graph {
             nodeCounter: this.nodeCounter,
             edgeCounter: this.edgeCounter,
             run: { seed: this.run.seed },
-            demand: this.demand.map((d) => ({ from: d.from, to: d.to, vehPerHour: d.vehPerHour })),
+            demand: this.demand.map(cloneTrip),
         };
 
         for (const node of this.nodes.values()) {
@@ -958,7 +961,24 @@ export class Graph {
                         warnings.push(`${label} was skipped because that trip is listed twice.`);
                     } else {
                         seen.add(pairKey(d.from, d.to));
-                        demand.push({ from: d.from, to: d.to, vehPerHour: d.vehPerHour });
+                        const trip: DemandEntry = {
+                            from: d.from,
+                            to: d.to,
+                            vehPerHour: d.vehPerHour,
+                        };
+                        if (d.mix !== undefined && d.mix !== null) {
+                            const mix = normaliseMix(d.mix);
+                            if (mix) trip.mix = mix;
+                            else if (
+                                !isObject(d.mix) ||
+                                Object.keys(d.mix).some((k) => k !== 'car')
+                            ) {
+                                warnings.push(
+                                    `${label} had a vehicle mix that could not be read, so it was set to all cars.`
+                                );
+                            }
+                        }
+                        demand.push(trip);
                     }
                 });
             } else {

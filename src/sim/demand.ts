@@ -3,6 +3,7 @@ import { DEFAULT_PARAMS } from './params';
 import type { Rng, RngStreams } from './rng';
 import { RouteCache } from './routing';
 import type { DemandEntry } from './types';
+import { normaliseMix } from './vehicleTypes';
 
 export type { DemandEntry } from './types';
 
@@ -20,6 +21,14 @@ export interface DemandProblem {
  * part of the contract: renaming one changes every seeded result.
  */
 export const demandStream = (from: string, to: string): string => `demand:${from}>${to}`;
+
+/** A copy of a trip with its own mix object (and no `mix` field when it is all cars). */
+export function cloneTrip(d: DemandEntry): DemandEntry {
+    const out: DemandEntry = { from: d.from, to: d.to, vehPerHour: d.vehPerHour };
+    const mix = normaliseMix(d.mix);
+    if (mix) out.mix = mix;
+    return out;
+}
 
 /** The key of a pair, used to find it again. */
 export const pairKey = (from: string, to: string): string => `${from}>${to}`;

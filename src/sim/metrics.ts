@@ -3,6 +3,8 @@ import type { Edge, Graph } from './graph';
 import { DEFAULT_PARAMS } from './params';
 import { getCardinalDirection } from './signals';
 import type { Vehicle } from './vehicle';
+import { VEHICLE_TYPES } from './vehicleTypes';
+import type { VehicleType, VehicleTypeId } from './vehicleTypes';
 
 /*
  * Metrics (CORE-11; design sim-core.md section 16).
@@ -54,6 +56,11 @@ import type { Vehicle } from './vehicle';
  * any node or completed its trip. It stays set for the rest of the run and the averages are
  * still reported.
  *
+ * By type (ADV-04). The same figures again for each vehicle type: vehicles of that type made and
+ * completed in the window, the mean journey time (completedAt - generatedAt, as above) of those that
+ * completed, and the mean delay over the approach crossings of that type (the delay above, so a
+ * truck held to 80 km/h is not delayed by its own cap). Types that have not appeared are left out.
+ *
  * Bottleneck (the "worst approach"). The approach with the highest mean delay in the window,
  * among approaches that served at least 5 vehicles. None before that.
  */
@@ -85,6 +92,21 @@ export interface ApproachMetrics {
     meanDelay: number | null;
     meanQueue: number | null;
     maxQueue: number;
+}
+
+/** The figures after the warm-up for one vehicle type (ADV-04). */
+export interface TypeMetrics {
+    id: VehicleTypeId;
+    /** Plain name, for example "Minibus taxi". */
+    label: string;
+    /** Made after the warm-up. */
+    generated: number;
+    /** Completed their trip after the warm-up. */
+    completed: number;
+    /** s, completedAt - generatedAt, over those that completed. */
+    meanTravelTime: number | null;
+    /** s, mean delay over this type's approach crossings after the warm-up. */
+    meanDelay: number | null;
 }
 
 /** What the dashboard and the Fast run show. Plain numbers and text only: it crosses the worker boundary. */
@@ -127,6 +149,8 @@ export interface SimMetrics {
     gridlocked: boolean;
     gridlockedAt: number | null;
     approaches: ApproachMetrics[];
+    /** One entry for each vehicle type that has appeared in the run, in the order of the type table. */
+    byType: TypeMetrics[];
     exits: { nodeId: string; name: string; completed: number; perHour: number | null }[];
     waitingByNode: { nodeId: string; name: string; waiting: number }[];
     bottleneck: { edgeId: string; nodeId: string; label: string; meanDelay: number } | null;
@@ -160,6 +184,26 @@ export interface MetricsView {
     /** Entry road id to the vehicles waiting there. */
     entryQueues: ReadonlyMap<string, readonly unknown[]>;
 }
+
+/** What is added up for one vehicle type. */
+interface TypeSums {
+    appeared: boolean;
+    generated: number;
+    completed: number;
+    travelSum: number;
+    delaySum: number;
+    served: number;
+}
+
+const newTypeSums = (): TypeSums[] =>
+    VEHICLE_TYPES.map(() => ({
+        appeared: false,
+        generated: 0,
+        completed: 0,
+        travelSum: 0,
+        delaySum: 0,
+        served: 0,
+    }));
 
 interface Approach {
     edge: Edge;
@@ -201,6 +245,7 @@ export class MetricsCollector {
     private delaySum = 0;
     private served = 0;
     private exitCounts: Map<string, number> = new Map();
+    private typeSums: TypeSums[] = newTypeSums();
 
     private lastProgressAt = 0;
     private gridlockedAt: number | null = null;
@@ -234,6 +279,7 @@ export class MetricsCollector {
         this.distance = this.vehicleSeconds = 0;
         this.delaySum = this.served = 0;
         this.exitCounts.clear();
+        this.typeSums = newTypeSums();
         this.lastProgressAt = 0;
         this.gridlockedAt = null;
         this.series = emptySeries();
@@ -297,9 +343,18 @@ export class MetricsCollector {
     // --- Hooks, called by the physics -------------------------------------------------------
 
     /** A trip was made and joined its entry queue. */
-    onGenerated(t: number): void {
+    onGenerated(t: number, type?: VehicleType): void {
         this.generated++;
         if (this.measuring(t)) this.wGenerated++;
+        const sums = this.sumsFor(type);
+        sums.appeared = true;
+        if (this.measuring(t)) sums.generated++;
+    }
+
+    /** The running totals of a type (cars when none is given). */
+    private sumsFor(type: VehicleType | undefined): TypeSums {
+        const index = type === undefined ? 0 : typeIndex(type);
+        return this.typeSums[index];
     }
 
     /** A vehicle came onto the roads. */
@@ -326,6 +381,9 @@ export class MetricsCollector {
             this.delaySum += delay;
             this.delaySumThisSecond += delay;
             this.delayCountThisSecond++;
+            const sums = this.sumsFor(v.type);
+            sums.delaySum += delay;
+            sums.served++;
         }
         v.edgeEnteredAt = t;
     }
@@ -338,6 +396,9 @@ export class MetricsCollector {
         if (!this.measuring(t)) return;
         this.wCompleted++;
         this.travelSum += t - v.generatedAt;
+        const sums = this.sumsFor(v.type);
+        sums.completed++;
+        sums.travelSum += t - v.generatedAt;
         this.travelNetSum += t - v.enteredAt;
         this.stopsSum += v.stops;
         this.exitCounts.set(destinationId, (this.exitCounts.get(destinationId) ?? 0) + 1);
@@ -553,6 +614,20 @@ export class MetricsCollector {
             gridlocked: this.gridlockedAt !== null,
             gridlockedAt: this.gridlockedAt,
             approaches,
+            byType: VEHICLE_TYPES.flatMap((type, i) => {
+                const sums = this.typeSums[i];
+                if (!sums.appeared) return [];
+                return [
+                    {
+                        id: type.id,
+                        label: type.label,
+                        generated: sums.generated,
+                        completed: sums.completed,
+                        meanTravelTime: mean(sums.travelSum, sums.completed),
+                        meanDelay: mean(sums.delaySum, sums.served),
+                    },
+                ];
+            }),
             exits,
             waitingByNode: [...waitingByNode].map(([nodeId, waiting]) => ({
                 nodeId,
@@ -570,6 +645,12 @@ export class MetricsCollector {
                     : null,
         };
     }
+}
+
+const TYPE_INDEX = new Map(VEHICLE_TYPES.map((t, i) => [t.id, i]));
+
+function typeIndex(type: VehicleType): number {
+    return TYPE_INDEX.get(type.id) ?? 0;
 }
 
 function emptySeries(): MetricSeries {

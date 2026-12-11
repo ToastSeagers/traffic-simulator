@@ -3,6 +3,8 @@
  * Names follow docs/design/sim-core.md section 5.
  */
 
+import type { VehicleMix } from './vehicleTypes';
+
 /** A position on the ground, in degrees. */
 export interface LatLng {
     lat: number;
@@ -144,6 +146,11 @@ export interface DemandEntry {
     from: string;
     to: string;
     vehPerHour: number;
+    /**
+     * Added in version 9 (ADV-04): the share of this trip's vehicles by type, as fractions adding
+     * up to 1, for example `{ car: 0.8, taxi: 0.15, heavyTruck: 0.05 }`. Absent means all cars.
+     */
+    mix?: VehicleMix;
 }
 
 /** Settings of a run, saved with the map. */

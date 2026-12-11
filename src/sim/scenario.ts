@@ -1,5 +1,6 @@
 import { Graph } from './graph';
-import { isValidRate, pairKey } from './demand';
+import { cloneTrip, isValidRate, pairKey } from './demand';
+import { normaliseMix, sameMix } from './vehicleTypes';
 import { isValidSeed } from './rng';
 import { LIMITS } from './validate';
 import { bansKey, cloneBans, readBannedTurns, withoutBansOn } from './bannedTurns';
@@ -104,11 +105,11 @@ export function applyScenarioJSON(
     }
 
     const trips = new Map<string, DemandEntry>();
-    for (const d of out.demand ?? []) trips.set(pairKey(d.from, d.to), { ...d });
+    for (const d of out.demand ?? []) trips.set(pairKey(d.from, d.to), cloneTrip(d));
     for (const d of demand) {
         const key = pairKey(d.from, d.to);
         if (d.vehPerHour === 0) trips.delete(key);
-        else trips.set(key, { ...d });
+        else trips.set(key, cloneTrip(d));
     }
     out.demand = [...trips.values()];
     return out;
@@ -208,8 +209,9 @@ export function diffAgainstBase(base: GraphJSON, live: GraphJSON): DiffResult {
     const liveTrips = new Map((live.demand ?? []).map((d) => [pairKey(d.from, d.to), d]));
     const demand: DemandEntry[] = [];
     for (const [key, d] of liveTrips) {
-        if (baseTrips.get(key)?.vehPerHour !== d.vehPerHour) {
-            demand.push({ from: d.from, to: d.to, vehPerHour: d.vehPerHour });
+        const was = baseTrips.get(key);
+        if (was?.vehPerHour !== d.vehPerHour || !sameMix(was.mix, d.mix)) {
+            demand.push(cloneTrip(d));
         }
     }
     for (const [key, d] of baseTrips) {
@@ -274,11 +276,20 @@ export function listChanges(base: GraphJSON, overrides: ScenarioOverrides): Chan
     for (const edgeId of overrides.closed) {
         lines.push({ text: `${road(edgeId)}: closed`, reopenEdgeId: edgeId });
     }
+    const baseTrips = new Map((base.demand ?? []).map((d) => [pairKey(d.from, d.to), d]));
     for (const d of overrides.demand) {
         const trip = `Trips from ${name(d.from)} to ${name(d.to)}`;
+        const was = baseTrips.get(pairKey(d.from, d.to));
+        const mix = sameMix(was?.mix, d.mix)
+            ? ''
+            : d.mix
+              ? ', different vehicle mix'
+              : ', all cars';
         lines.push({
             text:
-                d.vehPerHour === 0 ? `${trip}: none` : `${trip}: ${d.vehPerHour} vehicles an hour`,
+                d.vehPerHour === 0
+                    ? `${trip}: none`
+                    : `${trip}: ${d.vehPerHour} vehicles an hour${mix}`,
         });
     }
     return lines;
@@ -374,7 +385,10 @@ export function sanitiseOverrides(
                 !seen.has(pairKey(d.from, d.to))
             ) {
                 seen.add(pairKey(d.from, d.to));
-                overrides.demand.push({ from: d.from, to: d.to, vehPerHour: d.vehPerHour });
+                const trip: DemandEntry = { from: d.from, to: d.to, vehPerHour: d.vehPerHour };
+                const mix = normaliseMix(d.mix);
+                if (mix) trip.mix = mix;
+                overrides.demand.push(trip);
             } else dropped++;
         }
     }
