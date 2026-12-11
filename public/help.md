@@ -12,6 +12,16 @@ Short messages (saved, deleted, a map that would not load) appear in a line unde
 
 ---
 
+## Searching for a place
+
+Type a suburb, town or street into **Search for a place** at the top left of the map and press **Enter** or the **Search** button. Pick one of the results (up to five) and the map moves there. Searching is limited to South Africa.
+
+- The search runs only when you press Enter or Search, not as you type, and it waits at least a second between searches.
+- Only the text you typed is sent, to the free Nominatim search service run by OpenStreetMap. Your map, your roads and your position are not sent. Your browser also tells the service which website the request came from, as it does for every web request.
+- Search by Nominatim, © OpenStreetMap contributors.
+- Results are remembered in your browser, so searching for the same place again sends nothing.
+- If the service refuses a request, the box says "Search is unavailable right now" and stops trying for an hour. Panning and zooming the map still work.
+
 ## Building the Road Network (Edit Mode)
 
 In **Edit Mode**, you interact directly with the map to draw your network.

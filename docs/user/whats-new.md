@@ -14,6 +14,7 @@ This page lists the changes you can see in the Traffic Simulator, newest first. 
 
 ## 11 December 2026
 
+- **Search for a place.** Type a suburb, town or street into the box at the top left of the map, press Enter, and pick a result to move the map there. Only the text you typed is sent to OpenStreetMap's Nominatim search, and only when you press Enter or Search.
 - **Easier curve editing.** A selected road shows a small + in the middle of each part: drag it to add a bend point and shape the road at once. Double-click a blue dot, or select it and press Delete or Remove bend point, to take it away. Each of these is one undo step, and on a two-way road both directions change together.
 - **Undo and redo.** Press Undo (or Ctrl+Z, Cmd+Z on a Mac) to take back your last change, and Redo (Ctrl+Shift+Z or Ctrl+Y) to put it back. A whole drag of a node or bend point is one step, and so is pressing Update Node or Update Road. You can go back 100 steps. Because of this, deleting a node or road, and importing a map, no longer ask "are you sure?". They tell you that Undo brings it back.
 - **Keyboard shortcuts.** V picks the Select tool, D the Draw Road tool, 1 and 2 switch between Edit and Simulation Mode, Space starts or pauses a run, Ctrl+S exports the map and Ctrl+O imports one. Press ? (or the Shortcuts button) to see the whole list. Keys do nothing while you are typing in a box, and each button's tooltip shows its key.

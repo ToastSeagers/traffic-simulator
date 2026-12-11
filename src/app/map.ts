@@ -152,6 +152,11 @@ export class MapManager {
         }
     }
 
+    /** Moves the map to show an area (Leaflet bounds: [[south, west], [north, east]]). */
+    fitBounds(bounds: [[number, number], [number, number]]): void {
+        this.map.fitBounds(bounds, { padding: [40, 40], maxZoom: 18 });
+    }
+
     /** Tells Leaflet its container changed size. */
     invalidateSize(): void {
         this.map.invalidateSize();

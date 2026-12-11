@@ -283,6 +283,40 @@
 
             <!-- Map & Canvas Container -->
             <main id="map-container">
+                <form id="place-search" class="place-search" role="search" autocomplete="off">
+                    <div class="place-search-row">
+                        <label for="place-search-input" class="visually-hidden">
+                            Search for a place
+                        </label>
+                        <input
+                            type="search"
+                            id="place-search-input"
+                            placeholder="Search for a place"
+                            maxlength="200"
+                            enterkeyhint="search"
+                        />
+                        <button type="submit" id="place-search-button">Search</button>
+                    </div>
+                    <p
+                        id="place-search-status"
+                        class="place-search-status"
+                        role="status"
+                        hidden
+                    ></p>
+                    <ul id="place-search-results" class="place-search-results" hidden></ul>
+                    <p class="place-search-credit">
+                        Search by
+                        <a href="https://nominatim.org" target="_blank" rel="noopener">Nominatim</a
+                        >, &copy;
+                        <a
+                            href="https://www.openstreetmap.org/copyright"
+                            target="_blank"
+                            rel="noopener"
+                            >OpenStreetMap</a
+                        >
+                        contributors
+                    </p>
+                </form>
                 <div
                     id="leaflet-map"
                     tabindex="0"
