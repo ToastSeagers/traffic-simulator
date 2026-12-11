@@ -36,7 +36,9 @@ Run from the repo root. Needs Node.js 22.12 or newer in the 22 line, or Node.js 
 |---|---|
 | `npm install` | Install dependencies |
 | `npm run dev` | Vite dev server with hot reload |
-| `npm run build` | Production build into `dist/` |
+| `npm run build` | Production build into `dist/`: Vite first (it empties `dist/`), then the user guide into `dist/docs/` (DOC-13) |
+| `npm run docs` | Build only the guide: `docs/user/*.md` into `dist/docs/` (a few seconds, no Vite) |
+| `npm run docs:serve` | Build the guide, serve it at http://localhost:4174/docs/ and rebuild when a guide file changes. `npm run dev` also serves `/docs/`, from whatever `npm run docs` last wrote |
 | `npm run preview` | Serve the built `dist/` locally |
 | `npm test` | Run Vitest once (`vitest run`) |
 | `npm run test:watch` | Vitest in watch mode |
@@ -45,6 +47,9 @@ Run from the repo root. Needs Node.js 22.12 or newer in the 22 line, or Node.js 
 | `npm run format` | Prettier, writes changes (4-space indent, single quotes, 100 columns; Markdown is not formatted) |
 | `npm run format:check` | Prettier check only. Must exit 0 |
 | `npm run bench` | Headless benchmark of `src/sim` (CORE-12): `scripts/bench.mjs` bundles `scripts/bench.ts` with Vite and runs it in Node. A fixed 16-junction, 36-road grid (two signals, six priority junctions, eight entry and exit points, seed 20261212) is loaded to about 1,500 cars and run for 600 simulated seconds, three times. It prints steps a second (quote the median), cars in the system, journeys completed and a **digest** of the final state at full precision. The digest must be identical before and after any optimisation: if it changes, so do seeded results. `--runs N` sets the number of runs; `BENCH_RATE` and `BENCH_SPACING` change the load. Timings drift 20% or more with other work on the machine, so compare two builds by alternating runs, not by running one after the other |
+| `npm run deploy:dry` | Builds, then lists every file a first deploy would upload (`scripts/deploy.mjs --dry-run`). **Never connects and needs no credentials.** Add `-- --remote` to also connect read-only and compare with the server's manifest |
+| `npm run deploy` | Tests, type check, build, writes `dist/version.json`, uploads only changed files to 1-grid over FTPS, then runs a smoke test. **Only with Toast's go-ahead.** Flags: `--no-build`, `--full`, `--prune`, `--allow-empty`, `--skip-checks`, `--allow-dirty` |
+| `npm run check:live` | Only HTTP requests to https://traffic.seagers.co.za: the http to https redirect, the security headers, cache headers, `/help.md`, `/favicon.ico` and that `/.deploy-manifest.json` is hidden. Prints one line per check, exits 1 if any fail. Run at the end of `npm run deploy`. Against the April build it fails on the missing headers, which is expected until the first deploy |
 | `deploy:dry`, `deploy` | Not added yet (OPS-02) |
 
 Only the commands marked as existing are real: do not claim others run.
@@ -137,7 +142,10 @@ src/
       bans.ts             the Banned turns list in the node panel (OSM-09): turns in plain words, Allow, and Ban a turn; reuses the plan editor's classes
       demand.ts           "Where do cars from here go?": the trip rows of a spawn/exit point, each with its folded vehicle mix editor
       fields.ts           number field checks and the messages under them
-      mapInput.ts         pointer handling on the map: select, drag, bend points, draw roads (preview line, snapping, joining onto a road: UX-17)
+      mapInput.ts         Pointer Events on the map container (capture phase, so a press on a junction or bend point is the app's and Leaflet does not pan; a second finger ends the drag): select, drag, bend points, `addCurvePointToSelectedRoad`, draw roads (preview line, snapping, joining onto a road: UX-17)
+      layoutMode.ts       pure (UX-05): `layoutFor(width)` (phone under 700 px, tablet to 999, desktop), `editLocked` (narrow and coarse pointer and no "Edit anyway"), the media query strings. The widths must match the `@media` blocks at the end of index.css
+      phoneLayout.ts      the bottom sheet on phones: the `#btn-sheet-toggle` button (aria-expanded, controls `#ui-panel-body`), `data-sheet` and `.phone-locked` on `#app`, and the "Edit anyway" gate (`#edit-gate`). Anything that draws or drags roads carries the class `needs-edit`, which `.phone-locked` hides
+      touchTargets.ts     pure: hit reach (junction and bend point 22 px, road 16 px) and drawn handle sizes for a coarse pointer; a mouse keeps 13, 10 and half the road width plus 5
       drawSnap.ts         pure: what a Draw Road click would hit (junction, road or ground) within 12 px
       roadScale.ts        pure: pixels per metre, car and road sizes, and the side-by-side offset of two-way roads (UX-04; drawing only); `roadStyle(ppm, twoWay, lanes)`, `laneCentrePx` and `laneDividersPx` for roads with more than one lane (ADV-01)
       status.ts           showMessage(): the status line under Help (replaces alert); tool hints
@@ -185,6 +193,7 @@ src/
     ui/exportActions.ts   the "Map name for downloads and reports" field in the panel (EXP-05)
     seedControl.ts        the run number box and its "Pick random" button (the app may use Math.random, the core may not)
     dom.ts                byId(): getElementById that throws when the element is missing
+scripts/build-docs.mjs    builds the guide (DOC-13): `docs/user/*.md` to `dist/docs/*.html` with remark; pure helpers in scripts/docs/lib.mjs (tested in tests/scripts/), look and search in scripts/docs/assets/ (docs.css, docs.js)
 tsconfig.sim.json         compiles src/sim with no DOM lib, so browser APIs there fail to compile
 public/                   copied as is into the build (includes help.md, the in-app Help text)
 examples/                 kenilworth-murray-road.json, the map the golden test and boundary test run on
@@ -283,6 +292,17 @@ Any change a user can see, or that changes what a number means, must update `doc
 
 `docs/user/` holds the guide (DOC-01 set up the plan and skeleton). Where it lives and why is in `docs/user/about-these-docs.md` and `docs/decisions.md`. **Read `docs/user/STYLE.md` before writing or editing any page**: it has the writing rules, front matter, banners and verification comments. Most pages are still stubs with `status: planned`; `whats-new.md` and `about-these-docs.md` are complete. The in-app Help text in `public/help.md` is updated in the same branch.
 
+### How the guide is built (DOC-13)
+
+`scripts/build-docs.mjs` turns every `docs/user/*.md` into `dist/docs/<name>.html`. It skips `STYLE.md`, `_sources.json` and any file starting with `_`. Rules it applies, so write pages to match:
+
+- Front matter needs `title`, `status` (`ready`, `partial`, `planned`) and `applies_to`, or the build fails. `needs` and `last_verified` feed the banner and header. Optional: `numbers: false` (or `true`) to drop (or force) the "What the numbers mean" banner (it is on every page except `index`, page 11, glossary, about and what's new), and `print: landscape` (or `portrait`; the count sheet is landscape by default).
+- The page's own first `# H1` is dropped: the front matter `title` is the heading. Headings get GitHub-style ids (`## Cycle length` is `#cycle-length`) and a `#` link.
+- `<!-- ... -->` comments are removed from the output. Links to `other-page.md#id` become `other-page.html#id`; a link to a page or file that does not exist fails the build; a link to a missing heading only warns. Links to `STYLE.md` or `../decisions.md` go to GitHub.
+- `img/` and `examples/` under `docs/user/` are copied. The contents order comes from the file names: `index`, the numbered pages by number, the appendices, then the support pages (the lists are in `scripts/docs/lib.mjs`).
+- The search box reads `search-index.json` (titles and headings) and needs JavaScript; everything else works without it.
+- Look: `scripts/docs/assets/docs.css`, dark by default and light when the reader's system asks, colours copied from `index.css`. No external fonts or requests.
+
 ## Git and secrets
 
 - Commit as the repo-local git identity. **Do not change git config.**
@@ -292,7 +312,16 @@ Any change a user can see, or that changes what a number means, must update `doc
 
 ## Deployment
 
-The site is uploaded by hand to 1-grid today. OPS tasks will add `npm run deploy` (and `deploy:dry`). Once that exists, deploy only through it, never by dragging files. **Never deploy without the owner's go-ahead.**
+Deploy **only** with `npm run deploy` (`npm run deploy:dry` first), never by dragging files, and **never without Toast's go-ahead**: the first deploy replaces the April app that is live today.
+
+1. `npm run deploy:dry` builds and lists what would be uploaded. It never connects to the server.
+2. `npm run deploy` runs `npm test` and `npm run typecheck`, refuses uncommitted changes or a `HEAD` that is not `origin/main` (`--allow-dirty` overrides), builds, writes `dist/version.json` (`commit` and `version`, no build time, so it only changes with the commit), reads the server's `.deploy-manifest.json`, uploads only changed files (`assets/`, other files, `index.html`, then `.htaccess` last) and writes the manifest.
+3. A smoke test then waits up to 30 s for the live `/`, the new bundle and `/version.json` to show the deployed commit, and runs `npm run check:live` (`scripts/check-live.mjs`).
+
+`public/.htaccess` (copied to `dist/.htaccess`) uses only directives the main site's `.htaccess` already proves on this server; its header comment lists what was left out and why. A bad one makes the whole subdomain return 500: delete the remote file by FTP and run `npm run deploy -- --full`. HSTS starts at one week and is raised to a year in a second deploy.
+4. `--prune` deletes only files an earlier deploy uploaded that are no longer in the build. Old hashed bundles are kept by default.
+
+Settings are in `.env.local` (git-ignored; keys in `.env.example`, names only): `FTP_HOST`, `FTP_USER`, `FTP_PASSWORD`, `FTP_REMOTE_DIR` (default `/`), `FTP_PORT`, `FTP_SECURE` (default explicit FTPS, never falls back to plain FTP). **Use the FTP account limited to the subdomain's folder** (see `docs/hosting.md`). The script refuses a remote folder holding `_next`, `wp-config.php`, `public_html` or `sitemap.xml`, and a non-empty one with neither `index.html` nor `assets/`. Do not read `.env.local`, do not print credentials, do not connect to the server unless Toast asked for a deploy. The pure parts (hashing, diff, exclusions, order, folder check) are in `scripts/deploy-core.mjs` and tested in `tests/scripts/`. Server facts and Toast's panel checklist: `docs/hosting.md`.
 
 ## Known issues
 
