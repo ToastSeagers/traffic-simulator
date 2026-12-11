@@ -4,13 +4,13 @@
     margin-top: 10px;
     padding: 10px;
     border: 1px solid var(--border-colour);
-    border-left: 3px solid var(--accent-colour);
-    border-radius: 4px;
+    border-left: 3px solid var(--stripe);
+    border-radius: var(--radius-1);
 }
 
 .fast-run-title {
     margin: 0 0 8px;
-    font-size: 0.95rem;
+    font-size: var(--fs-3);
 }
 
 .fast-run-fields {
@@ -48,9 +48,9 @@
 
 .fast-message {
     margin: 8px 0 0;
-    font-size: 0.8rem;
+    font-size: var(--fs-2);
     line-height: 1.4;
-    color: #bbb;
+    color: var(--text-3);
 }
 
 .fast-message:empty {
@@ -66,11 +66,11 @@
     grid-template-columns: 1fr auto;
     gap: 3px 8px;
     margin: 8px 0 0;
-    font-size: 0.85rem;
+    font-size: var(--fs-2);
 }
 
 .fast-result dt {
-    color: #ccc;
+    color: var(--text-2);
 }
 
 .fast-result dd {
@@ -90,7 +90,7 @@
 .export-actions button {
     flex: 1 1 auto;
     padding: 6px 8px;
-    font-size: 0.8rem;
+    font-size: var(--fs-2);
 }
 
 .compare-export {
@@ -109,7 +109,7 @@
 /* The Details box under a result: where it came from and how to repeat it (EXP-08). */
 .trace {
     margin-top: 10px;
-    font-size: 0.8rem;
+    font-size: var(--fs-2);
 }
 
 .trace summary {
@@ -122,7 +122,7 @@
 
 .trace-list dt {
     margin-top: 6px;
-    color: #ccc;
+    color: var(--text-2);
 }
 
 .trace-list dd {
@@ -132,11 +132,11 @@
 }
 
 .trace-list code {
-    font-size: 0.75rem;
+    font-size: var(--fs-1);
 }
 
 .trace-note {
     margin: 8px 0 0;
     line-height: 1.4;
-    color: #bbb;
+    color: var(--text-3);
 }

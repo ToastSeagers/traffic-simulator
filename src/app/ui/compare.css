@@ -4,20 +4,20 @@
     margin-top: 10px;
     padding: 10px;
     border: 1px solid var(--border-colour);
-    border-left: 3px solid var(--accent-colour);
-    border-radius: 4px;
+    border-left: 3px solid var(--stripe);
+    border-radius: var(--radius-1);
 }
 
 .compare-title {
     margin: 0 0 6px;
-    font-size: 0.95rem;
+    font-size: var(--fs-3);
 }
 
 .compare-hint {
     margin: 0 0 8px;
-    font-size: 0.8rem;
+    font-size: var(--fs-2);
     line-height: 1.4;
-    color: #bbb;
+    color: var(--text-3);
 }
 
 .compare-choices {
@@ -40,7 +40,7 @@
     align-items: center;
     gap: 8px;
     padding: 3px 0;
-    font-size: 0.85rem;
+    font-size: var(--fs-2);
     cursor: pointer;
 }
 
@@ -60,22 +60,22 @@
 
 .compare-results h3 {
     margin: 22px 0 8px;
-    font-size: 1.05rem;
+    font-size: var(--fs-4);
     color: var(--accent-colour);
 }
 
 .compare-setup {
     margin: 0 0 10px;
-    font-size: 0.9rem;
-    color: #ddd;
+    font-size: var(--fs-3);
+    color: var(--text-2);
 }
 
 .compare-warning {
     margin: 0 0 10px;
     padding: 8px 10px;
     border-left: 3px solid var(--warn-colour);
-    background: rgba(255, 183, 77, 0.08);
-    font-size: 0.85rem;
+    background: var(--warn-wash);
+    font-size: var(--fs-2);
     line-height: 1.45;
 }
 
@@ -87,7 +87,7 @@
 .compare-headline {
     margin: 0 0 6px;
     padding-left: 18px;
-    font-size: 0.95rem;
+    font-size: var(--fs-3);
     line-height: 1.5;
 }
 
@@ -99,7 +99,7 @@
     width: 100%;
     margin: 4px 0 10px;
     border-collapse: collapse;
-    font-size: 0.85rem;
+    font-size: var(--fs-2);
 }
 
 .compare-table th,
@@ -111,7 +111,7 @@
 }
 
 .compare-table thead th {
-    color: #ccc;
+    color: var(--text-2);
     font-weight: 600;
 }
 
@@ -139,8 +139,8 @@
 .compare-small {
     display: block;
     margin-top: 1px;
-    font-size: 0.75rem;
-    color: #aaa;
+    font-size: var(--fs-1);
+    color: var(--text-3);
 }
 
 .compare-verdict .compare-main {
@@ -175,13 +175,13 @@
 .compare-more > summary {
     cursor: pointer;
     padding: 4px 0;
-    font-size: 0.85rem;
-    color: #ccc;
+    font-size: var(--fs-2);
+    color: var(--text-2);
 }
 
 .compare-notes p {
     margin: 12px 0 0;
-    font-size: 0.8rem;
+    font-size: var(--fs-2);
     line-height: 1.5;
-    color: #aaa;
+    color: var(--text-3);
 }

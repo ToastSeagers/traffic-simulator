@@ -9,8 +9,18 @@
             content="Draw roads on a real map, set traffic-light timings and watch the queues form. A free, in-browser traffic simulator for testing local road changes."
         />
         <link rel="canonical" href="https://traffic.seagers.co.za/" />
-        <meta name="color-scheme" content="dark" />
-        <meta name="theme-color" content="#121212" />
+        <meta name="color-scheme" content="dark light" />
+        <meta name="theme-color" content="#0d1326" />
+        <!-- Applies the saved theme (or the system one on a first visit) before the first paint, so
+             there is no flash. Keep it in step with src/app/ui/theme.ts. -->
+        <script>
+            try {
+                var t = localStorage.getItem('theme');
+                if (t !== 'light' && t !== 'dark')
+                    t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+                document.documentElement.dataset.theme = t;
+            } catch (e) {}
+        </script>
         <link rel="icon" href="/favicon.ico" sizes="32x32" />
         <link rel="icon" href="/icon.svg" type="image/svg+xml" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -62,16 +72,22 @@
             <aside id="ui-panel" class="panel">
                 <header class="panel-header">
                     <h1>Traffic Simulator</h1>
-                    <!-- Phones only (CSS shows it below 700 px): opens and closes the bottom sheet -->
-                    <button
-                        id="btn-sheet-toggle"
-                        class="sheet-toggle"
-                        type="button"
-                        aria-expanded="true"
-                        aria-controls="ui-panel-body"
-                    >
-                        Hide panel
-                    </button>
+                    <div class="header-actions">
+                        <!-- Dark or light; the label says what a press switches to (theme.ts) -->
+                        <button id="btn-theme" type="button" aria-label="Switch to the light theme">
+                            Light
+                        </button>
+                        <!-- Phones only (CSS shows it below 700 px): opens and closes the bottom sheet -->
+                        <button
+                            id="btn-sheet-toggle"
+                            class="sheet-toggle"
+                            type="button"
+                            aria-expanded="true"
+                            aria-controls="ui-panel-body"
+                        >
+                            Hide panel
+                        </button>
+                    </div>
                 </header>
 
                 <div id="ui-panel-body" class="panel-body">
@@ -151,7 +167,9 @@
                                 </div>
                             </div>
                             <div class="fast-run-actions">
-                                <button id="btn-fast-run" type="button">Run now (fast)</button>
+                                <button id="btn-fast-run" class="btn-primary" type="button">
+                                    Run now (fast)
+                                </button>
                                 <button id="btn-fast-cancel" type="button" hidden>Cancel</button>
                             </div>
                             <progress
@@ -236,7 +254,9 @@
                                 </div>
                             </div>
                             <div class="fast-run-actions">
-                                <button id="btn-compare-run" type="button">Run comparison</button>
+                                <button id="btn-compare-run" class="btn-primary" type="button">
+                                    Run comparison
+                                </button>
                                 <button id="btn-compare-cancel" type="button" hidden>Cancel</button>
                                 <button id="btn-compare-show" type="button" hidden>
                                     Show results
@@ -261,7 +281,7 @@
                                 <p id="optimise-source" class="optimise-source"></p>
                             </div>
                             <div class="fast-run-actions">
-                                <button id="btn-optimise-run" type="button">
+                                <button id="btn-optimise-run" class="btn-primary" type="button">
                                     Find better timings
                                 </button>
                                 <button id="btn-optimise-cancel" type="button" hidden>
@@ -604,7 +624,7 @@
                     <section id="sim-tools" class="tools-section hidden">
                         <h2>Simulation Controls</h2>
                         <div class="sim-actions">
-                            <button id="btn-start">Start</button>
+                            <button id="btn-start" class="btn-primary">Start</button>
                             <button id="btn-pause">Pause</button>
                             <button id="btn-reset">Reset</button>
                         </div>
@@ -875,7 +895,9 @@
                     back.
                 </p>
                 <div class="welcome-footer">
-                    <button type="button" id="btn-share-open">Open project</button>
+                    <button type="button" id="btn-share-open" class="btn-primary">
+                        Open project
+                    </button>
                     <button type="button" id="btn-share-cancel" class="btn-help">
                         Keep my map
                     </button>
@@ -1039,7 +1061,9 @@
                     </fieldset>
                     <p id="calibration-free" class="calibration-note"></p>
                     <div class="fast-run-actions">
-                        <button id="btn-calibration-run" type="button">Calibrate drivers</button>
+                        <button id="btn-calibration-run" class="btn-primary" type="button">
+                            Calibrate drivers
+                        </button>
                     </div>
                     <div id="calibration-behaviour-result"></div>
                 </section>
