@@ -440,7 +440,12 @@ describe('a minor road joining a major road', () => {
             if (!m || !e.movementId.startsWith(g.edge('S', 'C').id)) continue;
             const previous = lastOfMovement.get(m.id);
             lastOfMovement.set(m.id, e.time);
-            const follows = previous !== undefined && e.time - previous < m.followUp + 1;
+            // The simulation decides on a predicted arrival, the best case from the car's speed
+            // then. A follower held up by the car just ahead of it across the node (CORE-16: it
+            // now follows that car instead of stopping at the line) arrives up to about a second
+            // later than predicted, so a crossing up to 2 s past the follow-up window still
+            // counted as following when the decision was made.
+            const follows = previous !== undefined && e.time - previous < m.followUp + 2;
             const required = follows ? m.criticalGap - m.followUp : m.criticalGap;
             const next = watch.events
                 .filter((o) => {

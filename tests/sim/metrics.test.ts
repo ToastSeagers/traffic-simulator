@@ -63,29 +63,34 @@ describe('delay (CORE-11)', () => {
      *     d1 = 0.5 * C * (1 - g/C)^2 / (1 - min(1, X) * g/C)
      * C is the cycle, g the effective green and X = q / (s * g/C). The formula assumes uniform
      * arrivals, so the test feeds one vehicle every 3600 / q seconds, not Poisson arrivals.
-     * Effective green = green + amber used as green (3 s) - start-up lost time (2 s), both from
-     * SARTSM Vol 3 s6.13.5 and the HCM default. The saturation flow s is the model's own, about
-     * 1,780 veh/h (design sim-core.md section 3).
+     * Effective green = green + amber used as green (3 s) - start-up lost time. The saturation
+     * flow s and the lost time are the model's own at 50 km/h, measured by physics.test.ts after
+     * CORE-16: 1,718 veh/h (headway 2.10 s) and 2.1 s (SARTSM Vol 3 s6.13.5 and the HCM: about
+     * 1,800 and 2 s).
      *
      * Why the tolerance is not 15% of d1 alone: d1 is a point-queue result. Cars join the queue
-     * and leave it without slowing down or speeding up. In the model (and on a real road) a car
-     * that stops brakes over v / b seconds and moves off over v / a seconds, which takes
-     * v / (2b) + v / (2a) longer than the point queue allows (half the time, because the car still
-     * covers ground while it brakes and accelerates). Every car that meets the queue pays it. The
-     * share that does is the effective red plus the time the queue takes to clear, over the
-     * cycle. So the expected delay is d1 + share * (v / 2b + v / 2a), and the test holds the
-     * measured figure to 15% of that. The assertion that the measured delay exceeds d1 (it must)
-     * and stays within 45% of it guards against the allowance hiding a real error.
+     * and leave it without slowing down. In the model (and on a real road) a car that stops
+     * brakes over v / b seconds, which takes v / (2b) longer than the point queue allows (half
+     * the time, because the car still covers ground while it brakes). Every car that meets the
+     * queue pays it. The share that does is the effective red plus the time the queue takes to
+     * clear, over the cycle. So the expected delay is d1 + share * v / (2b), and the test holds
+     * the measured figure to 15% of that. The time lost moving off is not added: it is the
+     * start-up lost time already taken out of the effective green. (Before CORE-16 the term
+     * v / (2a) was added as well. The queue then left the light at 2.6 s headways, slower than
+     * the HCM's, and the measured 14.9 s sat within 10% of the 16.5 s that gave. With the
+     * discharge matching the HCM the same term would count the moving-off loss twice.) The
+     * assertion that the measured delay exceeds d1 (it must) and stays within 45% of it guards
+     * against the allowance hiding a real error.
      */
-    it('matches the HCM uniform delay for a fixed-time light (plus the time lost braking and moving off)', () => {
+    it('matches the HCM uniform delay for a fixed-time light (plus the time lost braking)', () => {
         const green = 30;
         const sideGreen = 20;
         const amber = 3;
         const allRed = 2;
         const cycle = green + amber + allRed + sideGreen + amber + allRed;
-        const effectiveGreen = green + amber - 2;
+        const effectiveGreen = green + amber - 2.1;
         const effectiveRed = cycle - effectiveGreen;
-        const saturation = 1780;
+        const saturation = 1718;
         const q = 600; // veh/h
         const x = q / ((saturation * effectiveGreen) / cycle);
         const d1 =
@@ -98,7 +103,7 @@ describe('delay (CORE-11)', () => {
         const queueAtGreen = (q / 3600) * effectiveRed;
         const clearing = queueAtGreen / (saturation / 3600 - q / 3600);
         const shareStopping = (effectiveRed + clearing) / cycle;
-        const kinematicLoss = shareStopping * (v / (2 * driver.b) + v / (2 * driver.a));
+        const kinematicLoss = shareStopping * (v / (2 * driver.b));
         const expected = d1 + kinematicLoss;
 
         const { graph } = signalGraph(green, sideGreen);
@@ -116,7 +121,7 @@ describe('delay (CORE-11)', () => {
         const approach = must(sim.getMetrics().approaches.find((a) => a.edgeId === 'edge_0'));
         const measured = must(approach.meanDelay);
         console.log(
-            `CORE-11 HCM: d1 ${d1.toFixed(2)} s, expected with braking and moving off ${expected.toFixed(2)} s, measured ${measured.toFixed(2)} s`
+            `CORE-11 HCM: d1 ${d1.toFixed(2)} s, expected with braking ${expected.toFixed(2)} s, measured ${measured.toFixed(2)} s`
         );
         expect(approach.served).toBeGreaterThan(500);
         expect(measured).toBeGreaterThan(d1);

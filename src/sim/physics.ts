@@ -110,6 +110,7 @@ export class PhysicsEngine {
             edgeLength: (edge) => this.getEdgeLength(edge),
             edgeById: (id) => this.syncedGraph?.edges.get(id),
             lightState: (edge) => this.trafficLights.getState(edge),
+            maxDecel: DEFAULT_PARAMS.vehicle.maxDecel,
         };
         this.scanContext = {
             occupancy: (edge) => this.occupancy.get(edge.id),
