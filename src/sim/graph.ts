@@ -1,5 +1,5 @@
-/** Current version of the saved map file format. */
-export const MAP_FILE_VERSION = 4;
+/** Current version of the saved map file format. Version 5 added scenarios (EXP-01), which Graph itself ignores: see scenario.ts and src/app/scenarios.ts. */
+export const MAP_FILE_VERSION = 5;
 const MAX_FILE_CHARS = 5 * 1024 * 1024;
 const MAX_NODES = 5000;
 const MAX_EDGES = 20000;

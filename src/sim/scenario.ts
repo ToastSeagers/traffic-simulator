@@ -1,0 +1,392 @@
+import { Graph } from './graph';
+import { isValidRate, pairKey } from './demand';
+import { isValidSeed } from './rng';
+import { LIMITS } from './validate';
+import type {
+    DemandEntry,
+    GraphJSON,
+    PhaseTimings,
+    ScenarioJSON,
+    ScenarioOverrides,
+    ScenarioRun,
+} from './types';
+
+/**
+ * Scenarios (EXP-01): variants of one base map. A scenario stores only what it changes, as
+ * overrides on the base: green times, speed limits, closed roads and trips. Everything here is
+ * plain data in, plain data out, so it runs in Node and is tested without a browser. This module is
+ * the only place that knows how an override is applied to a map.
+ *
+ * A scenario cannot add, move or remove junctions, and cannot add roads or change a junction's
+ * type: those are edits to the base map. It can take a road out of the network (close it).
+ */
+
+/** The most scenarios one file may hold. */
+export const MAX_SCENARIOS = 50;
+const MAX_NAME_CHARS = 60;
+const MAX_NOTES_CHARS = 2000;
+
+/** The run settings a new scenario starts with. The experiment tasks (EXP-02, EXP-03) read them. */
+export const DEFAULT_SCENARIO_RUN: ScenarioRun = {
+    seed: 1,
+    warmupSeconds: 300,
+    durationSeconds: 1800,
+    runs: 10,
+};
+
+/** Shown when the user tries to change the layout while a scenario is open. */
+export const LAYOUT_LOCKED_MESSAGE =
+    'Roads and junctions can only be changed in the Base map. In a scenario you can change light timings, speed limits and trips, and close roads.';
+
+const isObject = (v: unknown): v is Record<string, unknown> =>
+    v !== null && typeof v === 'object' && !Array.isArray(v);
+
+const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
+
+export function emptyOverrides(): ScenarioOverrides {
+    return { lights: {}, speeds: {}, closed: [], demand: [] };
+}
+
+/** How many separate changes a scenario holds (one per light road, speed, closed road and trip). */
+export function countChanges(overrides: ScenarioOverrides): number {
+    let count = overrides.closed.length + overrides.demand.length;
+    count += Object.keys(overrides.speeds).length;
+    for (const timings of Object.values(overrides.lights)) count += Object.keys(timings).length;
+    return count;
+}
+
+/** Applies a scenario's overrides to a base map file and returns the new map. The base is not touched. */
+export function applyScenarioJSON(
+    base: GraphJSON,
+    scenario: { overrides: ScenarioOverrides }
+): GraphJSON {
+    const out = clone(base);
+    delete out.scenarios;
+    delete out.activeScenario;
+    const { lights, speeds, demand } = scenario.overrides;
+    const closed = new Set(scenario.overrides.closed);
+
+    out.edges = out.edges.filter((edge) => !closed.has(edge.id));
+    for (const edge of out.edges) {
+        const speed = speeds[edge.id];
+        if (speed !== undefined) edge.speedLimit = speed;
+        // The other half of a two-way road is no longer part of one.
+        if (edge.pairedEdgeId !== null && closed.has(edge.pairedEdgeId)) edge.pairedEdgeId = null;
+    }
+    for (const node of out.nodes) {
+        const timings = lights[node.id];
+        if (timings) node.phaseTimings = { ...node.phaseTimings, ...timings };
+        for (const id of closed) delete node.phaseTimings[id];
+    }
+
+    const trips = new Map<string, DemandEntry>();
+    for (const d of out.demand ?? []) trips.set(pairKey(d.from, d.to), { ...d });
+    for (const d of demand) {
+        const key = pairKey(d.from, d.to);
+        if (d.vehPerHour === 0) trips.delete(key);
+        else trips.set(key, { ...d });
+    }
+    out.demand = [...trips.values()];
+    return out;
+}
+
+/** Applies a scenario to a base graph and returns a new plain Graph. The base is never changed. */
+export function applyScenario(base: Graph, scenario: { overrides: ScenarioOverrides }): Graph {
+    const file = applyScenarioJSON(JSON.parse(base.toJSON()) as GraphJSON, scenario);
+    const graph = new Graph();
+    graph.fromJSON(JSON.stringify(file));
+    return graph;
+}
+
+export type DiffResult = { ok: true; overrides: ScenarioOverrides } | { ok: false; reason: string };
+
+/**
+ * Works out what a map differs from its base by. Fails (with a reason for the user) when the
+ * difference is more than a scenario may hold: a junction or road added, removed (a road may be
+ * closed) or moved, or a junction or road changed in a way other than the allowed ones.
+ */
+export function diffAgainstBase(base: GraphJSON, live: GraphJSON): DiffResult {
+    const blocked: DiffResult = { ok: false, reason: LAYOUT_LOCKED_MESSAGE };
+
+    // Junctions: same ids, same place, name and type.
+    if (base.nodes.length !== live.nodes.length) return blocked;
+    const baseNodes = new Map(base.nodes.map((n) => [n.id, n]));
+    const lights: Record<string, PhaseTimings> = {};
+    for (const node of live.nodes) {
+        const was = baseNodes.get(node.id);
+        if (!was) return blocked;
+        if (
+            was.lat !== node.lat ||
+            was.lng !== node.lng ||
+            was.name !== node.name ||
+            was.type !== node.type
+        ) {
+            return blocked;
+        }
+        for (const [edgeId, seconds] of Object.entries(node.phaseTimings)) {
+            if (was.phaseTimings[edgeId] !== seconds) (lights[node.id] ??= {})[edgeId] = seconds;
+        }
+    }
+
+    // Roads: every live road is a base road with the same shape; base roads that are gone are closed.
+    const liveEdges = new Map(live.edges.map((e) => [e.id, e]));
+    const closed: string[] = [];
+    const speeds: Record<string, number> = {};
+    for (const edge of base.edges) {
+        const now = liveEdges.get(edge.id);
+        if (!now) {
+            closed.push(edge.id);
+            continue;
+        }
+        if (
+            now.startNodeId !== edge.startNodeId ||
+            now.endNodeId !== edge.endNodeId ||
+            JSON.stringify(now.controlPoints) !== JSON.stringify(edge.controlPoints)
+        ) {
+            return blocked;
+        }
+        if (now.speedLimit !== edge.speedLimit) speeds[edge.id] = now.speedLimit;
+    }
+    if (live.edges.length !== base.edges.length - closed.length) return blocked;
+    const closedSet = new Set(closed);
+    for (const edge of base.edges) {
+        const now = liveEdges.get(edge.id);
+        if (!now) continue;
+        const expected =
+            edge.pairedEdgeId !== null && closedSet.has(edge.pairedEdgeId)
+                ? null
+                : edge.pairedEdgeId;
+        if (now.pairedEdgeId !== expected) return blocked;
+    }
+
+    // Trips.
+    const baseTrips = new Map((base.demand ?? []).map((d) => [pairKey(d.from, d.to), d]));
+    const liveTrips = new Map((live.demand ?? []).map((d) => [pairKey(d.from, d.to), d]));
+    const demand: DemandEntry[] = [];
+    for (const [key, d] of liveTrips) {
+        if (baseTrips.get(key)?.vehPerHour !== d.vehPerHour) {
+            demand.push({ from: d.from, to: d.to, vehPerHour: d.vehPerHour });
+        }
+    }
+    for (const [key, d] of baseTrips) {
+        if (!liveTrips.has(key)) demand.push({ from: d.from, to: d.to, vehPerHour: 0 });
+    }
+
+    return { ok: true, overrides: { lights, speeds, closed, demand } };
+}
+
+/** One line of the "what this scenario changes" list. */
+export interface ChangeLine {
+    text: string;
+    /** Set on a closed road: the id to open again. */
+    reopenEdgeId?: string;
+}
+
+/** The changes in plain words, using the base map's names. */
+export function listChanges(base: GraphJSON, overrides: ScenarioOverrides): ChangeLine[] {
+    const names = new Map(
+        base.nodes.map((n) => [
+            n.id,
+            n.name.trim() !== '' ? n.name.trim() : `Junction ${n.id.split('_')[1] ?? n.id}`,
+        ])
+    );
+    const name = (id: string): string => names.get(id) ?? id;
+    const edges = new Map(base.edges.map((e) => [e.id, e]));
+    const road = (id: string): string => {
+        const e = edges.get(id);
+        return e ? `Road from ${name(e.startNodeId)} to ${name(e.endNodeId)}` : id;
+    };
+
+    const lines: ChangeLine[] = [];
+    for (const [nodeId, timings] of Object.entries(overrides.lights)) {
+        const values = [...new Set(Object.values(timings))];
+        const text =
+            values.length === 1
+                ? `Lights at ${name(nodeId)}: green ${values[0]} s`
+                : `Lights at ${name(nodeId)}: green times changed`;
+        lines.push({ text });
+    }
+    for (const [edgeId, speed] of Object.entries(overrides.speeds)) {
+        lines.push({ text: `${road(edgeId)}: speed limit ${speed} km/h` });
+    }
+    for (const edgeId of overrides.closed) {
+        lines.push({ text: `${road(edgeId)}: closed`, reopenEdgeId: edgeId });
+    }
+    for (const d of overrides.demand) {
+        const trip = `Trips from ${name(d.from)} to ${name(d.to)}`;
+        lines.push({
+            text:
+                d.vehPerHour === 0 ? `${trip}: none` : `${trip}: ${d.vehPerHour} vehicles an hour`,
+        });
+    }
+    return lines;
+}
+
+/**
+ * Keeps only the overrides that make sense on a map with these junctions and roads, and counts the
+ * ones dropped. It reads untrusted data (a loaded file) as well as typed overrides.
+ */
+export function sanitiseOverrides(
+    raw: unknown,
+    nodeIds: ReadonlySet<string>,
+    edgeIds: ReadonlySet<string>
+): { overrides: ScenarioOverrides; dropped: number } {
+    const overrides = emptyOverrides();
+    let dropped = 0;
+    if (!isObject(raw)) return { overrides, dropped: raw === undefined ? 0 : 1 };
+
+    const inRange = (v: unknown, lo: number, hi: number): v is number =>
+        typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
+
+    if (isObject(raw.lights)) {
+        for (const [nodeId, timings] of Object.entries(raw.lights)) {
+            if (!isObject(timings)) {
+                dropped++;
+                continue;
+            }
+            for (const [edgeId, seconds] of Object.entries(timings)) {
+                if (
+                    nodeIds.has(nodeId) &&
+                    edgeIds.has(edgeId) &&
+                    inRange(seconds, LIMITS.phaseTime.min, LIMITS.phaseTime.max)
+                ) {
+                    (overrides.lights[nodeId] ??= {})[edgeId] = seconds;
+                } else dropped++;
+            }
+        }
+    }
+    if (isObject(raw.speeds)) {
+        for (const [edgeId, speed] of Object.entries(raw.speeds)) {
+            if (
+                edgeIds.has(edgeId) &&
+                inRange(speed, LIMITS.speedLimit.min, LIMITS.speedLimit.max)
+            ) {
+                overrides.speeds[edgeId] = speed;
+            } else dropped++;
+        }
+    }
+    if (Array.isArray(raw.closed)) {
+        for (const id of raw.closed) {
+            if (typeof id === 'string' && edgeIds.has(id) && !overrides.closed.includes(id)) {
+                overrides.closed.push(id);
+            } else dropped++;
+        }
+    }
+    if (Array.isArray(raw.demand)) {
+        const seen = new Set<string>();
+        for (const d of raw.demand) {
+            if (
+                isObject(d) &&
+                typeof d.from === 'string' &&
+                typeof d.to === 'string' &&
+                d.from !== d.to &&
+                nodeIds.has(d.from) &&
+                nodeIds.has(d.to) &&
+                isValidRate(d.vehPerHour) &&
+                !seen.has(pairKey(d.from, d.to))
+            ) {
+                seen.add(pairKey(d.from, d.to));
+                overrides.demand.push({ from: d.from, to: d.to, vehPerHour: d.vehPerHour });
+            } else dropped++;
+        }
+    }
+    // A closed road cannot also have its own speed or green time.
+    for (const id of overrides.closed) delete overrides.speeds[id];
+    return { overrides, dropped };
+}
+
+/** The scenario's run defaults, with anything missing or out of range replaced by the default. */
+function readRun(raw: unknown): ScenarioRun {
+    const run = { ...DEFAULT_SCENARIO_RUN };
+    if (!isObject(raw)) return run;
+    if (isValidSeed(raw.seed)) run.seed = raw.seed;
+    const within = (v: unknown, lo: number, hi: number): v is number =>
+        typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
+    if (within(raw.warmupSeconds, 0, 86_400)) run.warmupSeconds = raw.warmupSeconds;
+    if (within(raw.durationSeconds, 1, 86_400)) run.durationSeconds = raw.durationSeconds;
+    if (within(raw.runs, 1, 1000) && Number.isInteger(raw.runs)) run.runs = raw.runs;
+    return run;
+}
+
+/** A scenario name tidied for display: trimmed, no line breaks, not too long. Null when empty. */
+export function cleanName(raw: string): string | null {
+    const name = raw.replace(/\s+/g, ' ').trim().slice(0, MAX_NAME_CHARS);
+    return name === '' ? null : name;
+}
+
+/**
+ * Reads the scenarios of a map file against its (already checked) base map. A scenario that is
+ * not an object or has no usable id is skipped with a warning; bad overrides inside one are dropped
+ * with one warning for that scenario. Never throws.
+ */
+export function parseScenarios(
+    raw: unknown,
+    activeRaw: unknown,
+    base: GraphJSON
+): { scenarios: ScenarioJSON[]; activeId: string | null; warnings: string[] } {
+    const warnings: string[] = [];
+    const scenarios: ScenarioJSON[] = [];
+    if (raw === undefined || raw === null) return { scenarios, activeId: null, warnings };
+    if (!Array.isArray(raw)) {
+        warnings.push('The saved scenarios were not a list, so they were ignored.');
+        return { scenarios, activeId: null, warnings };
+    }
+    const nodeIds = new Set(base.nodes.map((n) => n.id));
+    const edgeIds = new Set(base.edges.map((e) => e.id));
+    const ids = new Set<string>();
+    raw.forEach((item, i) => {
+        const label = `Scenario ${i + 1}`;
+        if (scenarios.length >= MAX_SCENARIOS) {
+            if (scenarios.length === MAX_SCENARIOS && i === MAX_SCENARIOS) {
+                warnings.push(`Only the first ${MAX_SCENARIOS} scenarios were loaded.`);
+            }
+            return;
+        }
+        if (!isObject(item) || typeof item.id !== 'string' || item.id.trim() === '') {
+            warnings.push(`${label} was skipped because it has no id.`);
+            return;
+        }
+        if (ids.has(item.id)) {
+            warnings.push(`${label} was skipped because its id is used twice.`);
+            return;
+        }
+        ids.add(item.id);
+        const name = typeof item.name === 'string' ? cleanName(item.name) : null;
+        const notes = typeof item.notes === 'string' ? item.notes.slice(0, MAX_NOTES_CHARS) : '';
+        const { overrides, dropped } = sanitiseOverrides(item.overrides, nodeIds, edgeIds);
+        if (dropped > 0) {
+            warnings.push(
+                `${name ?? label}: ${dropped} ${dropped === 1 ? 'change was' : 'changes were'} dropped because the road or junction is not on the map or the value is not allowed.`
+            );
+        }
+        scenarios.push({
+            id: item.id,
+            name: name ?? label,
+            notes,
+            overrides,
+            run: readRun(item.run),
+        });
+    });
+    const activeId =
+        typeof activeRaw === 'string' && scenarios.some((s) => s.id === activeRaw)
+            ? activeRaw
+            : null;
+    return { scenarios, activeId, warnings };
+}
+
+/** The next free id for a new scenario: "scenario_1", "scenario_2" and so on. */
+export function newScenarioId(scenarios: readonly { id: string }[]): string {
+    let n = scenarios.length + 1;
+    const taken = new Set(scenarios.map((s) => s.id));
+    while (taken.has(`scenario_${n}`)) n++;
+    return `scenario_${n}`;
+}
+
+/** A name that no other scenario uses: "Scenario 2" becomes "Scenario 2 (2)" if taken. */
+export function uniqueName(wanted: string, scenarios: readonly { name: string }[]): string {
+    const taken = new Set(scenarios.map((s) => s.name.toLowerCase()));
+    if (!taken.has(wanted.toLowerCase())) return wanted;
+    let n = 2;
+    while (taken.has(`${wanted} (${n})`.toLowerCase())) n++;
+    return `${wanted} (${n})`;
+}

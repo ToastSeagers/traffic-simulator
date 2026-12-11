@@ -65,6 +65,7 @@ src/
     following.ts          per-road vehicle lists (EdgeOccupancy) and findLeader: the leader search along the route (CORE-05)
     idm.ts                calculateIDM: the IDM car-following formula
     signals.ts            signal controllers and phase grouping
+    scenario.ts           scenarios as pure data: apply overrides to a base, diff a map against its base, read and validate scenarios from a file (EXP-01)
     graph.ts              Graph, Node, Edge; JSON save and load; MapFileError; splitEdge (joins a side road onto a road)
     geometry.ts           distances in metres, bearings (radians anticlockwise from east), edge length and position along an edge
     validate.ts           limits for typed numbers and the editor fields
@@ -76,13 +77,14 @@ src/
   app/                    the browser app: needs a DOM; may import from ../sim (index.ts) only
     main.ts               app start and the requestAnimationFrame loop (index.html loads this)
     dashboard.ts          renderDashboard(metrics): writes the numbers into the page
-    history.ts            History (snapshot list, 100 undo steps) and GraphHistory (undo and redo of a Graph through onChange and fromJSON; UX-01)
+    history.ts            History (snapshot list, 100 undo steps) and GraphHistory (undo and redo through onChange; snapshots come from an adapter, the app passes the whole project including scenarios; UX-01, EXP-01)
     ui.ts                 UIManager: wires the panel (mode and tool buttons, Export / Import, keyboard) to the modules below
     ui/                   one job per file (UX-10)
       selection.ts        SelectionModel: the selected node or road, the road start while drawing, subscribe(); the renderer reads it
       inspector.ts        the Selection panel: node and road forms that save live on `change` and when a field is left (no Update buttons), message line, deleteSelection() (UX-16)
       contents.ts         mapContents(): the junction and road list items in plain words (no DOM, tested)
       contentsList.ts     the collapsible "Map contents" list: one Tab stop, arrow keys, Enter selects and pans the map
+      scenarioPanel.ts    the Scenario box in the panel: picker, New, Duplicate, Rename, Delete, the list of changes (EXP-01)
       phases.ts           the green-time rows for a traffic light
       demand.ts           "Where do cars from here go?": the trip rows of a spawn/exit point
       fields.ts           number field checks and the messages under them
@@ -105,6 +107,7 @@ src/
     renderer.ts           Canvas drawing only
     loop.ts               pure loop maths: planSteps/planFrame (accumulator, step cap), SpeedMeter
     speedControl.ts       the speed buttons (1x, 5x, 20x, Max) and the achieved-speed line
+    scenarios.ts          ScenarioController: base map, scenarios, the open one, where an edit goes, project file text (EXP-01; no DOM, tested)
     seedControl.ts        the run number box and its "Pick random" button (the app may use Math.random, the core may not)
     dom.ts                byId(): getElementById that throws when the element is missing
 tsconfig.sim.json         compiles src/sim with no DOM lib, so browser APIs there fail to compile
@@ -129,12 +132,14 @@ The boundary is one-way: `src/app` imports `src/sim`, never the other way. `tsco
 
 A saved map is JSON written by `Graph.toJSON()` and read by `Graph.fromJSON()`:
 
-- `version` (currently `4`, `MAP_FILE_VERSION` in `src/sim/graph.ts`; the file's shape is `GraphJSON` in `src/sim/types.ts`), `nodes`, `edges`, `nodeCounter`, `edgeCounter`, an optional `view` (`lat`, `lng`, `zoom`, the saved map view; `Graph` only carries it, the UI reads and writes it) and `run: { seed }` (the run number, an unsigned 32-bit whole number, CORE-03; added in version 3, files without it load with seed 1, a bad seed loads as 1 with a warning) and `demand: DemandEntry[]` (CORE-04, added in version 4: `{ from, to, vehPerHour }`, node ids, 0 to 10000 an hour, fractions allowed; bad entries are skipped with a warning each; `Graph.setDemand` sets them, removing a node removes its trips).
+- `version` (currently `5`, `MAP_FILE_VERSION` in `src/sim/graph.ts`; the file's shape is `GraphJSON` in `src/sim/types.ts`), `nodes`, `edges`, `nodeCounter`, `edgeCounter`, an optional `view` (`lat`, `lng`, `zoom`, the saved map view; `Graph` only carries it, the UI reads and writes it) and `run: { seed }` (the run number, an unsigned 32-bit whole number, CORE-03; added in version 3, files without it load with seed 1, a bad seed loads as 1 with a warning) and `demand: DemandEntry[]` (CORE-04, added in version 4: `{ from, to, vehPerHour }`, node ids, 0 to 10000 an hour, fractions allowed; bad entries are skipped with a warning each; `Graph.setDemand` sets them, removing a node removes its trips), and, from version 5 (EXP-01), `scenarios: ScenarioJSON[]` and `activeScenario: string | null`. The top-level nodes, roads and trips are always the **base map**; `Graph` ignores the two scenario keys (see below).
 - Node: `id`, `lat`, `lng`, `name`, `type`, `phaseTimings` (an object `{ [incomingEdgeId]: seconds }`, 5 to 120 s per road, default 15 s; BUG-08). A phase uses the value of its first road. Keyed by road, so timings survive roads being added or removed.
 - Node `type` is one of `none`, `traffic_light`, `stop_sign`, `inflow_outflow`.
 - Optional `meta: { title, description }` (example maps only; `fromJSON` ignores it and `toJSON` does not write it).
 - Edge: `id`, `startNodeId`, `endNodeId`, `speedLimit` (km/h), `controlPoints` (bend points), `pairedEdgeId`.
 - `fromJSON` validates everything first and only then replaces the map. A bad file throws `MapFileError` (message safe to show to the user) and leaves the current map untouched. Problems it can repair are returned as `{ warnings }`. Version 1 files (phase timings as a positional array per node) are converted on load. Version 3 and older nodes had `inflowRate` (vehicles per minute, 0 to 100): on load each is spread evenly over the other spawn/exit nodes reachable from it (`migrateInflowRates` in `demand.ts`), with a warning to check the trips; one that reaches none is dropped with a warning.
+- **Scenarios (EXP-01).** A scenario is `{ id, name, notes, overrides, run }`. `overrides` holds only changes against the base: `lights` (junction id to `{ roadId: green seconds }`), `speeds` (road id to km/h), `closed` (road ids, taken out of the network) and `demand` (trips that differ; a rate of 0 removes the base's trip). `run` is `{ seed, warmupSeconds, durationSeconds, runs }`, stored for EXP-02 and EXP-03 and not used yet. `src/sim/scenario.ts` is the only place that knows the format: `applyScenario`/`applyScenarioJSON` (base in, plain map out, base never changed), `diffAgainstBase` (what a live map differs by, or why it is refused), `parseScenarios`/`sanitiseOverrides` (all bad entries dropped with warnings), `listChanges`. A scenario cannot add, move or remove junctions, add roads or change a junction type. Version 4 and older files load as a base map with no scenarios.
+- **How the app uses them.** The live `Graph` always holds what is shown: the base map, or base plus the open scenario's overrides, so the renderer and simulation are unchanged. `src/app/scenarios.ts` (`ScenarioController`, no DOM) keeps the base while a scenario is open. After every edit in a scenario it diffs the live map against the base and stores the result as that scenario's overrides; a layout edit is put back and refused. Edits on the base prune overrides that point at something removed. It must be created before `GraphHistory`, so a refused edit is undone before it is recorded. Files, autosave and undo all go through `toProjectText()` and `loadProjectText()`, never `graph.toJSON()`/`fromJSON()` directly. Undo snapshots the whole project (base, scenarios and which is open), so creating, renaming, deleting or switching a scenario is an undo step.
 - **Saved maps keep loading.** Never break an existing map file. If the format changes, bump `version` and convert older files on load.
 
 ## What the simulation does today (and does not)

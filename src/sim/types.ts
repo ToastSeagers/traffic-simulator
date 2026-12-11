@@ -80,4 +80,40 @@ export interface GraphJSON {
     run?: RunSettings;
     /** Added in version 4. Older files have none (their node inflow rates are converted on load). */
     demand?: DemandEntry[];
+    /** Added in version 5. Variants of this base map (EXP-01). Older files have none. */
+    scenarios?: ScenarioJSON[];
+    /** Added in version 5. The id of the scenario that was being edited, or null for the base map. */
+    activeScenario?: string | null;
+}
+
+/**
+ * What a scenario changes on the base map (EXP-01). Only changes are stored: anything not listed
+ * is taken from the base, so a later edit to the base shows through in every scenario.
+ */
+export interface ScenarioOverrides {
+    /** Per junction id: the green time (seconds) of the roads whose time differs from the base, keyed by road id. */
+    lights: Record<string, PhaseTimings>;
+    /** Per road id: a speed limit (km/h) that differs from the base. */
+    speeds: Record<string, number>;
+    /** Road ids that are closed (the road is taken out of the network). */
+    closed: string[];
+    /** Trips that differ from the base: a new rate, a new trip, or 0 to take the base's trip out. */
+    demand: DemandEntry[];
+}
+
+/** Default settings for running a scenario. Used by the experiment tasks (EXP-02, EXP-03). */
+export interface ScenarioRun {
+    seed: number;
+    warmupSeconds: number;
+    durationSeconds: number;
+    runs: number;
+}
+
+/** One scenario in a saved file. */
+export interface ScenarioJSON {
+    id: string;
+    name: string;
+    notes: string;
+    overrides: ScenarioOverrides;
+    run: ScenarioRun;
 }

@@ -133,7 +133,7 @@ describe('phase timings keyed by approach (BUG-08)', () => {
         setPhaseGreenSeconds(a, phases[0].edges, 25);
         setPhaseGreenSeconds(a, phases[1].edges, 10);
         const json = graph.toJSON();
-        expect(JSON.parse(json).version).toBe(4);
+        expect(JSON.parse(json).version).toBe(5);
         expect(
             JSON.parse(json).nodes.find((n: { id: string }) => n.id === 'node_1').phaseTimings
         ).toEqual(a.phaseTimings);

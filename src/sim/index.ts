@@ -34,6 +34,23 @@ export { findRoute, RouteCache, classifyTurn } from './routing';
 export type { Route, TurnKind } from './routing';
 export { checkDemand, validateDemand, isValidRate, ArrivalGenerator } from './demand';
 export type { DemandProblem, DemandProblemReason } from './demand';
+export {
+    applyScenario,
+    applyScenarioJSON,
+    diffAgainstBase,
+    listChanges,
+    sanitiseOverrides,
+    parseScenarios,
+    countChanges,
+    emptyOverrides,
+    cleanName,
+    newScenarioId,
+    uniqueName,
+    DEFAULT_SCENARIO_RUN,
+    LAYOUT_LOCKED_MESSAGE,
+    MAX_SCENARIOS,
+} from './scenario';
+export type { ChangeLine, DiffResult } from './scenario';
 export { getDistanceInMetres, bearingRadians, nearestPointOnPath } from './geometry';
 export type { VehiclePosition } from './geometry';
 export { LIMITS, validateNumber } from './validate';
@@ -50,4 +67,7 @@ export type {
     GraphJSON,
     RunSettings,
     DemandEntry,
+    ScenarioJSON,
+    ScenarioOverrides,
+    ScenarioRun,
 } from './types';

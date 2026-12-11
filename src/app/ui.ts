@@ -1,7 +1,9 @@
 import { checkDemand } from '../sim';
 import type { Graph, MapView } from '../sim';
 import { byId } from './dom';
-import { GraphHistory } from './history';
+import { HISTORY_LIMIT, GraphHistory } from './history';
+import { ScenarioController } from './scenarios';
+import { ScenarioPanel } from './ui/scenarioPanel';
 import { describeWarnings, exportMap, importMap } from './io/mapFile';
 import type { MapManager } from './map';
 import type { Renderer } from './renderer';
@@ -37,6 +39,8 @@ export class UIManager {
     private readonly help: HelpDialog;
     private readonly shortcuts: ShortcutsDialog;
     private readonly history: GraphHistory;
+    /** The base map and its scenarios (EXP-01). Startup and autosave read and write through it. */
+    readonly scenarios: ScenarioController;
     /** Whether Space should pause or start. Follows the Start, Pause and Reset buttons. */
     private running = false;
 
@@ -58,6 +62,19 @@ export class UIManager {
         private readonly mapManager: MapManager
     ) {
         this.selection = renderer.selection;
+        // First, so a refused scenario edit is put back before undo history records it.
+        this.scenarios = new ScenarioController(graph);
+        this.scenarios.onBlocked = (reason) => {
+            this.mapInput.abortGestures();
+            this.selection.clear();
+            this.renderer.draw();
+            showMessage(reason, 'warning', { timeoutMs: 10_000 });
+        };
+        this.scenarios.onPruned = (count) =>
+            showMessage(
+                `${count} ${count === 1 ? 'scenario change was' : 'scenario changes were'} dropped because the road or junction they changed is gone. Undo brings ${count === 1 ? 'it' : 'them'} back.`,
+                'warning'
+            );
         this.inspector = new Inspector(graph, renderer, this.selection);
         new ContentsList(graph, renderer, mapManager, this.selection);
         this.mapInput = new MapInput(
@@ -70,8 +87,18 @@ export class UIManager {
         );
         this.help = new HelpDialog();
         this.shortcuts = new ShortcutsDialog();
-        this.history = new GraphHistory(graph);
+        // Undo covers the whole project: the base map and its scenarios, which one is open included.
+        this.history = new GraphHistory(graph, HISTORY_LIMIT, {
+            snapshot: () => this.scenarios.toProjectText(true),
+            restore: (text) => {
+                this.scenarios.loadProjectText(text, { keepRunAndView: true });
+            },
+        });
         this.history.onUpdate = () => this.updateHistoryButtons();
+        // A rename or delete changes no road, so the graph does not announce it: record it here.
+        this.scenarios.subscribe(() => this.history.record());
+        this.inspector.scenarioName = () => this.scenarios.active?.name ?? null;
+        new ScenarioPanel(this.scenarios, (message) => this.afterScenarioSwitch(message));
 
         this.initEventListeners();
         graph.onChange(() => this.updateEmptyState());
@@ -107,7 +134,7 @@ export class UIManager {
         text: string,
         options: { view?: MapView | null; animate?: boolean; message?: string | null } = {}
     ): string[] {
-        const { warnings } = this.graph.fromJSON(text);
+        const warnings = this.scenarios.loadProjectText(text);
         if (options.view) this.graph.view = options.view;
         this.afterImport(warnings, options);
         return warnings;
@@ -142,7 +169,9 @@ export class UIManager {
         byId('btn-export').addEventListener('click', () => this.exportMap());
         byId('btn-import-trigger').addEventListener('click', () => this.fileImport.click());
         this.fileImport.addEventListener('change', () =>
-            importMap(this.fileImport, this.graph, { onLoaded: (w) => this.afterImport(w) })
+            importMap(this.fileImport, (text) => this.scenarios.loadProjectText(text), {
+                onLoaded: (w) => this.afterImport(w),
+            })
         );
 
         // Warn when Start would give an empty run. Start itself is wired in main.ts.
@@ -226,7 +255,8 @@ export class UIManager {
     }
 
     private exportMap(): void {
-        exportMap(this.graph, this.mapManager.getView());
+        this.graph.view = this.mapManager.getView();
+        exportMap(this.scenarios.toProjectText());
     }
 
     /** Goes back one step. The run restarts, because the map under it changed. */
@@ -243,6 +273,15 @@ export class UIManager {
 
     /** The map was put back by undo or redo: drop the selection and any half-drawn road. */
     private afterRestore(message: string): void {
+        this.mapInput.abortGestures();
+        this.selection.clear();
+        this.onGraphReplaced();
+        this.renderer.draw();
+        showMessage(message);
+    }
+
+    /** A scenario was opened, created, copied or deleted: restart the run and drop the selection. */
+    private afterScenarioSwitch(message: string): void {
         this.mapInput.abortGestures();
         this.selection.clear();
         this.onGraphReplaced();

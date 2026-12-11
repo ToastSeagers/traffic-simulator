@@ -277,12 +277,12 @@ describe('old files: node inflow rates become trips', () => {
         expect(warnings).toEqual([]);
     });
 
-    it('saves as version 4 with the trips, and loads back the same, fractions included', () => {
+    it('saves as version 5 with the trips, and loads back the same, fractions included', () => {
         const { graph } = load('two-junctions.json');
         graph.setDemand([{ from: 'node_0', to: 'node_3', vehPerHour: 0.5 }]);
         const text = graph.toJSON();
         const data = JSON.parse(text);
-        expect(data.version).toBe(4);
+        expect(data.version).toBe(5);
         expect(data.demand).toEqual([{ from: 'node_0', to: 'node_3', vehPerHour: 0.5 }]);
         expect(data.nodes[0]).not.toHaveProperty('inflowRate');
         const again = new Graph();
