@@ -1,0 +1,164 @@
+import { bearingRadians, edgeEndHeading, edgeStartHeading, getDistanceInMetres } from './geometry';
+import type { Edge } from './graph';
+import { DEFAULT_PARAMS } from './params';
+import type { Rng } from './rng';
+
+/**
+ * Turn and curve speeds (CORE-14). A driver does not take a right-angle turn at the limit: the
+ * speed it can hold round a bend is set by how sharp the bend is. This file works out those
+ * speeds from the road geometry; `PhysicsEngine` turns them into braking that starts a braking
+ * distance before the bend.
+ */
+
+const DEG = Math.PI / 180;
+
+/** Absolute heading change from `a` to `b` (radians anticlockwise from east), in degrees, 0 to 180. */
+function headingChangeDegrees(a: number, b: number): number {
+    let delta = b - a;
+    while (delta > Math.PI) delta -= 2 * Math.PI;
+    while (delta <= -Math.PI) delta += 2 * Math.PI;
+    return Math.abs(delta) / DEG;
+}
+
+/**
+ * m/s. The speed a vehicle can take a turn through, from how far the heading changes. Straight on
+ * (within `throughAngleDegrees`) has no limit (Infinity). Between the points of
+ * `DEFAULT_PARAMS.turn.speeds` it is interpolated in a straight line.
+ * @param degrees Heading change, 0 to 180.
+ */
+export function turnSpeedForAngle(degrees: number): number {
+    if (degrees <= DEFAULT_PARAMS.routing.throughAngleDegrees) return Infinity;
+    const table = DEFAULT_PARAMS.turn.speeds;
+    if (degrees <= table[0][0]) return table[0][1] / 3.6;
+    for (let i = 1; i < table.length; i++) {
+        const [a1, v1] = table[i];
+        const [a0, v0] = table[i - 1];
+        if (degrees <= a1) return (v0 + ((v1 - v0) * (degrees - a0)) / (a1 - a0)) / 3.6;
+    }
+    return table[table.length - 1][1] / 3.6;
+}
+
+/**
+ * m/s. The speed limit set by turning from road `e` onto road `f`, which starts where `e` ends.
+ * Going straight back to the node `e` came from is a U-turn (180 degrees). Infinity for none.
+ */
+export function turnSpeed(e: Edge, f: Edge): number {
+    if (f.endNode === e.startNode) return turnSpeedForAngle(180);
+    return turnSpeedForAngle(headingChangeDegrees(edgeEndHeading(e), edgeStartHeading(f)));
+}
+
+/** A tight bend inside one road: how far along it (m) and the speed round it (m/s). */
+export interface CurveLimit {
+    s: number;
+    speed: number;
+}
+
+/**
+ * The bends in a road's own bend points that need slowing for: at each bend point, the corner is
+ * treated as a circular arc that fits the two segments either side (it starts and ends half way
+ * along the shorter one), so radius = half the shorter segment / tan(half the heading change). The
+ * speed is `sqrt(maxLateralAccel * radius)`, never below `minSpeed`. Gentle bends that a vehicle
+ * can take at the limit are left out.
+ */
+export function curveLimits(edge: Edge): CurveLimit[] {
+    const { maxLateralAccel, minCurveAngleDegrees, speeds } = DEFAULT_PARAMS.turn;
+    const minSpeed = speeds[speeds.length - 1][1] / 3.6;
+    const limit = edge.speedLimit / 3.6;
+    const points = [edge.startNode, ...edge.controlPoints, edge.endNode];
+    const found: CurveLimit[] = [];
+    let s = 0;
+    for (let i = 1; i < points.length - 1; i++) {
+        const p = points[i - 1];
+        const q = points[i];
+        const r = points[i + 1];
+        const before = getDistanceInMetres(p.lat, p.lng, q.lat, q.lng);
+        const after = getDistanceInMetres(q.lat, q.lng, r.lat, r.lng);
+        s += before;
+        const degrees = headingChangeDegrees(
+            bearingRadians(p.lat, p.lng, q.lat, q.lng),
+            bearingRadians(q.lat, q.lng, r.lat, r.lng)
+        );
+        if (degrees < minCurveAngleDegrees) continue;
+        const radius = Math.min(before, after) / 2 / Math.tan((degrees * DEG) / 2);
+        const speed = Math.max(minSpeed, Math.sqrt(maxLateralAccel * radius));
+        if (speed < limit) found.push({ s, speed });
+    }
+    return found;
+}
+
+/**
+ * Remembers turn and curve speeds by road, so a step does not redo the trigonometry for every
+ * vehicle. The engine empties it whenever the map changes.
+ */
+export class TurnLimits {
+    private readonly turns = new Map<string, Map<string, number>>();
+    private readonly curves = new Map<string, CurveLimit[]>();
+
+    clear(): void {
+        this.turns.clear();
+        this.curves.clear();
+    }
+
+    /** `turnSpeed(e, f)`, remembered. */
+    turn(e: Edge, f: Edge): number {
+        let row = this.turns.get(e.id);
+        if (!row) {
+            row = new Map();
+            this.turns.set(e.id, row);
+        }
+        let speed = row.get(f.id);
+        if (speed === undefined) {
+            speed = turnSpeed(e, f);
+            row.set(f.id, speed);
+        }
+        return speed;
+    }
+
+    /** `curveLimits(edge)`, remembered. */
+    curve(edge: Edge): CurveLimit[] {
+        let list = this.curves.get(edge.id);
+        if (!list) {
+            list = curveLimits(edge);
+            this.curves.set(edge.id, list);
+        }
+        return list;
+    }
+}
+
+/**
+ * The acceleration that keeps a vehicle at or under a speed limit `limitSpeed` at a point
+ * `distance` ahead (CORE-14). The limit does not bite until the vehicle is a comfortable braking
+ * distance away: its allowed speed there is `sqrt(limitSpeed^2 + 2 * b * distance)`. Past that
+ * point it brakes just hard enough to be at `limitSpeed` on arrival. Before it, the vehicle may
+ * still accelerate, but not beyond the allowed speed.
+ * @param speed Speed now, m/s.
+ * @param distance Metres to the point.
+ * @param limitSpeed m/s allowed at the point.
+ * @param b Comfortable deceleration, m/s squared.
+ * @param dt Step, seconds.
+ * @returns The most acceleration the limit allows, in m/s squared (Infinity when it does not bind).
+ */
+export function accelerationUnderLimit(
+    speed: number,
+    distance: number,
+    limitSpeed: number,
+    b: number,
+    dt: number
+): number {
+    if (!Number.isFinite(limitSpeed)) return Infinity;
+    const d = Math.max(distance, 0.05);
+    const allowed = Math.sqrt(limitSpeed * limitSpeed + 2 * b * d);
+    if (speed <= allowed) return (allowed - speed) / dt;
+    return -(speed * speed - limitSpeed * limitSpeed) / (2 * d);
+}
+
+/**
+ * A driver's desired-speed factor (CORE-14): normal with the mean and spread in
+ * `DEFAULT_PARAMS.driver`, clamped. Draws exactly two numbers from the stream.
+ */
+export function sampleSpeedFactor(rng: Rng): number {
+    const { speedFactorMean, speedFactorSd, speedFactorMin, speedFactorMax } =
+        DEFAULT_PARAMS.driver;
+    const f = rng.normal(speedFactorMean, speedFactorSd);
+    return Math.min(speedFactorMax, Math.max(speedFactorMin, f));
+}

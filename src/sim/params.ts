@@ -98,6 +98,47 @@ export const DEFAULT_PARAMS = {
          */
         entrySpeedFraction: 0.8,
     },
+    /**
+     * Slowing for turns and tight curves (CORE-14). A turn onto another road is taken no faster
+     * than the speed for its heading change; straight on (within `routing.throughAngleDegrees`)
+     * has no limit. The speed is set a braking distance before the node (comfortable deceleration
+     * `b` of the vehicle), not at it.
+     */
+    turn: {
+        /**
+         * [heading change in degrees, km/h], joined by straight lines between points. The brief's
+         * starting values: about 25 km/h for a right angle and about 10 km/h for a U-turn. They
+         * are of the order of the 15 to 30 km/h design speeds the AASHTO Green Book (ch. 3,
+         * intersection curves) gives for turning roadways with small radii; not checked against
+         * local measurements. The 40 km/h at 30 degrees, 35 at 45 and 15 at 135 are this
+         * project's own mid-points. Unsourced.
+         */
+        speeds: [
+            [30, 40],
+            [45, 35],
+            [90, 25],
+            [135, 15],
+            [180, 10],
+        ],
+        /**
+         * m/s squared. The sideways acceleration a driver accepts on a bend in a road: speed is
+         * sqrt(this * radius). The brief's value; unsourced.
+         */
+        maxLateralAccel: 2,
+        /** Degrees. A bend point that turns the road by less than this is not slowed for. */
+        minCurveAngleDegrees: 5,
+    },
+    /**
+     * Each driver has a desired-speed factor, drawn once from the `driver` stream (CORE-14), so
+     * traffic is not a uniform stream. The brief's values: mean 1.0, standard deviation 0.08,
+     * clamped. A factor above 1 means driving over the limit, as some drivers do. Unsourced.
+     */
+    driver: {
+        speedFactorMean: 1,
+        speedFactorSd: 0.08,
+        speedFactorMin: 0.8,
+        speedFactorMax: 1.15,
+    },
     signal: {
         /**
          * m/s squared. The deceleration the amber decision assumes a driver will accept. It is the

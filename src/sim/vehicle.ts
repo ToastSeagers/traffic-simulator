@@ -17,8 +17,10 @@ export class Vehicle {
     length: number;
 
     // IDM parameters
-    /** Desired speed, m/s. */
+    /** Desired speed, m/s: the limit of the current road times `speedFactor`. */
     v0: number;
+    /** This driver's desired speed as a fraction of the limit (CORE-14). 1 unless set. */
+    speedFactor = 1;
     /** Minimum gap, m. */
     s0: number;
     /** Safe time headway, s. */
@@ -80,6 +82,12 @@ export class Vehicle {
     stops = 0;
     /** True once it has reached 1.4 m/s since its last stop. */
     hasMoved = false;
+
+    /** Sets the driver's desired-speed factor and the desired speed on the current road. */
+    setSpeedFactor(factor: number): void {
+        this.speedFactor = factor;
+        this.v0 = (this.edge.speedLimit / 3.6) * factor;
+    }
 
     constructor(edge: Edge, spawnTimeMs: number) {
         this.generatedAt = spawnTimeMs / 1000;

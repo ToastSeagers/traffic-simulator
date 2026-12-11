@@ -102,7 +102,7 @@ function bumperGap(r: Rig, leader: Vehicle, follower: Vehicle): number {
 describe('free flow', () => {
     // Expected: IDM at the desired speed has zero acceleration (T&K 11.1), so a lone vehicle that
     // enters at the limit keeps it, and 1 km at 60 km/h takes 1000 / (60 / 3.6) = 60 s.
-    it('a lone vehicle on 1 km at 60 km/h keeps the limit and takes 60 s (within 3% and 5%)', () => {
+    it('a lone vehicle on 1 km at 60 km/h keeps its desired speed (limit x factor) and takes 1 km / that (within 3% and 5%)', () => {
         const g = makeGraph({
             nodes: [
                 [0, 0],
@@ -116,16 +116,25 @@ describe('free flow', () => {
         const sim = new Simulation(g.graph, { seed: 3, warmupSeconds: 0 });
         sim.init();
         let top = 0;
+        const tracked: Vehicle[] = []; // the first vehicle, whose journey is timed
         const done = sim.runUntil((s) => {
-            for (const v of s.physics.vehicles) top = Math.max(top, v.speed);
+            if (tracked.length === 0 && s.physics.vehicles[0]) tracked.push(s.physics.vehicles[0]);
+            if (tracked[0] && s.physics.vehicles.includes(tracked[0])) {
+                top = Math.max(top, tracked[0].speed);
+            }
             return s.physics.completedJourneys >= 1;
         }, 600);
         expect(done).toBe(true);
-        const limit = 60 / 3.6;
-        expect(top).toBeGreaterThan(limit * 0.97);
-        expect(top).toBeLessThan(limit * 1.03);
+        // CORE-14: every driver has a desired-speed factor (0.8 to 1.15 of the limit), so the
+        // vehicle keeps `limit * factor`, not the bare limit. The check is the same against that.
+        const factor = must(tracked[0], 'a vehicle').speedFactor;
+        expect(factor).toBeGreaterThanOrEqual(0.8);
+        expect(factor).toBeLessThanOrEqual(1.15);
+        const desired = (60 / 3.6) * factor;
+        expect(top).toBeGreaterThan(desired * 0.97);
+        expect(top).toBeLessThan(desired * 1.03);
         const seconds = sim.getMetrics().window.meanTravelTimeInNetwork ?? NaN;
-        expect(Math.abs(seconds - 1000 / limit) / (1000 / limit)).toBeLessThan(0.05);
+        expect(Math.abs(seconds - 1000 / desired) / (1000 / desired)).toBeLessThan(0.05);
     });
 });
 

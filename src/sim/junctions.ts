@@ -197,6 +197,29 @@ export function arrivalTime(distance: number, v: number, vMax: number, accel: nu
     return (vMax - v) / accel + (distance - toTop) / vMax;
 }
 
+/**
+ * Seconds to reach a line `distance` metres ahead, as fast as a driver can when a turn there caps
+ * the speed at `lineSpeed` (CORE-14). A vehicle slower than `lineSpeed` accelerates up to the
+ * lower of its desired speed `v0` and `lineSpeed`. A faster one holds its speed until the braking
+ * distance, then slows at `b` to `lineSpeed`, as `accelerationUnderLimit` makes it. Without a cap
+ * (`lineSpeed` Infinity) this is `arrivalTime`.
+ */
+export function arrivalTimeUnderLimit(
+    distance: number,
+    speed: number,
+    v0: number,
+    a: number,
+    b: number,
+    lineSpeed: number
+): number {
+    const top = Math.min(v0, lineSpeed);
+    if (speed <= top || !Number.isFinite(lineSpeed)) return arrivalTime(distance, speed, top, a);
+    if (distance <= 0) return 0;
+    const brake = (speed * speed - top * top) / (2 * b);
+    if (distance >= brake) return (distance - brake) / speed + (speed - top) / b;
+    return (2 * distance) / (speed + top);
+}
+
 // ---------------------------------------------------------------------------------------------
 // Building the table
 // ---------------------------------------------------------------------------------------------
@@ -563,6 +586,11 @@ export interface ScanContext {
      * oncoming traffic. Not needed elsewhere.
      */
     proceeds?(vehicle: Vehicle, edge: Edge): boolean;
+    /**
+     * The speed (m/s) this vehicle will cross the end of its own road at, when the turn it makes
+     * there slows it (CORE-14). Infinity or absent for no limit. Used for its time to the line.
+     */
+    lineSpeed?(vehicle: Vehicle): number;
 }
 
 /** Does `w` drive this movement, given it is `hops` roads or fewer before the movement's road in? */
@@ -618,7 +646,14 @@ export function gatherConflicting(
                     found.push({
                         id: w.id,
                         movementId: other.id,
-                        timeToLine: arrivalTime(distance, w.speed, w.v0, w.a),
+                        timeToLine: arrivalTimeUnderLimit(
+                            distance,
+                            w.speed,
+                            w.v0,
+                            w.a,
+                            w.b,
+                            f.hops === 0 ? (ctx.lineSpeed?.(w) ?? Infinity) : Infinity
+                        ),
                         inZone: false,
                     });
                 }
