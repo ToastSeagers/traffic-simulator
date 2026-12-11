@@ -53,7 +53,7 @@ task: DOC-05                                         # the documentation task th
 The docs build (DOC-13) adds these from `status`, so do not write them by hand:
 
 - `partial`: "Part of this page describes features that are not built yet. Those parts are marked **Planned** and say which update they wait for."
-- `planned`: "This page is a plan. The simulator cannot do this yet."
+- `planned`: "This page is not written yet. The outline shows what it will cover."
 - Always, on pages that show numbers: a link to "What the numbers mean and do not mean" (`11-what-the-numbers-mean.md`).
 
 ## Verification comments
