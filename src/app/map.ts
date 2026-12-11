@@ -6,6 +6,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { Bounds, LatLng, MapView } from '../sim';
 import { pixelsPerMetre } from './ui/roadScale';
+import { mapCentreFor, visibleCentre } from './ui/viewOffset';
 
 // Initial coordinates for Kenilworth area around Murray Road
 const INITIAL_LAT = -33.9958;
@@ -22,6 +23,8 @@ export class MapManager {
     tileLayer: L.TileLayer;
     onMapClickCallback: ((lat: number, lng: number) => void) | null;
     onMapChangeCallback: (() => void) | null;
+    /** Pixels of the map's bottom covered by the phone's bottom sheet (0 on a tablet or desktop). */
+    private coveredBottom = 0;
 
     constructor(containerId: string) {
         // Zoom buttons sit bottom-right (touch users have no scroll wheel).
@@ -149,8 +152,45 @@ export class MapManager {
      * @returns The view the user is looking at now.
      */
     getView(): MapView {
-        const c = this.map.getCenter();
-        return { lat: c.lat, lng: c.lng, zoom: this.map.getZoom() };
+        // The middle of the part you can see, so a saved view opens the same on every screen.
+        const zoom = this.map.getZoom();
+        const c = visibleCentre(this.map.getCenter(), zoom, this.coveredBottom);
+        return { lat: c.lat, lng: c.lng, zoom };
+    }
+
+    /**
+     * Tells the map how much of its bottom edge a bottom sheet covers (UX-05), so views are framed
+     * in the part that shows. `reframe` also moves the map now, keeping what it showed in view
+     * (used once at start-up); otherwise the map stays where it is, so opening or closing the
+     * sheet never makes the map jump.
+     */
+    setCoveredBottom(px: number, reframe = false): void {
+        const covered = Math.max(0, Math.round(px));
+        if (covered === this.coveredBottom) return;
+        const view = reframe ? this.getView() : null;
+        this.coveredBottom = covered;
+        if (view) this.centreOn(view.lat, view.lng, view.zoom, false);
+    }
+
+    /** The map's own centre for a view framed above the sheet. */
+    private centreFor(lat: number, lng: number, zoom: number): [number, number] {
+        const c = mapCentreFor({ lat, lng }, zoom, this.coveredBottom);
+        return [c.lat, c.lng];
+    }
+
+    private centreOn(lat: number, lng: number, zoom: number, animate: boolean): void {
+        const centre = this.centreFor(lat, lng, zoom);
+        if (animate) this.map.flyTo(centre, zoom);
+        else this.map.setView(centre, zoom, { animate: false });
+    }
+
+    /** Leaflet padding that keeps fitted bounds clear of the sheet. */
+    private fitOptions(): L.FitBoundsOptions {
+        return {
+            paddingTopLeft: [40, 40],
+            paddingBottomRight: [40, 40 + this.coveredBottom],
+            maxZoom: 18,
+        };
     }
 
     /**
@@ -161,17 +201,15 @@ export class MapManager {
      * @param animate False jumps straight there (used when the page opens).
      */
     showView(view: MapView | null, bounds: Bounds | null, animate = true): void {
-        if (view && !animate) {
-            this.map.setView([view.lat, view.lng], view.zoom, { animate: false });
-        } else if (view) {
-            this.map.flyTo([view.lat, view.lng], view.zoom);
+        if (view) {
+            this.centreOn(view.lat, view.lng, view.zoom, animate);
         } else if (bounds) {
             this.map.flyToBounds(
                 [
                     [bounds.south, bounds.west],
                     [bounds.north, bounds.east],
                 ],
-                { padding: [40, 40], maxZoom: 18 }
+                this.fitOptions()
             );
         }
     }
@@ -179,17 +217,26 @@ export class MapManager {
     /** The area the map shows now, as a box in degrees (the import uses it). */
     getVisibleBounds(): Bounds {
         const b = this.map.getBounds();
-        return { south: b.getSouth(), west: b.getWest(), north: b.getNorth(), east: b.getEast() };
+        // Not the part under the sheet: what you cannot see is not what you asked to import.
+        const south =
+            this.coveredBottom > 0
+                ? this.map.containerPointToLatLng([0, this.map.getSize().y - this.coveredBottom])
+                      .lat
+                : b.getSouth();
+        return { south, west: b.getWest(), north: b.getNorth(), east: b.getEast() };
     }
 
     /** Moves the map to show an area (Leaflet bounds: [[south, west], [north, east]]). */
     fitBounds(bounds: [[number, number], [number, number]]): void {
-        this.map.fitBounds(bounds, { padding: [40, 40], maxZoom: 18 });
+        this.map.fitBounds(bounds, this.fitOptions());
     }
 
     /** Moves the map to a point, but only when the point is out of sight (or near the edge). */
     panToIfHidden(lat: number, lng: number): void {
-        if (!this.map.getBounds().pad(-0.1).contains([lat, lng])) this.map.panTo([lat, lng]);
+        const { south, west, north, east } = this.getVisibleBounds();
+        if (!L.latLngBounds([south, west], [north, east]).pad(-0.1).contains([lat, lng])) {
+            this.map.panTo(this.centreFor(lat, lng, this.map.getZoom()));
+        }
     }
 
     /** Tells Leaflet its container changed size. */
