@@ -221,15 +221,15 @@
  ],
  "CORE-16": [
   "done",
-  "Merged (task/CORE-16-physics-fixes). Queues leave lights 2.01 s apart (1,789 veh/h at 60 km/h, was 2.60 s and 1,385); entry at speed (1,692 veh/h, was 1,130); give-way start-up counted once (minor road at 300 veh/h: 646, HCM 744). Still under HCM above 600 veh/h major flow: a minor car needs about 2.2 s behind the major car ahead (tests left as it.fails). Golden at 120 s: 105 vehicles, 28 completed."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/45. Queues leave lights 2.01 s apart (1,789 veh/h at 60 km/h, was 2.60 s and 1,385); entry at speed (1,692 veh/h, was 1,130); give-way start-up counted once (minor road at 300 veh/h: 646, HCM 744). Still under HCM above 600 veh/h major flow: a minor car needs about 2.2 s behind the major car ahead (tests left as it.fails). Golden at 120 s: 105 vehicles, 28 completed."
  ],
  "EXP-04": [
   "done",
   "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/44. Charts under the Dashboard (cars, queues with the 3 busiest approaches, mean delay over the last 5 min) and under a Fast run result; warm-up shaded; SVG with a key, dash patterns, a readout and a \"Show the numbers\" table."
  ],
  "EXP-03": [
-  "doing",
-  "Started 11 Dec 2026."
+  "done",
+  "Merged (task/EXP-03-compare). Compare scenarios box: Base map against ticked scenarios over 3 to 50 paired runs; mean, 95% t range, paired difference and a verdict only when the range excludes zero; gridlocked or backed-up runs excluded and flagged. Known: \"Longest queue\" can read Better on an overloaded map because queues fill the road."
  ],
  "OSM-03": [
   "doing",
