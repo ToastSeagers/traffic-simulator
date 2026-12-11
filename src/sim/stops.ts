@@ -19,7 +19,7 @@ export function isStopKind(v: unknown): v is StopKind {
     return v === 'taxi' || v === 'bus';
 }
 
-/** A stop on one direction of a road, as saved in the map file (version 13). */
+/** A stop on one direction of a road, as saved in the map file (version 14). */
 export interface RoadStop {
     /** Metres along the road (from its start) where the front of a stopped vehicle rests. */
     s: number;

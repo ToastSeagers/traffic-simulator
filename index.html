@@ -263,6 +263,28 @@
                         <div id="coordination-body" class="coordination-body"></div>
                         <p id="coordination-message" class="fast-message" role="status"></p>
                     </div>
+                    <div class="optimise-run calibration-run" id="calibration-run">
+                        <h2 class="compare-title">Calibration</h2>
+                        <p class="compare-hint">
+                            Compare the simulation with real counts, queues and travel times, then
+                            fit the trips and the drivers to them.
+                        </p>
+                        <p id="calibration-panel-status" class="optimise-source"></p>
+                        <div class="fast-run-actions">
+                            <button id="btn-calibration-load" type="button">
+                                Load observations
+                            </button>
+                            <button id="btn-calibration-open" type="button" aria-haspopup="dialog">
+                                Open calibration
+                            </button>
+                            <input
+                                type="file"
+                                id="calibration-file"
+                                accept=".csv,text/csv"
+                                class="hidden"
+                            />
+                        </div>
+                    </div>
                     <div class="export-name" id="export-name-box">
                         <label for="export-map-name" class="example-label">
                             Map name for downloads and reports
@@ -799,6 +821,123 @@
                     </button>
                 </div>
                 <div id="optimise-comparison" class="compare-results"></div>
+            </div>
+        </dialog>
+
+        <!-- Calibration against observations (ADV-07): filled by src/app/ui/calibrationPanel.ts -->
+        <dialog
+            id="calibration-modal"
+            class="help-dialog compare-dialog calibration-dialog"
+            aria-labelledby="calibration-title"
+        >
+            <div class="modal-content">
+                <h2 id="calibration-title" class="modal-title">Calibration</h2>
+                <button
+                    type="button"
+                    id="btn-calibration-close"
+                    class="close-button"
+                    aria-label="Close calibration"
+                >
+                    &times;
+                </button>
+                <p class="calibration-intro">
+                    Work through these in order: load what was observed, see how the map compares,
+                    fit the trips, then the drivers. Each step uses the open map (<span
+                        id="calibration-source"
+                    ></span
+                    >).
+                    <a href="#" id="calibration-help-link">How calibration works</a>
+                </p>
+
+                <div class="calibration-busy" id="calibration-busy" hidden>
+                    <progress
+                        id="calibration-progress"
+                        class="fast-progress"
+                        max="1"
+                        value="0"
+                        aria-label="Calibration progress"
+                    ></progress>
+                    <button id="btn-calibration-stop" type="button">Stop</button>
+                </div>
+                <p id="calibration-message" class="fast-message" role="status"></p>
+
+                <section class="calibration-step" aria-labelledby="calibration-obs-title">
+                    <h3 id="calibration-obs-title">Observations</h3>
+                    <div class="fast-run-actions">
+                        <button id="btn-calibration-load-2" type="button">Load a CSV file</button>
+                        <a
+                            class="calibration-example"
+                            href="examples/observations-corridor.csv"
+                            download
+                            >Example file (for the Corridor example map)</a
+                        >
+                    </div>
+                    <p id="calibration-obs-summary" class="calibration-note"></p>
+                    <details id="calibration-obs-errors" class="calibration-errors" hidden>
+                        <summary id="calibration-obs-errors-summary"></summary>
+                        <ul id="calibration-obs-error-list"></ul>
+                    </details>
+                </section>
+
+                <section class="calibration-step" aria-labelledby="calibration-compare-title">
+                    <h3 id="calibration-compare-title">Observed and simulated</h3>
+                    <p class="calibration-note">
+                        Runs the open map 5 times for an hour after a 5 minute warm-up, and puts
+                        each measure next to what was observed.
+                    </p>
+                    <div class="fast-run-actions">
+                        <button id="btn-calibration-compare" type="button">Compare now</button>
+                    </div>
+                    <div id="calibration-table" class="calibration-table-wrap"></div>
+                </section>
+
+                <section class="calibration-step" aria-labelledby="calibration-demand-title">
+                    <h3 id="calibration-demand-title">Trips</h3>
+                    <p class="calibration-note">
+                        Trips from counts makes a first set of trips from the movement counts with
+                        no simulation. Fit demand then runs the map and scales the trips until the
+                        simulated flows at the count points match the counts. Trips that pass no
+                        count keep their rate.
+                    </p>
+                    <div class="fast-run-actions">
+                        <button id="btn-calibration-trips" type="button">Trips from counts</button>
+                        <button id="btn-calibration-fit" type="button">Fit demand</button>
+                    </div>
+                    <div id="calibration-demand-result"></div>
+                </section>
+
+                <section class="calibration-step" aria-labelledby="calibration-behaviour-title">
+                    <h3 id="calibration-behaviour-title">Drivers</h3>
+                    <p class="calibration-note">
+                        Searches the chosen values for the best match to the fitting set, then
+                        checks the result on fresh runs and on the held-out observations. Cars only:
+                        taxis, buses and trucks keep their own figures.
+                    </p>
+                    <fieldset class="calibration-keys" id="calibration-keys">
+                        <legend>Values to calibrate</legend>
+                    </fieldset>
+                    <p id="calibration-free" class="calibration-note"></p>
+                    <div class="fast-run-actions">
+                        <button id="btn-calibration-run" type="button">Calibrate drivers</button>
+                    </div>
+                    <div id="calibration-behaviour-result"></div>
+                </section>
+
+                <section class="calibration-step" aria-labelledby="calibration-discharge-title">
+                    <h3 id="calibration-discharge-title">Discharge rate check</h3>
+                    <p class="calibration-note">
+                        How fast a queue of cars leaves a green light with the open map's drivers.
+                        This is the single most telling number to get right first.
+                    </p>
+                    <div class="fast-run-actions">
+                        <button id="btn-calibration-discharge" type="button">
+                            Measure discharge rate
+                        </button>
+                    </div>
+                    <div id="calibration-discharge-result"></div>
+                </section>
+
+                <div id="calibration-caveats" class="compare-notes"></div>
             </div>
         </dialog>
 

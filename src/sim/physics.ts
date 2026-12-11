@@ -1,3 +1,5 @@
+import { carTypeFor, DEFAULT_BEHAVIOUR } from './behaviour';
+import type { Behaviour } from './behaviour';
 import { ArrivalGenerator, demandStream, validateDemand } from './demand';
 import type { DemandProblem } from './demand';
 import { cachedEdgeLength, positionAlongEdge } from './geometry';
@@ -134,6 +136,13 @@ export class PhysicsEngine {
     private turnLimits = new TurnLimits();
     /** Which lanes may make which movement (ADV-03), emptied with `turnLimits`. */
     private laneTable = new LaneConnections();
+
+    /**
+     * Calibrated driver behaviour (ADV-07, behaviour.ts), read from the map with the trips. The
+     * defaults (and the table's own car) when the map carries none, so such a run is unchanged.
+     */
+    behaviour: Behaviour = DEFAULT_BEHAVIOUR;
+    private carType = CAR;
 
     /** The junctions with no signal and their movements, rebuilt when `graph.revision` changes (CORE-06). */
     junctions: JunctionTable = EMPTY_TABLE;
@@ -388,6 +397,8 @@ export class PhysicsEngine {
         else this.routes.clear();
         const { usable, problems } = validateDemand(graph, this.routes, graph.demand);
         this.problems = problems;
+        this.behaviour = graph.behaviour ?? DEFAULT_BEHAVIOUR;
+        this.carType = carTypeFor(graph.behaviour);
         // The first sync of a run starts the clock at the beginning of this step.
         const nowSeconds = this.nowMs / 1000;
         this.arrivals.sync(usable, this.started ? nowSeconds : nowSeconds - dt);
@@ -409,13 +420,17 @@ export class PhysicsEngine {
             const route = routes.get(od.from, od.to);
             const first = route ? graph.edges.get(route.edgeIds[0]) : undefined;
             if (!route || !first) continue; // cannot happen for a usable trip
-            const type = od.mix
+            const picked = od.mix
                 ? pickVehicleType(od.mix, this.streams.get(STREAMS.vehicleType(od.from, od.to)))
                 : CAR;
+            const type = picked === CAR ? this.carType : picked;
             const vehicle = new Vehicle(first, this.nowMs, type);
             vehicle.route = route.edgeIds;
             vehicle.setSpeedFactor(
-                sampleSpeedFactor(this.streams.get(STREAMS.driver(od.from, od.to)))
+                sampleSpeedFactor(
+                    this.streams.get(STREAMS.driver(od.from, od.to)),
+                    this.behaviour.speedFactorMean
+                )
             );
             let queue = this.entryQueues.get(first.id);
             if (!queue) {
@@ -497,7 +512,7 @@ export class PhysicsEngine {
      * @returns The acceleration to use, in m/s squared.
      */
     applyStartReaction(v: Vehicle, acceleration: number): number {
-        const { startReactionTime } = DEFAULT_PARAMS.signal;
+        const { startReactionTime } = this.behaviour;
         const { stoppedSpeed, moveOffAcceleration } = DEFAULT_PARAMS;
         if (v.reactionStepsLeft > 0) {
             v.reactionStepsLeft--;
@@ -751,7 +766,7 @@ export class PhysicsEngine {
         // (HCM 2010 ch. 19) is already measured from a vehicle at the stop line and contains
         // that start-up, so the `s0` it needs to creep forward is not counted again (CORE-16).
         // The turn it makes at this line caps the speed it can arrive at (CORE-14).
-        const { startReactionTime } = DEFAULT_PARAMS.signal;
+        const { startReactionTime } = this.behaviour;
         const lineSpeed = this.lineSpeed(v);
         const stopped = v.speed < DEFAULT_PARAMS.stoppedSpeed;
         const timeToLine = stopped

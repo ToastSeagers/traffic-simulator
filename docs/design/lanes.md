@@ -300,7 +300,7 @@ Per-lane conflict geometry (two lanes that merge into one exit road still give w
 
 ## 14. Taxi and bus stops (ADV-05)
 
-A road may have stops (`Edge.stops`; the file format is in AGENTS.md, version 13). A stop is a place on the kerb lane where a taxi or bus stands for a dwell time. The defaults in `DEFAULT_PARAMS.stops` are guesses, to be tuned by calibration (ADV-07).
+A road may have stops (`Edge.stops`; the file format is in AGENTS.md, version 14). A stop is a place on the kerb lane where a taxi or bus stands for a dwell time. The defaults in `DEFAULT_PARAMS.stops` are guesses, to be tuned by calibration (ADV-07).
 
 ### 14.1 Who stops where
 
