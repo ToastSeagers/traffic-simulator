@@ -6,6 +6,7 @@ applies_to: "0.5"
 last_verified: 2026-12-12
 time: "6 min read"
 task: DOC-02
+needs: []
 ---
 
 # Tour of the screen
