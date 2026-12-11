@@ -345,7 +345,7 @@
  ],
  "UX-05": [
   "done",
-  "Merged (task/UX-05-touch-phone). Decided 12 Dec 2026 (docs/decisions.md): phones view and run; editing sits behind \"Edit anyway\". Under 700 px the panel is a bottom sheet (Hide panel / Show panel, 45% of the height), and maps are framed in the part above it without changing the saved view. With a touch screen the road-drawing tools are hidden until Edit anyway; Select, Undo, the Selection forms and Simulation Mode stay. Pointer Events for dragging (one finger drags, two pinch), bigger touch targets, Add curve point and Finish road buttons. Tablet (700 to 999 px): 300 px side panel, everything works. Browser at 375x812 and 768x1024 on the two-junction map."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/74. Decided 12 Dec 2026 (docs/decisions.md): phones view and run; editing sits behind \"Edit anyway\". Under 700 px the panel is a bottom sheet (Hide panel / Show panel, 45% of the height), and maps are framed in the part above it without changing the saved view. With a touch screen the road-drawing tools are hidden until Edit anyway; Select, Undo, the Selection forms and Simulation Mode stay. Pointer Events for dragging (one finger drags, two pinch), bigger touch targets, Add curve point and Finish road buttons. Tablet (700 to 999 px): 300 px side panel, everything works. Browser at 375x812 and 768x1024 on the two-junction map."
  ],
  "OPS-01": [
   "doing",
@@ -358,5 +358,9 @@
  "OPS-06": [
   "done",
   "Merged with OPS-02 (task/OPS-02-deploy). Cloudflare Web Analytics, cookie-free, as decided in docs/decisions.md. Off unless a production build has VITE_CF_BEACON_TOKEN; help has a Privacy section."
+ ],
+ "OPS-02": [
+  "done",
+  "Merged (task/OPS-02-deploy). scripts/deploy.mjs: FTPS (explicit, port 21) upload of only the files that changed, using a hash manifest on the server; index.html and .htaccess go last; --prune deletes only files it uploaded before. A real deploy runs tests and type check, needs a clean main that matches origin/main, and refuses a folder that looks like the main website (_next, wp-config.php, public_html, sitemap.xml). npm run deploy:dry builds and lists the plan without reading .env.local or connecting (35 files, 922 KB on 12 Dec). No deploy has been run: the first one needs Toast's FTP account and his go."
  ]
 }
