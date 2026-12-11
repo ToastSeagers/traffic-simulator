@@ -8,7 +8,6 @@ import { makeGraph, StubLights } from './helpers';
 // lost time 2 s, saturation flow 1,800 veh/h/lane, i.e. a 2.0 s headway), as in sim-core.md.
 
 const STEP_MS = 100;
-const DT = STEP_MS / 1000;
 
 /** One road of `lengthM` metres that ends at a signal. The road ends at the stop line. */
 function road(lengthM = 500) {
