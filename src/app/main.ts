@@ -16,6 +16,7 @@ import { SeedControl } from './seedControl';
 import { needsRedraw } from './canvasSize';
 import { renderDashboard } from './dashboard';
 import { byId } from './dom';
+import { startSession } from './startup';
 
 class Engine {
     graph: Graph;
@@ -88,6 +89,9 @@ class Engine {
             this.reset();
         });
         this.seedControl.setSeed(this.graph.run.seed);
+
+        // Bring back the autosaved map, offer the examples and the welcome (UX-02, UX-07).
+        startSession(this.graph, this.uiManager, this.mapManager);
 
         // Start the frame loop. It steps the simulation and draws only while running.
         requestAnimationFrame((t) => this.loop(t));

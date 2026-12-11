@@ -137,9 +137,12 @@ export class MapManager {
      * Does nothing when neither is available.
      * @param view
      * @param bounds
+     * @param animate False jumps straight there (used when the page opens).
      */
-    showView(view: MapView | null, bounds: Bounds | null): void {
-        if (view) {
+    showView(view: MapView | null, bounds: Bounds | null, animate = true): void {
+        if (view && !animate) {
+            this.map.setView([view.lat, view.lng], view.zoom, { animate: false });
+        } else if (view) {
             this.map.flyTo([view.lat, view.lng], view.zoom);
         } else if (bounds) {
             this.map.flyToBounds(

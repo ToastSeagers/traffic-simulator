@@ -88,6 +88,9 @@ src/
       shortcuts.ts        SHORTCUTS: the one table of keys; resolveShortcut() decides what a key press does (UX-13)
       shortcutsDialog.ts  the Keyboard shortcuts dialog (opens with ?), built from the same table
     io/mapFile.ts         export to and import from a map file in the browser
+    autosave.ts           Autosave: saves the map and view to localStorage (key trafficSim.autosave.v1, 500 ms after the last edit, view after 1 s), restores it through Graph.fromJSON, pauses on another tab's change (UX-02); pure and tested with a fake storage
+    startup.ts            startSession(): what happens when the page opens (restore, notices; welcome and examples after UX-07)
+    ui/notice.ts          showNotice(): a notice with buttons under the Help button (restored map, other tab, autosave off)
     map.ts                Leaflet setup and lat/lng to screen conversion
     renderer.ts           Canvas drawing only
     loop.ts               pure loop maths: planSteps/planFrame (accumulator, step cap), SpeedMeter

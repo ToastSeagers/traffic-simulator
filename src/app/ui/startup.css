@@ -1,0 +1,40 @@
+/* Autosave notice (UX-02).
+   Colours come from the variables in index.css, so they follow the rest of the panel. */
+
+/* A notice that waits for an answer. Same family as .status, with buttons. */
+.notice {
+    margin: 15px 20px 0;
+    padding: 10px 12px;
+    background-color: #2a2a2a;
+    color: var(--text-colour);
+    border: 1px solid var(--border-colour);
+    border-left: 4px solid var(--warn-colour);
+    border-radius: 4px;
+}
+
+.notice[hidden] {
+    display: none;
+}
+
+.notice-text {
+    margin: 0 0 8px;
+    font-size: 0.85rem;
+    line-height: 1.4;
+    color: var(--text-colour);
+}
+
+.notice-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.notice-actions button {
+    flex: none;
+    padding: 5px 10px;
+    font-size: 0.85rem;
+}
+
+.notice-close {
+    background-color: transparent;
+}
