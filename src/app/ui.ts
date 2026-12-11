@@ -5,6 +5,7 @@ import { HISTORY_LIMIT, GraphHistory } from './history';
 import { ScenarioController } from './scenarios';
 import { ScenarioPanel } from './ui/scenarioPanel';
 import { FastRunPanel } from './ui/fastRun';
+import { ComparePanel } from './ui/comparePanel';
 import { ImportRoadsPanel } from './ui/importRoads';
 import { describeWarnings, exportMap, importMap } from './io/mapFile';
 import type { MapManager } from './map';
@@ -102,6 +103,7 @@ export class UIManager {
         this.inspector.scenarioName = () => this.scenarios.active?.name ?? null;
         new ScenarioPanel(this.scenarios, (message) => this.afterScenarioSwitch(message));
         new FastRunPanel(this.scenarios, graph);
+        new ComparePanel(this.scenarios, graph);
         new ImportRoadsPanel({
             getBounds: () => mapManager.getVisibleBounds(),
             onViewChanged: (fn) => mapManager.map.on('moveend', fn),

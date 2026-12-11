@@ -143,6 +143,71 @@
                         ></progress>
                         <p id="fast-message" class="fast-message" role="status"></p>
                         <dl id="fast-result" class="fast-result" hidden></dl>
+                        <details id="fast-charts-box" class="fast-charts" hidden>
+                            <summary>Charts for this run</summary>
+                            <div id="fast-charts"></div>
+                        </details>
+                    </div>
+                    <div class="compare-run" id="compare-run">
+                        <h2 class="compare-title">Compare scenarios</h2>
+                        <p id="compare-hint" class="compare-hint"></p>
+                        <fieldset id="compare-choices" class="compare-choices">
+                            <legend class="example-label">Compare with the Base map</legend>
+                            <div id="compare-list" class="compare-list"></div>
+                        </fieldset>
+                        <div class="fast-run-fields">
+                            <div>
+                                <label for="compare-seeds" class="example-label">Runs</label>
+                                <input
+                                    type="number"
+                                    id="compare-seeds"
+                                    min="3"
+                                    max="50"
+                                    step="1"
+                                    value="10"
+                                />
+                            </div>
+                            <div>
+                                <label for="compare-warmup" class="example-label">
+                                    Warm-up (min)
+                                </label>
+                                <input
+                                    type="number"
+                                    id="compare-warmup"
+                                    min="0"
+                                    max="1440"
+                                    step="1"
+                                    value="5"
+                                />
+                            </div>
+                            <div>
+                                <label for="compare-duration" class="example-label">
+                                    Length (min)
+                                </label>
+                                <input
+                                    type="number"
+                                    id="compare-duration"
+                                    min="1"
+                                    max="1440"
+                                    step="1"
+                                    value="30"
+                                />
+                            </div>
+                        </div>
+                        <div class="fast-run-actions">
+                            <button id="btn-compare-run" type="button">Run comparison</button>
+                            <button id="btn-compare-cancel" type="button" hidden>Cancel</button>
+                            <button id="btn-compare-show" type="button" hidden>Show results</button>
+                        </div>
+                        <progress
+                            id="compare-progress"
+                            class="fast-progress"
+                            max="1"
+                            value="0"
+                            aria-label="Comparison progress"
+                            hidden
+                        ></progress>
+                        <p id="compare-message" class="fast-message" role="status"></p>
                     </div>
                     <div class="file-actions">
                         <button id="btn-export">Export Map</button>
@@ -394,6 +459,10 @@
                             <span>Avg journey:</span>
                             <span id="metric-journey">None yet</span>
                         </div>
+                        <details id="live-charts" class="live-charts">
+                            <summary>Charts</summary>
+                            <div id="live-charts-body"></div>
+                        </details>
                     </div>
                 </section>
 
@@ -519,6 +588,26 @@
                     because the browser can clear its storage. More example maps are under Example
                     maps in the panel.
                 </p>
+            </div>
+        </dialog>
+
+        <!-- Comparison results: a wide dialog, filled by src/app/ui/comparePanel.ts -->
+        <dialog
+            id="compare-modal"
+            class="help-dialog compare-dialog"
+            aria-labelledby="compare-title-dialog"
+        >
+            <div class="modal-content">
+                <h2 id="compare-title-dialog" class="modal-title">Comparison results</h2>
+                <button
+                    type="button"
+                    id="btn-compare-close"
+                    class="close-button"
+                    aria-label="Close results"
+                >
+                    &times;
+                </button>
+                <div id="compare-results" class="compare-results"></div>
             </div>
         </dialog>
 

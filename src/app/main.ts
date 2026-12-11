@@ -17,6 +17,7 @@ import { SeedControl } from './seedControl';
 import { needsRedraw } from './canvasSize';
 import { DashboardTimer, renderDashboard } from './dashboard';
 import { byId } from './dom';
+import { LiveCharts } from './ui/liveCharts';
 import { startSession } from './startup';
 
 class Engine {
@@ -34,6 +35,7 @@ class Engine {
     loopState: LoopState = { accumulator: 0 };
     readonly speedMeter = new SpeedMeter(1);
     private readonly loopLimits: LoopLimits;
+    private readonly liveCharts: LiveCharts;
 
     constructor() {
         this.graph = new Graph();
@@ -41,6 +43,10 @@ class Engine {
 
         this.simulation = new Simulation(this.graph, { seed: this.graph.run.seed });
         this.loopLimits = makeLoopLimits(this.simulation.clock.dt);
+        this.liveCharts = new LiveCharts(
+            () => this.simulation.getSeries(),
+            () => this.simulation.getMetrics()
+        );
 
         this.renderer = new Renderer(
             'simulation-canvas',
@@ -191,6 +197,7 @@ class Engine {
 
     updateDashboard(): void {
         renderDashboard(this.simulation.getMetrics());
+        this.liveCharts.refresh();
     }
 }
 

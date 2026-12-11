@@ -102,6 +102,23 @@ Once your network is built, click **Simulation Mode** in the top-left panel.
 ### Fast run: numbers without watching
 The **Fast run** box under Scenario runs the open map (the Base map or a scenario) without drawing it, so an hour of traffic takes seconds. Set the **Warm-up** and **Run length** in minutes (a scenario remembers its own), then press **Run now (fast)**. A bar shows the progress and **Cancel** stops it. The run uses the run number shown under the speed buttons, and the same number always gives the same figures as watching that run to the same moment. The page stays usable while it runs. When it finishes you see how long it simulated, how fast, and the main figures for the run, with the warm-up left out. Changing the map or a scenario clears the result, because it no longer matches.
 
+### Compare scenarios: is the change real?
+One run of each design is not enough: two runs of the same map can differ by more than the change you want to show. The **Compare scenarios** box (under Fast run) runs the Base map and the scenarios you tick several times each and tells you whether the difference is clear.
+
+1. Make a scenario with the change (for example a longer green at a light) and tick it in the box. The Base map is always the other side.
+2. Set **Runs** (3 to 50, 10 by default), the **Warm-up** and the run **Length** in minutes, then press **Run comparison**. A bar shows progress and **Cancel** stops it. The page stays usable.
+3. When it finishes, a results window opens. **Show results** opens it again until you change the map or a scenario.
+
+Run 1 of every scenario uses the same run number and so the same traffic, run 2 the same as run 2, and so on. That is what makes the comparison fair: the only thing that differs is your change. The window shows, for each figure, the mean over the runs with a plus-or-minus (the 95% range the true mean probably lies in) and the lowest and highest run. The **Difference** is worked out run by run, with its own 95% range, and the **Verdict** reads it:
+
+- **Better** or **Worse:** the whole range of the difference is on one side of zero, so the change is probably real. It also says how big it is.
+- **No clear difference:** the range includes zero. The runs cannot tell the scenarios apart at this many runs. That is not proof they are the same: more runs may show a small difference.
+- **Unreliable:** a run was left out (see below), so no verdict is given.
+
+With few runs the ranges are wide, so a real but small change often shows as "No clear difference". Ten or more runs is better. A percentage is shown only when the Base figure is big enough for a percentage to mean something. Below the main table, each approach to a junction and each exit has its own figures, so a change that helps one road and hurts another shows up.
+
+**Runs that are left out.** A run is left out of every average, and listed in a warning, when it **gridlocked** (no car crossed a junction or finished for 5 minutes) or ended with a **large backlog**: at least 10 cars, and more than a quarter of all the cars that started, still waiting to enter the map. That means the roads could not carry the traffic you asked for, so the figures describe a jammed map, not a steady one. Look at the trips and the lights, or lower the rates, before trusting a comparison. The results are simulated: the trips and rates are your inputs, not measurements.
+
 ### Dashboard Metrics
 The dashboard updates four times a second while the simulation runs. It first says **Warming up**: the first 5 minutes (simulated time) of a run, while the empty roads fill with traffic, are left out of every average so the start does not flatter the figures. In a Fast run the warm-up is the one you set. After that the line says how long the figures cover.
 
@@ -113,6 +130,9 @@ The dashboard updates four times a second while the simulation runs. It first sa
 - **Throughput:** cars finishing their trip per hour (the count after the warm-up, scaled to an hour). The Fast run list gives it for the whole map; the figures per exit are in the data.
 - **Avg journey:** for cars that finished, the time from when the trip started (including waiting to enter) to arriving. The Fast run list also gives the time on the roads only.
 - **Gridlock:** a red warning appears if for 5 minutes cars were on the roads and none crossed a junction or finished. It stays up for the rest of the run, and the averages are still shown.
+
+### Charts
+Under the Dashboard, **Charts** opens three small graphs of the run so far: **Cars over time** (on the map and waiting to enter), **Queues over time** (all approaches, plus the three busiest roads) and **Mean delay, last 5 minutes** (the delay of cars crossing a stop line in the last 5 simulated minutes). The bottom axis is simulated time, so pausing stops the lines and Reset clears them. The grey band at the start is the warm-up. Lines differ by colour and by dash pattern, and the key above each graph names them. Move the pointer over a graph to read the values at that time, or open **Show the numbers** under it for a table. The charts update four times a second, and only while the box is open. After a Fast run, **Charts for this run** shows the same graphs with one point a minute (queues as one line).
 
 Pausing changes none of these figures, because they run on simulated time only. The same run number gives the same figures every time.
 
