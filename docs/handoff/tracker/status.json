@@ -213,6 +213,14 @@
  ],
  "CORE-11": [
   "done",
-  "Merged (task/CORE-11-metrics). metrics.ts: delay, queues, stops, throughput, travel times, per-approach and per-exit figures after a warm-up (default 5 min), a gridlock flag and a one-second series. Dashboard redraws at 4 Hz with a warm-up countdown; Fast run figures leave the warm-up out. HCM d1 test passes once the stop and start time is added (measured 9.8% off)."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/42. metrics.ts: delay, queues, stops, throughput, travel times, per-approach and per-exit figures after a warm-up (default 5 min), a gridlock flag and a one-second series. Dashboard redraws at 4 Hz with a warm-up countdown; Fast run figures leave the warm-up out. HCM d1 test passes once the stop and start time is added (measured 9.8% off)."
+ ],
+ "OSM-02": [
+  "done",
+  "Merged (task/OSM-02-import). \"Import roads from OpenStreetMap\" in the Edit panel imports the roads in view (warn above 2 km\u00b2, refuse above 4 km\u00b2), replaces the map as one undoable step, caches responses for 7 days, and saves the ODbL credit and source (map file version 6). Real import not tested: on 11 Dec 2026 overpass.private.coffee returned a server error page and overpass-api.de was at capacity; tested with the saved Kenilworth response instead."
+ ],
+ "CORE-16": [
+  "doing",
+  "Started 11 Dec 2026."
  ]
 }
