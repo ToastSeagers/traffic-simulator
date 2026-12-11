@@ -1,5 +1,5 @@
 import { byId } from './dom';
-import { VEHICLE_TYPES, effectiveArrows, positionAlongEdge } from '../sim';
+import { BAY_OFFSET_LANES, VEHICLE_TYPES, effectiveArrows, positionAlongEdge } from '../sim';
 import type { LaneArrow } from '../sim';
 import type { Edge, Graph, LatLng, Node, PhysicsEngine, TrafficLightSystem, Vehicle } from '../sim';
 import { controlSegmentMidpoint, controlSegmentOfPath, edgePath } from '../sim';
@@ -227,6 +227,7 @@ export class Renderer {
             this.drawNode(node);
         }
 
+        this.drawStops();
         this.drawImportPreview();
         this.drawDrawPreview();
 
@@ -426,6 +427,62 @@ export class Renderer {
         }
     }
 
+    /**
+     * The taxi and bus stops of every road (ADV-05): a small marker beside the kerb in the colour of
+     * its kind (taxi yellow, bus blue). A stop in the lane is a filled marker with a short bar across
+     * the kerb lane; a bay is an outline with the room for a vehicle to pull in. The stops of the
+     * selected road have a white ring.
+     */
+    private drawStops(): void {
+        const ppm = this.mapManager.pixelsPerMetre();
+        const twoWay = this.twoWayCache ?? this.twoWayIds();
+        const style = getComputedStyle(document.documentElement);
+        const colour = (kind: 'taxi' | 'bus'): string =>
+            style.getPropertyValue(kind === 'taxi' ? '--vehicle-taxi' : '--vehicle-bus').trim() ||
+            UNKNOWN_VEHICLE_COLOUR;
+        const ctx = this.ctx;
+        for (const edge of this.graph.edges.values()) {
+            if (!edge.stops || edge.stops.length === 0) continue;
+            const selected = this.isSelectedRoad(edge);
+            const { lanePx } = roadStyle(ppm, twoWay.has(edge.id), edge.laneCount);
+            for (const stop of edge.stops) {
+                const at = positionAlongEdge(edge, stop.s);
+                const middle = this.mapManager.latLngToPixel(at.lat, at.lng);
+                const kerb = laneCentrePx(ppm, twoWay.has(edge.id), edge.laneCount, 0);
+                const outside = Math.max(7, lanePx) * BAY_OFFSET_LANES;
+                const long = Math.max(10, 5.5 * ppm);
+                const wide = Math.max(6, 2.2 * ppm);
+                const p = offsetLeftOfHeading(middle, at.heading, kerb + outside);
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.rotate(-at.heading);
+                ctx.lineWidth = 1.5;
+                ctx.strokeStyle = colour(stop.kind);
+                ctx.fillStyle = colour(stop.kind);
+                if (stop.bay) {
+                    // The bay: room for one vehicle, drawn as an outline with a light fill.
+                    ctx.globalAlpha = 0.3;
+                    ctx.fillRect(-long, -wide / 2, long, wide);
+                    ctx.globalAlpha = 1;
+                    ctx.strokeRect(-long, -wide / 2, long, wide);
+                } else {
+                    ctx.fillRect(-long, -wide / 2, long, wide);
+                    // A short bar across the kerb lane where the front of the vehicle rests.
+                    ctx.beginPath();
+                    ctx.moveTo(0, wide / 2);
+                    ctx.lineTo(0, outside + Math.max(7, lanePx) / 2);
+                    ctx.stroke();
+                }
+                if (selected) {
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(-long - 2, -wide / 2 - 2, long + 4, wide + 4);
+                }
+                ctx.restore();
+            }
+        }
+    }
+
     /** Colours of the vehicle types by id, read from the --vehicle-* variables the first time one is drawn. */
     private vehicleColours: Map<string, string> | null = null;
 
@@ -453,10 +510,15 @@ export class Renderer {
         const lanes = vehicle.edge.laneCount;
         // Part way between two lanes during a change (ADV-02).
         const lane = Math.min(vehicle.lanePosition, lanes - 1);
+        // In a bay (ADV-05) it sits beside the kerb lane, a lane width nearer the kerb.
+        const bayShift =
+            vehicle.bayT === 0
+                ? 0
+                : vehicle.bayT * BAY_OFFSET_LANES * roadStyle(ppm, twoWay, lanes).lanePx;
         const { x, y } = offsetLeftOfHeading(
             middle,
             pos.heading,
-            laneCentrePx(ppm, twoWay, lanes, lane)
+            laneCentrePx(ppm, twoWay, lanes, lane) + bayShift
         );
 
         this.ctx.save();

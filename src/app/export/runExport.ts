@@ -26,7 +26,7 @@ export function runFacts(
 
 const UNITS =
     '_s is seconds, _cars is a number of cars, _veh_per_h is cars an hour, _kmh is kilometres an hour, ' +
-    'stops_per_car is stops for each car. Rows ending _by_type give the figure for one kind of vehicle (car, minibus taxi, bus and so on), named in the approach_or_exit column, and only appear when the map has more than cars. Figures cover the time after the warm-up unless the name says "end".';
+    'stops_per_car is stops for each car. stops_made is the times a taxi or bus pulled up at a stop (stops_hailed of them were taxis stopping for a passenger anywhere on the road), stop_dwell_total_s the seconds they stood there in all, and stop_delay_caused_s the seconds other cars spent stopped behind them in all; the four rows only appear when a taxi or bus stopped. Rows ending _by_type give the figure for one kind of vehicle (car, minibus taxi, bus and so on), named in the approach_or_exit column, and only appear when the map has more than cars. Figures cover the time after the warm-up unless the name says "end".';
 
 /** The rows of the figures file: scenario, run, metric, approach_or_exit, value. */
 export function runFigureRows(result: RunResult, scenarioName: string): CsvValue[][] {
@@ -46,6 +46,14 @@ export function runFigureRows(result: RunResult, scenarioName: string): CsvValue
         row('stops_per_car', null, w.stopsPerVehicle),
         ...(w.laneChangesPerVehicle
             ? [row('lane_changes_per_car', null, w.laneChangesPerVehicle)]
+            : []),
+        ...(m.stops
+            ? [
+                  row('stops_made', null, m.stops.made),
+                  row('stops_hailed', null, m.stops.hailed),
+                  row('stop_dwell_total_s', null, m.stops.dwellSeconds),
+                  row('stop_delay_caused_s', null, m.stops.delayCausedSeconds),
+              ]
             : []),
         row('throughput_veh_per_h', null, w.throughputPerHour),
         row('mean_speed_kmh', null, w.meanSpeed === null ? null : w.meanSpeed * 3.6),

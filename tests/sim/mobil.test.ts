@@ -292,6 +292,9 @@ describe('mobil: the passing rules (keep left, pass on the right)', () => {
             },
         ]);
         const sim = new Simulation(graph, { seed: 20261211 });
+        // These tests are about lane changing alone: no taxi hails (ADV-05), which would add
+        // stops, and a lower count of journeys.
+        sim.physics.stopSettings.hailRatePerKm = 0;
         sim.init();
         let worst = Infinity;
         let inChange = 0;
@@ -495,6 +498,9 @@ describe('mobil: no flip-flopping', () => {
         }
         graph.setDemand(graph.demand.map((d) => ({ ...d, mix: { ...CAPE_TOWN_TYPICAL_MIX } })));
         const sim = new Simulation(graph, {});
+        // Lane changing alone: no taxi hails (ADV-05), because a car may change lane at a crawl to
+        // go round a taxi standing in its lane, which is the one allowed exception.
+        sim.physics.stopSettings.hailRatePerKm = 0;
         sim.init();
         interface Made {
             t: number;

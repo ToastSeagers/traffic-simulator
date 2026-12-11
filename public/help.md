@@ -90,6 +90,16 @@ Some turns are not allowed in real life, such as no right turn from a road into 
 - **Scenarios.** In a scenario you can ban or allow turns at a junction, which is a good way to test "what if we ban the right turn here". Changes are listed as "Banned turns at ...". If you close a road in a scenario, the bans that name it go too.
 - **Saving.** Banned turns are saved in the map file (version 8). Older files still open and have none. If you delete a road, its bans go with it, and if you split a road with a new junction the ban stays on the piece next to the junction it belongs to.
 
+### Taxi and bus stops
+Minibus taxis and buses stop to pick up and drop off. A **stop** is a place on a road where they stand for a while.
+
+- **Add one.** Choose the **Add stop** tool and click a road. Each click adds one stop, on the left (kerb) side of that road. Then select the road: the panel lists its stops. For each you can change the **Kind** (taxi or bus), **Metres from the start of the road**, **Average time stopped (s)** and **Chance a vehicle stops (%)**, tick **Bay beside the road** and **Delete stop**. Each change is one undo step. A stop is drawn as a small coloured block beside the kerb, yellow for a taxi stop and blue for a bus stop, with an outline when it is a bay.
+- **Who stops.** A taxi stops at a taxi stop about half the time, and also at random places on any road that is not a motorway (about 1.5 times a kilometre), because a passenger hailed it. This second part happens on every map that has taxis, even with no stops marked, so a map with a taxi mix will give different results from before. A bus stops at every bus stop and nowhere else. A car never stops.
+- **In the lane or in a bay.** A taxi stopped in the lane blocks that lane. On a road with one lane **everything behind it waits** until it leaves. With two or more lanes the cars behind move over and go past on the right. A **bay** takes the taxi out of the traffic: nobody waits for it, and it rejoins when there is a gap.
+- **Turn lanes.** A taxi only stops where the kerb lane is a lane its route can use. It does not pull into a lane its turn cannot use.
+- **In the results.** After a run you see **Taxi and bus stops**, **Time taxis and buses stood at stops** and **Delay caused by stopped taxis and buses** (the time other vehicles spent stopped behind a stopped taxi or bus). They are in the CSV file too.
+- **These numbers are guesses.** The chance of stopping, how often a taxi is hailed and how long it stands (15 s for a taxi, 25 s for a bus) are starting values, not measurements. Tune them by calibration against real counts before you rely on them.
+
 ### Scenarios: trying a change without losing today's map
 A scenario is a copy of your map with a few changes, so you can ask "what if this light stayed green longer?" and still have the original. The **Scenario** box sits under the mode buttons. It starts on **Base map**, which is your map as drawn.
 

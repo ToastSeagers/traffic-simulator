@@ -5,6 +5,8 @@ import { isValidSeed } from './rng';
 import { LIMITS } from './validate';
 import { isLaneArrow, isLaneCount, MAX_LANES, sortedArrows, trimArrows } from './lanes';
 import type { LaneArrow } from './lanes';
+import { cloneStops, readStopList, stopsKey } from './stops';
+import type { RoadStop } from './stops';
 import { behaviourText, cloneBehaviour, isValidBehaviour, sameBehaviour } from './behaviour';
 import { bansKey, cloneBans, readBannedTurns, withoutBansOn } from './bannedTurns';
 import { clonePlan, cycleSeconds, planKey, readSignalPlan, withoutRoads } from './signalPlan';
@@ -62,6 +64,7 @@ export function countChanges(overrides: ScenarioOverrides): number {
     count += Object.keys(overrides.speeds).length;
     count += Object.keys(overrides.lanes ?? {}).length;
     count += Object.keys(overrides.arrows ?? {}).length;
+    count += Object.keys(overrides.stops ?? {}).length;
     for (const timings of Object.values(overrides.lights)) count += Object.keys(timings).length;
     count += Object.keys(overrides.plans ?? {}).length;
     count += Object.keys(overrides.bans ?? {}).length;
@@ -97,6 +100,12 @@ export function applyScenarioJSON(
             const kept = trimArrows(arrows);
             if (kept) edge.laneArrows = kept.map((a) => (a === null ? null : [...a]));
             else delete edge.laneArrows;
+        }
+        // The taxi and bus stops (ADV-05): the scenario's list replaces the road's whole list.
+        const stops = scenario.overrides.stops?.[edge.id];
+        if (stops !== undefined) {
+            if (stops.length > 0) edge.stops = cloneStops(stops);
+            else delete edge.stops;
         }
         // The other half of a two-way road is no longer part of one.
         if (edge.pairedEdgeId !== null && closed.has(edge.pairedEdgeId)) edge.pairedEdgeId = null;
@@ -188,6 +197,7 @@ export function diffAgainstBase(base: GraphJSON, live: GraphJSON): DiffResult {
     const speeds: Record<string, number> = {};
     const lanes: Record<string, number> = {};
     const arrows: Record<string, (LaneArrow[] | null)[]> = {};
+    const stopLists: Record<string, RoadStop[]> = {};
     for (const edge of base.edges) {
         const now = liveEdges.get(edge.id);
         if (!now) {
@@ -207,6 +217,9 @@ export function diffAgainstBase(base: GraphJSON, live: GraphJSON): DiffResult {
             arrows[edge.id] = (trimArrows(now.laneArrows ?? []) ?? []).map((a) =>
                 a === null ? null : [...a]
             );
+        }
+        if (stopsKey(now.stops) !== stopsKey(edge.stops)) {
+            stopLists[edge.id] = cloneStops(now.stops ?? []);
         }
     }
     if (live.edges.length !== base.edges.length - closed.length) return blocked;
@@ -256,6 +269,7 @@ export function diffAgainstBase(base: GraphJSON, live: GraphJSON): DiffResult {
     if (Object.keys(bans).length > 0) overrides.bans = bans;
     if (Object.keys(lanes).length > 0) overrides.lanes = lanes;
     if (Object.keys(arrows).length > 0) overrides.arrows = arrows;
+    if (Object.keys(stopLists).length > 0) overrides.stops = stopLists;
     if (!sameBehaviour(base.behaviour ?? null, live.behaviour ?? null)) {
         overrides.behaviour = live.behaviour ? cloneBehaviour(live.behaviour) : null;
     }
@@ -316,6 +330,14 @@ export function listChanges(base: GraphJSON, overrides: ScenarioOverrides): Chan
     }
     for (const edgeId of Object.keys(overrides.arrows ?? {})) {
         lines.push({ text: `${road(edgeId)}: lane arrows changed` });
+    }
+    for (const [edgeId, list] of Object.entries(overrides.stops ?? {})) {
+        lines.push({
+            text:
+                list.length === 0
+                    ? `${road(edgeId)}: stops taken out`
+                    : `${road(edgeId)}: ${list.length} taxi and bus ${list.length === 1 ? 'stop' : 'stops'}`,
+        });
     }
     for (const edgeId of overrides.closed) {
         lines.push({ text: `${road(edgeId)}: closed`, reopenEdgeId: edgeId });
@@ -429,6 +451,17 @@ export function sanitiseOverrides(
             else dropped++;
         }
     }
+    if (isObject(raw.stops)) {
+        for (const [edgeId, list] of Object.entries(raw.stops)) {
+            if (!edgeIds.has(edgeId) || !Array.isArray(list)) {
+                dropped++;
+                continue;
+            }
+            const read = readStopList(list);
+            dropped += read.dropped;
+            (overrides.stops ??= {})[edgeId] = read.stops;
+        }
+    }
     if (Array.isArray(raw.closed)) {
         for (const id of raw.closed) {
             if (typeof id === 'string' && edgeIds.has(id) && !overrides.closed.includes(id)) {
@@ -467,8 +500,10 @@ export function sanitiseOverrides(
         delete overrides.speeds[id];
         if (overrides.lanes) delete overrides.lanes[id];
         if (overrides.arrows) delete overrides.arrows[id];
+        if (overrides.stops) delete overrides.stops[id];
     }
     if (overrides.arrows && Object.keys(overrides.arrows).length === 0) delete overrides.arrows;
+    if (overrides.stops && Object.keys(overrides.stops).length === 0) delete overrides.stops;
     if (overrides.lanes && Object.keys(overrides.lanes).length === 0) delete overrides.lanes;
     return { overrides, dropped };
 }

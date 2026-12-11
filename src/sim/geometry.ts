@@ -302,6 +302,18 @@ export function controlPointDistance(edge: Edge, index: number): number {
     return at === 0 ? 0 : ends[at - 1];
 }
 
+/** Metres from the start of the road to the point of it nearest `lat`, `lng` (where a click on the road lands). */
+export function distanceAlongEdge(edge: Edge, lat: number, lng: number): number {
+    const { points, ends, lengths } = tableOf(edge);
+    const near = nearestPointOnPath(points, lat, lng);
+    const before = near.index === 0 ? 0 : ends[near.index - 1];
+    const a = points[near.index];
+    return (
+        before +
+        Math.min(lengths[near.index], getDistanceInMetres(a.lat, a.lng, near.lat, near.lng))
+    );
+}
+
 /**
  * Length of an edge along its path (the smooth curve through its bend points).
  * @param edge The road segment.

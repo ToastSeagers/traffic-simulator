@@ -1,4 +1,7 @@
 import type { Edge } from './graph';
+import type { Rng } from './rng';
+import { stopKindOfType } from './stops';
+import type { StopKind, StopState } from './stops';
 import type { CurveLimit } from './turns';
 import { CAR, desiredSpeed } from './vehicleTypes';
 import type { VehicleType } from './vehicleTypes';
@@ -150,6 +153,31 @@ export class Vehicle {
     /** True once it has reached 1.4 m/s since its last stop. */
     hasMoved = false;
 
+    /** What it stops for (ADV-05): taxis at taxi stops and hails, buses at bus stops, null for all others. */
+    readonly stopKind: StopKind | null;
+    /** The stop it is approaching, standing at or leaving, or null (ADV-05). Only taxis and buses have one. */
+    stop: StopState | null = null;
+    /** Which of its road's stops it has dealt with (an index into `edge.stops`), and the road that index is for. */
+    stopCursor = 0;
+    stopCursorEdge: Edge | null = null;
+    /** Metres of taxi route still to drive before the next hail, or -1 when not drawn yet. */
+    hailLeft = -1;
+    /** True when a hail has come and the taxi is waiting for a place it may stop. */
+    hailPending = false;
+    /** The vehicle's own random stream for stop decisions, hails and dwells, made when first needed. */
+    stopRng: Rng | null = null;
+    /** True while it stands in a bay beside the lane: it is in no lane list and nobody follows it. */
+    bayed = false;
+    /** 0 in the lane, 1 in the bay: how far it has moved towards the kerb, in bay widths (drawn only). */
+    bayT = 0;
+    /**
+     * Metres to the obstacle a stop puts in front of it this step, or Infinity (set by
+     * `PhysicsEngine`, read in the same step).
+     */
+    stopGap = Infinity;
+    /** True while it is stopped with a stopped taxi or bus (or a car held by one) ahead: delay a stop causes. */
+    blamed = false;
+
     /**
      * Where it is drawn across the road, in lanes (a fraction between two lanes during a change):
      * a smooth step from `laneFrom` to `lane` over `laneT`.
@@ -180,6 +208,7 @@ export class Vehicle {
         this.speed = 0; // m/s
         this.acceleration = 0; // m/s^2
         this.type = type;
+        this.stopKind = stopKindOfType(type.id);
         this.length = type.length;
         this.width = type.width;
 

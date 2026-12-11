@@ -9,6 +9,7 @@ export const MESSAGE_TIMEOUT_MS = 6000;
 export const TOOL_HINTS = {
     select: 'Click a node or road to edit it. Drag a node to move it. On a selected road, drag a + to add a bend point, drag a blue dot to move it, and double-click a dot to remove it. Delete removes the selection.',
     draw: 'Click empty ground to place a node, or click a road to start a side road from it. Click a node to start a road, then click another to finish. A dashed line shows where it will go. Double-click or press Enter to finish the road, and Esc stops.',
+    stop: 'Click a road to put a taxi stop on it. Then pick its kind (taxi or bus), how long vehicles stay and whether it is a bay in the panel below. Each click adds one stop. Esc stops.',
 } as const;
 
 /** Milliseconds until a message hides, or null to keep it. An explicit value wins. */

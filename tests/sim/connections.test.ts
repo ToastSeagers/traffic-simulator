@@ -454,7 +454,7 @@ describe('connections: save and load', () => {
         m.into.laneArrows = [['left'], null, ['right']];
         m.west.laneCount = 2;
         const file = JSON.parse(m.graph.toJSON()) as GraphJSON;
-        expect(file.version).toBe(13);
+        expect(file.version).toBe(14);
         const written = file.edges.find((e) => e.id === m.into.id);
         expect(written?.laneArrows).toEqual([['left'], null, ['right']]);
         // Roads with no override write nothing.

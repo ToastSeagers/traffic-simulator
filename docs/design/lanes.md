@@ -297,3 +297,48 @@ Mixed network (two junctions, one a light, one- and two-lane roads, Cape Town mi
 ### 13.10 Not done
 
 Per-lane conflict geometry (two lanes that merge into one exit road still give way as one movement), lane groups in the plan editor, a different exit lane per turn (the rule of section 5.2 still picks it), bus-only or turn-only-at-certain-hours lanes, and a time-out for a vehicle that waits for ever for a gap in a lane it needs (none was seen).
+
+## 14. Taxi and bus stops (ADV-05)
+
+A road may have stops (`Edge.stops`; the file format is in AGENTS.md, version 14). A stop is a place on the kerb lane where a taxi or bus stands for a dwell time. The defaults in `DEFAULT_PARAMS.stops` are guesses, to be tuned by calibration (ADV-07).
+
+### 14.1 Who stops where
+
+- Taxis stop at **marked taxi stops** with chance `pStopTaxi` (0.5, or the stop's own `pStop`) and at **hails**: a count of metres drawn from an exponential distribution with mean `1000 / hailRatePerKm` (1.5 a km), counted down on every road that is not a motorway. When it runs out the taxi wants a stop at once, if it has 3 s and enough road to brake in comfort (and 12 m, or 15 m before the line), otherwise on the next road.
+- Buses and articulated buses stop at **marked bus stops** only, with chance `pStopBus` (1). A taxi ignores a bus stop and a bus ignores a taxi stop.
+- All draws come from one stream per vehicle, `stops:<id>`. No other stream moves, so a map without taxis or stops gives the same numbers as before.
+
+### 14.2 Approach, dwell, leaving
+
+The vehicle sees the stop from 150 m. It brakes against a stationary obstacle `s0` before the stop line using the usual IDM, so its braking is the comfortable braking of the car-following model (`stopGap`). It dwells for `max(5, N(mean, 0.4 mean))` s with speed and acceleration 0, then pulls away by IDM. A stop is not made at the very start of a road (12 m) or within 15 m of the line, and not at the line itself unless the option `junctionMouth` is on (off; a left turner may then stop 4 m short of the line).
+
+### 14.3 In the lane and in a bay
+
+- **In the lane**: the stopped vehicle is a leader like any other, so followers queue behind it. Where there is a second lane, followers pass on the right through MOBIL (section 12).
+- **Bay**: when the vehicle is `bayLead` (10 m) beyond its braking distance it leaves the lane list and is drawn a lane width towards the kerb. Nobody follows it. When it has dwelt it waits for a gap of `s0 + half a vehicle length` on both sides of lane 0 (with the follower able to brake at no more than `bSafe`), rejoins and accelerates by IDM.
+
+### 14.4 Lanes and lane changing
+
+- **ADV-02 rule.** Discretionary changes are blocked below 2 m/s so queues do not swap cars. That would hold a car that has slowed to a stop behind a stopped taxi for the whole dwell. The rule does not apply when the leader is a taxi or bus that is dwelling in the lane (`isDwelling`): a stopped taxi ahead is a reason to go round it, with the normal safety test and incentive.
+- **Which lane.** A stop is in lane 0. A taxi in another lane makes the stop only if there is room to get across (`roomPerLane` 50 m a lane, `k * 50` from lane k) and while it approaches, its needed lane mask is lane 0 only.
+- **Turn lanes (ADV-03).** A taxi does not pull into lane 0 if lane 0 is not in the lanes its route needs on that road (`hopRequired`), so it never ends in a lane its route cannot use, and it needs no extra lane change after the stop. On a one-lane road this always holds. An earlier version let a hailed taxi stop in the kerb lane when it needed the next one, and a taxi stood for 300 s at a jammed junction in the connections test at three times the traffic. That rule was dropped; the check is strict.
+
+### 14.5 Metrics
+
+`SimMetrics.stops` is present only after a stop: `made`, `hailed`, `byBus`, `dwellSeconds` (time vehicles stood at stops) and `delayCausedSeconds`. **Delay caused** is the time other vehicles spend stopped (below 0.3 m/s) while the vehicle ahead of them is dwelling in the lane or is itself held up by one. It is read, not added to anything else. Stops during warm-up are not counted. The results panel and the CSV show them as "Taxi and bus stops", "Time taxis and buses stood at stops" and "Delay caused by stopped taxis and buses".
+
+### 14.6 Measured
+
+A 1.5 km road, 600 vehicles an hour, 12% taxis, one marked stop at 750 m with a mean dwell of 20 s, every taxi stopping, no hails, seed 5, 1,200 s, no warm-up:
+
+| Road | Stops | Time stood at stops | Delay caused |
+|---|---|---|---|
+| one lane, stop in the lane | 21 | 509 s | 2,823 s (about 134 s a stop) |
+| two lanes, stop in the lane | 24 | 591 s | 313 s (about 13 s a stop) |
+| one lane, bay | 24 | 591 s | 0 s |
+
+On one lane a stopped taxi blocks everything behind it. A second lane or a bay takes most or all of that away. The mixed network test (two junctions, a light, one- and two-lane roads, the Cape Town mix, three taxi and one bus stop, hails on, 10 minutes) completes 227 journeys with 41 stops (22 hailed), no overlap and no gridlock.
+
+### 14.7 Not done
+
+A stop is per direction of a road. Stops do not yet appear in the Calibration panel. Pedestrians, passengers and boarding time by load are not modelled: the dwell is a plain random time. Hails are not limited to a taxi route flag on the road: any road that is not a motorway counts.
