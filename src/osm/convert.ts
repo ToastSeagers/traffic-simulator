@@ -250,6 +250,26 @@ export function convertOverpass(
         speeds: { fromTag: 0, defaulted: 0, suspect: 0, clamped: 0 },
         lanes: { tagged: 0, oddSplit: 0 },
         needsConfirmation: false,
+        controls: {
+            signals: {
+                osm: 0,
+                onRoads: 0,
+                atJunction: 0,
+                snapped: 0,
+                ignored: 0,
+                ambiguous: 0,
+                merged: 0,
+                lights: 0,
+            },
+            stops: {
+                osm: 0,
+                onRoads: 0,
+                stopApproaches: 0,
+                giveWayApproaches: 0,
+                ignored: 0,
+                allWayStops: 0,
+            },
+        },
         warnings,
     };
 

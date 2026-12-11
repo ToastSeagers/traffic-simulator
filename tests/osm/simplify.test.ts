@@ -347,9 +347,14 @@ describe('simplify: the fixtures', () => {
         it(`${name} has fewer edges than before and every edge has positive length`, () => {
             const raw = importOverpass(loadFixture(name), options({ box }));
             const { graph, ctx, summary } = run(loadFixture(name) as OverpassResponse, { box });
-            expect(summary.simplify?.nodesBefore).toBe(raw.summary.nodes);
-            expect(graph.edges.size).toBeLessThan(raw.summary.edges);
-            expect(graph.nodes.size).toBeLessThan(raw.summary.nodes);
+            // The plain conversion, before simplifying and before signals are applied (OSM-04).
+            const base = convertOverpass(
+                validateResponse(loadFixture(name)),
+                options({ box })
+            ).graph;
+            expect(summary.simplify?.nodesBefore).toBe(base.nodes.size);
+            expect(graph.edges.size).toBeLessThan(base.edges.size);
+            expect(graph.nodes.size).toBeLessThan(base.nodes.size);
             for (const e of graph.edges.values()) {
                 expect(projectedLength(ctx, e)).toBeGreaterThan(0);
                 expect(e.startNode).not.toBe(e.endNode);

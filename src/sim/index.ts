@@ -70,6 +70,7 @@ export type { NumberLimits, NumberRules, NumberResult } from './validate';
 export type {
     LatLng,
     NodeType,
+    EndControl,
     LightState,
     MapView,
     Bounds,
