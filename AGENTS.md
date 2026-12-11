@@ -76,6 +76,15 @@ src/
     demand.ts             trips: validateDemand/checkDemand, ArrivalGenerator, migrateInflowRates
     rng.ts                seeded random numbers: createRng (mulberry32), named streams (deriveStream, RngStreams), hashSeed
     types.ts              shared types: LatLng, NodeType, LightState, MapView, Bounds and the map file (NodeJSON, EdgeJSON, GraphJSON)
+  osm/                    the OpenStreetMap import (OSM-02): plain TypeScript, imports only `../sim`; everything but overpass.ts is pure. Design: docs/design/osm-import.md
+    config.ts             every constant with its reason: endpoints (private.coffee first), limits (warn 2 km2, refuse 4 km2 or a 3 km side, confirm above 3000 edges), classes, speed defaults
+    types.ts              response, options, context and summary types; OsmImportError
+    context.ts            the flat projection centred on the box (same constants as sim-core)
+    query.ts              roundBox, boxAreaKm2, checkBox, buildQuery, cacheKey
+    tags.ts               wayVerdict, parseDirection, parseMaxspeed, speedFor, lanesFor, turnLanesFor, roadName
+    convert.ts            validateResponse and convertOverpass: clip to the box, junctions, segments, paired edges, names (deterministic: ways in id order, no map iteration decides anything)
+    overpass.ts           fetchOverpass: POST, one fallback endpoint, runtime-error remarks count as failures, one request at a time, IndexedDB cache (7 days, 20 entries); fetch, cache and clock injectable (browser only)
+    index.ts              importOverpass(json, options) -> { graph, summary }; the later stages (simplify, controls, restrictions, stops: OSM-03, 04, 08, 09) plug in here
   app/                    the browser app: needs a DOM; may import from ../sim (index.ts) only
     main.ts               app start and the requestAnimationFrame loop (index.html loads this)
     dashboard.ts          renderDashboard(metrics): writes the numbers into the page
@@ -106,6 +115,8 @@ src/
     ui/welcome.ts         the welcome <dialog> (first visit only, localStorage key trafficSim.welcomeSeen) and its show/seen rules
     ui/notice.ts          showNotice(): a notice with buttons under the Help button (restored map, other tab, autosave off)
     map.ts                Leaflet setup and lat/lng to screen conversion
+    osmImport.ts          Import roads (OSM-02), app side, no DOM: size check, fetch (injectable), convert, the summary in words
+    ui/importRoads.ts     the Import roads block in the Edit panel: size line, confirm before replacing a map, progress with Cancel, the summary, the ODbL credit (styles in ui/importRoads.css)
     search.ts             Search for a place (OSM-06): Nominatim URL, one request queue (1.1 s gap), cache, 403 or 429 stop; no DOM
     renderer.ts           Canvas drawing only
     loop.ts               pure loop maths: planSteps/planFrame (accumulator, step cap), SpeedMeter
@@ -138,9 +149,11 @@ The boundary is one-way: `src/app` imports `src/sim`, never the other way. `tsco
 
 A saved map is JSON written by `Graph.toJSON()` and read by `Graph.fromJSON()`:
 
-- `version` (currently `5`, `MAP_FILE_VERSION` in `src/sim/graph.ts`; the file's shape is `GraphJSON` in `src/sim/types.ts`), `nodes`, `edges`, `nodeCounter`, `edgeCounter`, an optional `view` (`lat`, `lng`, `zoom`, the saved map view; `Graph` only carries it, the UI reads and writes it) and `run: { seed }` (the run number, an unsigned 32-bit whole number, CORE-03; added in version 3, files without it load with seed 1, a bad seed loads as 1 with a warning) and `demand: DemandEntry[]` (CORE-04, added in version 4: `{ from, to, vehPerHour }`, node ids, 0 to 10000 an hour, fractions allowed; bad entries are skipped with a warning each; `Graph.setDemand` sets them, removing a node removes its trips), and, from version 5 (EXP-01), `scenarios: ScenarioJSON[]` and `activeScenario: string | null`. The top-level nodes, roads and trips are always the **base map**; `Graph` ignores the two scenario keys (see below).
+- `version` (currently `6`, `MAP_FILE_VERSION` in `src/sim/graph.ts`; the file's shape is `GraphJSON` in `src/sim/types.ts`), `nodes`, `edges`, `nodeCounter`, `edgeCounter`, an optional `view` (`lat`, `lng`, `zoom`, the saved map view; `Graph` only carries it, the UI reads and writes it) and `run: { seed }` (the run number, an unsigned 32-bit whole number, CORE-03; added in version 3, files without it load with seed 1, a bad seed loads as 1 with a warning) and `demand: DemandEntry[]` (CORE-04, added in version 4: `{ from, to, vehPerHour }`, node ids, 0 to 10000 an hour, fractions allowed; bad entries are skipped with a warning each; `Graph.setDemand` sets them, removing a node removes its trips), and, from version 5 (EXP-01), `scenarios: ScenarioJSON[]` and `activeScenario: string | null`. The top-level nodes, roads and trips are always the **base map**; `Graph` ignores the two scenario keys (see below).
 - Node: `id`, `lat`, `lng`, `name`, `type`, `phaseTimings` (an object `{ [incomingEdgeId]: seconds }`, 5 to 120 s per road, default 15 s; BUG-08). A phase uses the value of its first road. Keyed by road, so timings survive roads being added or removed.
 - Node `type` is one of `none`, `traffic_light`, `stop_sign`, `inflow_outflow`.
+- **Imported roads (OSM-02, version 6).** All optional, all carried by `Graph`: edge `name`, `highway` (class, one of `HIGHWAY_CLASSES`), `lanes` (this direction, 1 to 6, absent = unknown), `turnLanes`, `speedSource` (`'tag'` or `'default'`: editing a speed by hand removes it), `osmWayIds`; node `osmIds`; top level `attribution`, `license` and `sources` (one per import: endpoint, OSM data time, fetch time, box, classes). With a valid `sources` list the loader always sets the standard credit (© OpenStreetMap contributors, ODbL 1.0), so editing the file cannot strip it. A split road keeps the details on both halves. An imported map is a derived database under ODbL: sharing it needs the credit and the same licence. The simulation ignores these fields.
+- **The import never touches the live map.** `importOverpass` builds a new `Graph`; the app applies it with `UIManager.loadMapText(graph.toJSON())`, so it is one undo step and replaces the whole project (base map, no scenarios, no trips: cars start once the user adds trips on a boundary point). Network and cache are injected (`fetchImpl`, `cache`, `now`), tests never use the network, and the fixtures `tests/fixtures/overpass-*.json` are frozen.
 - Optional `meta: { title, description }` (example maps only; `fromJSON` ignores it and `toJSON` does not write it).
 - Edge: `id`, `startNodeId`, `endNodeId`, `speedLimit` (km/h), `controlPoints` (bend points), `pairedEdgeId`.
 - `fromJSON` validates everything first and only then replaces the map. A bad file throws `MapFileError` (message safe to show to the user) and leaves the current map untouched. Problems it can repair are returned as `{ warnings }`. Version 1 files (phase timings as a positional array per node) are converted on load. Version 3 and older nodes had `inflowRate` (vehicles per minute, 0 to 100): on load each is spread evenly over the other spawn/exit nodes reachable from it (`migrateInflowRates` in `demand.ts`), with a warning to check the trips; one that reaches none is dropped with a warning.
