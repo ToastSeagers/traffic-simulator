@@ -285,6 +285,10 @@
  ],
  "ADV-01": [
   "done",
-  "Merged (task/ADV-01-lanes). Design in docs/design/lanes.md. Roads have 1 to 4 lanes each way (laneCount, map version 10), lane 0 the kerb lane; per-lane vehicle lists and leader search; lane chosen at entry by most room, no lane changes yet (ADV-02); zip merge where lanes drop; signals and bans apply to every lane; lane counts from OSM tags and in scenarios; road panel sets lanes, roads drawn wider with dashed dividers. One lane everywhere is bit-identical (golden and bench digest unchanged). Two lanes discharge 56 cars in 60 s of green against 28. Browser: two-lane road on the two-junction map, both lanes used equally, 0 overlaps, Undo and Redo one step each."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/59. Design in docs/design/lanes.md. Roads have 1 to 4 lanes each way (laneCount, map version 10), lane 0 the kerb lane; per-lane vehicle lists and leader search; lane chosen at entry by most room, no lane changes yet (ADV-02); zip merge where lanes drop; signals and bans apply to every lane; lane counts from OSM tags and in scenarios; road panel sets lanes, roads drawn wider with dashed dividers. One lane everywhere is bit-identical (golden and bench digest unchanged). Two lanes discharge 56 cars in 60 s of green against 28. Browser: two-lane road on the two-junction map, both lanes used equally, 0 overlaps, Undo and Redo one step each."
+ ],
+ "ADV-02": [
+  "done",
+  "Merged (task/ADV-02-lane-changing). MOBIL from Kesting, Treiber and Helbing (2007), mirrored for keep left, pass on the right: safety b_safe 4 m/s2 plus physical gaps, politeness and threshold per vehicle type, kerb bias 0.3, the passing rule so nobody undertakes on the left, checks every 0.5 s with a 3 s cooldown, 2 s smooth change during which the vehicle leads in both lanes. Needed changes (requiredLane hook, for ADV-03) relax the safety test near the junction. Two extra rules stop flip-flopping: no chosen change below 2 m/s, and no return to the lane just left until the vehicle it pulled out for is passed (20 s cap). Lane changes per car in the results and CSV. One-lane maps bit-identical. 2 km road with 5% trucks: 21.4 m/s on one lane, 25.0 m/s on two. Browser, two-junction map with a two-lane corridor and the Cape Town mix: 351 changes, none back within 4 s, none below 2 m/s, 0 overlaps."
  ]
 }
