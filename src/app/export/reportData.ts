@@ -1,4 +1,5 @@
-import type { Comparison, RunResult } from '../../sim';
+import { shortHash } from '../../sim';
+import type { Comparison, Provenance, RunResult } from '../../sim';
 import { fastRunChartSpecs } from '../ui/chartData';
 import type { ChartSpec } from '../ui/chartScale';
 import {
@@ -13,7 +14,8 @@ import {
     VERDICT_WORDS,
 } from '../ui/compareText';
 import { formatDuration, formatSeconds, gridlockLine, resultRows } from '../ui/metricsText';
-import { dateInWords, runNumbersText, versionText } from './meta';
+import { dateInWords, versionText } from './meta';
+import { provenanceRows, reproduceSteps, runNumbersText } from './provenanceText';
 import type { ExportMeta } from './meta';
 
 /*
@@ -58,6 +60,8 @@ export interface ReportContext {
     meta: ExportMeta;
     /** Every scenario in the report (not the Base map), with what it changes. */
     scenarios: ScenarioChanges[];
+    /** Where the figures came from, for the fingerprint and "How to repeat this" (EXP-08). */
+    provenance?: Provenance;
 }
 
 export const REPORT_NOTES = [
@@ -87,6 +91,23 @@ function changesSection(scenarios: ScenarioChanges[]): ReportSection | null {
         for (const line of sc.lines) s.list.push(`${sc.name}: ${line}`);
     }
     return s;
+}
+
+/** The "How to repeat this" section: the fingerprint, the hashes, the settings and the steps. */
+function repeatSection(p: Provenance | undefined): ReportSection | null {
+    if (!p) return null;
+    const s = section('How to repeat this result');
+    s.paragraphs.push(reproduceSteps(p));
+    s.tables.push({
+        caption: 'What this result came from',
+        head: ['Item', 'Value'],
+        rows: provenanceRows(p).map(([label, value]) => [label, value]),
+    });
+    return s;
+}
+
+function fingerprintFact(p: Provenance | undefined): [string, string][] {
+    return p ? [['Fingerprint', shortHash(p.fingerprint)]] : [];
 }
 
 function windowText(warmup: number, duration: number): [string, string] {
@@ -152,6 +173,8 @@ export function runReport(result: RunResult, scenarioName: string, ctx: ReportCo
         });
     }
     sections.push(figures);
+    const repeat = repeatSection(ctx.provenance);
+    if (repeat) sections.push(repeat);
 
     return {
         title: 'Traffic simulation: one run',
@@ -161,6 +184,7 @@ export function runReport(result: RunResult, scenarioName: string, ctx: ReportCo
             ['Run number', String(result.seed)],
             ['Warm-up', warmup],
             ['Measured length', length],
+            ...fingerprintFact(ctx.provenance),
             ...commonFacts(ctx.meta).slice(1),
         ],
         warnings,
@@ -247,6 +271,8 @@ export function comparisonReport(c: Comparison, ctx: ReportContext): ReportData 
         'Each figure is the mean over the runs, with the 95% range it probably lies in after the plus-or-minus sign. The difference is worked out run by run, because run 3 of every scenario has the same traffic, and its range is what the verdict reads. Better or Worse means that range is clear of zero. No clear difference means it includes zero: the runs cannot tell the scenarios apart, which is not the same as proving they are equal.'
     );
     sections.push(how);
+    const repeat = repeatSection(ctx.provenance);
+    if (repeat) sections.push(repeat);
 
     return {
         title: 'Traffic simulation: scenario comparison',
@@ -256,6 +282,7 @@ export function comparisonReport(c: Comparison, ctx: ReportContext): ReportData 
             ['Runs of each', `${c.seeds.length} (run numbers ${runNumbersText(c.seeds)})`],
             ['Warm-up', warmup],
             ['Measured length', length],
+            ...fingerprintFact(ctx.provenance),
             ...commonFacts(ctx.meta).slice(1),
         ],
         warnings,
