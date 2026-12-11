@@ -341,6 +341,26 @@
  ],
  "EXP-06": [
   "done",
-  "Merged (task/EXP-06-share). Decided 12 Dec 2026 (docs/decisions.md): built as briefed. Copy link packs the whole project (the Export Map format, compressed, base64url) into the address fragment #p=, never the query string, so nothing reaches a server. Limit 8,000 characters with a plain \"too big, download the file\" message. Opening asks first (\"Open shared project?\" with what it holds); Undo brings the old map back; a damaged link shows a message and changes nothing. Browser: two-junction map gives a 975-character link that round-trips; Undo and the damaged-link case checked."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/73. Decided 12 Dec 2026 (docs/decisions.md): built as briefed. Copy link packs the whole project (the Export Map format, compressed, base64url) into the address fragment #p=, never the query string, so nothing reaches a server. Limit 8,000 characters with a plain \"too big, download the file\" message. Opening asks first (\"Open shared project?\" with what it holds); Undo brings the old map back; a damaged link shows a message and changes nothing. Browser: two-junction map gives a 975-character link that round-trips; Undo and the damaged-link case checked."
+ ],
+ "UX-05": [
+  "done",
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/74. Decided 12 Dec 2026 (docs/decisions.md): phones view and run; editing sits behind \"Edit anyway\". Under 700 px the panel is a bottom sheet (Hide panel / Show panel, 45% of the height), and maps are framed in the part above it without changing the saved view. With a touch screen the road-drawing tools are hidden until Edit anyway; Select, Undo, the Selection forms and Simulation Mode stay. Pointer Events for dragging (one finger drags, two pinch), bigger touch targets, Add curve point and Finish road buttons. Tablet (700 to 999 px): 300 px side panel, everything works. Browser at 375x812 and 768x1024 on the two-junction map."
+ ],
+ "OPS-01": [
+  "doing",
+  "Merged with OPS-02 (task/OPS-02-deploy). docs/hosting.md records what was checked from outside on 12 Dec 2026: DNS A record to 41.185.8.132 (1-grid, ns1/ns2.hostserv.co.za, BitNinja WAF), Let's Encrypt certificate valid to 26 Jan 2027, live app still the April build, http not redirected. Waiting on Toast for the panel facts (subdomain folder, a separate FTP account, FTPS, backups); the steps are listed in docs/hosting.md."
+ ],
+ "OPS-03": [
+  "done",
+  "Merged with OPS-02 (task/OPS-02-deploy). public/.htaccess: HTTPS redirect, security headers, caching (no-cache for index.html, a year for hashed assets), hides the deploy manifest; only directives the main site already uses on this server. npm run check:live checks the live site (10 of 12 fail on the April build, as expected until the first deploy)."
+ ],
+ "OPS-06": [
+  "done",
+  "Merged with OPS-02 (task/OPS-02-deploy). Cloudflare Web Analytics, cookie-free, as decided in docs/decisions.md. Off unless a production build has VITE_CF_BEACON_TOKEN; help has a Privacy section."
+ ],
+ "OPS-02": [
+  "done",
+  "Merged (task/OPS-02-deploy). scripts/deploy.mjs: FTPS (explicit, port 21) upload of only the files that changed, using a hash manifest on the server; index.html and .htaccess go last; --prune deletes only files it uploaded before. A real deploy runs tests and type check, needs a clean main that matches origin/main, and refuses a folder that looks like the main website (_next, wp-config.php, public_html, sitemap.xml). npm run deploy:dry builds and lists the plan without reading .env.local or connecting (35 files, 922 KB on 12 Dec). No deploy has been run: the first one needs Toast's FTP account and his go."
  ]
 }

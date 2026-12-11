@@ -1,0 +1,61 @@
+# Traffic Simulator, https://traffic.seagers.co.za (OPS-03)
+# Adapted from the main site's public/.htaccess. This is a single page app at the root of its own
+# subdomain: no www rule, no trailing-slash rule.
+#
+# Only directives that the main site's .htaccess already uses on this same 1-grid server are used
+# here (mod_rewrite, mod_headers, <FilesMatch>, <If ... =~ ...>, <Files> with Require). A directive
+# the server does not allow turns the whole subdomain into an HTTP 500, and no probe upload was made
+# to find out (docs/hosting.md). Left out from the brief's proposal because the main site does not
+# prove them: "Options -Indexes", "AddType" (webmanifest, markdown), "AddDefaultCharset" and the
+# mod_deflate block (gzip is already on). The brief's <If "%{REQUEST_URI} == '/'"> is written as
+# the =~ form the main site uses.
+#
+# If the site shows HTTP 500 after a deploy: delete this file on the server by FTP, then run
+# "npm run deploy -- --full".
+
+# 1. Force HTTPS, one hop, to the canonical host
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{HTTPS} off
+  RewriteRule ^ https://traffic.seagers.co.za%{REQUEST_URI} [L,R=301]
+</IfModule>
+
+# 2. Security headers
+<IfModule mod_headers.c>
+  # 1 week at first. Raise to 31536000 (1 year) in a second deploy once https works for every
+  # path (/, /assets/*, /help.md, /favicon.ico). No includeSubDomains and no preload, as on the
+  # main site: HSTS cannot be undone quickly once browsers have cached it.
+  Header always set Strict-Transport-Security "max-age=604800"
+  Header always set X-Content-Type-Options "nosniff"
+  # Other sites cannot frame the app (SAMEORIGIN, as on the main site)
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  # The simulator needs none of these device features
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+</IfModule>
+
+# 3. Caching. An <If> section overrides a <FilesMatch> section, as the main site relies on.
+<IfModule mod_headers.c>
+  # The page and anything fetched at runtime that changes in place: always re-check
+  <FilesMatch "\.(html|htm|md|json|webmanifest)$">
+    Header set Cache-Control "public, max-age=0, must-revalidate"
+  </FilesMatch>
+  <If "%{REQUEST_URI} =~ m#^/$#">
+    Header set Cache-Control "public, max-age=0, must-revalidate"
+  </If>
+
+  # Icons and images keep their names when replaced: 1 week
+  <FilesMatch "\.(ico|png|jpg|jpeg|gif|webp|svg)$">
+    Header set Cache-Control "public, max-age=604800"
+  </FilesMatch>
+
+  # Vite puts a content hash in every file name under /assets/: cache for a year, never re-check
+  <If "%{REQUEST_URI} =~ m#^/assets/#">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </If>
+</IfModule>
+
+# 4. Hide the deploy manifest written by scripts/deploy.mjs
+<Files ".deploy-manifest.json">
+  Require all denied
+</Files>
