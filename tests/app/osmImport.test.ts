@@ -160,4 +160,18 @@ describe('app: import roads', () => {
         expect(lines).toContain('Turn restrictions: 2 turns banned, so cars will not make them.');
         expect(lines).toContain('Not imported: 1 turn restriction (see the things to check).');
     });
+
+    it('counts the bus stops and taxi ranks, the skipped ones, and says informal stops are not on the map', async () => {
+        const prepared = await prepareImport(KENILWORTH_BOX, { fetchRoads: fixture() });
+        const lines = describeImport(prepared.summary);
+        const stops = lines.find((l) => l.startsWith('Stops: '));
+        expect(stops).toBe(
+            'Stops: 3 bus stops and 1 taxi rank imported; 1 skipped (1 not within 25 m of an imported road).'
+        );
+        expect(lines.some((l) => /informal minibus stops are not/.test(l))).toBe(true);
+        // The same stops are in the map file the app loads.
+        const g = new Graph();
+        g.fromJSON(prepared.text);
+        expect([...g.edges.values()].flatMap((e) => e.stops ?? [])).toHaveLength(4);
+    });
 });

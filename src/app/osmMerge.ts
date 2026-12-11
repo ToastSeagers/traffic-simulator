@@ -66,6 +66,11 @@ export function describeMerge(m: MergeSummary): string[] {
             `${plural(m.controlsTaken, 'junction', 'junctions')} of yours gained an imported traffic light or stop sign.`
         );
     }
+    if (m.stopsAdded > 0) {
+        lines.push(
+            `${plural(m.stopsAdded, 'bus stop or taxi rank', 'bus stops and taxi ranks')} added. The stops you already have stay.`
+        );
+    }
     return lines;
 }
 

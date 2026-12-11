@@ -261,6 +261,22 @@ export class Renderer {
             this.tracePath(this.centrePixels(edge));
             ctx.stroke();
         }
+        // The bus stops and taxi ranks it would add (OSM-08): a small dot for a bus stop, a square for a taxi rank.
+        ctx.fillStyle = this.IMPORT_PREVIEW_COLOR;
+        for (const edge of preview.edges.values()) {
+            for (const stop of edge.stops ?? []) {
+                const where = positionAlongEdge(edge, stop.s);
+                const at = this.mapManager.latLngToPixel(where.lat, where.lng);
+                ctx.beginPath();
+                if (stop.kind === 'bus') ctx.arc(at.x, at.y, 4, 0, Math.PI * 2);
+                else ctx.rect(at.x - 4, at.y - 4, 8, 8);
+                ctx.fill();
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+            }
+        }
+        ctx.strokeStyle = this.IMPORT_PREVIEW_COLOR;
         ctx.lineWidth = 2;
         for (const node of preview.nodes.values()) {
             if (node.type !== 'inflow_outflow') continue;

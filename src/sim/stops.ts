@@ -33,6 +33,8 @@ export interface RoadStop {
      * (`pStopTaxi`, `pStopBus`).
      */
     pStop?: number;
+    /** A name to show, kept from OpenStreetMap by the import (OSM-08). Never read by the simulation. At most `MAX_STOP_NAME` characters. */
+    name?: string;
 }
 
 /** The figures the stop behaviour reads. An engine has its own copy, so a test can change it. */
@@ -66,6 +68,12 @@ export const DEFAULT_STOP_CHANCE: Record<StopKind, number> = {
     taxi: DEFAULT_PARAMS.stops.pStopTaxi,
     bus: DEFAULT_PARAMS.stops.pStopBus,
 };
+
+/** The smallest gap between two stops on one road, in metres (the editor refuses closer ones; the import merges them). */
+export const MIN_STOP_GAP = 8;
+
+/** The longest stop name kept. */
+export const MAX_STOP_NAME = 80;
 
 /** Most stops on one road: a sanity limit for files and the editor. */
 export const MAX_STOPS_PER_ROAD = 40;
@@ -134,6 +142,9 @@ function readStop(raw: unknown): RoadStop | null {
     };
     if (typeof r.pStop === 'number' && Number.isFinite(r.pStop)) {
         stop.pStop = Math.min(1, Math.max(0, r.pStop));
+    }
+    if (typeof r.name === 'string' && r.name.trim() !== '') {
+        stop.name = r.name.trim().slice(0, MAX_STOP_NAME);
     }
     return stop;
 }

@@ -177,6 +177,30 @@ export function describeImport(
             `Not imported: ${plural(restrictions.notImported.total, 'turn restriction', 'turn restrictions')} (see the things to check).`
         );
     }
+    const found = summary.stops.found.bus + summary.stops.found.taxi;
+    if (found > 0 || mode === 'preview') {
+        const { imported, skipped, merged } = summary.stops;
+        const got: string[] = [];
+        if (imported.bus > 0) got.push(plural(imported.bus, 'bus stop', 'bus stops'));
+        if (imported.taxi > 0) got.push(plural(imported.taxi, 'taxi rank', 'taxi ranks'));
+        const bits: string[] = [];
+        if (got.length > 0)
+            bits.push(`${got.join(' and ')} ${mode === 'preview' ? 'found' : 'imported'}`);
+        if (skipped.total > 0) {
+            const why: string[] = [];
+            if (skipped.tooFar > 0)
+                why.push(`${skipped.tooFar} not within 25 m of an imported road`);
+            const noRoom = skipped.tooShort + skipped.tooMany;
+            if (noRoom > 0) why.push(`${noRoom} on a road with no room for it`);
+            bits.push(`${skipped.total} skipped (${why.join(', ')})`);
+        }
+        if (merged > 0)
+            bits.push(`${plural(merged, 'was', 'were')} next to another stop and merged`);
+        if (bits.length > 0) lines.push(`Stops: ${bits.join('; ')}.`);
+        lines.push(
+            'Only the formal taxi ranks are on OpenStreetMap. Most informal minibus stops are not, so add those yourself with the Add stop tool.'
+        );
+    }
     if (mode === 'done') lines.push(TRIPS_HINT);
     return lines;
 }

@@ -18,6 +18,8 @@ export {
     DEFAULT_STOP_CHANCE,
     DWELL_LIMITS,
     MAX_STOPS_PER_ROAD,
+    MAX_STOP_NAME,
+    MIN_STOP_GAP,
     STOP_KINDS,
     clampStopPosition,
     cloneStops,
