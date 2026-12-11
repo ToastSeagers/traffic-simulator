@@ -33,8 +33,8 @@ export class PhysicsEngine {
     despawnTimestamps: number[] = [];
 
     /**
-     * The time of the current step in milliseconds, as given to `update`. Used for throughput
-     * the one-minute counts and journey times. CORE-02 replaces it with sim time.
+     * The sim clock's time at the current step in milliseconds, as given to `update`. The
+     * one-minute counts and the journey times are measured on it, so they stand still while paused.
      */
     nowMs = 0;
 
@@ -59,6 +59,7 @@ export class PhysicsEngine {
         this.currentBottleneckName = 'None';
         this.spawnTimestamps = [];
         this.despawnTimestamps = [];
+        this.nowMs = 0;
     }
 
     getEdgeLength(edge: Edge): number {
@@ -76,8 +77,8 @@ export class PhysicsEngine {
      * Advances the traffic by one step.
      * @param deltaTimeMs Length of the step, in milliseconds.
      * @param graph The road network.
-     * @param nowMs Time of this step in milliseconds. The browser passes the animation frame
-     *   timestamp, tests pass simulated time. Timestamps and journey times are measured on it.
+     * @param nowMs Sim clock time of this step in milliseconds (`SimClock.nowMs`). Timestamps and
+     *   journey times are measured on it.
      */
     update(deltaTimeMs: number, graph: Graph, nowMs: number): void {
         const dt = deltaTimeMs / 1000; // seconds

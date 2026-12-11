@@ -58,7 +58,8 @@ index.html, index.css     the page and its styles
 src/
   sim/                    the simulation core: plain TypeScript, no DOM, runs in Node and a Web Worker
     index.ts              barrel: the only thing src/app imports
-    simulation.ts         Simulation { graph, trafficLights, physics }: init(), step(deltaMs, nowMs), reset(), getMetrics()
+    clock.ts              SimClock: whole-step counter, now = step / 10 s (the only source of time)
+    simulation.ts         Simulation { graph, trafficLights, physics, clock }: init(), step(), runFor(s), runUntil(), reset(), getMetrics()
     physics.ts            PhysicsEngine: spawning, entry queues, car-following loop, routing choice, metrics
     vehicle.ts            Vehicle (its constructor takes the spawn time)
     idm.ts                calculateIDM: the IDM car-following formula
@@ -82,7 +83,8 @@ src/
     io/mapFile.ts         export to and import from a map file in the browser
     map.ts                Leaflet setup and lat/lng to screen conversion
     renderer.ts           Canvas drawing only
-    loopTiming.ts         frame-time clamp (100 ms)
+    loop.ts               pure loop maths: planSteps/planFrame (accumulator, step cap), SpeedMeter
+    speedControl.ts       the speed buttons (1x, 5x, 20x, Max) and the achieved-speed line
     dom.ts                byId(): getElementById that throws when the element is missing
 tsconfig.sim.json         compiles src/sim with no DOM lib, so browser APIs there fail to compile
 public/                   copied as is into the build (includes help.md, the in-app Help text)
@@ -96,7 +98,7 @@ The boundary is one-way: `src/app` imports `src/sim`, never the other way. `tsco
 ## Architecture rules
 
 1. **Separation of concerns by module** (table above). Canvas code stays in `renderer.ts`, DOM code in `ui.ts` and `ui/` (panel code), `dashboard.ts` and `main.ts` (all in `src/app/`), maths in `src/sim/` (`physics.ts`, `idm.ts`, `signals.ts`).
-2. **Target: the simulation runs independently of the frame rate.** Today the loop passes the frame time to the physics, capped at 100 ms by `clampFrameDelta` in `src/app/loopTiming.ts` (the BUG-09 stopgap). There is no fixed step, so results still depend on how fast the browser draws. CORE-02 adds the fixed time step. Do not add new code that depends on the frame time.
+2. **The simulation runs independently of the frame rate.** `Simulation.step()` advances exactly 0.1 s (`SimClock`). The app loop (`src/app/loop.ts`) keeps an accumulator: real frame time (clamped to 0.25 s) times the speed (1, 5, 20, or max) gives the steps owed, capped at 200 a frame. Pausing runs no steps. Do not add code that depends on the frame time.
 3. **No new objects in the render loop.** Pre-calculate complex maths. Use object pooling for vehicles if counts pass about 1000 (not done yet).
 4. **The road network is a directed graph.** Nodes are intersections, edges are road segments. A two-way road is two edges linked by `pairedEdgeId`.
 5. **The simulation core is free of the DOM (REPO-09).** Nothing in `src/sim/` touches `document`, `window`, `performance`, Leaflet, `src/app` or bare `Math.random()`: `tsconfig.sim.json` (no DOM lib) and the ESLint rules fail the build if it does. Time is passed in: `Simulation.step(deltaMs, nowMs)` and `PhysicsEngine.update(deltaMs, graph, nowMs)` take the timestamp (the app passes the animation frame timestamp, tests pass simulated time). Randomness is injected: `new Simulation(graph, { random })` or `new PhysicsEngine(lights, { random })`, defaulting to `defaultRandom` in `src/sim/random.ts`. CORE-02 replaces `nowMs` with the sim clock and CORE-03 replaces `random` with the seeded generator. `src/app` imports only from `src/sim/index.ts`.

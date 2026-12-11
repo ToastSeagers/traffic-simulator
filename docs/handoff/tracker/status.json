@@ -113,6 +113,14 @@
  ],
  "REPO-09": [
   "done",
-  "Merged (task/REPO-09-sim-split). src/sim (no DOM, lint-enforced) and src/app; Simulation entry point; clock and random injected; headless test. Checked in the browser."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/23 (merge commit 4d1a305). src/sim (no DOM) and src/app; Simulation entry point; clock and random injected; headless test."
+ ],
+ "CORE-02": [
+  "done",
+  "Merged (task/CORE-02-sim-clock). SimClock with a fixed 0.1 s step, accumulator loop capped at 200 steps a frame, speed control 1x/5x/20x/Max. Golden updated (fixed step)."
+ ],
+ "UX-10": [
+  "doing",
+  "Sonnet agent in its own worktree (branch task/UX-10-ui-split)."
  ]
 }
