@@ -1,0 +1,78 @@
+/**
+ * Every number the OpenStreetMap import uses, with its reason (docs/design/osm-import.md section 4).
+ */
+import { HIGHWAY_CLASSES, OSM_ATTRIBUTION, OSM_LICENSE } from '../sim';
+import type { HighwayClass } from '../sim';
+
+export { HIGHWAY_CLASSES };
+export type { HighwayClass };
+
+/**
+ * Where road requests go, in order. The first is tried, then the second once.
+ * private.coffee says any project may use it with no rate limit (OSM wiki, read 11 December 2026);
+ * the main instance discourages app use. https://wiki.openstreetmap.org/wiki/Overpass_API
+ * Fair use on overpass-api.de: about 10 000 requests and 1 GB a day per user, HTTP 429 over the rate
+ * limit, 504 when resources are short, queues up to 15 s.
+ * https://dev.overpass-api.de/overpass-doc/en/preface/commons.html
+ */
+export const OVERPASS_ENDPOINTS = [
+    'https://overpass.private.coffee/api/interpreter',
+    'https://overpass-api.de/api/interpreter',
+] as const;
+/** Bump when the query text changes: it is part of the cache key. */
+export const QUERY_VERSION = 1;
+export const SERVER_TIMEOUT_S = 25;
+export const SERVER_MAXSIZE = 67108864;
+/** Server 25 s, queue up to 15 s, then the transfer. */
+export const CLIENT_TIMEOUT_MS = 45000;
+export const MAX_RESPONSE_CHARS = 32 * 1024 * 1024;
+export const CACHE_DAYS = 7;
+export const CACHE_MAX_ENTRIES = 20;
+/** Above this a warning shows (about the Kenilworth fixture). */
+export const BOX_WARN_KM2 = 2;
+export const BOX_MAX_KM2 = 4;
+export const BOX_MAX_SIDE_KM = 3;
+/** CORE-12 has not profiled bigger networks, so the user is asked first. */
+export const EDGE_CONFIRM = 3000;
+/** The map file loader's limits (graph.ts): an import above them could not be loaded. */
+export const MAX_IMPORT_NODES = 5000;
+export const MAX_IMPORT_EDGES = 20000;
+/** About 11 m. */
+export const ROUND_DECIMALS = 4;
+
+/** What is imported unless the user chooses otherwise. */
+export const DEFAULT_CLASSES: HighwayClass[] = HIGHWAY_CLASSES.filter(
+    (c) => c !== 'living_street' && c !== 'service'
+);
+/** Classes whose tagged speed below `SPEED.suspectBelow` is treated as a mapping mistake. */
+export const MAJOR_CLASSES: HighwayClass[] = [
+    'motorway',
+    'trunk',
+    'primary',
+    'secondary',
+    'tertiary',
+    'motorway_link',
+    'trunk_link',
+    'primary_link',
+    'secondary_link',
+    'tertiary_link',
+];
+/** `service=*` values that are never public roads. */
+export const DROPPED_SERVICE = ['parking_aisle', 'driveway', 'drive-through', 'emergency_access'];
+
+/** https://wiki.openstreetmap.org/wiki/Key:maxspeed, clamped to the simulator's 10 to 120 km/h. */
+export const SPEED = {
+    motorway: 120,
+    urban: 60,
+    rural: 100,
+    slow: 30,
+    zones: { 'za:urban': 60, 'za:rural': 100, 'za:motorway': 120 } as Record<string, number>,
+    suspectBelow: 30,
+    mphToKmh: 1.609,
+};
+export const LANES = { min: 1, max: 6 };
+
+export const ATTRIBUTION = OSM_ATTRIBUTION;
+export const LICENSE = OSM_LICENSE;
+export const COPYRIGHT_URL = 'https://www.openstreetmap.org/copyright';
+export const LICENSE_URL = 'https://opendatacommons.org/licenses/odbl/1-0/';

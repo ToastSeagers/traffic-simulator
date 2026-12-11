@@ -161,6 +161,12 @@ export class MapManager {
         }
     }
 
+    /** The area the map shows now, as a box in degrees (the import uses it). */
+    getVisibleBounds(): Bounds {
+        const b = this.map.getBounds();
+        return { south: b.getSouth(), west: b.getWest(), north: b.getNorth(), east: b.getEast() };
+    }
+
     /** Moves the map to show an area (Leaflet bounds: [[south, west], [north, east]]). */
     fitBounds(bounds: [[number, number], [number, number]]): void {
         this.map.fitBounds(bounds, { padding: [40, 40], maxZoom: 18 });

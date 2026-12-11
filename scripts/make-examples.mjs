@@ -4,7 +4,7 @@
  * read and change. Run it with `node scripts/make-examples.mjs`; it rewrites those four files and
  * public/examples/index.json. kenilworth.json is the real Murray Road map and is not touched.
  *
- * The files follow the layout Graph.toJSON() writes (map file version 5). tests/app/examples.test.ts
+ * The files follow the layout Graph.toJSON() writes (map file version 6). tests/app/examples.test.ts
  * loads every file through Graph.fromJSON, checks it gives no warnings, and checks that saving it
  * again gives the same map, so the two cannot drift apart.
  *
@@ -101,7 +101,7 @@ class MapBuilder {
 
     toFile(meta) {
         return {
-            version: 5,
+            version: 6,
             nodes: this.nodes,
             edges: this.edges,
             nodeCounter: this.nodes.length,

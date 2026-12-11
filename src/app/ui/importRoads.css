@@ -1,0 +1,105 @@
+/* The "Import roads from OpenStreetMap" block in the Edit panel (OSM-02). Colours come from index.css. */
+
+.osm-import {
+    margin-bottom: 15px;
+    padding: 10px;
+    border: 1px solid var(--border-colour);
+    border-left: 3px solid var(--accent-colour);
+    border-radius: 4px;
+}
+
+.osm-import > summary {
+    cursor: pointer;
+    font-size: 0.95rem;
+    font-weight: 600;
+}
+
+.osm-import[open] > summary {
+    margin-bottom: 8px;
+}
+
+.osm-import-help,
+.osm-size {
+    margin-bottom: 8px;
+    font-size: 0.85rem;
+}
+
+.osm-size:empty {
+    display: none;
+}
+
+.osm-size.is-warning,
+.osm-size.is-error {
+    color: var(--warn-colour);
+}
+
+.osm-import-button {
+    width: 100%;
+}
+
+.osm-box {
+    margin-top: 10px;
+    padding: 8px;
+    border: 1px solid var(--border-colour);
+    border-radius: 4px;
+}
+
+.osm-box[hidden],
+.osm-warnings[hidden] {
+    display: none;
+}
+
+.osm-box p {
+    margin-bottom: 8px;
+    font-size: 0.85rem;
+}
+
+.osm-box.is-error p,
+.osm-box.is-error li {
+    color: var(--warn-colour);
+}
+
+.osm-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.osm-actions button,
+.osm-box > button {
+    padding: 6px 8px;
+    font-size: 0.8rem;
+    min-width: 0;
+}
+
+.osm-bar {
+    display: block;
+    width: 100%;
+    margin-bottom: 8px;
+}
+
+.osm-lines {
+    list-style: none;
+}
+
+.osm-lines li {
+    margin-bottom: 6px;
+    font-size: 0.85rem;
+    line-height: 1.4;
+    color: #bbb;
+}
+
+.osm-warnings > summary {
+    cursor: pointer;
+    font-size: 0.85rem;
+    margin: 4px 0 6px;
+}
+
+.osm-credit {
+    margin: 10px 0 0;
+    font-size: 0.8rem;
+    color: #bbb;
+}
+
+.osm-credit a {
+    color: var(--accent-colour);
+}

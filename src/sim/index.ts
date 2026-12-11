@@ -18,7 +18,17 @@ export {
     MAX_SEED,
 } from './rng';
 export type { Rng } from './rng';
-export { Graph, Node, Edge, MapFileError, MAP_FILE_VERSION, isNodeType } from './graph';
+export {
+    Graph,
+    Node,
+    Edge,
+    MapFileError,
+    MAP_FILE_VERSION,
+    isNodeType,
+    OSM_ATTRIBUTION,
+    OSM_LICENSE,
+} from './graph';
+export { HIGHWAY_CLASSES } from './types';
 export type { ChangeReason } from './graph';
 export {
     TrafficLightSystem,
@@ -61,6 +71,8 @@ export type {
     LightState,
     MapView,
     Bounds,
+    HighwayClass,
+    OsmSource,
     PhaseTimings,
     NodeJSON,
     EdgeJSON,

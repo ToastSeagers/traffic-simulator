@@ -28,6 +28,35 @@ export interface Bounds {
     east: number;
 }
 
+/** The OpenStreetMap road classes an import can bring in, most important first (OSM-02). */
+export const HIGHWAY_CLASSES = [
+    'motorway',
+    'trunk',
+    'primary',
+    'secondary',
+    'tertiary',
+    'motorway_link',
+    'trunk_link',
+    'primary_link',
+    'secondary_link',
+    'tertiary_link',
+    'unclassified',
+    'residential',
+    'living_street',
+    'service',
+] as const;
+export type HighwayClass = (typeof HIGHWAY_CLASSES)[number];
+
+/** Where imported roads came from, one entry per import (OSM-02). */
+export interface OsmSource {
+    kind: 'overpass';
+    endpoint: string;
+    osmTimestamp: string | null;
+    fetchedAt: string;
+    box: Bounds;
+    classes: HighwayClass[];
+}
+
 /** Green seconds per incoming road: `{ [incomingEdgeId]: seconds }`. */
 export type PhaseTimings = Record<string, number>;
 
@@ -39,6 +68,8 @@ export interface NodeJSON {
     name: string;
     type: NodeType;
     phaseTimings: PhaseTimings;
+    /** OpenStreetMap node ids this junction came from (imports only). */
+    osmIds?: number[];
 }
 
 /** One road in a saved map file. */
@@ -50,6 +81,14 @@ export interface EdgeJSON {
     speedLimit: number;
     controlPoints: LatLng[];
     pairedEdgeId: string | null;
+    /** The next six are set by an OpenStreetMap import and carried unchanged (OSM-02). */
+    name?: string;
+    highway?: HighwayClass;
+    /** Lanes in this direction only, 1 to 6. Absent means unknown. */
+    lanes?: number;
+    turnLanes?: string;
+    speedSource?: 'tag' | 'default';
+    osmWayIds?: number[];
 }
 
 /**
@@ -84,6 +123,10 @@ export interface GraphJSON {
     scenarios?: ScenarioJSON[];
     /** Added in version 5. The id of the scenario that was being edited, or null for the base map. */
     activeScenario?: string | null;
+    /** Added in version 6, with imported roads: the credit and licence that must travel with them. */
+    attribution?: string;
+    license?: string;
+    sources?: OsmSource[];
 }
 
 /**

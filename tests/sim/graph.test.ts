@@ -167,11 +167,11 @@ describe('Graph.fromJSON validation (BUG-01)', () => {
     });
 
     it('version greater than supported is rejected, a missing version is accepted', () => {
-        expect(() => new Graph().fromJSON(file({ version: 6 }))).toThrow(/newer version/);
+        expect(() => new Graph().fromJSON(file({ version: 7 }))).toThrow(/newer version/);
         expect(() => new Graph().fromJSON(file({ version: 1 }))).not.toThrow();
         expect(() => new Graph().fromJSON(file({ version: 2 }))).not.toThrow();
         expect(() => new Graph().fromJSON(file())).not.toThrow();
-        expect(JSON.parse(new Graph().toJSON()).version).toBe(5);
+        expect(JSON.parse(new Graph().toJSON()).version).toBe(6);
     });
 
     it('skips edge with missing endpoint and reports a warning', () => {
