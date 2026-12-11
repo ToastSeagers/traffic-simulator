@@ -2,6 +2,7 @@ import { byId } from './dom';
 import type { Edge, Graph, Node, PhysicsEngine, TrafficLightSystem, Vehicle } from '../sim';
 import type { MapManager } from './map';
 import { SelectionModel } from './ui/selection';
+import { backingStoreSize, DrawScheduler } from './canvasSize';
 
 /** A bend point of a road, found under the pointer. */
 export interface ControlPointHit {
@@ -38,6 +39,15 @@ export class Renderer {
     CP_RADIUS = 5;
     CP_COLOR = '#03a9f4'; // Blue
 
+    /** Canvas size in CSS pixels. All drawing is in these units. */
+    private cssWidth = 0;
+    private cssHeight = 0;
+    private dpr = 1;
+    private readonly scheduler: DrawScheduler;
+    private stopWatchingDpr: (() => void) | null = null;
+    /** How many times the canvas has been drawn. Handy for checking the app is idle. */
+    drawCount = 0;
+
     constructor(
         canvasId: string,
         mapManager: MapManager,
@@ -56,21 +66,79 @@ export class Renderer {
         this.physics = physics;
         this.trafficLights = trafficLights;
 
+        this.scheduler = new DrawScheduler(
+            (cb) => requestAnimationFrame(cb),
+            () => this.drawNow()
+        );
+
+        // Redraw when the selection or the map changes, so no polling is needed.
+        this.selection.subscribe(() => this.requestDraw());
+        this.graph.onChange(() => this.requestDraw());
+
         this.resize();
-        window.addEventListener('resize', () => this.resize());
+        // The container changes size with the window and with the panel width.
+        const parent = this.canvas.parentElement;
+        if (parent && typeof ResizeObserver !== 'undefined') {
+            new ResizeObserver(() => {
+                this.mapManager.invalidateSize();
+                this.resize();
+            }).observe(parent);
+        } else {
+            window.addEventListener('resize', () => this.resize());
+        }
+        this.watchDpr();
     }
 
+    /** Re-sizes the canvas when the pixel ratio changes, for example on another monitor or zoom. */
+    private watchDpr(): void {
+        if (typeof window.matchMedia !== 'function') return;
+        this.stopWatchingDpr?.();
+        const query = window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
+        const onChange = (): void => {
+            this.resize();
+            this.watchDpr();
+        };
+        query.addEventListener('change', onChange, { once: true });
+        this.stopWatchingDpr = () => query.removeEventListener('change', onChange);
+    }
+
+    /** Matches the pixel buffer to the container and the screen's pixel ratio, then redraws. */
     resize(): void {
-        // Sync canvas size with its container
         const parent = this.canvas.parentElement;
         if (!parent) return;
-        this.canvas.width = parent.clientWidth;
-        this.canvas.height = parent.clientHeight;
+        const size = backingStoreSize(
+            parent.clientWidth,
+            parent.clientHeight,
+            window.devicePixelRatio || 1
+        );
+        this.cssWidth = parent.clientWidth;
+        this.cssHeight = parent.clientHeight;
+        this.dpr = size.dpr;
+        // Setting width or height clears the canvas, so only do it when the size changed.
+        if (this.canvas.width !== size.width) this.canvas.width = size.width;
+        if (this.canvas.height !== size.height) this.canvas.height = size.height;
+        this.canvas.style.width = `${this.cssWidth}px`;
+        this.canvas.style.height = `${this.cssHeight}px`;
+        this.requestDraw();
     }
 
+    /** Asks for a draw on the next frame. Many calls in one frame give one draw. */
+    requestDraw(): void {
+        this.scheduler.request();
+    }
+
+    /** Same as requestDraw. Kept so existing callers need no change. */
     draw(): void {
-        // Clear canvas
-        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+        this.requestDraw();
+    }
+
+    /** Draws now. Used by the run loop, which draws every frame while the simulation runs. */
+    drawNow(): void {
+        this.scheduler.drawn();
+        this.drawCount++;
+        // CSS pixels from here on; the transform maps them onto the sharper pixel buffer.
+        this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+        this.ctx.clearRect(0, 0, this.cssWidth, this.cssHeight);
 
         // Draw edges first (so they are under nodes)
         for (const edge of this.graph.edges.values()) {
