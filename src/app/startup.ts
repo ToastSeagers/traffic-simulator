@@ -8,6 +8,7 @@ import type { UIManager } from './ui';
 import { hideNotice, showNotice } from './ui/notice';
 import { showMessage } from './ui/status';
 import { shouldShowWelcome, WelcomeDialog } from './ui/welcome';
+import { shouldWarnOnLeave } from './unsaved';
 
 const BLANK_MAP = JSON.stringify({ version: 3, nodes: [], edges: [] });
 
@@ -28,14 +29,30 @@ export function startSession(graph: Graph, ui: UIManager, mapManager: MapManager
             ),
         load: (text, view) => ui.loadMapText(text, { view, animate: false, message: null }),
         save: () => ui.scenarios.toProjectText(),
+        // A save that fails turns the Unsaved changes marker on (UX-14), one that works turns it off.
+        onSaveAttempt: () => ui.refreshUnsaved(),
     });
+    ui.autosaveWorking = () => autosave.ok;
     // Renaming or deleting a scenario changes no road, so the graph does not announce it.
     ui.scenarios.subscribe(() => autosave.changed());
     mapManager.map.on('moveend zoomend', () => autosave.viewChanged());
     window.addEventListener('pagehide', () => autosave.flush());
+    // Warn before leaving only when the map would really be lost (UX-14, see unsaved.ts).
+    window.addEventListener('beforeunload', (e) => {
+        const warn = shouldWarnOnLeave({
+            dirty: ui.unsaved.dirty,
+            autosaveOk: autosave.ok,
+            empty: graph.nodes.size === 0,
+            msSinceLoad: performance.now(),
+        });
+        if (!warn) return;
+        e.preventDefault();
+        e.returnValue = '';
+    });
 
     const startFresh = (): void => {
         autosave.startFresh();
+        ui.markSaved();
         ui.chooseTool('draw');
         showMessage('Started with a blank map. Undo brings your old map back.');
     };
@@ -101,6 +118,7 @@ export function startSession(graph: Graph, ui: UIManager, mapManager: MapManager
                         `${example?.title ?? 'The example'} loaded. ${example?.teaches ?? ''}` +
                         (hadMap ? ' Undo brings your old map back.' : ''),
                 });
+                ui.markSaved();
             })
             .catch((err: unknown) => {
                 showMessage(
@@ -115,6 +133,7 @@ export function startSession(graph: Graph, ui: UIManager, mapManager: MapManager
             ui.loadMapText(BLANK_MAP, {
                 message: 'Started with a blank map. Undo brings your old map back.',
             });
+            ui.markSaved();
         }
         ui.chooseTool('draw');
     };

@@ -299,6 +299,7 @@ As you work, the simulator keeps your map and the part of the map you are lookin
 - The saved map belongs to this browser on this computer, and to this web address. Another browser, or the same page on another address, has its own.
 - If you open the page in two tabs and change the map in one, the other says **This map was changed in another tab**. It waits for you: **Reload it** shows the other tab's map, **Keep this one** keeps yours. Nothing is replaced until you choose.
 - If the browser will not let the page save, a notice says **Autosave is off in this browser**. Everything else still works.
+- Only while autosave is off does the page help you keep your map: **Unsaved changes** shows next to Export Map once the map differs from your last export, import or example, and closing or refreshing the page asks you to confirm.
 
 ---
 
