@@ -3,7 +3,7 @@ title: "What's new"
 audience: [resident, advocate, student, hobbyist]
 status: ready
 applies_to: "0.5"
-last_verified: 2026-12-11
+last_verified: 2026-12-12
 needs: []
 time: "3 min read"
 ---
@@ -14,6 +14,7 @@ This page lists the changes you can see in the Traffic Simulator, newest first. 
 
 ## 12 December 2026
 
+- **The Kenilworth example no longer jams from the start.** Its trips asked for about three times what its light can carry, so queues grew without end and waiting vehicles piled up. The trips are now about a tenth of what they were (the busy road still carries twice the others), and the map runs steadily with delays of about 20 seconds. Raise the trips to see the junction fail. Your own maps are not changed.
 - **A warning when you would lose your map.** If the browser will not let the simulator save your map, the page now says **Unsaved changes** beside Export Map once you have changed the map since your last export, import or example, and it asks you to confirm before you close or refresh the page. With autosave working, nothing changes: the map is kept, and there is no warning. An empty map never asks.
 
 ## 11 December 2026

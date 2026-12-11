@@ -284,7 +284,7 @@ The roads are fetched from the OpenStreetMap **Overpass** service, which is free
 ### Example maps
 The **Example maps** list under Export and Import has six maps to open and try. Pick one and press **Load**; the map moves to it and a line says what it is good for. Loading is one step, so **Undo** brings your old map back.
 
-- **Kenilworth, Murray Road:** the real roads and lights around Murray Road in Cape Town.
+- **Kenilworth, Murray Road:** a simple T-junction with one light, roughly where Murray Road meets Main Road in Kenilworth. For the real roads and lights of the area, use Import roads from OpenStreetMap. The trips are set below what the light can carry, so raising them shows the junction failing.
 - **One crossing with a light:** a four-way crossing with one light and a spawn and exit point on each arm.
 - **T-junction with a light:** a main road, a side road and a light, to see how long the side road waits.
 - **Corridor with three lights:** a main road with three lights 300 m apart on a 60 s cycle, each crossed by a side road, with most cars driving the whole main road. It is for trying green waves (see Green waves below).
