@@ -18,9 +18,9 @@ export function clockText(seconds: number): string {
     return `${Math.floor(total / 60)}:${s < 10 ? '0' : ''}${s}`;
 }
 
-/** A value in words: whole for counts, one decimal for seconds. */
-export function valueText(value: number | null, decimals: number): string {
-    return value === null ? 'none' : value.toFixed(decimals);
+/** A value in words: whole for counts, one decimal for seconds, with the unit if there is one. */
+export function valueText(value: number | null, decimals: number, unit = ''): string {
+    return value === null ? 'none' : `${value.toFixed(decimals)}${unit}`;
 }
 
 function svgEl(name: string, attrs: Record<string, string | number>, parent?: Element): SVGElement {
@@ -36,7 +36,7 @@ export function describeChart(spec: ChartSpec): string {
     if (n === 0) return `${spec.title}: nothing to show yet.`;
     const last = n - 1;
     const parts = spec.lines.map(
-        (l) => `${l.label} ${valueText(l.y[last] ?? null, spec.decimals)}`
+        (l) => `${l.label} ${valueText(l.y[last] ?? null, spec.decimals, spec.unit)}`
     );
     return `${spec.title}, from ${clockText(spec.t[0] ?? 0)} to ${clockText(spec.t[last] ?? 0)} of simulated time. Latest: ${parts.join(', ')}. The table below has the numbers.`;
 }
@@ -261,7 +261,7 @@ class ChartFigure {
         const i = this.hoverIndex >= 0 ? this.hoverIndex : n - 1;
         const at = this.hoverIndex >= 0 ? 'At' : 'Latest, at';
         const parts = spec.lines.map(
-            (l) => `${l.label} ${valueText(l.y[i] ?? null, spec.decimals)}`
+            (l) => `${l.label} ${valueText(l.y[i] ?? null, spec.decimals, spec.unit)}`
         );
         return `${at} ${clockText(spec.t[i] ?? 0)}: ${parts.join(', ')}`;
     }

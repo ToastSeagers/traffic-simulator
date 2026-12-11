@@ -28,6 +28,8 @@ export interface ChartSpec {
     warmupSeconds: number | null;
     /** Number of decimals when a value is quoted in words. */
     decimals: number;
+    /** Unit after a value in the words, for example " s" for seconds; none for counts. */
+    unit?: string;
 }
 
 export interface Point {
