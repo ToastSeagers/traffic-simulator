@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { Graph } from '../src/graph.js';
+import { Graph, MapFileError } from '../src/graph.js';
 import { makeGraph } from './helpers.js';
 
 function roundTrip(json) {
@@ -80,5 +80,239 @@ describe('Graph save and load', () => {
         expect(graph.nodes.get('node_0').inflowRate).toBe(0);
     });
 
-    it.todo('fromJSON leaves the old map untouched when the file is invalid'); // BUG-01
+    it('fromJSON leaves the old map untouched when the file is invalid', () => {
+        const { graph, nodes, edges } = makeGraph({ nodes: [[0, 0], [0.01, 0]], edges: [[0, 1]] });
+        const before = graph.toJSON();
+        const nodeMap = graph.nodes;
+        for (const bad of ['{"foo":1}', 'not json', '[]', '{"nodes":{},"edges":[]}', '{"version":99,"nodes":[],"edges":[]}']) {
+            expect(() => graph.fromJSON(bad)).toThrow(MapFileError);
+        }
+        expect(graph.toJSON()).toBe(before);
+        expect(graph.nodes).toBe(nodeMap);
+        expect(graph.nodes.get('node_0')).toBe(nodes[0]);
+        expect(graph.edges.get('edge_0')).toBe(edges[0]);
+    });
+});
+
+const file = (extra = {}) =>
+    JSON.stringify({
+        nodes: [
+            { id: 'node_0', lat: -34, lng: 18.5 },
+            { id: 'node_1', lat: -34.01, lng: 18.5 },
+        ],
+        edges: [{ id: 'edge_0', startNodeId: 'node_0', endNodeId: 'node_1' }],
+        ...extra,
+    });
+
+describe('Graph.fromJSON validation (BUG-01)', () => {
+    it('rejects {"foo":1} and leaves the graph unchanged', () => {
+        const { graph } = makeGraph({ nodes: [[0, 0]], edges: [] });
+        const before = graph.toJSON();
+        expect(() => graph.fromJSON('{"foo":1}')).toThrow(/list of nodes/);
+        expect(graph.toJSON()).toBe(before);
+    });
+
+    it('rejects invalid JSON', () => {
+        expect(() => new Graph().fromJSON('{nope')).toThrow(/not valid JSON/);
+    });
+
+    it('rejects nodes that is not an array', () => {
+        expect(() => new Graph().fromJSON('{"nodes":"x","edges":[]}')).toThrow(MapFileError);
+    });
+
+    it('rejects a top level that is not an object, a huge file and too many nodes', () => {
+        expect(() => new Graph().fromJSON('[1]')).toThrow(/top level/);
+        expect(() => new Graph().fromJSON(' '.repeat(5 * 1024 * 1024 + 1))).toThrow(/too big/);
+        const many = JSON.stringify({ nodes: new Array(5001).fill({}), edges: [] });
+        expect(() => new Graph().fromJSON(many)).toThrow(/too big/);
+    });
+
+    it('version greater than supported is rejected, a missing version is accepted', () => {
+        expect(() => new Graph().fromJSON(file({ version: 2 }))).toThrow(/newer version/);
+        expect(() => new Graph().fromJSON(file({ version: 1 }))).not.toThrow();
+        expect(() => new Graph().fromJSON(file())).not.toThrow();
+        expect(JSON.parse(new Graph().toJSON()).version).toBe(1);
+    });
+
+    it('skips edge with missing endpoint and reports a warning', () => {
+        const graph = new Graph();
+        const text = JSON.stringify({
+            nodes: [{ id: 'node_0', lat: -34, lng: 18.5 }],
+            edges: [{ id: 'edge_0', startNodeId: 'node_0', endNodeId: 'node_9' }],
+        });
+        const { warnings } = graph.fromJSON(text);
+        expect(graph.edges.size).toBe(0);
+        expect(warnings).toHaveLength(1);
+    });
+
+    it('skips duplicate edge and self-loop', () => {
+        const graph = new Graph();
+        const { warnings } = graph.fromJSON(
+            file({
+                edges: [
+                    { id: 'edge_0', startNodeId: 'node_0', endNodeId: 'node_1' },
+                    { id: 'edge_1', startNodeId: 'node_0', endNodeId: 'node_1' },
+                    { id: 'edge_2', startNodeId: 'node_1', endNodeId: 'node_1' },
+                ],
+            })
+        );
+        expect([...graph.edges.keys()]).toEqual(['edge_0']);
+        expect(graph.nodes.get('node_0').edges).toHaveLength(1);
+        expect(warnings).toHaveLength(2);
+    });
+
+    it('skips nodes with bad ids, duplicate ids or out-of-range positions', () => {
+        const graph = new Graph();
+        const { warnings } = graph.fromJSON(
+            JSON.stringify({
+                nodes: [
+                    { id: 'node_0', lat: -34, lng: 18.5 },
+                    { id: 'node_0', lat: -34, lng: 18.6 },
+                    { id: 7, lat: -34, lng: 18.5 },
+                    { id: 'node_2', lat: 91, lng: 18.5 },
+                    { id: 'node_3', lat: -34, lng: null },
+                ],
+                edges: [],
+            })
+        );
+        expect([...graph.nodes.keys()]).toEqual(['node_0']);
+        expect(warnings).toHaveLength(4);
+    });
+
+    it('unknown node type becomes none, bad names get a default, bad timings are repaired', () => {
+        const graph = new Graph();
+        graph.fromJSON(
+            JSON.stringify({
+                nodes: [
+                    { id: 'node_4', lat: -34, lng: 18.5, type: 'roundabout', name: 5, phaseTimings: 'x' },
+                    { id: 'odd', lat: -34, lng: 18.5, phaseTimings: [1, 500, 20] },
+                ],
+                edges: [],
+            })
+        );
+        const a = graph.nodes.get('node_4');
+        expect(a.type).toBe('none');
+        expect(a.name).toBe('Intersection 4');
+        expect(a.phaseTimings).toEqual([15, 15, 15, 15]);
+        expect(graph.nodes.get('odd').name).toBe('Intersection odd');
+        expect(graph.nodes.get('odd').phaseTimings).toEqual([5, 120, 20]);
+    });
+
+    it('clamps speed limit and inflow rate', () => {
+        const graph = new Graph();
+        graph.fromJSON(
+            JSON.stringify({
+                nodes: [
+                    { id: 'node_0', lat: -34, lng: 18.5, inflowRate: 900 },
+                    { id: 'node_1', lat: -34.01, lng: 18.5, inflowRate: 'lots' },
+                    { id: 'node_2', lat: -34.02, lng: 18.5, inflowRate: -3 },
+                ],
+                edges: [
+                    { id: 'edge_0', startNodeId: 'node_0', endNodeId: 'node_1', speedLimit: 500 },
+                    { id: 'edge_1', startNodeId: 'node_1', endNodeId: 'node_2', speedLimit: 1 },
+                    { id: 'edge_2', startNodeId: 'node_2', endNodeId: 'node_0', speedLimit: 'fast' },
+                ],
+            })
+        );
+        expect(graph.nodes.get('node_0').inflowRate).toBe(100);
+        expect(graph.nodes.get('node_1').inflowRate).toBe(0);
+        expect(graph.nodes.get('node_2').inflowRate).toBe(0);
+        expect(graph.edges.get('edge_0').speedLimit).toBe(120);
+        expect(graph.edges.get('edge_1').speedLimit).toBe(10);
+        expect(graph.edges.get('edge_2').speedLimit).toBe(60);
+    });
+
+    it('replaces bad controlPoints with an empty list', () => {
+        const graph = new Graph();
+        graph.fromJSON(
+            file({ edges: [{ id: 'edge_0', startNodeId: 'node_0', endNodeId: 'node_1', controlPoints: [{ lat: 1 }] }] })
+        );
+        expect(graph.edges.get('edge_0').controlPoints).toEqual([]);
+    });
+
+    it('derives counters so addNode after load does not reuse an id', () => {
+        const graph = new Graph();
+        graph.fromJSON(
+            JSON.stringify({
+                nodes: [0, 1, 2, 3, 4].map((i) => ({ id: `node_${i}`, lat: -34 - i / 100, lng: 18.5 })),
+                edges: [{ id: 'edge_6', startNodeId: 'node_0', endNodeId: 'node_1' }],
+            })
+        );
+        expect(graph.addNode(-35, 18.5).id).toBe('node_5');
+        expect(graph.addEdge(graph.nodes.get('node_1'), graph.nodes.get('node_2')).id).toBe('edge_7');
+    });
+
+    it('drops pairedEdgeId when partner does not point back', () => {
+        const graph = new Graph();
+        graph.fromJSON(
+            file({
+                edges: [
+                    { id: 'edge_0', startNodeId: 'node_0', endNodeId: 'node_1', pairedEdgeId: 'edge_1' },
+                    { id: 'edge_1', startNodeId: 'node_1', endNodeId: 'node_0', pairedEdgeId: null },
+                    { id: 'edge_2', startNodeId: 'node_0', endNodeId: 'node_1', pairedEdgeId: 'edge_gone' },
+                ],
+            })
+        );
+        expect(graph.edges.get('edge_0').pairedEdgeId).toBeNull();
+        expect(graph.edges.get('edge_1').pairedEdgeId).toBeNull();
+    });
+
+    it('keeps a valid pairedEdgeId', () => {
+        const graph = new Graph();
+        const { warnings } = graph.fromJSON(
+            file({
+                edges: [
+                    { id: 'edge_0', startNodeId: 'node_0', endNodeId: 'node_1', pairedEdgeId: 'edge_1' },
+                    { id: 'edge_1', startNodeId: 'node_1', endNodeId: 'node_0', pairedEdgeId: 'edge_0' },
+                ],
+            })
+        );
+        expect(graph.edges.get('edge_0').pairedEdgeId).toBe('edge_1');
+        expect(warnings).toEqual([]);
+    });
+
+    it('round-trips toJSON then fromJSON', () => {
+        const { graph } = makeGraph({ nodes: [[0, 0], [0.01, 0]], edges: [[0, 1, 50], [1, 0, 50]] });
+        graph.view = { lat: -34, lng: 18.5, zoom: 15 };
+        const text = graph.toJSON();
+        const copy = new Graph();
+        const { warnings } = copy.fromJSON(text);
+        expect(warnings).toEqual([]);
+        expect(copy.toJSON()).toBe(text);
+    });
+
+    it('keeps the Graph object and its node list wiring after a load', () => {
+        const graph = new Graph();
+        graph.fromJSON(file());
+        const edge = graph.edges.get('edge_0');
+        expect(graph.nodes.get('node_0').edges).toEqual([edge]);
+        expect(edge.startNode).toBe(graph.nodes.get('node_0'));
+    });
+});
+
+describe('Graph map view (BUG-01)', () => {
+    it('saves and restores the view, and leaves it out when unset', () => {
+        const graph = new Graph();
+        expect(JSON.parse(graph.toJSON()).view).toBeUndefined();
+        graph.view = { lat: -33.9, lng: 18.4, zoom: 14 };
+        const copy = new Graph();
+        copy.fromJSON(graph.toJSON());
+        expect(copy.view).toEqual({ lat: -33.9, lng: 18.4, zoom: 14 });
+    });
+
+    it('ignores an invalid view with a warning, and a missing view gives null', () => {
+        const graph = new Graph();
+        const { warnings } = graph.fromJSON(file({ view: { lat: 'x', lng: 18, zoom: 5 } }));
+        expect(graph.view).toBeNull();
+        expect(warnings).toHaveLength(1);
+        graph.fromJSON(file());
+        expect(graph.view).toBeNull();
+    });
+
+    it('getBounds covers every node, or is null for an empty map', () => {
+        expect(new Graph().getBounds()).toBeNull();
+        const graph = new Graph();
+        graph.fromJSON(file());
+        expect(graph.getBounds()).toEqual({ south: -34.01, west: 18.5, north: -34, east: 18.5 });
+    });
 });

@@ -452,6 +452,7 @@ export class UIManager {
     }
 
     exportMap() {
+        this.graph.view = this.mapManager.getView();
         const json = this.graph.toJSON();
         const blob = new Blob([json], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
@@ -466,18 +467,34 @@ export class UIManager {
         const file = event.target.files[0];
         if (!file) return;
 
+        if (this.graph.nodes.size > 0 && !confirm('Replace the current map with the imported file?')) {
+            this.fileImport.value = '';
+            return;
+        }
+
         const reader = new FileReader();
         reader.onload = (e) => {
-            const contents = e.target.result;
             try {
-                this.graph.fromJSON(contents);
+                const { warnings } = this.graph.fromJSON(e.target.result);
                 this.clearSelection();
+                this.mapManager.showView(this.graph.view, this.graph.getBounds());
                 this.renderer.draw();
-                // Reset file input so the same file can be loaded again if needed
-                this.fileImport.value = '';
+                if (warnings.length > 0) {
+                    const shown = warnings.slice(0, 3).join(' ');
+                    const more = warnings.length > 3 ? ` and ${warnings.length - 3} more` : '';
+                    const count = warnings.length === 1 ? '1 warning' : `${warnings.length} warnings`;
+                    this.updateSelectionUI(`Loaded with ${count}: ${shown}${more}`);
+                }
             } catch (err) {
-                alert("Failed to load map: " + err.message);
+                alert('Failed to load map: ' + err.message);
+            } finally {
+                // Reset file input so the same file can be chosen again
+                this.fileImport.value = '';
             }
+        };
+        reader.onerror = () => {
+            alert('Failed to load map: the file could not be read.');
+            this.fileImport.value = '';
         };
         reader.readAsText(file);
     }

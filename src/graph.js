@@ -1,3 +1,21 @@
+/** Current version of the saved map file format. */
+export const MAP_FILE_VERSION = 1;
+const MAX_FILE_CHARS = 5 * 1024 * 1024;
+const MAX_NODES = 5000;
+const MAX_EDGES = 20000;
+const NODE_TYPES = ['none', 'traffic_light', 'stop_sign', 'inflow_outflow'];
+
+/** Thrown by Graph.fromJSON when a map file cannot be loaded. The message is safe to show to the user. */
+export class MapFileError extends Error {
+    constructor(message) {
+        super(message);
+        this.name = 'MapFileError';
+    }
+}
+
+const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
 /**
  * Represents an intersection in the road network.
  */
@@ -11,7 +29,7 @@ export class Node {
         this.id = id;
         this.lat = lat;
         this.lng = lng;
-        this.name = `Intersection ${id.split('_')[1]}`;
+        this.name = `Intersection ${id.split('_')[1] ?? id}`;
         this.type = 'none'; // 'none', 'traffic_light', 'stop_sign', 'inflow_outflow'
         this.inflowRate = 0; // Vehicles per minute
         this.phaseTimings = [15, 15, 15, 15]; // Default green times in seconds for up to 4 phases
@@ -50,6 +68,8 @@ export class Graph {
         this.edges = new Map();
         this.nodeCounter = 0;
         this.edgeCounter = 0;
+        /** Optional saved map view {lat, lng, zoom}; the UI reads and writes it, Graph only carries it. */
+        this.view = null;
     }
 
     /**
@@ -114,10 +134,27 @@ export class Graph {
         this.edges.delete(edge.id);
     }
 
+    /**
+     * Smallest box around every node, or null when there are no nodes.
+     * @returns {{south: number, west: number, north: number, east: number}|null}
+     */
+    getBounds() {
+        if (this.nodes.size === 0) return null;
+        let south = Infinity, west = Infinity, north = -Infinity, east = -Infinity;
+        for (const n of this.nodes.values()) {
+            south = Math.min(south, n.lat);
+            north = Math.max(north, n.lat);
+            west = Math.min(west, n.lng);
+            east = Math.max(east, n.lng);
+        }
+        return { south, west, north, east };
+    }
+
     // --- Save and Load logic ---
 
     toJSON() {
         const data = {
+            version: MAP_FILE_VERSION,
             nodes: [],
             edges: [],
             nodeCounter: this.nodeCounter,
@@ -147,37 +184,172 @@ export class Graph {
             });
         }
 
+        if (this.view) {
+            data.view = { lat: this.view.lat, lng: this.view.lng, zoom: this.view.zoom };
+        }
+
         return JSON.stringify(data, null, 2);
     }
 
+    /**
+     * Replaces the map with the contents of a saved file. Everything is checked and built
+     * on the side first, so a bad file leaves the current map untouched.
+     * @param {string} jsonStr
+     * @returns {{ warnings: string[] }} One line per entry that was skipped or repaired.
+     * @throws {MapFileError} When the file cannot be used at all.
+     */
     fromJSON(jsonStr) {
-        const data = JSON.parse(jsonStr);
-        this.nodes.clear();
-        this.edges.clear();
-        this.nodeCounter = data.nodeCounter || 0;
-        this.edgeCounter = data.edgeCounter || 0;
-
-        // Rebuild nodes
-        for (const n of data.nodes) {
-            const node = new Node(n.id, n.lat, n.lng);
-            node.name = n.name;
-            node.type = n.type;
-            node.inflowRate = n.inflowRate || 0;
-            node.phaseTimings = n.phaseTimings || [15, 15, 15, 15];
-            this.nodes.set(node.id, node);
+        if (typeof jsonStr !== 'string' || jsonStr.length > MAX_FILE_CHARS) {
+            throw new MapFileError('This file is too big to be a map (the limit is 5 MB).');
         }
-
-        // Rebuild edges
-        for (const e of data.edges) {
-            const startNode = this.nodes.get(e.startNodeId);
-            const endNode = this.nodes.get(e.endNodeId);
-            if (startNode && endNode) {
-                const edge = new Edge(e.id, startNode, endNode, e.speedLimit);
-                edge.controlPoints = e.controlPoints || [];
-                edge.pairedEdgeId = e.pairedEdgeId || null;
-                startNode.edges.push(edge);
-                this.edges.set(edge.id, edge);
+        let data;
+        try {
+            data = JSON.parse(jsonStr);
+        } catch {
+            throw new MapFileError('This file is not valid JSON, so it cannot be a saved map.');
+        }
+        if (!isObject(data)) {
+            throw new MapFileError('This file is not a saved map: the top level should be an object.');
+        }
+        if (!Array.isArray(data.nodes) || !Array.isArray(data.edges)) {
+            throw new MapFileError('This file is not a saved map: it needs a list of nodes and a list of edges.');
+        }
+        if (data.nodes.length > MAX_NODES || data.edges.length > MAX_EDGES) {
+            throw new MapFileError(`This map is too big (the limit is ${MAX_NODES} nodes and ${MAX_EDGES} roads).`);
+        }
+        if (data.version !== undefined) {
+            if (typeof data.version !== 'number' || !Number.isFinite(data.version)) {
+                throw new MapFileError('This file has an unreadable version number.');
+            }
+            if (data.version > MAP_FILE_VERSION) {
+                throw new MapFileError('This map was saved by a newer version of the simulator and cannot be opened here.');
             }
         }
+
+        const warnings = [];
+        const nodes = new Map();
+        const edges = new Map();
+
+        data.nodes.forEach((n, i) => {
+            const label = `Node ${i + 1}`;
+            if (!isObject(n) || typeof n.id !== 'string' || n.id === '') {
+                warnings.push(`${label} was skipped because it has no valid id.`);
+                return;
+            }
+            if (nodes.has(n.id)) {
+                warnings.push(`Node "${n.id}" was skipped because its id is used twice.`);
+                return;
+            }
+            const okLat = typeof n.lat === 'number' && Number.isFinite(n.lat) && n.lat >= -90 && n.lat <= 90;
+            const okLng = typeof n.lng === 'number' && Number.isFinite(n.lng) && n.lng >= -180 && n.lng <= 180;
+            if (!okLat || !okLng) {
+                warnings.push(`Node "${n.id}" was skipped because its position is not valid.`);
+                return;
+            }
+            const node = new Node(n.id, n.lat, n.lng);
+            if (typeof n.name === 'string') node.name = n.name;
+            if (NODE_TYPES.includes(n.type)) {
+                node.type = n.type;
+            } else {
+                node.type = 'none';
+                if (n.type !== undefined) warnings.push(`Node "${n.id}" had an unknown type, so it was set to none.`);
+            }
+            const rate = typeof n.inflowRate === 'number' && Number.isFinite(n.inflowRate) ? n.inflowRate : 0;
+            node.inflowRate = clamp(rate, 0, 100);
+            if (rate !== node.inflowRate) warnings.push(`Node "${n.id}" had an inflow rate outside 0 to 100, so it was adjusted.`);
+            if (n.phaseTimings !== undefined) {
+                const t = n.phaseTimings;
+                if (Array.isArray(t) && t.length > 0 && t.every((x) => typeof x === 'number' && Number.isFinite(x))) {
+                    node.phaseTimings = t.map((x) => clamp(x, 5, 120));
+                } else {
+                    warnings.push(`Node "${n.id}" had unreadable light timings, so the defaults were used.`);
+                }
+            }
+            nodes.set(node.id, node);
+        });
+
+        const pairClaims = new Map();
+        const seenPairs = new Set();
+        data.edges.forEach((e, i) => {
+            const label = `Road ${i + 1}`;
+            if (!isObject(e) || typeof e.id !== 'string' || e.id === '') {
+                warnings.push(`${label} was skipped because it has no valid id.`);
+                return;
+            }
+            if (edges.has(e.id)) {
+                warnings.push(`Road "${e.id}" was skipped because its id is used twice.`);
+                return;
+            }
+            const startNode = nodes.get(e.startNodeId);
+            const endNode = nodes.get(e.endNodeId);
+            if (!startNode || !endNode) {
+                warnings.push(`Road "${e.id}" was skipped because one of its ends is missing.`);
+                return;
+            }
+            if (startNode === endNode) {
+                warnings.push(`Road "${e.id}" was skipped because it starts and ends at the same node.`);
+                return;
+            }
+            const pairKey = `${startNode.id}\n${endNode.id}`;
+            if (seenPairs.has(pairKey)) {
+                warnings.push(`Road "${e.id}" was skipped because another road already joins those two nodes.`);
+                return;
+            }
+            seenPairs.add(pairKey);
+            const speed = typeof e.speedLimit === 'number' && Number.isFinite(e.speedLimit) ? e.speedLimit : 60;
+            const edge = new Edge(e.id, startNode, endNode, clamp(speed, 10, 120));
+            if (speed !== edge.speedLimit) warnings.push(`Road "${e.id}" had a speed limit outside 10 to 120 km/h, so it was adjusted.`);
+            if (e.controlPoints !== undefined) {
+                const cp = e.controlPoints;
+                if (Array.isArray(cp) && cp.every((p) => isObject(p) && Number.isFinite(p.lat) && Number.isFinite(p.lng) && typeof p.lat === 'number' && typeof p.lng === 'number')) {
+                    edge.controlPoints = cp.map((p) => ({ lat: p.lat, lng: p.lng }));
+                } else {
+                    warnings.push(`Road "${e.id}" had unreadable bend points, so they were dropped.`);
+                }
+            }
+            pairClaims.set(edge.id, e.pairedEdgeId);
+            startNode.edges.push(edge);
+            edges.set(edge.id, edge);
+        });
+
+        for (const edge of edges.values()) {
+            const claim = pairClaims.get(edge.id);
+            if (claim === undefined || claim === null) continue;
+            const partner = typeof claim === 'string' ? edges.get(claim) : undefined;
+            if (partner && pairClaims.get(partner.id) === edge.id && partner.startNode === edge.endNode && partner.endNode === edge.startNode) {
+                edge.pairedEdgeId = partner.id;
+            } else {
+                warnings.push(`Road "${edge.id}" claimed to be one half of a two-way road, but its partner does not match, so it is now one-way.`);
+            }
+        }
+
+        const nextCounter = (fileValue, items, pattern) => {
+            let next = Number.isInteger(fileValue) && fileValue > 0 ? fileValue : 0;
+            for (const id of items.keys()) {
+                const m = pattern.exec(id);
+                if (m) next = Math.max(next, Number(m[1]) + 1);
+            }
+            return next;
+        };
+
+        let view = null;
+        if (data.view !== undefined && data.view !== null) {
+            const v = data.view;
+            if (isObject(v) && typeof v.lat === 'number' && typeof v.lng === 'number' && typeof v.zoom === 'number'
+                && Number.isFinite(v.lat) && Number.isFinite(v.lng) && Number.isFinite(v.zoom)
+                && v.lat >= -90 && v.lat <= 90 && v.lng >= -180 && v.lng <= 180) {
+                view = { lat: v.lat, lng: v.lng, zoom: clamp(v.zoom, 1, 19) };
+            } else {
+                warnings.push('The saved map view was not valid, so it was ignored.');
+            }
+        }
+
+        // Every check has passed: swap everything in at once.
+        this.nodes = nodes;
+        this.edges = edges;
+        this.nodeCounter = nextCounter(data.nodeCounter, nodes, /^node_(\d+)$/);
+        this.edgeCounter = nextCounter(data.edgeCounter, edges, /^edge_(\d+)$/);
+        this.view = view;
+        return { warnings };
     }
 }
