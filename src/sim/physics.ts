@@ -8,7 +8,7 @@ import type { EdgeOccupancy, FollowingContext } from './following';
 import { calculateIDM, equilibriumGap } from './idm';
 import { MetricsCollector } from './metrics';
 import {
-    arrivalTime,
+    arrivalTimeUnderLimit,
     buildJunctions,
     canEnter,
     canGoAllWayStop,
@@ -21,6 +21,7 @@ import { DEFAULT_PARAMS } from './params';
 import { RngStreams } from './rng';
 import { RouteCache } from './routing';
 import type { TrafficLightController, TrafficLightSystem } from './signals';
+import { accelerationUnderLimit, sampleSpeedFactor, TurnLimits } from './turns';
 import { Vehicle } from './vehicle';
 
 /**
@@ -31,6 +32,8 @@ import { Vehicle } from './vehicle';
 export const STREAMS = {
     /** When cars of one origin and destination pair arrive (exponential gaps). */
     demand: demandStream,
+    /** Each driver's desired-speed factor (CORE-14), per origin and destination pair like `demand`. */
+    driver: (from: string, to: string): string => `driver:${from}>${to}`,
     /** Reserved for choosing between equal routes at random. Nothing draws from it yet: ties break by road order. */
     routing: 'routing',
 } as const;
@@ -68,6 +71,8 @@ export class PhysicsEngine {
     private followingContext: FollowingContext;
     private scanContext: ScanContext;
     private nextVehicleId = 1;
+    /** Turn and curve speeds by road (CORE-14), emptied when the map changes. */
+    private turnLimits = new TurnLimits();
 
     /** The junctions with no signal and their movements, rebuilt when `graph.revision` changes (CORE-06). */
     junctions: JunctionTable = EMPTY_TABLE;
@@ -116,6 +121,7 @@ export class PhysicsEngine {
             occupancy: (edge) => this.occupancy.get(edge.id),
             edgeLength: (edge) => this.getEdgeLength(edge),
             proceeds: (w, edge) => this.proceedsAtSignal(w, edge),
+            lineSpeed: (w) => this.lineSpeed(w),
         };
     }
 
@@ -166,6 +172,7 @@ export class PhysicsEngine {
         this.occupancy.clear();
         this.entryQueues.clear();
         this.platoons.clear();
+        this.turnLimits.clear();
         this.clearingSeen = new WeakMap();
         this.nextVehicleId = 1;
         this.arrivals.reset();
@@ -254,6 +261,9 @@ export class PhysicsEngine {
             if (!route || !first) continue; // cannot happen for a usable trip
             const vehicle = new Vehicle(first, this.nowMs);
             vehicle.route = route.edgeIds;
+            vehicle.setSpeedFactor(
+                sampleSpeedFactor(this.streams.get(STREAMS.driver(od.from, od.to)))
+            );
             let queue = this.entryQueues.get(first.id);
             if (!queue) {
                 queue = [];
@@ -355,11 +365,58 @@ export class PhysicsEngine {
         }
     }
 
+    /**
+     * The speed (m/s) the vehicle will cross the end of its own road at, when the turn it makes
+     * there slows it (CORE-14). The speed round a bend is the road's, not the driver's, so the
+     * desired-speed factor does not scale it. Infinity when it goes straight on or
+     * its route ends.
+     */
+    private lineSpeed(v: Vehicle): number {
+        const nextId = v.route[v.routeIndex + 1];
+        const next = nextId === undefined ? undefined : this.syncedGraph?.edges.get(nextId);
+        return next ? this.turnLimits.turn(v.edge, next) : Infinity;
+    }
+
+    /**
+     * The most acceleration the bends ahead allow (CORE-14): each turn at a node on its route and
+     * each tight bend in a road, within `lookAhead`, is a speed limit that starts a braking
+     * distance before it (`accelerationUnderLimit`). Infinity when nothing ahead needs slowing for.
+     */
+    private turnAcceleration(v: Vehicle, dt: number): number {
+        const graph = this.syncedGraph;
+        if (!graph) return Infinity;
+        const { lookAhead } = DEFAULT_PARAMS;
+        let cap = Infinity;
+        let edge = v.edge;
+        let base = -v.progress; // metres from the front bumper to the start of `edge`
+        for (let i = v.routeIndex; ; i++) {
+            for (const c of this.turnLimits.curve(edge)) {
+                const d = base + c.s;
+                if (d <= 0) continue;
+                if (d > lookAhead) break;
+                cap = Math.min(cap, accelerationUnderLimit(v.speed, d, c.speed, v.b, dt));
+            }
+            const end = base + this.getEdgeLength(edge);
+            if (end > lookAhead) break;
+            const nextId = v.route[i + 1];
+            const next = nextId === undefined ? undefined : graph.edges.get(nextId);
+            if (!next) break;
+            cap = Math.min(
+                cap,
+                accelerationUnderLimit(v.speed, end, this.turnLimits.turn(edge, next), v.b, dt)
+            );
+            edge = next;
+            base = end;
+        }
+        return Math.max(cap, -DEFAULT_PARAMS.vehicle.maxDecel);
+    }
+
     /** Builds the junction table again when the map has changed since it was made. */
     private ensureJunctions(graph: Graph): void {
         if (this.junctionGraph === graph && this.junctions.revision === graph.revision) return;
         this.junctions = buildJunctions(graph);
         this.junctionGraph = graph;
+        this.turnLimits.clear();
     }
 
     /**
@@ -399,11 +456,20 @@ export class PhysicsEngine {
         // counts from the stop line: IDM rests it `s0` short of the line, and the critical gap
         // (HCM 2010 ch. 19) is already measured from a vehicle at the stop line and contains
         // that start-up, so the `s0` it needs to creep forward is not counted again (CORE-16).
+        // The turn it makes at this line caps the speed it can arrive at (CORE-14).
         const { startReactionTime } = DEFAULT_PARAMS.signal;
+        const lineSpeed = this.lineSpeed(v);
         const stopped = v.speed < DEFAULT_PARAMS.stoppedSpeed;
         const timeToLine = stopped
-            ? arrivalTime(Math.max(0, distanceToLine - v.s0), 0, v.v0, v.a) + startReactionTime
-            : arrivalTime(distanceToLine, v.speed, v.v0, v.a);
+            ? arrivalTimeUnderLimit(
+                  Math.max(0, distanceToLine - v.s0),
+                  0,
+                  v.v0,
+                  v.a,
+                  v.b,
+                  lineSpeed
+              ) + startReactionTime
+            : arrivalTimeUnderLimit(distanceToLine, v.speed, v.v0, v.a, v.b, lineSpeed);
         const now = this.nowMs / 1000;
         const arrival = now + timeToLine;
         const run = this.platoons.get(movement.id);
@@ -572,7 +638,10 @@ export class PhysicsEngine {
             // Calculate IDM acceleration, then hold back a stopped vehicle that is only now moving off
             v.acceleration = this.applyStartReaction(
                 v,
-                calculateIDM(v, Math.max(distanceToLeader, MIN_GAP), leaderSpeed)
+                Math.min(
+                    calculateIDM(v, Math.max(distanceToLeader, MIN_GAP), leaderSpeed),
+                    this.turnAcceleration(v, dt)
+                )
             );
         }
 
@@ -650,7 +719,7 @@ export class PhysicsEngine {
         v.edge = nextEdge;
         v.routeIndex++;
         v.progress = overshot; // Transfer momentum to next edge
-        v.v0 = nextEdge.speedLimit / 3.6;
+        v.v0 = (nextEdge.speedLimit / 3.6) * v.speedFactor;
         this.enterEdge(v);
         return true;
     }

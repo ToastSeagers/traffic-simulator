@@ -245,6 +245,10 @@
  ],
  "EXP-05": [
   "done",
-  "Merged (task/EXP-05-export). Fast run: figures CSV, minute-by-minute CSV, printable report with charts. Comparison: summary CSV (mean, sd, 95% range, difference, verdict), every-run CSV, printable report. CSV: UTF-8 with BOM, dot decimals, # comment rows naming map, scenarios, runs, warm-up, length and app version with commit. Print via the browser (Save as PDF); A4, white, no buttons."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/49. Fast run: figures CSV, minute-by-minute CSV, printable report with charts. Comparison: summary CSV (mean, sd, 95% range, difference, verdict), every-run CSV, printable report. CSV: UTF-8 with BOM, dot decimals, # comment rows naming map, scenarios, runs, warm-up, length and app version with commit. Print via the browser (Save as PDF); A4, white, no buttons."
+ ],
+ "CORE-14": [
+  "done",
+  "Merged (task/CORE-14-turn-speeds). Turn speed by angle (through no limit, 90 degrees 25 km/h, U-turn 10 km/h) and bends inside a road (v = sqrt(2 r)), braking at about 2 m/s2 from the braking distance; gap acceptance counts the slowing; each driver gets a desired-speed factor (mean 1.0, sd 0.08). Browser: no turn over its limit on 4 maps, 0 overlaps; my fix (limit judged one step ahead) brought hard braking back to main levels."
  ]
 }
