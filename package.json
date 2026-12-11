@@ -21,7 +21,11 @@
     "test:watch": "vitest"
   },
   "devDependencies": {
+    "@types/leaflet": "^1.9.23",
     "vite": "^8.4.2",
     "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "leaflet": "^1.9.4"
   }
 }

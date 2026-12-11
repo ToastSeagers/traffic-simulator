@@ -2,6 +2,8 @@
  * Map Module handles the Leaflet map initialization, events,
  * and translation between geographical coordinates and canvas pixels.
  */
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 
 // Initial coordinates for Kenilworth area around Murray Road
 const INITIAL_LAT = -33.9958;
