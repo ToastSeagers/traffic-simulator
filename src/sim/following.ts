@@ -243,8 +243,12 @@ export function zipLeader(
     let best: Vehicle | null = null;
     let bestRear = Infinity;
     const top = Math.min(lanesIn, lists.length);
+    // A lane group (ADV-09) can hold one lane at red while another has green for the same movement.
+    // A car waiting at that red is not going anywhere, so it is not a leader to a car that may go.
+    const mine = ctx.lightState(v.edge, nextId, v.lane);
     for (let j = lanesOut - 1; j < top; j++) {
         if (j === v.lane) continue;
+        if (mine !== 'red' && ctx.lightState(v.edge, nextId, j) === 'red') continue;
         for (let w = lists[j]?.first ?? null; w !== null; w = w.behind) {
             const ahead = w.progress > v.progress || (w.progress === v.progress && j < v.lane);
             if (!ahead) break;

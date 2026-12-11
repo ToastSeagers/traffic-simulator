@@ -86,6 +86,13 @@ export function laneMaskFor(edge: Edge, out: Edge): number {
 export class LaneConnections {
     private readonly masks = new Map<string, Map<string, number>>();
 
+    /**
+     * The lanes the junction's signal plan gives green to for a movement in some phase (ADV-09),
+     * as a mask, or null when the plan has no lane group for it (every lane). Set by the engine;
+     * the answers are remembered like the rest, so `clear` after the plans change.
+     */
+    planLanes: ((edge: Edge, out: Edge) => number | null) | null = null;
+
     clear(): void {
         this.masks.clear();
     }
@@ -100,6 +107,10 @@ export class LaneConnections {
         let mask = row.get(out.id);
         if (mask === undefined) {
             mask = laneMaskFor(edge, out);
+            // A lane that never gets green for this movement is not a lane to choose for it: its
+            // cars would wait at a red that never comes. No lane left means the arrows alone.
+            const plan = this.planLanes?.(edge, out);
+            if (plan !== null && plan !== undefined && (mask & plan) !== 0) mask &= plan;
             row.set(out.id, mask);
         }
         return mask;

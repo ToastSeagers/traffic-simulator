@@ -854,6 +854,12 @@ input[type='number'].plan-number {
     margin-right: 2px;
 }
 
+.plan-lanes-note {
+    flex: 1 0 100%;
+    font-size: 0.8rem;
+    color: var(--chart-text);
+}
+
 .plan-lane-btn {
     padding: 3px 8px;
 }

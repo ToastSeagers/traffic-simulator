@@ -136,6 +136,7 @@ export class PhysicsEngine {
     private turnLimits = new TurnLimits();
     /** Which lanes may make which movement (ADV-03), emptied with `turnLimits`. */
     private laneTable = new LaneConnections();
+    private lightEpoch = -1;
 
     /**
      * Calibrated driver behaviour (ADV-07, behaviour.ts), read from the map with the trips. The
@@ -179,6 +180,7 @@ export class PhysicsEngine {
         { streams = new RngStreams(), stops }: PhysicsOptions = {}
     ) {
         this.trafficLights = trafficLights;
+        this.laneTable.planLanes = (edge, out) => this.trafficLights.greenLanes(edge, out);
         if (stops) Object.assign(this.stopSettings, stops);
         this.streams = streams;
         this.arrivals = new ArrivalGenerator(streams);
@@ -721,6 +723,11 @@ export class PhysicsEngine {
 
     /** Builds the junction table again when the map has changed since it was made. */
     private ensureJunctions(graph: Graph): void {
+        // The lane table also depends on the light plans (ADV-09), which are rebuilt with the lights.
+        if (this.lightEpoch !== this.trafficLights.epoch) {
+            this.lightEpoch = this.trafficLights.epoch;
+            this.laneTable.clear();
+        }
         if (this.junctionGraph === graph && this.junctions.revision === graph.revision) return;
         this.junctions = buildJunctions(graph);
         this.junctionGraph = graph;

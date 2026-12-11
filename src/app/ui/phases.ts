@@ -23,6 +23,7 @@ import {
     removePhase,
     samePlan,
     effectiveLanes,
+    laneWords,
     toggledGroup,
     setMovementLanes,
 } from '../../sim';
@@ -118,6 +119,20 @@ function button(text: string, action: string, phaseId: string, label: string): H
     return b;
 }
 
+/** The lanes that get green for the movement in some phase, or null when any lane does. */
+function greenLanesOf(plan: SignalPlan, m: PlanMovement, offered: number[]): number[] | null {
+    const lanes = new Set<number>();
+    for (const phase of plan.phases) {
+        for (const x of phase.movements) {
+            if (key(x) !== key(m)) continue;
+            const group = effectiveLanes(x.lanes, offered);
+            if (group === null) return null;
+            for (const l of group) lanes.add(l);
+        }
+    }
+    return lanes.size === 0 ? null : [...lanes].sort((a, b) => a - b);
+}
+
 /**
  * The lane picker of one movement (ADV-09): a toggle for each lane the turn arrows let make the
  * movement, lit when that lane has green. Lanes are counted from the kerb, as in the arrow picker.
@@ -127,7 +142,8 @@ function laneChoice(
     movement: string,
     info: MovementEdges,
     m: PlanMovement,
-    offered: number[]
+    offered: number[],
+    plan: SignalPlan
 ): HTMLElement {
     const on = new Set(effectiveLanes(m.lanes, offered) ?? offered);
     const row = el('div', 'plan-lanes');
@@ -144,6 +160,13 @@ function laneChoice(
         b.setAttribute('aria-pressed', String(on.has(lane)));
         if (lane === 0) b.title = 'Lane 1 is the kerb lane, on the left.';
         row.append(b);
+    }
+    // Cars choose a lane that gets green for their turn in some phase (ADV-09): say which.
+    const green = greenLanesOf(plan, m, offered);
+    if (green) {
+        row.append(
+            el('span', 'plan-lanes-note', `Cars making this turn use ${laneWords(green)} only.`)
+        );
     }
     return row;
 }
@@ -327,7 +350,9 @@ export function renderPhaseInputs(
             );
             out.dataset.movement = key(m);
             li.append(out);
-            if (hasLaneChoice(offered)) li.append(laneChoice(phase.id, key(m), info, m, offered));
+            if (hasLaneChoice(offered)) {
+                li.append(laneChoice(phase.id, key(m), info, m, offered, plan));
+            }
             list.append(li);
         }
         const addable = possible.filter(
