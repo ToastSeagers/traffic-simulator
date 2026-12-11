@@ -227,10 +227,14 @@ describe('ranking a junction', () => {
         expect(movementOf(faster, 'J', 'A', 'X').rank).toBe(2);
     });
 
-    it('signalised nodes are left alone, and so are bends where nothing conflicts', () => {
-        const g = crossroads();
+    it('a signalised node ranks every road alike, and bends where nothing conflicts are left alone', () => {
+        const g = crossroads({ we: 60, ns: 40 });
         g.node('C').type = 'traffic_light';
-        expect(buildJunctions(g.graph).junctions.size).toBe(0);
+        const junction = must(buildJunctions(g.graph).junctions.get(g.id('C')));
+        expect(junction.control).toBe('signal');
+        // Not by speed: the slower road's through movement is rank 1 too.
+        const ns = movementOf(g, 'C', 'S', 'N');
+        expect(ns.rank).toBe(1);
         const bend = build({ A: [0, 0], B: [100, 0], C: [200, 50] }, [
             ['A', 'B'],
             ['B', 'C'],
@@ -608,7 +612,7 @@ describe('the example maps', () => {
             readFileSync(new URL('../fixtures/two-junctions.json', import.meta.url), 'utf8')
         );
         const table = buildJunctions(graph);
-        expect(table.junctions.has('node_1')).toBe(false); // signalised
+        expect(table.junctions.get('node_1')?.control).toBe('signal'); // CORE-08
         const b = must(table.junctions.get('node_2'));
         expect(b.movements.some((m) => m.rank === 1)).toBe(true);
         expect(b.movements.some((m) => m.rank > 1)).toBe(true);

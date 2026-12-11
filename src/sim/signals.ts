@@ -46,7 +46,7 @@ export class TrafficLightSystem {
      */
     getState(edge: Edge): LightState {
         if (!edge.endNode || edge.endNode.type !== 'traffic_light') {
-            return 'green'; // No traffic light, free to go (handling stop signs separately later)
+            return 'green'; // No traffic light, free to go (a stop sign is handled in junctions.ts, CORE-07)
         }
         const controller = this.controllers.get(edge.endNode.id);
         if (controller) {
@@ -71,6 +71,8 @@ export class TrafficLightController {
     state: ControllerState;
     /** Milliseconds left in the current state. */
     timer: number;
+    /** How many times this light has gone from green to amber (CORE-08 uses it to notice a green ending). */
+    amberCount = 0;
 
     constructor(node: Node, incomingEdges: Edge[]) {
         this.node = node;
@@ -109,6 +111,7 @@ export class TrafficLightController {
     transitionState(): void {
         if (this.state === 'green') {
             this.state = 'amber';
+            this.amberCount++;
             this.timer = this.AMBER_TIME;
         } else if (this.state === 'amber') {
             this.state = 'all_red';

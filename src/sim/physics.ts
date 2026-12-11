@@ -7,12 +7,20 @@ import { createOccupancy, findLeader, occupancyInsertAtStart, occupancyRemove } 
 import type { EdgeOccupancy, FollowingContext } from './following';
 import { calculateIDM, equilibriumSpeedForGap } from './idm';
 import { MetricsCollector } from './metrics';
-import { arrivalTime, buildJunctions, canEnter, EMPTY_TABLE, gatherConflicting } from './junctions';
-import type { JunctionTable, ScanContext } from './junctions';
+import {
+    arrivalTime,
+    buildJunctions,
+    canEnter,
+    canGoAllWayStop,
+    EMPTY_TABLE,
+    gatherAllWayStop,
+    gatherConflicting,
+} from './junctions';
+import type { Junction, JunctionTable, Movement, ScanContext } from './junctions';
 import { DEFAULT_PARAMS } from './params';
 import { RngStreams } from './rng';
 import { RouteCache } from './routing';
-import type { TrafficLightSystem } from './signals';
+import type { TrafficLightController, TrafficLightSystem } from './signals';
 import { Vehicle } from './vehicle';
 
 /**
@@ -69,6 +77,8 @@ export class PhysicsEngine {
      * first and the latest crossed (sim seconds) and how many. For the follow-up headway.
      */
     private platoons: Map<string, { first: number; last: number; count: number }> = new Map();
+    /** The amber counts already handled (CORE-08), by controller, so clearing is marked once per green. */
+    private clearingSeen: WeakMap<TrafficLightController, number> = new WeakMap();
 
     /** Trips completed since the start of the run (the metrics have the windowed figures). */
     completedJourneys = 0;
@@ -104,7 +114,20 @@ export class PhysicsEngine {
         this.scanContext = {
             occupancy: (edge) => this.occupancy.get(edge.id),
             edgeLength: (edge) => this.getEdgeLength(edge),
+            proceeds: (w, edge) => this.proceedsAtSignal(w, edge),
         };
+    }
+
+    /**
+     * Will this vehicle drive through the light at the end of `edge` (CORE-08)? False for one that
+     * will stop for red or decided to stop on amber: it is not oncoming traffic to a right turner.
+     */
+    private proceedsAtSignal(w: Vehicle, edge: Edge): boolean {
+        if (w.committed || w.clearingUntil > this.nowMs / 1000) return true;
+        const state = this.trafficLights.getState(edge);
+        if (state === 'green') return true;
+        if (state === 'amber') return w.amberDecision !== 'stop';
+        return w.amberDecision === 'go';
     }
 
     /** Puts a vehicle on the road it is on, at the end of that road's list (it is the rearmost). */
@@ -142,6 +165,7 @@ export class PhysicsEngine {
         this.occupancy.clear();
         this.entryQueues.clear();
         this.platoons.clear();
+        this.clearingSeen = new WeakMap();
         this.nextVehicleId = 1;
         this.arrivals.reset();
         this.started = false;
@@ -331,26 +355,37 @@ export class PhysicsEngine {
     }
 
     /**
-     * Giving way (CORE-06). A front vehicle that is close enough to the end of its road to need
-     * an answer asks `canEnter` for its movement at a junction with no signal. If the answer is
-     * no, the stop line is a stopped obstacle for it, as a red light would be, and it creeps up
-     * on IDM. If the answer is yes and it could no longer stop, it commits and is never refused
-     * at this junction again. Vehicles behind the front one follow it and do not ask.
+     * Giving way (CORE-06, CORE-07, CORE-08). A front vehicle that is close enough to the end of
+     * its road to need an answer asks `canEnter` for its movement. If the answer is no, the stop
+     * line is a stopped obstacle for it, as a red light would be, and it creeps up on IDM. If the
+     * answer is yes and it could no longer stop, it commits and is never refused at this junction
+     * again. Vehicles behind the front one follow it and do not ask.
+     *
+     * - No signal: the rules of the main road (CORE-06).
+     * - All-way stop: it must stop at the line first and then take its turn (CORE-07).
+     * - Signal: only a right turn on green asks, and gives way to oncoming traffic that is also
+     *   going (CORE-08). Through and left movements go as the light says. A vehicle the light is
+     *   stopping does not ask, so it cannot be marked committed while it waits at red.
      * @param v The vehicle.
      * @param distanceToLine Metres from its front bumper to the end of its road.
-     * @returns The distance to stop at, or null when it need not stop.
+     * @param lightFree False when the light for this road is stopping the vehicle.
+     * @returns The gap to treat as a stopped obstacle, or null when it need not stop.
      */
-    private giveWayDistance(v: Vehicle, distanceToLine: number): number | null {
+    private giveWayDistance(v: Vehicle, distanceToLine: number, lightFree: boolean): number | null {
         if (v.committed || v.ahead !== null) return null;
         const nextId = v.route[v.routeIndex + 1];
         if (nextId === undefined) return null;
         const movement = this.junctions.lookup.get(v.edge.id)?.get(nextId);
         if (!movement) return null;
+        const junction = this.junctions.junctions.get(movement.nodeId);
+        if (!junction) return null;
+        if (junction.control === 'allWayStop') {
+            return this.allWayStopDistance(v, distanceToLine, movement, junction);
+        }
+        if (junction.control === 'signal' && (!lightFree || movement.rank === 1)) return null;
         const { decisionMargin, commitDistance } = DEFAULT_PARAMS.junction;
         const stopping = (v.speed * v.speed) / (2 * v.b);
         if (distanceToLine > stopping + decisionMargin) return null;
-        const junction = this.junctions.junctions.get(movement.nodeId);
-        if (!junction) return null;
 
         // Time to the line, at best; a stopped driver also takes the start-up reaction time.
         const { startReactionTime } = DEFAULT_PARAMS.signal;
@@ -377,11 +412,100 @@ export class PhysicsEngine {
         return null;
     }
 
+    /**
+     * All-way stop (CORE-07). The front vehicle treats the line as a stopped obstacle until it has
+     * stopped there, held for `holdTime` and `canGoAllWayStop` says it is its turn. Then it commits.
+     * IDM rests `s0` behind an obstacle, so the obstacle is put `s0 - stopTarget` beyond the line
+     * and the vehicle rests `stopTarget` short of it, inside the 1 m the stop rule asks for.
+     */
+    private allWayStopDistance(
+        v: Vehicle,
+        distanceToLine: number,
+        movement: Movement,
+        junction: Junction
+    ): number | null {
+        const rule = DEFAULT_PARAMS.stopSign;
+        if (distanceToLine > DEFAULT_PARAMS.lookAhead) return null;
+        const now = this.nowMs / 1000;
+        const obstacle = distanceToLine + Math.max(0, v.s0 - rule.stopTarget);
+        if (v.speed < rule.stopSpeed && distanceToLine <= rule.stopWithin) {
+            v.stopHoldStart ??= now;
+        } else {
+            v.stopHoldStart = null;
+        }
+        if (v.stopHoldStart === null || now - v.stopHoldStart < rule.holdTime - 1e-6) {
+            return obstacle;
+        }
+        const verdict = canGoAllWayStop(
+            movement,
+            { id: v.id, holdStart: v.stopHoldStart },
+            gatherAllWayStop(v, junction, this.scanContext),
+            junction.byId
+        );
+        if (!verdict.allowed) return obstacle;
+        v.committed = true; // it is within 1 m of the line and stopped: it goes
+        return null;
+    }
+
+    /**
+     * When a green ends (CORE-08), lets the right turners waiting at the head of the queue clear
+     * the junction on amber and all-red: up to `clearingPerCycle`, each slow and close to the line
+     * (design section 15). Only permissive right turns qualify, those that cross a through or left
+     * movement of the same phase. They still check oncoming vehicles that chose to go.
+     */
+    private markClearing(): void {
+        const { clearingPerCycle, clearingSpeed, clearingTimeout } = DEFAULT_PARAMS.signal;
+        const now = this.nowMs / 1000;
+        for (const controller of this.trafficLights.controllers.values()) {
+            if (controller.state !== 'amber') continue;
+            if (this.clearingSeen.get(controller) === controller.amberCount) continue;
+            this.clearingSeen.set(controller, controller.amberCount);
+            const phase = controller.phases[controller.currentPhaseIndex];
+            if (!phase) continue;
+            for (const edge of phase) {
+                const length = this.getEdgeLength(edge);
+                let place = 0;
+                for (
+                    let w = this.occupancy.get(edge.id)?.first ?? null;
+                    w !== null && place < clearingPerCycle;
+                    w = w.behind
+                ) {
+                    place++;
+                    const next = w.route[w.routeIndex + 1];
+                    const m =
+                        next === undefined
+                            ? undefined
+                            : this.junctions.lookup.get(edge.id)?.get(next);
+                    if (!m || m.cls !== 'majorRight') break;
+                    const permissive = m.conflicts.some((c) => {
+                        const other = this.junctions.junctions
+                            .get(m.nodeId)
+                            ?.byId.get(c.movementId);
+                        return (
+                            other !== undefined &&
+                            other.rank < m.rank &&
+                            phase.includes(other.inEdge)
+                        );
+                    });
+                    if (!permissive) break;
+                    if (
+                        w.speed >= clearingSpeed ||
+                        length - w.progress > place * (w.length + w.s0) + 2
+                    )
+                        break;
+                    w.clearingUntil = now + clearingTimeout;
+                }
+            }
+        }
+    }
+
     updateVehicles(dt: number, graph: Graph): void {
         const { lookAhead } = DEFAULT_PARAMS;
         this.syncedGraph ??= graph;
         this.ensureJunctions(graph);
         this.metrics.sync(graph, this.junctions.junctions);
+        this.markClearing();
+        const clockSeconds = this.nowMs / 1000;
 
         // Calculate accelerations
         for (const v of this.vehicles) {
@@ -398,15 +522,18 @@ export class PhysicsEngine {
             if (lightState === 'green') v.amberDecision = null; // a new decision at the next amber
 
             // If we are close to the intersection and there's no vehicle closer than the light
+            let mustStop = false;
             if (distanceToIntersection <= Math.min(distanceToLeader, lookAhead)) {
                 if (lightState === 'amber' && v.amberDecision === null) {
                     v.amberDecision = this.decideOnAmber(v, distanceToIntersection);
                 }
                 // Red stops everyone who has not already committed to going through on amber.
-                const mustStop =
-                    lightState === 'red'
+                // A right turner cleared to finish its turn after the green ignores the light.
+                mustStop =
+                    v.clearingUntil <= clockSeconds &&
+                    (lightState === 'red'
                         ? v.amberDecision !== 'go'
-                        : lightState === 'amber' && v.amberDecision === 'stop';
+                        : lightState === 'amber' && v.amberDecision === 'stop');
                 if (mustStop) {
                     // Treat the light as a stopped vehicle exactly at the intersection
                     distanceToLeader = distanceToIntersection;
@@ -414,8 +541,12 @@ export class PhysicsEngine {
                 }
             }
 
-            // Give way at a junction with no signal
-            const yieldAt = this.giveWayDistance(v, distanceToIntersection);
+            // A light that stops the vehicle takes back any permission it was given to enter on
+            // green, so it asks again when the light lets it go (CORE-08).
+            if (mustStop) v.committed = false;
+
+            // Give way: a junction with no signal, an all-way stop or a right turn on green
+            const yieldAt = this.giveWayDistance(v, distanceToIntersection, !mustStop);
             if (yieldAt !== null && yieldAt < distanceToLeader) {
                 distanceToLeader = yieldAt;
                 leaderSpeed = 0;
@@ -465,6 +596,8 @@ export class PhysicsEngine {
      * @returns True when it moved onto the next road (so the caller can check for another hop).
      */
     routeVehicle(v: Vehicle, graph: Graph): boolean {
+        v.stopHoldStart = null;
+        v.clearingUntil = 0;
         v.amberDecision = null; // a decision belongs to one line; the next junction decides afresh
         const nextId = v.route[v.routeIndex + 1];
         if (nextId === undefined) {

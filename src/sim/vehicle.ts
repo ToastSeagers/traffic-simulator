@@ -54,6 +54,16 @@ export class Vehicle {
      * its line (CORE-06): from then on it is never refused. Cleared when it takes the next road.
      */
     committed = false;
+    /**
+     * At an all-way stop (CORE-07): sim seconds when the vehicle began to hold at the line (speed
+     * under 0.3 m/s, within 1 m of it), or null when it is not holding.
+     */
+    stopHoldStart: number | null = null;
+    /**
+     * At a signal (CORE-08): sim seconds until which this vehicle may clear the junction on amber
+     * and all-red, a right turner that was waiting at the line when the green ended. 0 for none.
+     */
+    clearingUntil = 0;
     /** True while stopped and holding; the next time it wants to move off it waits for its reaction. */
     holding = false;
     /** Steps left before a stopped vehicle that has begun to move off may actually accelerate. */
