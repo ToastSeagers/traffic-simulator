@@ -23,7 +23,7 @@
   {
     "file": "corridor.json",
     "title": "Corridor with three lights",
-    "description": "A main road with three traffic lights 300 m apart, each crossed by a side road. Traffic runs both ways on the main road.",
+    "description": "A main road with three traffic lights 300 m apart, each crossed by a side road. About 600 vehicles an hour drive the whole main road each way and about 100 an hour use each side road. The lights run a 60 s cycle.",
     "teaches": "How lights that share a cycle and start at the right moments make a green wave. Make a group under Green waves and press Suggest offsets.",
     "featured": false
   },

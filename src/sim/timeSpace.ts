@@ -40,8 +40,16 @@ export interface CorridorTrace {
     to: number;
     lights: TraceLight[];
     vehicles: TraceVehicle[];
-    /** Mean stops per vehicle over the span, or null when no vehicle finished its trip. */
+    /** Mean stops per vehicle over the span, for every vehicle that finished its trip (any route), or null when none did. */
     stopsPerVehicle: number | null;
+    /**
+     * Mean stops for the vehicles that drove the whole route in the group's direction, from its
+     * first road to its last, and got to the end of it during the span. These are the vehicles a
+     * green wave is for. Null when none did.
+     */
+    endToEndStops: number | null;
+    /** How many vehicles that is. */
+    endToEndCount: number;
 }
 
 export interface TraceOptions {
@@ -94,6 +102,12 @@ export function traceCorridor(
         return { inEdge: copyEdges[k] as Edge, outId: copyEdges[k + 1]?.id };
     });
 
+    // Vehicles whose route runs the whole corridor, and what they have stopped so far.
+    const firstRoad = group.route[0] as string;
+    const lastRoad = group.route[group.route.length - 1] as string;
+    const through = new Map<number, boolean>();
+    const stopsSoFar = new Map<number, number>();
+    const finished = new Set<number>();
     const open = new Map<number, TraceVehicle>();
     const lastSeen = new Map<number, number>();
     const vehicles: TraceVehicle[] = [];
@@ -102,6 +116,16 @@ export function traceCorridor(
     for (let s = 0; s < steps; s++) {
         sim.step();
         const t = sim.clock.now;
+        for (const v of sim.physics.vehicles) {
+            let whole = through.get(v.id);
+            if (whole === undefined) {
+                whole = v.route.includes(firstRoad) && v.route.includes(lastRoad);
+                through.set(v.id, whole);
+            }
+            if (!whole) continue;
+            stopsSoFar.set(v.id, v.stops);
+            if (t >= warm && v.edge.id === lastRoad) finished.add(v.id);
+        }
         if (t < warm) continue;
         lights.forEach((light, i) => {
             const a = approach[i] as (typeof approach)[number];
@@ -139,6 +163,8 @@ export function traceCorridor(
         }
     }
     const { window: measured } = sim.getMetrics();
+    let endStops = 0;
+    for (const id of finished) endStops += stopsSoFar.get(id) ?? 0;
     return {
         length: at,
         from: warm,
@@ -146,5 +172,7 @@ export function traceCorridor(
         lights,
         vehicles: vehicles.filter((v) => v.points.length > 1),
         stopsPerVehicle: measured.stopsPerVehicle,
+        endToEndStops: finished.size > 0 ? endStops / finished.size : null,
+        endToEndCount: finished.size,
     };
 }

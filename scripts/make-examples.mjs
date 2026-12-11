@@ -34,6 +34,8 @@ class MapBuilder {
     nodes = [];
     edges = [];
     rates = new Map();
+    /** When set, these trips are written as they are instead of the rate-based ones. */
+    fixedTrips = null;
 
     node(name, x, y, type = 'none', inflowRate = 0) {
         const id = `node_${this.nodes.length}`;
@@ -107,7 +109,7 @@ class MapBuilder {
             nodeCounter: this.nodes.length,
             edgeCounter: this.edges.length,
             run: { seed: SEED },
-            demand: this.demand(),
+            demand: this.fixedTrips ?? this.demand(),
             view: { ...toLatLng(0, 0), zoom: VIEW_ZOOM },
             meta,
         };
@@ -204,11 +206,15 @@ function merge() {
     });
 }
 
+const MAIN_RATE = 600; // veh/h each way, end to end on the corridor's main road
+const SIDE_RATE = 100; // veh/h each way on every side road
+const CORRIDOR_GREEN = 25; // s of green per road: a 60 s cycle with 3 s amber and 2 s all red
+
 /** A main road with three lights 300 m apart, each crossed by a side road: for green waves (ADV-06). */
 function corridor() {
     const m = new MapBuilder();
-    const west = m.node('Main road west', -300, 0, 'inflow_outflow', 9);
-    const east = m.node('Main road east', 1200, 0, 'inflow_outflow', 9);
+    const west = m.node('Main road west', -300, 0, 'inflow_outflow');
+    const east = m.node('Main road east', 1200, 0, 'inflow_outflow');
     const lights = [0, 300, 600].map((x, i) =>
         m.node(`Light ${i + 1}`, x + 150, 0, 'traffic_light')
     );
@@ -216,15 +222,33 @@ function corridor() {
     for (let i = 0; i + 1 < chain.length; i++) m.twoWay(chain[i], chain[i + 1], 50);
     lights.forEach((light, i) => {
         const x = 150 + i * 300;
-        const south = m.node(`Side road ${i + 1} south`, x, -150, 'inflow_outflow', 1.5);
-        const north = m.node(`Side road ${i + 1} north`, x, 150, 'inflow_outflow', 1.5);
+        const south = m.node(`Side road ${i + 1} south`, x, -150, 'inflow_outflow');
+        const north = m.node(`Side road ${i + 1} north`, x, 150, 'inflow_outflow');
         m.twoWay(south, light, 50);
         m.twoWay(light, north, 50);
     });
+    // Mostly end to end on the main road, so there is a platoon for a green wave to serve.
+    const trips = [
+        { from: west, to: east, vehPerHour: MAIN_RATE },
+        { from: east, to: west, vehPerHour: MAIN_RATE },
+    ];
+    m.nodes
+        .filter((n) => n.name.startsWith('Side road') && n.name.endsWith('south'))
+        .forEach((south) => {
+            const north = m.nodes.find((n) => n.name === south.name.replace('south', 'north'));
+            trips.push({ from: south.id, to: north.id, vehPerHour: SIDE_RATE });
+            trips.push({ from: north.id, to: south.id, vehPerHour: SIDE_RATE });
+        });
+    m.fixedTrips = trips;
+    // A green of GREEN seconds each way makes a (2 x (GREEN + 3 + 2)) second cycle.
+    for (const e of m.edges) {
+        const end = m.nodes.find((n) => n.id === e.endNodeId);
+        if (end.type === 'traffic_light') end.phaseTimings[e.id] = CORRIDOR_GREEN;
+    }
     return m.toFile({
         title: 'Corridor with three lights',
         description:
-            'A main road with three traffic lights 300 m apart, each crossed by a side road. Traffic runs both ways on the main road.',
+            'A main road with three traffic lights 300 m apart, each crossed by a side road. About 600 vehicles an hour drive the whole main road each way and about 100 an hour use each side road. The lights run a 60 s cycle.',
     });
 }
 

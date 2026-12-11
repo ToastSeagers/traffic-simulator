@@ -139,9 +139,14 @@ export function drawTimeSpace(
 /** A sentence for screen readers and the page: what the picture shows. */
 export function describeTrace(trace: CorridorTrace, groupName: string): string {
     const names = trace.lights.map((l) => l.name).join(', ');
-    const stops =
+    const all =
         trace.stopsPerVehicle === null
             ? ''
-            : ` Vehicles that finished their trip stopped ${trace.stopsPerVehicle.toFixed(2)} times on average.`;
+            : ` All vehicles that finished their trip, on any route, stopped ${trace.stopsPerVehicle.toFixed(2)} times on average.`;
+    const through =
+        trace.endToEndStops === null
+            ? ' No vehicle drove the whole route in this picture.'
+            : ` The ${trace.endToEndCount} vehicles that drove the whole route stopped ${trace.endToEndStops.toFixed(2)} times on average, which is what a green wave is for.`;
+    const stops = through + all;
     return `${groupName}: ${trace.lights.length} lights (${names}) over ${Math.round(trace.length)} m, ${Math.round(trace.to - trace.from)} seconds of a simulated run.${stops}`;
 }

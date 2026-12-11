@@ -23,7 +23,12 @@
       "lng": 18.474825,
       "name": "Light 1",
       "type": "traffic_light",
-      "phaseTimings": {}
+      "phaseTimings": {
+        "edge_0": 25,
+        "edge_3": 25,
+        "edge_8": 25,
+        "edge_11": 25
+      }
     },
     {
       "id": "node_3",
@@ -31,7 +36,12 @@
       "lng": 18.478076,
       "name": "Light 2",
       "type": "traffic_light",
-      "phaseTimings": {}
+      "phaseTimings": {
+        "edge_2": 25,
+        "edge_5": 25,
+        "edge_12": 25,
+        "edge_15": 25
+      }
     },
     {
       "id": "node_4",
@@ -39,7 +49,12 @@
       "lng": 18.481327,
       "name": "Light 3",
       "type": "traffic_light",
-      "phaseTimings": {}
+      "phaseTimings": {
+        "edge_4": 25,
+        "edge_7": 25,
+        "edge_16": 25,
+        "edge_19": 25
+      }
     },
     {
       "id": "node_5",
@@ -261,282 +276,42 @@
     {
       "from": "node_0",
       "to": "node_1",
-      "vehPerHour": 77.14285714285714
-    },
-    {
-      "from": "node_0",
-      "to": "node_5",
-      "vehPerHour": 77.14285714285714
-    },
-    {
-      "from": "node_0",
-      "to": "node_6",
-      "vehPerHour": 77.14285714285714
-    },
-    {
-      "from": "node_0",
-      "to": "node_7",
-      "vehPerHour": 77.14285714285714
-    },
-    {
-      "from": "node_0",
-      "to": "node_8",
-      "vehPerHour": 77.14285714285714
-    },
-    {
-      "from": "node_0",
-      "to": "node_9",
-      "vehPerHour": 77.14285714285714
-    },
-    {
-      "from": "node_0",
-      "to": "node_10",
-      "vehPerHour": 77.14285714285714
+      "vehPerHour": 600
     },
     {
       "from": "node_1",
       "to": "node_0",
-      "vehPerHour": 77.14285714285714
-    },
-    {
-      "from": "node_1",
-      "to": "node_5",
-      "vehPerHour": 77.14285714285714
-    },
-    {
-      "from": "node_1",
-      "to": "node_6",
-      "vehPerHour": 77.14285714285714
-    },
-    {
-      "from": "node_1",
-      "to": "node_7",
-      "vehPerHour": 77.14285714285714
-    },
-    {
-      "from": "node_1",
-      "to": "node_8",
-      "vehPerHour": 77.14285714285714
-    },
-    {
-      "from": "node_1",
-      "to": "node_9",
-      "vehPerHour": 77.14285714285714
-    },
-    {
-      "from": "node_1",
-      "to": "node_10",
-      "vehPerHour": 77.14285714285714
-    },
-    {
-      "from": "node_5",
-      "to": "node_0",
-      "vehPerHour": 12.857142857142858
-    },
-    {
-      "from": "node_5",
-      "to": "node_1",
-      "vehPerHour": 12.857142857142858
+      "vehPerHour": 600
     },
     {
       "from": "node_5",
       "to": "node_6",
-      "vehPerHour": 12.857142857142858
-    },
-    {
-      "from": "node_5",
-      "to": "node_7",
-      "vehPerHour": 12.857142857142858
-    },
-    {
-      "from": "node_5",
-      "to": "node_8",
-      "vehPerHour": 12.857142857142858
-    },
-    {
-      "from": "node_5",
-      "to": "node_9",
-      "vehPerHour": 12.857142857142858
-    },
-    {
-      "from": "node_5",
-      "to": "node_10",
-      "vehPerHour": 12.857142857142858
-    },
-    {
-      "from": "node_6",
-      "to": "node_0",
-      "vehPerHour": 12.857142857142858
-    },
-    {
-      "from": "node_6",
-      "to": "node_1",
-      "vehPerHour": 12.857142857142858
+      "vehPerHour": 100
     },
     {
       "from": "node_6",
       "to": "node_5",
-      "vehPerHour": 12.857142857142858
-    },
-    {
-      "from": "node_6",
-      "to": "node_7",
-      "vehPerHour": 12.857142857142858
-    },
-    {
-      "from": "node_6",
-      "to": "node_8",
-      "vehPerHour": 12.857142857142858
-    },
-    {
-      "from": "node_6",
-      "to": "node_9",
-      "vehPerHour": 12.857142857142858
-    },
-    {
-      "from": "node_6",
-      "to": "node_10",
-      "vehPerHour": 12.857142857142858
-    },
-    {
-      "from": "node_7",
-      "to": "node_0",
-      "vehPerHour": 12.857142857142858
-    },
-    {
-      "from": "node_7",
-      "to": "node_1",
-      "vehPerHour": 12.857142857142858
-    },
-    {
-      "from": "node_7",
-      "to": "node_5",
-      "vehPerHour": 12.857142857142858
-    },
-    {
-      "from": "node_7",
-      "to": "node_6",
-      "vehPerHour": 12.857142857142858
+      "vehPerHour": 100
     },
     {
       "from": "node_7",
       "to": "node_8",
-      "vehPerHour": 12.857142857142858
-    },
-    {
-      "from": "node_7",
-      "to": "node_9",
-      "vehPerHour": 12.857142857142858
-    },
-    {
-      "from": "node_7",
-      "to": "node_10",
-      "vehPerHour": 12.857142857142858
-    },
-    {
-      "from": "node_8",
-      "to": "node_0",
-      "vehPerHour": 12.857142857142858
-    },
-    {
-      "from": "node_8",
-      "to": "node_1",
-      "vehPerHour": 12.857142857142858
-    },
-    {
-      "from": "node_8",
-      "to": "node_5",
-      "vehPerHour": 12.857142857142858
-    },
-    {
-      "from": "node_8",
-      "to": "node_6",
-      "vehPerHour": 12.857142857142858
+      "vehPerHour": 100
     },
     {
       "from": "node_8",
       "to": "node_7",
-      "vehPerHour": 12.857142857142858
-    },
-    {
-      "from": "node_8",
-      "to": "node_9",
-      "vehPerHour": 12.857142857142858
-    },
-    {
-      "from": "node_8",
-      "to": "node_10",
-      "vehPerHour": 12.857142857142858
-    },
-    {
-      "from": "node_9",
-      "to": "node_0",
-      "vehPerHour": 12.857142857142858
-    },
-    {
-      "from": "node_9",
-      "to": "node_1",
-      "vehPerHour": 12.857142857142858
-    },
-    {
-      "from": "node_9",
-      "to": "node_5",
-      "vehPerHour": 12.857142857142858
-    },
-    {
-      "from": "node_9",
-      "to": "node_6",
-      "vehPerHour": 12.857142857142858
-    },
-    {
-      "from": "node_9",
-      "to": "node_7",
-      "vehPerHour": 12.857142857142858
-    },
-    {
-      "from": "node_9",
-      "to": "node_8",
-      "vehPerHour": 12.857142857142858
+      "vehPerHour": 100
     },
     {
       "from": "node_9",
       "to": "node_10",
-      "vehPerHour": 12.857142857142858
-    },
-    {
-      "from": "node_10",
-      "to": "node_0",
-      "vehPerHour": 12.857142857142858
-    },
-    {
-      "from": "node_10",
-      "to": "node_1",
-      "vehPerHour": 12.857142857142858
-    },
-    {
-      "from": "node_10",
-      "to": "node_5",
-      "vehPerHour": 12.857142857142858
-    },
-    {
-      "from": "node_10",
-      "to": "node_6",
-      "vehPerHour": 12.857142857142858
-    },
-    {
-      "from": "node_10",
-      "to": "node_7",
-      "vehPerHour": 12.857142857142858
-    },
-    {
-      "from": "node_10",
-      "to": "node_8",
-      "vehPerHour": 12.857142857142858
+      "vehPerHour": 100
     },
     {
       "from": "node_10",
       "to": "node_9",
-      "vehPerHour": 12.857142857142858
+      "vehPerHour": 100
     }
   ],
   "view": {
@@ -546,6 +321,6 @@
   },
   "meta": {
     "title": "Corridor with three lights",
-    "description": "A main road with three traffic lights 300 m apart, each crossed by a side road. Traffic runs both ways on the main road."
+    "description": "A main road with three traffic lights 300 m apart, each crossed by a side road. About 600 vehicles an hour drive the whole main road each way and about 100 an hour use each side road. The lights run a 60 s cycle."
   }
 }
