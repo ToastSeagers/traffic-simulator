@@ -4,7 +4,7 @@ audience: [resident, advocate, student, hobbyist]
 status: partial
 applies_to: "0.5"
 last_verified: 2026-12-12
-needs: [UX-05, UX-11]
+needs: [UX-11]
 time: "6 min read"
 task: DOC-02
 ---
@@ -109,8 +109,10 @@ The app is dark. <!-- verified: index.html:12 -->
 
 ## Phones and tablets
 
-Today the side panel is the same 350 px column on every screen size. There is no separate phone layout, so on a phone the panel takes most of the screen and the map is small. <!-- verified: index.css:56 --> Drawing with a finger is possible but fiddly.
+On a screen narrower than 700 px the panel becomes a sheet along the bottom of the screen, and the map fills the rest. <!-- verified: src/app/ui/layoutMode.ts:6-7 --> Press **Hide panel** at the top of the sheet to fold it down to one row and see more of the map, and **Show panel** to open it again. Maps are framed in the part above the sheet, so your roads are not hidden behind it. <!-- verified: src/app/ui/viewOffset.ts -->
 
-**Planned:** on a phone the panel becomes a bottom sheet. You will be able to open a map, run it, pan, zoom, read the results and change a timing. Drawing roads will sit behind an **Edit anyway** button. Tablets and desktops keep everything. This waits for the touch and phone work (UX-05).
+On a phone with a touch screen you can open a map, run it, pan, zoom, read the results and change a timing or a speed limit. The tools that draw and delete roads are hidden, because they are hard to use with a finger. A notice in Edit Tools says so, with an **Edit anyway** button that brings them back until you reload the page. <!-- verified: src/app/ui/layoutMode.ts:27-28, src/app/ui/phoneLayout.ts:24-33 --> When you draw on a touch screen, press **Finish road** to end a road (there is no double-click), and use **Add curve point** on a selected road to add a bend. One finger drags a junction; two fingers zoom the map.
+
+On a tablet (700 to 999 px wide) the panel is a narrower column at the side and every tool works. On a touch screen the buttons are larger, so they are easier to tap.
 
 See also [Limits and known issues](10-limits-and-known-issues.md).
