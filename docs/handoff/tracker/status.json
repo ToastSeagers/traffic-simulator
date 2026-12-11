@@ -93,14 +93,26 @@
  ],
  "REPO-07": [
   "done",
-  "Merged with REPO-08 (task/REPO-07-08-lint-ci). ESLint and Prettier; format commit in .git-blame-ignore-revs. typescript-eslint runs on the TypeScript 6 compatibility package until it supports TS 7."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/20 (merge commit 911158f). ESLint and Prettier; format commit in .git-blame-ignore-revs. typescript-eslint runs on the TypeScript 6 compatibility package until it supports TS 7."
  ],
  "REPO-08": [
   "done",
-  "Merged with REPO-07 (task/REPO-07-08-lint-ci). CI on push to main and PRs: lint, format, typecheck, test, build; shown green, red, green. Dependabot and a docs reminder on PRs."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/20 (merge commit 911158f). CI on push to main and PRs: lint, format, typecheck, test, build; shown green, red, green. Dependabot and a docs reminder on PRs."
  ],
  "WEB-01": [
   "review",
   "Waiting for Toast: PR https://github.com/ToastSeagers/personal-website/pull/1. Build passes; Toast reviews the tone, merges and deploys."
+ ],
+ "OPS-04": [
+  "done",
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/22 (merge commit dc7e725). Option A icon set and manifest."
+ ],
+ "OPS-05": [
+  "done",
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/22 (merge commit dc7e725). Title, description, share image, JSON-LD, robots.txt."
+ ],
+ "REPO-09": [
+  "done",
+  "Merged (task/REPO-09-sim-split). src/sim (no DOM, lint-enforced) and src/app; Simulation entry point; clock and random injected; headless test. Checked in the browser."
  ]
 }
