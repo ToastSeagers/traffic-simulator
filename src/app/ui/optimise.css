@@ -1,0 +1,154 @@
+/* The Signal timings box and its results dialog (EXP-07). Colours come from index.css variables. */
+
+.optimise-run {
+    margin-top: 10px;
+    padding: 10px;
+    border: 1px solid var(--border-colour);
+    border-left: 3px solid var(--accent-colour);
+    border-radius: 4px;
+}
+
+.optimise-fields[hidden] {
+    display: none;
+}
+
+.optimise-fields select {
+    width: 100%;
+}
+
+.optimise-source {
+    margin: 4px 0 0;
+    font-size: 0.8rem;
+    color: #bbb;
+}
+
+.optimise-run .fast-run-actions button {
+    min-width: 0;
+}
+
+.optimise-summary {
+    margin-top: 8px;
+}
+
+.optimise-summary[hidden] {
+    display: none;
+}
+
+.optimise-verdict {
+    margin: 0;
+    padding: 6px 8px;
+    border-left: 3px solid var(--border-colour);
+    font-size: 0.85rem;
+    line-height: 1.45;
+}
+
+.optimise-verdict.is-better {
+    border-left-color: var(--accent-colour);
+}
+
+.optimise-caveat {
+    margin: 8px 0 0;
+    font-size: 0.75rem;
+    line-height: 1.4;
+    color: #aaa;
+}
+
+.optimise-headline {
+    margin: 0 0 6px;
+    font-size: 0.95rem;
+    line-height: 1.5;
+}
+
+/* The node panel button that picks a light in the box above. */
+.plan-optimise {
+    display: block;
+    width: 100%;
+    margin-bottom: 12px;
+    padding: 6px 8px;
+}
+
+/* A plan's cycle as one bar: the signal engineer's timing strip. Green, amber and all red parts
+   sit in running order, each as wide as its seconds; the table under it carries the same figures. */
+.optimise-junction h3 {
+    margin: 18px 0 8px;
+}
+
+.optimise-strip-row {
+    display: grid;
+    grid-template-columns: 5.5rem 1fr 3rem;
+    align-items: center;
+    gap: 8px;
+    margin: 6px 0;
+    font-size: 0.85rem;
+}
+
+.optimise-strip-name {
+    color: #ccc;
+}
+
+.optimise-strip-cycle {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.optimise-strip {
+    display: flex;
+    gap: 1px;
+    height: 20px;
+    background: var(--panel-bg);
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+.optimise-part {
+    flex: 1 1 0;
+    min-width: 2px;
+    font-size: 0.75rem;
+    line-height: 20px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.optimise-part.is-green {
+    background: var(--accent-fill);
+    color: #fff;
+}
+
+.optimise-part.is-amber {
+    background: var(--warn-colour);
+}
+
+.optimise-part.is-allRed {
+    background: var(--danger-fill);
+}
+
+.optimise-table {
+    max-width: 520px;
+}
+
+.optimise-table .optimise-cycle-row th,
+.optimise-table .optimise-cycle-row td {
+    font-weight: 600;
+}
+
+.optimise-note {
+    margin: 0 0 8px;
+    font-size: 0.8rem;
+    line-height: 1.45;
+    color: #aaa;
+}
+
+#optimise-result-actions[hidden] {
+    display: none;
+}
+
+/* `.fast-progress` sets display: block, which beats the hidden attribute. */
+#optimise-progress[hidden] {
+    display: none;
+}
+
+@media (max-width: 600px) {
+    .optimise-strip-row {
+        grid-template-columns: 4.5rem 1fr 2.5rem;
+    }
+}

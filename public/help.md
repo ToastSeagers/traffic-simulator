@@ -142,6 +142,23 @@ With few runs the ranges are wide, so a real but small change often shows as "No
 
 **Runs that are left out.** A run is left out of every average, and listed in a warning, when it **gridlocked** (no car crossed a junction or finished for 5 minutes) or ended with a **large backlog**: at least 10 cars, and more than a quarter of all the cars that started, still waiting to enter the map. That means the roads could not carry the traffic you asked for, so the figures describe a jammed map, not a steady one. Look at the trips and the lights, or lower the rates, before trusting a comparison. The results are simulated: the trips and rates are your inputs, not measurements.
 
+### Signal timings: let the simulator look for better green times
+The **Signal timings** box (under Compare scenarios) looks for a cycle length and green times that cut the mean delay at a traffic light, by running the simulation many times, and then checks honestly whether what it found is better than the plan you have now.
+
+1. Pick the **Light**, or **All lights, with one shared cycle** when the map has two or more. You can also select a light and press **Find better timings for this light** under its phases. The search starts from the map that is open (the Base map or a scenario), as the box says.
+2. Press **Find better timings**. A bar and a line show how far it has got and the best plan so far, with its mean delay. **Cancel** stops it and changes nothing. The page stays usable: every run happens in the background.
+3. When it finishes, a results window opens. It shows the plan you have now, **Webster's** plan and the **optimised** plan side by side: a bar for each cycle (green, amber and all red in proportion, in running order) and a table of the green times.
+
+What it may change: the **cycle length** (40 to 120 s, in 5 s steps) and each phase's **green** (at least 7 s). Amber, all red, the start offset, the order of the phases and which movements are in them stay exactly as they are.
+
+**Webster's plan** is the classic textbook answer (Webster, 1958): a cycle of (1.5 L + 5) / (1 - Y) seconds, where L is the time lost each cycle (here the amber and all red of every phase) and Y adds up, for each phase, its busiest road's flow over about 1,800 cars an hour of green, worked out from your trips. The green is shared in proportion. It is shown as a check: when the optimised plan is far from it, look at why.
+
+How the search works: it first tries the current plan, Webster's plan and every cycle length, each on 3 runs of 15 minutes, then moves a few seconds of green from one phase to another, or the cycle up or down, while that helps. It stops after 2 minutes, or sooner when nothing nearby is better. The best 3 plans are run again 10 times for 60 minutes. Every plan is tried on the same traffic, so the plans are compared fairly. A plan with a run that gridlocks or leaves a long queue waiting to enter the map is not chosen.
+
+**The check.** The winner is then run against the plan you have now on fresh traffic the search never saw (run numbers 1 to 10, 60 minutes each, as Compare scenarios uses), and the window shows that comparison with the usual verdicts. Only **Better** on mean delay counts. If the range includes zero the box says **No clear improvement found** and your plan is kept; you can still press **Add it as a scenario anyway** to look at it. A clear improvement is added as a new scenario, **Optimised:** and the light's name, holding the new plan. It is not opened for you: press **Open the scenario** to see or change the plan, and tick it in Compare scenarios to run your own comparison.
+
+The search refuses a light whose trips need more green than any cycle has (Y of 1 or more): lower the trip rates first. **Pedestrian time is not modelled**, so a real light may need longer greens than these. The results are only as good as the trip figures you typed in.
+
 ### Saving results and printing a report
 When a result is on screen you can keep it.
 

@@ -95,6 +95,18 @@ export class ScenarioController {
         return this.add(name ?? `Scenario ${this.scenarios.length + 1}`, emptyOverrides(), '');
     }
 
+    /**
+     * Adds a scenario with these changes and notes (the signal optimiser's result, EXP-07). It is
+     * not opened, so the map on screen stays as it is. Returns it, or null at the limit.
+     */
+    addWithChanges(
+        name: string,
+        overrides: ScenarioJSON['overrides'],
+        notes: string
+    ): ScenarioJSON | null {
+        return this.add(name, clone(overrides), notes.slice(0, 2000), DEFAULT_SCENARIO_RUN, false);
+    }
+
     /** Copies a scenario (its changes and notes) and opens the copy. */
     duplicate(id: string): ScenarioJSON | null {
         const source = this.scenarios.find((s) => s.id === id);
@@ -202,7 +214,8 @@ export class ScenarioController {
         wanted: string,
         overrides: ScenarioJSON['overrides'],
         notes: string,
-        run: ScenarioJSON['run'] = DEFAULT_SCENARIO_RUN
+        run: ScenarioJSON['run'] = DEFAULT_SCENARIO_RUN,
+        open = true
     ): ScenarioJSON | null {
         if (this.scenarios.length >= MAX_SCENARIOS) return null;
         const scenario: ScenarioJSON = {
@@ -213,7 +226,8 @@ export class ScenarioController {
             run: { ...run },
         };
         this.scenarios.push(scenario);
-        this.select(scenario.id);
+        if (open) this.select(scenario.id);
+        else this.emit();
         return scenario;
     }
 

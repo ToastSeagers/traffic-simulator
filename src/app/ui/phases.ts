@@ -244,6 +244,13 @@ export function renderPhaseInputs(
     actions.append(reset);
     container.append(actions);
 
+    // The signal timing optimiser (EXP-07) lives in the panel above; this picks this light there.
+    const optimise = el('button', 'plan-btn plan-optimise', 'Find better timings for this light');
+    optimise.type = 'button';
+    optimise.dataset.action = 'optimise-light';
+    optimise.dataset.node = node.id;
+    container.append(optimise);
+
     const offset = numberField(
         'plan-offset',
         'Starts this far into the cycle (s)',
