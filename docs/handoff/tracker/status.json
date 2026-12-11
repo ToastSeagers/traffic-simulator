@@ -209,6 +209,10 @@
  ],
  "CORE-13": [
   "done",
-  "Merged (task/CORE-13-physics-tests). tests/sim/physics.test.ts: 12 checks pass, 12 marked it.fails with the measured value (discharge headway 2.60 s, saturation 1,385 veh/h, entry cap 1,130 veh/h, minor-road capacity 22% to 73% under HCM above 300 veh/h). Causes and fixes in docs/design/physics-validation.md; fixes are CORE-16."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/41. tests/sim/physics.test.ts: 12 checks pass, 12 marked it.fails with the measured value (discharge headway 2.60 s, saturation 1,385 veh/h, entry cap 1,130 veh/h, minor-road capacity 22% to 73% under HCM above 300 veh/h). Causes and fixes in docs/design/physics-validation.md; fixes are CORE-16."
+ ],
+ "CORE-11": [
+  "done",
+  "Merged (task/CORE-11-metrics). metrics.ts: delay, queues, stops, throughput, travel times, per-approach and per-exit figures after a warm-up (default 5 min), a gridlock flag and a one-second series. Dashboard redraws at 4 Hz with a warm-up countdown; Fast run figures leave the warm-up out. HCM d1 test passes once the stop and start time is added (measured 9.8% off)."
  ]
 }
