@@ -271,8 +271,9 @@ const index = [
         file: 'kenilworth.json',
         title: 'Kenilworth, Murray Road',
         description:
-            'The real roads and traffic lights around Murray Road in Kenilworth, Cape Town. The trips are set below what the light can carry, so raising them shows the junction failing.',
-        teaches: 'A real network with several lights, to see how queues build up and clear.',
+            'A simple T-junction with one traffic light, roughly where Murray Road meets Main Road in Kenilworth, Cape Town. The trips are set below what the light can carry, so raising them shows the junction failing.',
+        teaches:
+            'How one light shares its time between three roads, and how queues build up and clear.',
         featured: true,
     },
     {
