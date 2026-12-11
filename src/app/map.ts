@@ -5,6 +5,7 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { Bounds, LatLng, MapView } from '../sim';
+import { pixelsPerMetre } from './ui/roadScale';
 
 // Initial coordinates for Kenilworth area around Murray Road
 const INITIAL_LAT = -33.9958;
@@ -114,6 +115,11 @@ export class MapManager {
         return { x: point.x, y: point.y };
     }
 
+    /** Screen pixels in one ground metre at the middle of the map, at the current zoom. */
+    pixelsPerMetre(): number {
+        return pixelsPerMetre(this.map.getCenter().lat, this.map.getZoom());
+    }
+
     /**
      * Converts a specific pixel coordinate back to lat/lng.
      * @param x
@@ -158,6 +164,11 @@ export class MapManager {
     /** Moves the map to show an area (Leaflet bounds: [[south, west], [north, east]]). */
     fitBounds(bounds: [[number, number], [number, number]]): void {
         this.map.fitBounds(bounds, { padding: [40, 40], maxZoom: 18 });
+    }
+
+    /** Moves the map to a point, but only when the point is out of sight (or near the edge). */
+    panToIfHidden(lat: number, lng: number): void {
+        if (!this.map.getBounds().pad(-0.1).contains([lat, lng])) this.map.panTo([lat, lng]);
     }
 
     /** Tells Leaflet its container changed size. */

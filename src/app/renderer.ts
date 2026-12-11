@@ -1,5 +1,5 @@
 import { byId } from './dom';
-import type { Edge, Graph, Node, PhysicsEngine, TrafficLightSystem, Vehicle } from '../sim';
+import type { Edge, Graph, LatLng, Node, PhysicsEngine, TrafficLightSystem, Vehicle } from '../sim';
 import type { MapManager } from './map';
 import { SelectionModel } from './ui/selection';
 import { backingStoreSize, DrawScheduler } from './canvasSize';
@@ -9,11 +9,23 @@ import {
     nearestSegmentIndex,
     pointToSegmentDistance,
 } from './ui/curveGeometry';
+import { MIN_NODE_GAP_PX, pickDrawTarget } from './ui/drawSnap';
+import type { DrawTarget } from './ui/drawSnap';
+import { closestOnPath } from './ui/drawSnap';
+import { carSizePx, offsetLeftOfHeading, offsetPath, roadStyle } from './ui/roadScale';
 
 /** A bend point of a road, found under the pointer. */
 export interface ControlPointHit {
     edge: Edge;
     index: number;
+}
+
+/** What the Draw Road tool shows under the pointer: the dashed line and what a click would hit. */
+export interface DrawPreview {
+    /** The node the road being drawn starts from, or null before the first click. */
+    from: Node | null;
+    cursor: LatLng;
+    target: DrawTarget<Node, Edge>;
 }
 
 interface Pixel {
@@ -42,13 +54,14 @@ export class Renderer {
     /** What the editor has selected. The renderer only reads it. */
     selection: SelectionModel;
     hoveredEdges: Edge[] | null = null;
+    /** The Draw Road preview, or null when the tool is not in use. Set through setDrawPreview. */
+    drawPreview: DrawPreview | null = null;
 
     // Colors
     NODE_RADIUS = 8;
     NODE_COLOR = '#ffffff';
     NODE_SELECTED_COLOR = '#ffeb3b'; // Yellow
 
-    EDGE_WIDTH = 4;
     EDGE_COLOR = '#888888';
     EDGE_SELECTED_COLOR = '#ffeb3b'; // Yellow
 
@@ -62,6 +75,8 @@ export class Renderer {
     private cssHeight = 0;
     private dpr = 1;
     private readonly scheduler: DrawScheduler;
+    /** Roads drawn as one half of a two-way road, worked out once per draw or hit test. */
+    private twoWayCache: Set<string> | null = null;
     private stopWatchingDpr: (() => void) | null = null;
     /** How many times the canvas has been drawn. Handy for checking the app is idle. */
     drawCount = 0;
@@ -157,7 +172,15 @@ export class Renderer {
         // CSS pixels from here on; the transform maps them onto the sharper pixel buffer.
         this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
         this.ctx.clearRect(0, 0, this.cssWidth, this.cssHeight);
+        this.twoWayCache = this.twoWayIds();
+        try {
+            this.drawScene();
+        } finally {
+            this.twoWayCache = null;
+        }
+    }
 
+    private drawScene(): void {
         // Draw edges first (so they are under nodes)
         for (const edge of this.graph.edges.values()) {
             this.drawEdge(edge);
@@ -175,12 +198,112 @@ export class Renderer {
             this.drawNode(node);
         }
 
+        this.drawDrawPreview();
+
         // Draw vehicles if physics exists
         if (this.physics && this.physics.vehicles) {
             for (const vehicle of this.physics.vehicles) {
                 this.drawVehicle(vehicle);
             }
         }
+    }
+
+    /** Sets (or clears, with null) the Draw Road preview and redraws. */
+    setDrawPreview(preview: DrawPreview | null): void {
+        this.drawPreview = preview;
+        this.requestDraw();
+    }
+
+    /** What a click at this spot would hit in the Draw Road tool: a node, a road or the ground. */
+    pickDrawTarget(lat: number, lng: number): DrawTarget<Node, Edge> {
+        const nodes = function* (r: Renderer) {
+            for (const node of r.graph.nodes.values()) {
+                yield { item: node, at: r.mapManager.latLngToPixel(node.lat, node.lng) };
+            }
+        };
+        const twoWay = this.twoWayIds();
+        const roads = function* (r: Renderer) {
+            for (const edge of r.graph.edges.values())
+                yield { item: edge, path: r.edgePixels(edge, twoWay) };
+        };
+        const pointer = this.mapManager.latLngToPixel(lat, lng);
+        const target = pickDrawTarget(
+            pointer,
+            nodes(this),
+            roads(this),
+            this.NODE_RADIUS + 5,
+            MIN_NODE_GAP_PX
+        );
+        if (target.kind !== 'road') return target;
+        // The road is picked where it is drawn, but a side road joins at the middle of the road
+        // (both directions are split), so the ring shows that spot.
+        const middle = closestOnPath(this.centrePixels(target.edge), pointer);
+        return { kind: 'road', edge: target.edge, x: middle.x, y: middle.y };
+    }
+
+    /** The dashed line from the road's start to the pointer, and a ring on what a click would hit. */
+    private drawDrawPreview(): void {
+        const preview = this.drawPreview;
+        if (!preview) return;
+        const ctx = this.ctx;
+        const { target } = preview;
+        const cursor = this.mapManager.latLngToPixel(preview.cursor.lat, preview.cursor.lng);
+        let end: Pixel = cursor;
+
+        if (target.kind === 'road') {
+            this.drawHoveredEdge(target.edge);
+            const partner = target.edge.pairedEdgeId
+                ? this.graph.edges.get(target.edge.pairedEdgeId)
+                : undefined;
+            if (partner) this.drawHoveredEdge(partner);
+            end = { x: target.x, y: target.y };
+        } else if (target.kind === 'node') {
+            end = this.mapManager.latLngToPixel(target.node.lat, target.node.lng);
+        }
+
+        if (preview.from) {
+            const from = this.mapManager.latLngToPixel(preview.from.lat, preview.from.lng);
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(from.x, from.y);
+            ctx.lineTo(end.x, end.y);
+            ctx.lineCap = 'round';
+            // A dark line under the dashes keeps them readable on any map tile.
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.55)';
+            ctx.lineWidth = 5;
+            ctx.stroke();
+            ctx.setLineDash([9, 7]);
+            ctx.strokeStyle = this.NODE_SELECTED_COLOR;
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        ctx.save();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#00ffff';
+        if (target.kind === 'node') {
+            ctx.beginPath();
+            ctx.arc(end.x, end.y, this.NODE_RADIUS + 4, 0, 2 * Math.PI);
+            ctx.stroke();
+        } else if (target.kind === 'road') {
+            // The side road will start here: a junction is made on the road at this point.
+            ctx.beginPath();
+            ctx.arc(end.x, end.y, this.NODE_RADIUS - 1, 0, 2 * Math.PI);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+            ctx.fill();
+            ctx.stroke();
+        } else if (preview.from) {
+            // A ghost of the junction a click would place.
+            ctx.beginPath();
+            ctx.arc(end.x, end.y, this.NODE_RADIUS, 0, 2 * Math.PI);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+            ctx.fill();
+            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.7)';
+            ctx.stroke();
+        }
+        ctx.restore();
     }
 
     drawNode(node: Node): void {
@@ -244,59 +367,72 @@ export class Renderer {
 
     drawVehicle(vehicle: Vehicle): void {
         const pos = this.physics.getVehiclePosition(vehicle);
-        const { x, y } = this.mapManager.latLngToPixel(pos.lat, pos.lng);
-
-        // Approximate pixel length for the vehicle (simplified)
-        const vLength = vehicle.length; // meters
-        const vWidth = 2; // meters
+        const middle = this.mapManager.latLngToPixel(pos.lat, pos.lng);
+        const ppm = this.mapManager.pixelsPerMetre();
+        const size = carSizePx(vehicle.length, ppm);
+        const twoWay = (this.twoWayCache ?? this.twoWayIds()).has(vehicle.edge.id);
+        // A car on a two-way road drives on the left of its own direction, on its drawn line.
+        const { x, y } = offsetLeftOfHeading(middle, pos.heading, roadStyle(ppm, twoWay).offset);
 
         this.ctx.save();
         this.ctx.translate(x, y);
-        // heading is counter-clockwise from east (see geo.js); canvas rotation is clockwise.
+        // heading is counter-clockwise from east (see geometry.ts); canvas rotation is clockwise.
         this.ctx.rotate(-pos.heading);
 
         this.ctx.fillStyle = '#ff5722'; // Orange car
-        this.ctx.fillRect(-vLength / 2, -vWidth, vLength, vWidth * 2);
+        this.ctx.fillRect(-size.length / 2, -size.width / 2, size.length, size.width);
 
         this.ctx.restore();
     }
 
-    drawEdge(edge: Edge): void {
-        const start = this.mapManager.latLngToPixel(edge.startNode.lat, edge.startNode.lng);
-        const end = this.mapManager.latLngToPixel(edge.endNode.lat, edge.endNode.lng);
+    /** True when this road, or the road it is paired with, is the one selected. */
+    private isSelectedRoad(edge: Edge): boolean {
+        const selected = this.selection.edge;
+        if (!selected) return false;
+        return (
+            edge === selected ||
+            (edge.pairedEdgeId === selected.id && selected.pairedEdgeId === edge.id)
+        );
+    }
 
-        // Build array of all points
-        const points: Pixel[] = [start];
-        for (const cp of edge.controlPoints) {
-            points.push(this.mapManager.latLngToPixel(cp.lat, cp.lng));
-        }
-        points.push(end);
+    /** The drawn line thickness of a road at this zoom. */
+    private roadWidth(edge: Edge, twoWay: Set<string>): number {
+        return roadStyle(this.mapManager.pixelsPerMetre(), twoWay.has(edge.id)).width;
+    }
 
+    private tracePath(points: readonly Pixel[]): void {
         this.ctx.beginPath();
         this.ctx.moveTo(points[0].x, points[0].y);
         for (let i = 1; i < points.length; i++) {
             this.ctx.lineTo(points[i].x, points[i].y);
         }
+    }
 
-        this.ctx.strokeStyle =
-            edge === this.selection.edge ? this.EDGE_SELECTED_COLOR : this.EDGE_COLOR;
-        this.ctx.lineWidth = this.EDGE_WIDTH;
+    drawEdge(edge: Edge): void {
+        const twoWay = this.twoWayCache ?? this.twoWayIds();
+        const centre = this.centrePixels(edge);
+        const points = this.edgePixels(edge, twoWay);
+        const selected = this.isSelectedRoad(edge);
+
+        this.tracePath(points);
+        this.ctx.strokeStyle = selected ? this.EDGE_SELECTED_COLOR : this.EDGE_COLOR;
+        this.ctx.lineWidth = this.roadWidth(edge, twoWay);
         this.ctx.stroke();
 
-        // Draw arrowhead at the end segment
+        // Draw arrowhead at the end segment (one per direction on a two-way road)
         const lastP = points[points.length - 1];
         const prevP = points[points.length - 2];
         this.drawArrowhead(prevP.x, prevP.y, lastP.x, lastP.y, this.ctx.strokeStyle);
 
-        // Draw control points and midpoint handles if selected
+        // Bend points belong to both directions, so the handles stay on the middle of the road.
         if (edge === this.selection.edge) {
-            for (const h of midpointHandles(points)) this.drawHandle(h.x, h.y);
-            for (let i = 1; i < points.length - 1; i++) {
+            for (const h of midpointHandles(centre)) this.drawHandle(h.x, h.y);
+            for (let i = 1; i < centre.length - 1; i++) {
                 const chosen = this.selection.bendPoint === i - 1;
                 this.ctx.beginPath();
                 this.ctx.arc(
-                    points[i].x,
-                    points[i].y,
+                    centre[i].x,
+                    centre[i].y,
                     chosen ? this.CP_SELECTED_RADIUS : this.CP_RADIUS,
                     0,
                     2 * Math.PI
@@ -328,11 +464,43 @@ export class Renderer {
         this.ctx.stroke();
     }
 
-    /** The road's points in pixels: start node, bend points, end node. */
-    private edgePixels(edge: Edge): Pixel[] {
+    /** The road's points on the ground, in pixels: start node, bend points, end node. */
+    centrePixels(edge: Edge): Pixel[] {
         return [edge.startNode, ...edge.controlPoints, edge.endNode].map((p) =>
             this.mapManager.latLngToPixel(p.lat, p.lng)
         );
+    }
+
+    /**
+     * The road's points as drawn: the middle line, or on a two-way road the line half a lane to
+     * the left of its direction of travel. Drawing, picking and the vehicles all use this one
+     * place, so what you click is what you see. The offset is for the eye only: the simulation
+     * still treats the two directions as one line (CORE-15).
+     */
+    edgePixels(edge: Edge, twoWay: Set<string> = this.twoWayCache ?? this.twoWayIds()): Pixel[] {
+        const centre = this.centrePixels(edge);
+        const { offset } = roadStyle(this.mapManager.pixelsPerMetre(), twoWay.has(edge.id));
+        return offsetPath(centre, offset);
+    }
+
+    /**
+     * Ids of the roads that have a road coming back: a paired road, or one that simply has
+     * another road running the opposite way between the same two junctions.
+     */
+    private twoWayIds(): Set<string> {
+        const ids = new Set<string>();
+        const byEnds = new Map<string, Edge>();
+        for (const edge of this.graph.edges.values()) {
+            byEnds.set(`${edge.startNode.id}>${edge.endNode.id}`, edge);
+        }
+        for (const edge of this.graph.edges.values()) {
+            const opposite = byEnds.get(`${edge.endNode.id}>${edge.startNode.id}`);
+            if (opposite && opposite !== edge) {
+                ids.add(edge.id);
+                ids.add(opposite.id);
+            }
+        }
+        return ids;
     }
 
     /** How close (pixels) the pointer must be to grab a bend point or a "+" handle. */
@@ -344,24 +512,12 @@ export class Renderer {
     }
 
     drawHoveredEdge(edge: Edge): void {
-        const start = this.mapManager.latLngToPixel(edge.startNode.lat, edge.startNode.lng);
-        const end = this.mapManager.latLngToPixel(edge.endNode.lat, edge.endNode.lng);
-
-        const points: Pixel[] = [start];
-        for (const cp of edge.controlPoints) {
-            points.push(this.mapManager.latLngToPixel(cp.lat, cp.lng));
-        }
-        points.push(end);
-
-        this.ctx.beginPath();
-        this.ctx.moveTo(points[0].x, points[0].y);
-        for (let i = 1; i < points.length; i++) {
-            this.ctx.lineTo(points[i].x, points[i].y);
-        }
+        const twoWay = this.twoWayCache ?? this.twoWayIds();
+        this.tracePath(this.edgePixels(edge, twoWay));
 
         this.ctx.save();
         this.ctx.strokeStyle = '#00ffff'; // Cyan highlight
-        this.ctx.lineWidth = this.EDGE_WIDTH + 6;
+        this.ctx.lineWidth = this.roadWidth(edge, twoWay) + 6;
         this.ctx.globalAlpha = 0.6;
         this.ctx.stroke();
         this.ctx.restore();
@@ -441,7 +597,7 @@ export class Renderer {
     findMidpointHandleAt(lat: number, lng: number): MidpointHit | null {
         const edge = this.selection.edge;
         if (!edge) return null;
-        const handles = midpointHandles(this.edgePixels(edge));
+        const handles = midpointHandles(this.centrePixels(edge));
         const hit = handleAt(
             handles,
             this.mapManager.latLngToPixel(lat, lng),
@@ -450,29 +606,22 @@ export class Renderer {
         return hit ? { edge, index: hit.index } : null;
     }
 
+    /** The road drawn under the pointer (the nearest one), so each direction can be picked. */
     findEdgeAt(lat: number, lng: number): Edge | null {
-        const targetPixel = this.mapManager.latLngToPixel(lat, lng);
-        const threshold = this.EDGE_WIDTH + 5;
+        const target = this.mapManager.latLngToPixel(lat, lng);
+        const twoWay = this.twoWayIds();
 
+        let best: Edge | null = null;
+        let bestDistance = Infinity;
         for (const edge of this.graph.edges.values()) {
-            const points = [edge.startNode, ...edge.controlPoints, edge.endNode];
-            for (let i = 0; i < points.length - 1; i++) {
-                const p1 = this.mapManager.latLngToPixel(points[i].lat, points[i].lng);
-                const p2 = this.mapManager.latLngToPixel(points[i + 1].lat, points[i + 1].lng);
-                const dist = this.pointToSegmentDistance(
-                    targetPixel.x,
-                    targetPixel.y,
-                    p1.x,
-                    p1.y,
-                    p2.x,
-                    p2.y
-                );
-                if (dist <= threshold) {
-                    return edge;
-                }
+            const reach = this.roadWidth(edge, twoWay) / 2 + 5;
+            const { distance } = closestOnPath(this.edgePixels(edge, twoWay), target);
+            if (distance <= reach && distance < bestDistance) {
+                bestDistance = distance;
+                best = edge;
             }
         }
-        return null;
+        return best;
     }
 
     /** The index to splice a new bend point into edge.controlPoints: the nearest segment. */

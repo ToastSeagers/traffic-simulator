@@ -66,7 +66,7 @@ src/
     junctions.ts          giving way where there is no signal (CORE-06): movements, ranks, conflicts from geometry, the pure canEnter check, the scan for approaching vehicles
     idm.ts                calculateIDM: the IDM car-following formula
     signals.ts            signal controllers and phase grouping
-    graph.ts              Graph, Node, Edge; JSON save and load; MapFileError
+    graph.ts              Graph, Node, Edge; JSON save and load; MapFileError; splitEdge (joins a side road onto a road)
     geometry.ts           distances in metres, bearings (radians anticlockwise from east), edge length and position along an edge
     validate.ts           limits for typed numbers and the editor fields
     params.ts             DEFAULT_PARAMS: tunable values with their sources (look-ahead, braking limit, amber deceleration, start-up reaction time, driving side, junction and gap-acceptance values)
@@ -81,11 +81,15 @@ src/
     ui.ts                 UIManager: wires the panel (mode and tool buttons, Export / Import, keyboard) to the modules below
     ui/                   one job per file (UX-10)
       selection.ts        SelectionModel: the selected node or road, the road start while drawing, subscribe(); the renderer reads it
-      inspector.ts        the Selection panel: node and road forms, message line, deleteSelection()
+      inspector.ts        the Selection panel: node and road forms that save live on `change` and when a field is left (no Update buttons), message line, deleteSelection() (UX-16)
+      contents.ts         mapContents(): the junction and road list items in plain words (no DOM, tested)
+      contentsList.ts     the collapsible "Map contents" list: one Tab stop, arrow keys, Enter selects and pans the map
       phases.ts           the green-time rows for a traffic light
       demand.ts           "Where do cars from here go?": the trip rows of a spawn/exit point
       fields.ts           number field checks and the messages under them
-      mapInput.ts         pointer handling on the map: select, drag, bend points, draw roads
+      mapInput.ts         pointer handling on the map: select, drag, bend points, draw roads (preview line, snapping, joining onto a road: UX-17)
+      drawSnap.ts         pure: what a Draw Road click would hit (junction, road or ground) within 12 px
+      roadScale.ts        pure: pixels per metre, car and road sizes, and the side-by-side offset of two-way roads (UX-04; drawing only)
       status.ts           showMessage(): the status line under Help (replaces alert); tool hints
       names.ts            junction and road names in words for messages and the Selection line
       startCheck.ts       the warning when Start is pressed on a map with no roads or no spawn point
@@ -152,7 +156,7 @@ A saved map is JSON written by `Graph.toJSON()` and read by `Graph.fromJSON()`:
 - Write or update a test with every behaviour change. A simulation change needs a test that shows the behaviour, not just that the code runs.
 - `tests/golden.test.ts` pins the whole simulation against `tests/__snapshots__/golden.test.ts.snap`. **The golden snapshot only changes in a commit whose message says `golden: <why>`.** Refactors (REPO-05, REPO-09) must keep it green without editing it.
 - Known wrong behaviour is pinned with clearly marked tests, and fixed behaviour is waiting as `it.todo`. A BUG task flips them.
-- `src/app/main.ts`, `src/app/ui.ts` and the DOM modules in `src/app/ui/` need a DOM, so Vitest does not import them (the environment is `node`); `ui/selection.ts`, `ui/curveGeometry.ts`, `search.ts`, `ui/names.ts`, `ui/startCheck.ts` and the timing in `ui/status.ts` have none and are tested in `tests/app/`. `tests/app/contrast.test.ts` reads the colours in `index.css` and checks the contrast of the button and text pairs. Test logic by keeping it out of those files, in `src/sim/`. `tests/sim/boundary.test.ts` runs the whole simulation headless.
+- `src/app/main.ts`, `src/app/ui.ts` and the DOM modules in `src/app/ui/` need a DOM, so Vitest does not import them (the environment is `node`); `ui/selection.ts`, `ui/contents.ts`, `ui/curveGeometry.ts`, `ui/roadScale.ts`, `search.ts`, `ui/names.ts`, `ui/startCheck.ts` and the timing in `ui/status.ts` have none and are tested in `tests/app/`. `tests/app/contrast.test.ts` reads the colours in `index.css` and checks the contrast of the button and text pairs. Test logic by keeping it out of those files, in `src/sim/`. `tests/sim/boundary.test.ts` runs the whole simulation headless.
 - Vitest config key names change between majors: check https://vitest.dev/guide/ before editing the `test` block.
 
 ## Coding conventions

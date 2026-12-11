@@ -16,6 +16,7 @@ export class MapFileError extends Error {
 }
 
 import { LIMITS } from './validate';
+import { nearestPointOnPath } from './geometry';
 import { groupEdgesIntoPhases, DEFAULT_GREEN_SECONDS } from './signals';
 import { DEFAULT_SEED, isValidSeed } from './rng';
 import { isValidRate, migrateInflowRates, pairKey } from './demand';
@@ -259,6 +260,75 @@ export class Graph {
         this.invalidateEdge(b);
         this.notifyChanged();
         return true;
+    }
+
+    /**
+     * Splits a road in two at the point on it nearest to (lat, lng), by putting a new plain
+     * junction there. Used to join a side road onto an existing road.
+     *
+     * - The road becomes two new roads, start to new node and new node to end, with the same
+     *   speed limit. Bend points before the split go to the first half, the rest to the second.
+     * - A two-way road is split the same way in both directions at the same node, and the new
+     *   halves are paired up again (start side with start side, end side with end side).
+     * - The green time the old road had at its end junction passes to the road that now arrives
+     *   there. The old roads' own entries go with them. The new node is type `none`.
+     * - Trips refer to nodes only, so they are untouched. The map counts as changed once.
+     * @returns The new node.
+     */
+    splitEdge(edge: Edge, lat: number, lng: number): Node {
+        const mate = this.reverseOf(edge);
+        const at = nearestPointOnPath(
+            [edge.startNode, ...edge.controlPoints, edge.endNode],
+            lat,
+            lng
+        );
+        const node = new Node(`node_${this.nodeCounter++}`, at.lat, at.lng);
+        this.nodes.set(node.id, node);
+        const [first, second] = this._splitAt(edge, node);
+        if (mate) {
+            // The road coming back runs end to start: its first half arrives at the new node.
+            const [backFirst, backSecond] = this._splitAt(mate, node);
+            first.pairedEdgeId = backSecond.id;
+            backSecond.pairedEdgeId = first.id;
+            second.pairedEdgeId = backFirst.id;
+            backFirst.pairedEdgeId = second.id;
+        }
+        this.notifyChanged();
+        return node;
+    }
+
+    /** The road back along the same line, when `edge` is half of a proper two-way road. */
+    private reverseOf(edge: Edge): Edge | null {
+        const other = edge.pairedEdgeId ? this.edges.get(edge.pairedEdgeId) : undefined;
+        if (!other || other.pairedEdgeId !== edge.id) return null;
+        if (other.startNode !== edge.endNode || other.endNode !== edge.startNode) return null;
+        return other;
+    }
+
+    /** Replaces one road by two that meet at `node` (already added). Does not notify or pair. */
+    private _splitAt(edge: Edge, node: Node): [Edge, Edge] {
+        const path = [edge.startNode, ...edge.controlPoints, edge.endNode];
+        const { index } = nearestPointOnPath(path, node.lat, node.lng);
+        const copy = (points: LatLng[]): LatLng[] =>
+            points.map((p) => ({ lat: p.lat, lng: p.lng }));
+        const first = new Edge(`edge_${this.edgeCounter++}`, edge.startNode, node, edge.speedLimit);
+        first.controlPoints = copy(edge.controlPoints.slice(0, index));
+        const second = new Edge(`edge_${this.edgeCounter++}`, node, edge.endNode, edge.speedLimit);
+        second.controlPoints = copy(edge.controlPoints.slice(index));
+
+        const green = edge.endNode.phaseTimings?.[edge.id];
+        const place = edge.startNode.edges.indexOf(edge);
+        this._detachEdge(edge);
+        // The first half takes the old road's place in the start node's list, so phases keep their order.
+        edge.startNode.edges.splice(Math.max(place, 0), 0, first);
+        node.edges.push(second);
+        this.edges.set(first.id, first);
+        this.edges.set(second.id, second);
+        // The road that now arrives at the old end junction keeps the old road's green time.
+        if (green !== undefined && second.endNode.phaseTimings) {
+            second.endNode.phaseTimings[second.id] = green;
+        }
+        return [first, second];
     }
 
     /** Removes an edge without telling the listeners (the caller does that once). */

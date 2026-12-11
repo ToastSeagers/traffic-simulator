@@ -7,6 +7,7 @@ import type { MapManager } from './map';
 import type { Renderer } from './renderer';
 import { clearFieldErrorOnInput } from './ui/fields';
 import { HelpDialog } from './ui/help';
+import { ContentsList } from './ui/contentsList';
 import { Inspector } from './ui/inspector';
 import { MapInput } from './ui/mapInput';
 import type { EditorState } from './ui/mapInput';
@@ -58,7 +59,15 @@ export class UIManager {
     ) {
         this.selection = renderer.selection;
         this.inspector = new Inspector(graph, renderer, this.selection);
-        this.mapInput = new MapInput(graph, renderer, mapManager, this.selection, this.state);
+        new ContentsList(graph, renderer, mapManager, this.selection);
+        this.mapInput = new MapInput(
+            graph,
+            renderer,
+            mapManager,
+            this.selection,
+            this.state,
+            (edit) => this.history.amendLastStep(edit)
+        );
         this.help = new HelpDialog();
         this.shortcuts = new ShortcutsDialog();
         this.history = new GraphHistory(graph);
@@ -196,6 +205,11 @@ export class UIManager {
                 break;
             case 'deselect':
                 this.mapInput.dismiss();
+                break;
+            case 'finish-road':
+                if (this.state.editSubMode === 'draw' && this.mapInput.finishRoad()) {
+                    showMessage('Road finished. Click to start another.');
+                }
                 break;
             case 'export':
                 this.exportMap();

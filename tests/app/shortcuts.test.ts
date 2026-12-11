@@ -59,6 +59,17 @@ describe('resolveShortcut', () => {
         expect(resolveShortcut(key('?'), typing)).toBeNull();
     });
 
+    it('on a dropdown or checkbox, Ctrl shortcuts such as Undo work but single keys do not', () => {
+        const onControl: ShortcutContext = { ...edit, focus: 'control' };
+        expect(resolveShortcut(key('z', { ctrlKey: true }), onControl)?.id).toBe('undo');
+        expect(resolveShortcut(key('z', { ctrlKey: true, shiftKey: true }), onControl)?.id).toBe(
+            'redo'
+        );
+        expect(resolveShortcut(key('d'), onControl)).toBeNull();
+        expect(resolveShortcut(key('Delete'), onControl)).toBeNull();
+        expect(resolveShortcut(key('Escape'), onControl)?.id).toBe('deselect');
+    });
+
     it('Escape still works while typing', () => {
         expect(resolveShortcut(key('Escape'), { ...edit, focus: 'text' })?.id).toBe('deselect');
     });
@@ -83,6 +94,12 @@ describe('resolveShortcut', () => {
     it('tool keys and undo work in Edit Mode only', () => {
         expect(resolveShortcut(key('d'), sim)).toBeNull();
         expect(resolveShortcut(key('z', { ctrlKey: true }), sim)).toBeNull();
+    });
+
+    it('Enter finishes a road in Edit Mode, not on a button', () => {
+        expect(resolveShortcut(key('Enter'), edit)?.id).toBe('finish-road');
+        expect(resolveShortcut(key('Enter'), sim)).toBeNull();
+        expect(resolveShortcut(key('Enter'), { ...edit, focus: 'button' })).toBeNull();
     });
 
     it('undo and redo use Ctrl or Cmd', () => {

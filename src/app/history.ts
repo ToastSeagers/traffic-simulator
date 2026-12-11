@@ -37,6 +37,18 @@ export class History {
         return true;
     }
 
+    /**
+     * Like commit, but folds the edit into the latest step instead of adding one, so one undo
+     * takes both back. With no step to fold into it records a new one. Returns true on a change.
+     */
+    amend(json: string): boolean {
+        if (this.index < 1) return this.commit(json);
+        if (this.states[this.index] === json) return false;
+        this.states.length = this.index + 1;
+        this.states[this.index] = json;
+        return true;
+    }
+
     /** Steps back. Returns the snapshot to restore, or null when there is nothing to undo. */
     undo(): string | null {
         if (!this.canUndo) return null;
@@ -76,6 +88,7 @@ export class GraphHistory {
 
     private readonly history: History;
     private restoring = false;
+    private amending = false;
 
     constructor(
         private readonly graph: Graph,
@@ -86,7 +99,10 @@ export class GraphHistory {
         graph.onChange(() => {
             // The restore below changes the graph too; it must not count as an edit.
             if (this.restoring) return;
-            if (this.history.commit(this.snapshot())) this.onUpdate();
+            const json = this.snapshot();
+            if (this.amending ? this.history.amend(json) : this.history.commit(json)) {
+                this.onUpdate();
+            }
         });
     }
 
@@ -96,6 +112,19 @@ export class GraphHistory {
 
     get canRedo(): boolean {
         return this.history.canRedo;
+    }
+
+    /**
+     * Runs `edit`, and whatever it changes joins the latest undo step instead of being a new one.
+     * The Draw Road tool uses it so that a road split and the side road drawn from it undo together.
+     */
+    amendLastStep(edit: () => void): void {
+        this.amending = true;
+        try {
+            edit();
+        } finally {
+            this.amending = false;
+        }
     }
 
     /** Puts the map back as it was before the last step. Returns false when there is none. */
