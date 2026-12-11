@@ -73,6 +73,10 @@
  ],
  "BUG-08": [
   "done",
-  "Merged (task/BUG-08-phase-timings). Timings keyed by incoming road, map version 2, old maps converted. Golden updated: lights start with the lowest-angle phase."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/15 (merge commit fc88d7e). Timings keyed by incoming road, map version 2, old maps converted."
+ ],
+ "BUG-10": [
+  "done",
+  "Merged (task/BUG-10-bearings). src/geo.js bearingRadians; a car on a diagonal road matches the road on screen to 0.02 degrees (old maths was 5.3 off)."
  ]
 }

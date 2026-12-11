@@ -1,3 +1,5 @@
+import { bearingRadians } from './geo.js';
+
 export class TrafficLightSystem {
     constructor() {
         /** @type {Map<string, TrafficLightController>} */
@@ -177,9 +179,7 @@ export function groupEdgesIntoPhases(edges, { keepInputOrder = false } = {}) {
         }
         const endP = edge.endNode;
         
-        const dy = endP.lat - startP.lat;
-        const dx = endP.lng - startP.lng;
-        let angle = Math.atan2(dy, dx) * (180 / Math.PI); // -180 to 180
+        let angle = bearingRadians(startP.lat, startP.lng, endP.lat, endP.lng) * (180 / Math.PI); // -180 to 180
         if (angle < 0) angle += 360; // 0 to 360
         return { edge, angle, cardinal: getCardinalDirection(angle) };
     });
