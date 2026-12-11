@@ -4,6 +4,7 @@ import { UIManager } from './ui.js';
 import { Renderer } from './renderer.js';
 import { TrafficLightSystem } from './trafficLights.js';
 import { PhysicsEngine } from './physics.js';
+import { clampFrameDelta } from './loopTiming.js';
 
 class Engine {
     constructor() {
@@ -34,7 +35,8 @@ class Engine {
 
         // Loop control
         this.isRunning = false;
-        this.lastTime = 0;
+        // Start from now, not 0, so the first frame is not measured from the page's time origin.
+        this.lastTime = performance.now();
 
         // UI Event overrides for simulation control
         document.getElementById('btn-start').addEventListener('click', () => this.start());
@@ -88,7 +90,10 @@ class Engine {
     }
 
     loop(timestamp) {
-        const deltaTime = timestamp - this.lastTime;
+        // lastTime is updated on every frame, paused or not, so a pause never builds up a backlog.
+        // The clamp covers a hidden tab (rAF stalls) and a slow device. Stopgap, replaced by the
+        // fixed step in CORE-02.
+        const deltaTime = clampFrameDelta(timestamp - this.lastTime);
         this.lastTime = timestamp;
 
         if (this.isRunning) {
