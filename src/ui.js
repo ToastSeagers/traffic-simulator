@@ -1,4 +1,3 @@
-import L from 'leaflet';
 import { groupEdgesIntoPhases } from './trafficLights.js';
 
 export class UIManager {
@@ -22,6 +21,9 @@ export class UIManager {
 
         this.draggingNode = null;
         this.draggingControlPoint = null; 
+        // The last Draw-mode click, so the second click of a double-click can be ignored.
+        this.lastClickPixel = null;
+        this.lastClickTime = 0;
 
         // DOM Elements
         this.btnEditMode = document.getElementById('btn-edit-mode');
@@ -183,7 +185,13 @@ export class UIManager {
 
         map.on('mousemove', (e) => {
             if (this.mode !== 'edit') return;
-            
+
+            // The button was released somewhere we did not hear about (outside the window, say).
+            if ((this.draggingNode || this.draggingControlPoint) && (e.originalEvent.buttons & 1) === 0) {
+                this.endDrag();
+                return;
+            }
+
             if (this.draggingNode) {
                 this.draggingNode.lat = e.latlng.lat;
                 this.draggingNode.lng = e.latlng.lng;
@@ -208,19 +216,13 @@ export class UIManager {
             }
         });
 
-        map.on('mouseup', () => {
-            if (this.draggingNode || this.draggingControlPoint) {
-                this.draggingNode = null;
-                this.draggingControlPoint = null;
-                map.dragging.enable();
-                // Once per drag, not on every mousemove.
-                this.graph.notifyChanged();
-            }
-        });
+        map.on('mouseup', () => this.endDrag());
+        // Releasing the button over the panel, outside the page, or switching window must end the drag too.
+        window.addEventListener('mouseup', () => this.endDrag());
+        window.addEventListener('blur', () => this.endDrag());
 
         map.on('dblclick', (e) => {
             if (this.mode !== 'edit') return;
-            L.DomEvent.stopPropagation(e);
 
             if (this.editSubMode === 'select' && this.selectedEdge) {
                 const clickedEdge = this.renderer.findEdgeAt(e.latlng.lat, e.latlng.lng);
@@ -243,6 +245,16 @@ export class UIManager {
                 }
             }
         });
+    }
+
+    /** Ends a node or bend-point drag, however it ended. Safe to call when nothing is being dragged. */
+    endDrag() {
+        if (!this.draggingNode && !this.draggingControlPoint) return;
+        this.draggingNode = null;
+        this.draggingControlPoint = null;
+        this.mapManager.map.dragging.enable();
+        // Once per drag, not on every mousemove.
+        this.graph.notifyChanged();
     }
 
     setMode(mode) {
@@ -289,6 +301,8 @@ export class UIManager {
         if (this.mode !== 'edit') return;
         if (this.draggingNode || this.draggingControlPoint) return;
 
+        if (this.editSubMode === 'draw' && this.isRepeatClick(lat, lng)) return;
+
         const clickedNode = this.renderer.findNodeAt(lat, lng);
 
         if (this.editSubMode === 'select') {
@@ -330,13 +344,31 @@ export class UIManager {
         }
     }
 
+    /**
+     * True when this click is the second half of a double-click (within 5 px and 300 ms of the
+     * last one), which would otherwise place two nodes on top of each other. Records the click.
+     */
+    isRepeatClick(lat, lng) {
+        const pixel = this.mapManager.latLngToPixel(lat, lng);
+        const now = performance.now();
+        const last = this.lastClickPixel;
+        const repeat = last !== null
+            && now - this.lastClickTime < 300
+            && Math.hypot(pixel.x - last.x, pixel.y - last.y) <= 5;
+        this.lastClickPixel = pixel;
+        this.lastClickTime = now;
+        return repeat;
+    }
+
     selectNode(node) {
         this.selectedNode = node;
         this.selectedEdge = null;
         this.updateSelectionUI(`Node selected: ${node.name || node.id}`);
         
         this.inputNodeName.value = node.name;
-        this.inputNodeType.value = node.type;
+        // A type the dropdown does not offer would leave it blank, so show "none" instead.
+        const knownType = [...this.inputNodeType.options].some((o) => o.value === node.type);
+        this.inputNodeType.value = knownType ? node.type : 'none';
         
         this.toggleNodePropertyFields();
         this.inputNodeInflowRate.value = node.inflowRate;
@@ -361,6 +393,8 @@ export class UIManager {
     }
 
     renderPhaseInputs() {
+        // The rows below are about to be replaced, so a hovered row can no longer fire mouseleave.
+        this.renderer.hoveredEdges = null;
         this.nodePhasesContainer.innerHTML = '';
         if (!this.selectedNode) return;
         
@@ -435,6 +469,7 @@ export class UIManager {
     clearSelection() {
         this.selectedNode = null;
         this.selectedEdge = null;
+        this.renderer.hoveredEdges = null;
         this.updateSelectionUI('None');
         this.edgeControls.classList.add('hidden');
         this.nodeControls.classList.add('hidden');
