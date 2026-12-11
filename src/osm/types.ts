@@ -134,6 +134,39 @@ export interface ImportSummary {
         /** Bend points removed by Ramer-Douglas-Peucker. */
         controlPointsDropped: number;
     };
+    /** What OSM-04 did with traffic signals, stop signs and give way signs. */
+    controls: {
+        signals: {
+            /** Nodes tagged highway=traffic_signals anywhere in the response. */
+            osm: number;
+            /** Of those, the ones on a road that was imported. */
+            onRoads: number;
+            /** On a junction already. */
+            atJunction: number;
+            /** On the road a short way before a junction, moved to that junction. */
+            snapped: number;
+            /** More than 40 m from any junction (mid-block pedestrian signals) or on a boundary point: not used. */
+            ignored: number;
+            /** No direction tag and two junctions about equally close; the nearer was used. */
+            ambiguous: number;
+            /** Signalised junctions folded into a neighbour within 30 m (a cluster of 3 counts 2). */
+            merged: number;
+            /** Junctions that are now traffic_light nodes. */
+            lights: number;
+        };
+        stops: {
+            /** Nodes tagged highway=stop or highway=give_way anywhere in the response. */
+            osm: number;
+            onRoads: number;
+            /** Roads that now carry a stop sign at their end. */
+            stopApproaches: number;
+            giveWayApproaches: number;
+            /** Not used: too far from a junction, no way to tell which road, or at a traffic light. */
+            ignored: number;
+            /** Junctions where every road stops, now stop_sign nodes. */
+            allWayStops: number;
+        };
+    };
     warnings: ImportWarning[];
 }
 

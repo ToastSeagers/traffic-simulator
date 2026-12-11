@@ -105,6 +105,21 @@ export const SIMPLIFY = {
 };
 export type SimplifyConfig = typeof SIMPLIFY;
 
+/**
+ * Traffic signals, stop signs and give way signs (OSM-04, docs/handoff/07-openstreetmap-import.md
+ * section 7). Distances are in metres, measured along the road (snap) or in a straight line (cluster).
+ */
+export const CONTROLS = {
+    /** A signal or sign on a road snaps to a junction only when it is this close along the road. */
+    snap: 40,
+    /** Two junctions this close, both signalised, are one crossing (a dual carriageway) and get one controller. */
+    cluster: 30,
+    /** A cluster may not be wider than this, so a row of signals on one avenue never merges into one node. */
+    clusterSpan: 60,
+    /** A signal with no direction that is this close (along the road) to two junctions is reported as ambiguous. */
+    ambiguousGap: 5,
+};
+
 export const ATTRIBUTION = OSM_ATTRIBUTION;
 export const LICENSE = OSM_LICENSE;
 export const COPYRIGHT_URL = 'https://www.openstreetmap.org/copyright';
