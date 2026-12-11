@@ -45,6 +45,8 @@ Run from the repo root. Needs Node.js 22.12 or newer in the 22 line, or Node.js 
 | `npm run format` | Prettier, writes changes (4-space indent, single quotes, 100 columns; Markdown is not formatted) |
 | `npm run format:check` | Prettier check only. Must exit 0 |
 | `npm run bench` | Headless benchmark of `src/sim` (CORE-12): `scripts/bench.mjs` bundles `scripts/bench.ts` with Vite and runs it in Node. A fixed 16-junction, 36-road grid (two signals, six priority junctions, eight entry and exit points, seed 20261212) is loaded to about 1,500 cars and run for 600 simulated seconds, three times. It prints steps a second (quote the median), cars in the system, journeys completed and a **digest** of the final state at full precision. The digest must be identical before and after any optimisation: if it changes, so do seeded results. `--runs N` sets the number of runs; `BENCH_RATE` and `BENCH_SPACING` change the load. Timings drift 20% or more with other work on the machine, so compare two builds by alternating runs, not by running one after the other |
+| `npm run deploy:dry` | Builds, then lists every file a first deploy would upload (`scripts/deploy.mjs --dry-run`). **Never connects and needs no credentials.** Add `-- --remote` to also connect read-only and compare with the server's manifest |
+| `npm run deploy` | Tests, type check, build, writes `dist/version.json`, uploads only changed files to 1-grid over FTPS, then runs a smoke test. **Only with Toast's go-ahead.** Flags: `--no-build`, `--full`, `--prune`, `--allow-empty`, `--skip-checks`, `--allow-dirty` |
 | `deploy:dry`, `deploy` | Not added yet (OPS-02) |
 
 Only the commands marked as existing are real: do not claim others run.
@@ -288,7 +290,14 @@ Any change a user can see, or that changes what a number means, must update `doc
 
 ## Deployment
 
-The site is uploaded by hand to 1-grid today. OPS tasks will add `npm run deploy` (and `deploy:dry`). Once that exists, deploy only through it, never by dragging files. **Never deploy without the owner's go-ahead.**
+Deploy **only** with `npm run deploy` (`npm run deploy:dry` first), never by dragging files, and **never without Toast's go-ahead**: the first deploy replaces the April app that is live today.
+
+1. `npm run deploy:dry` builds and lists what would be uploaded. It never connects to the server.
+2. `npm run deploy` runs `npm test` and `npm run typecheck`, refuses uncommitted changes or a `HEAD` that is not `origin/main` (`--allow-dirty` overrides), builds, writes `dist/version.json` (`commit` and `version`, no build time, so it only changes with the commit), reads the server's `.deploy-manifest.json`, uploads only changed files (`assets/`, other files, `index.html`, then `.htaccess` last) and writes the manifest.
+3. A smoke test then waits up to 30 s for the live `/`, the new bundle and `/version.json` to show the deployed commit.
+4. `--prune` deletes only files an earlier deploy uploaded that are no longer in the build. Old hashed bundles are kept by default.
+
+Settings are in `.env.local` (git-ignored; keys in `.env.example`, names only): `FTP_HOST`, `FTP_USER`, `FTP_PASSWORD`, `FTP_REMOTE_DIR` (default `/`), `FTP_PORT`, `FTP_SECURE` (default explicit FTPS, never falls back to plain FTP). **Use the FTP account limited to the subdomain's folder** (see `docs/hosting.md`). The script refuses a remote folder holding `_next`, `wp-config.php`, `public_html` or `sitemap.xml`, and a non-empty one with neither `index.html` nor `assets/`. Do not read `.env.local`, do not print credentials, do not connect to the server unless Toast asked for a deploy. The pure parts (hashing, diff, exclusions, order, folder check) are in `scripts/deploy-core.mjs` and tested in `tests/scripts/`. Server facts and Toast's panel checklist: `docs/hosting.md`.
 
 ## Known issues
 

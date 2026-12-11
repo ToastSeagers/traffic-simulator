@@ -22,6 +22,8 @@ npm run dev
 | `npm run dev` | Starts the Vite dev server |
 | `npm run build` | Builds the static site into `dist/` |
 | `npm run preview` | Serves the built `dist/` folder locally |
+| `npm run deploy:dry` | Builds and lists what a deploy would upload (does not connect to the server) |
+| `npm run deploy` | Builds and uploads the changed files to the hosting over FTPS. Deploys are made only with this command, and only by the owner |
 
 ## Folder layout
 
