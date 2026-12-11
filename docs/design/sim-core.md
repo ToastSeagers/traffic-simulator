@@ -492,7 +492,7 @@ export function findLeader(v: Vehicle, sim: SimState, params: SimParams): Leader
 3. While walking, at each node end crossed, check stop conditions **before** looking past it. The obstacle sits at the stop line: `gap = distToStopLine - params.junction.restMargin + s0`, `speed = 0`, so IDM brings the front to rest `restMargin` (0.75 m) before the line. Stop conditions:
    - the vehicle's movement shows red, or amber with a "stop" decision (section 15);
    - a junction decision refused (`give-way`), or the vehicle has not yet completed a stop at a stop control (`stop-sign`);
-   - CORE-05 only: the next edge has no room (`exit-full`), when its `last` is within `length + s0` of the start.
+   - CORE-05 only: the next edge has no room (`exit-full`), when its `last` is within `length + s0` of the start and the vehicle is closer to the line than `v^2 / (2 * maxDecel) + s0` (CORE-16: a vehicle that can still stop short follows the car ahead as an ordinary leader).
    The nearest of the leader and the obstacle wins.
 4. A committed vehicle (section 13) ignores signal and give-way obstacles at that node but still follows vehicles.
 

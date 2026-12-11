@@ -14,6 +14,7 @@ This page lists the changes you can see in the Traffic Simulator, newest first. 
 
 ## 11 December 2026
 
+- **Queues clear from lights at a realistic rate.** A queue at a green light now leaves about one car every 2 seconds instead of 2.6, roads take more cars an hour, and side roads find gaps more easily, so busy junctions show lower delays than before.
 - **Better figures.** The Dashboard now shows mean delay at junctions, the worst approach by delay, queues, stops per car, throughput and a gridlock warning, and it ignores the first 5 minutes of a live run (the warm-up, while the roads fill up). Fast run leaves its warm-up out too. The Help text says exactly what each figure means.
 - **Right turns at traffic lights give way.** On a green light, a car turning right now waits for a gap in the oncoming traffic that also has green, one car at a time, as drivers do. When the green ends, the first one or two cars waiting to turn right can finish their turn on amber, so a busy light still lets a few right turners through each cycle. Cars going straight on or turning left follow the light as before, and junctions with a heavy oncoming flow now show longer right-turn delays.
 - **A 4-way stop now works.** A junction set to 4-Way Stop makes every car stop at the line for a second and then take turns: the car that stopped first goes first, and if two stopped together the one on the right goes first. Cars whose paths do not cross can go at the same time, and a car waits until the junction is clear of cars that cross its path.
