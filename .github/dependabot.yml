@@ -8,6 +8,11 @@ updates:
     groups:
       dev-dependencies:
         dependency-type: development
+    ignore:
+      # Keep the Node types on the Node major we run (package.json engines, CI uses 24):
+      # newer types would allow APIs that do not exist at run time (decided 12 Dec 2026).
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
     schedule:

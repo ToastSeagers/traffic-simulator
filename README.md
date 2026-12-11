@@ -40,7 +40,9 @@ Read `AGENTS.md` before changing code. It explains the ground rules for this rep
 
 ## Licence
 
-To be decided.
+The code is under the MIT licence (see `LICENSE`). The user guide in `docs/user/` is under Creative Commons Attribution 4.0 (CC BY 4.0), so residents' groups and students may copy and adapt it with credit.
+
+Map tiles and map data are © OpenStreetMap contributors, available under the Open Database Licence (ODbL), and are not covered by either licence. That includes roads imported from OpenStreetMap and the saved Overpass responses in `tests/fixtures/`.
 
 ## Credits
 

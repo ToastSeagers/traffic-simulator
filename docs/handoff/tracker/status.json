@@ -100,8 +100,8 @@
   "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/20 (merge commit 911158f). CI on push to main and PRs: lint, format, typecheck, test, build; shown green, red, green. Dependabot and a docs reminder on PRs."
  ],
  "WEB-01": [
-  "review",
-  "Waiting for Toast: PR https://github.com/ToastSeagers/personal-website/pull/1. Build passes; Toast reviews the tone, merges and deploys."
+  "todo",
+  "Decided 12 Dec 2026 (docs/decisions.md): PR https://github.com/ToastSeagers/personal-website/pull/1 is not merged. It describes the April app as of 10 Dec, much has been built since, and the live app is still April, so the page is rewritten in the same step as the first deploy."
  ],
  "OPS-04": [
   "done",
@@ -321,6 +321,10 @@
  ],
  "BUG-15": [
   "done",
-  "Merged (task/BUG-15-flaky-tests). Added 11 Dec 2026. Cause: the 20 s per-test timeout. With the machine loaded (22 CPU hogs, or other agents running their own suites), 18 deterministic simulation tests that take 2 to 6 s alone went past it; no assertion ever failed. Fix: timeout 60 s (a hang guard only, since every simulation test runs on simulated time); the slowest test (calibration recovery, 44 s) shortened to about 15 s with the same assertions; the optimiser tests get a fake clock so a slow machine cannot cut its search short. 10 loaded full runs in a row passed, plus shuffled and forked runs. Rule written in AGENTS.md."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/68. Added 11 Dec 2026. Cause: the 20 s per-test timeout. With the machine loaded (22 CPU hogs, or other agents running their own suites), 18 deterministic simulation tests that take 2 to 6 s alone went past it; no assertion ever failed. Fix: timeout 60 s (a hang guard only, since every simulation test runs on simulated time); the slowest test (calibration recovery, 44 s) shortened to about 15 s with the same assertions; the optimiser tests get a fake clock so a slow machine cannot cut its search short. 10 loaded full runs in a row passed, plus shuffled and forked runs. Rule written in AGENTS.md."
+ ],
+ "REPO-02": [
+  "done",
+  "Merged (task/DEC-01-owner-decisions). Decided 12 Dec 2026 on Toast's behalf (docs/decisions.md): MIT for the code, CC BY 4.0 for the user guide, OpenStreetMap data stays ODbL. LICENSE, package.json license and the README Licence section."
  ]
 }

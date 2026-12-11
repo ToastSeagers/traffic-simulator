@@ -1,0 +1,76 @@
+# Decisions
+
+Choices that the hand-off briefs left to Toast. On 12 December 2026 Toast asked Claude to make them, so each one below was made on his behalf and gives its reason and how to undo it. Toast can overturn any of them: change the line here, and the task it affects.
+
+The briefs' own recommendation was taken wherever there was one, unless something learnt since says otherwise (marked **changed**).
+
+## Licences (REPO-02, DOC-01)
+
+- **Code: MIT.** `LICENSE` (the same text as Cattleitics), `"license": "MIT"` in `package.json`, and a Licence section in `README.md`. The repo is public, and with no licence nobody could legally reuse it. MIT is the simplest licence that lets anyone learn from it and build on it. To undo: replace `LICENSE`. Copies already taken stay under MIT.
+- **User guide (`docs/user/`): CC BY 4.0**, so residents' groups, students and councillors may copy and adapt the guide and the count sheets, with credit.
+- **OpenStreetMap data stays ODbL.** Imported roads and the saved Overpass responses in `tests/fixtures/` are © OpenStreetMap contributors and are covered by neither licence. The app already credits them on the map and in saved files.
+
+## Where the user guide lives (DOC-01)
+
+- **Option B with a thin A.** The guide is Markdown in `docs/user/`, built into static pages at `traffic.seagers.co.za/docs/` and shipped with the app. The in-app Help shows a short quick start and links to the full guide. Agents update the guide in the same pull request as the code, so it cannot drift.
+- **Versioning:** the guide is versioned with the app. When v2 ships, v1's guide is frozen at `/docs/v1/`.
+- **Language:** English only for now, written plainly so Afrikaans or isiXhosa versions are easy later. No task for them yet.
+- **Reporting mistakes:** GitHub issues on this repo (turned on, see below), with the contact page on seagers.co.za for people without a GitHub account.
+
+## GitHub repository settings (REPO-11)
+
+- Description, homepage (`https://traffic.seagers.co.za`) and topics as in the brief. Issues on, Wiki and Projects off, head branches deleted after a merge, Dependabot security updates on.
+- **No branch protection rule.** There is one maintainer, and every merge already waits for CI.
+- **Author email: no history rewrite.** One early commit, `6bd969f`, carries a work address. Rewriting history would change every commit id and break the links in 60-odd pull requests and the tracker, and the address would stay in forks and caches anyway. New commits use the personal address.
+- **Dependabot PR #21** (`@types/node` 24 to 26): **closed.** The app runs on Node 22 or 24 (`engines`, CI uses 24), and types for Node 26 would allow APIs that do not exist at run time. `.github/dependabot.yml` now ignores major updates of `@types/node`. Raise it with the Node version, not before.
+
+## Hosting and deploy (OPS-01, OPS-02, OPS-03, OPS-06)
+
+What can be seen from outside (checked 11 December 2026):
+
+- `traffic.seagers.co.za` and `www.seagers.co.za` both resolve to `41.185.8.132`, the same 1-grid server, with DNS at 1-grid (`ns1.hostserv.co.za`, `ns2.hostserv.co.za`). The BitNinja WAF is in front (`Server: BitNinja-WafPro`).
+- The live app is still the April version (`Last-Modified: 28 Apr 2026`, `assets/index-CpZp2Civ.js`). Everything built since is not live.
+- Plain `http://` is served without a redirect to HTTPS, and `/.htaccess` returns 403.
+
+Decided:
+
+- **A separate FTP account limited to the subdomain's folder**, so a wrong path can never overwrite seagers.co.za. Toast creates it in the 1-grid panel (Claude does not handle passwords) and puts it in this repo's `.env.local` with the same keys as the main site.
+- **No probe upload.** The main site's `.htaccess` already runs on this same server, so OPS-03 uses only the directives that file proves work, which makes the probe in OPS-01 part 3 unnecessary. **Changed** from the brief, which predates knowing it was the same server.
+- **Analytics: Cloudflare Web Analytics**, as on the main site. It is cookie-free and loads only in a production build that has a token, so it does nothing until Toast adds the site in Cloudflare and puts `VITE_CF_BEACON_TOKEN` in `.env.local`.
+- **The first deploy needs Toast to say go.** It replaces the April app with the new one.
+
+## Look and layout (UX-11, UX-05, UX-14)
+
+- **Visual refresh: C, the hybrid.** A neutral, compact, map-first layout, with seagers.co.za's navy, gold and type ("Showman") only in the header, primary buttons and accents. Dark by default with a light option, like the main site. The map and road colours stay readable.
+- **Phones: view and run.** On a phone the panel becomes a bottom sheet. You can open a map, run it, pan, zoom, read the results and change a timing, but drawing roads sits behind "Edit anyway". Tablets and desktops can do everything.
+- **Leaving the page: warn only when work would really be lost**, that is when the map has changes since it was last saved to a file and autosave is not working. Autosave already keeps the map through a refresh, so a warning on every exit would be noise.
+
+## Features (EXP-06, ADV-08)
+
+- **Sharing: build it as briefed.** Save and open a project file, and a "Copy link" that packs the map into the part of the address after `#`, which browsers never send to the server. It asks before replacing your map, and above 8,000 characters it says to download the file instead.
+- **Hospital Bend case study: yes, later, labelled as illustrative.** It waits until the guide and the deploy are done. It uses the OpenStreetMap import and published figures (about 7,000 vehicles an hour at peak), and every page says plainly that the flows are estimates, not counts. Local knowledge from Toast would improve it but does not block it.
+
+## Website (WEB-01, WEB-02, WEB-04)
+
+- **The Traffic Simulator page PR (personal-website #1) is not merged yet.** It was written on 10 December, against the April app, and much of what it says is missing has been built since. But the live app is still the April one, so describing the new features now would be untrue too. The page is rewritten in the same step as the first deploy, from what is then live.
+- **Share image: a dedicated `og-traffic-simulator.jpg`** (1200 by 630), because the site's rule is that share images stay JPG. It is made after the visual refresh, so it shows the final look.
+- **The v2 write-up** is drafted as a blog post pull request after the deploy, in Toast's voice, for him to read before it is deployed.
+
+## Simulation questions
+
+- **4-way stop tie-break:** keep "the vehicle on your right goes first" for a true tie. No official South African text for simultaneous arrivals was found. It is a common driving-school rule and it is documented as a convention.
+- **Taxi hailing (1.5 hails per km):** keep it as the default, and list it in the guide's limits as an estimate to check against real taxi timings.
+- **Queue discharge (about 1,680 cars an hour per lane):** keep it. It comes from the driver settings, which Calibrate drivers can fit to real counts. The guide explains why the optimiser's cycles can be longer than Webster's formula.
+- **Car settings:** keep the current values (headway 1.2 s, acceleration 1.5 m/s²) rather than the brief's 1.4 and 1.4. They pass the HCM checks in the tests, and calibration can change them per map.
+- **Faster IDM (`Math.pow`, CORE-12): no.** About 25% more speed is not worth changing every seeded result and the golden snapshot. Runs are already fast enough for 50-run comparisons.
+- **Kenilworth example overload:** the example map's demand is more than the junction can carry (flow ratio Y of 1 or more). **Lower its demand** so that it runs below capacity, with a note that raising it shows the junction failing.
+- **Imported light positions (OSM-04), import clean-up target (OSM-03), "Longest queue" on an overloaded map (EXP-03), print and Excel output:** accepted as they are. Each has a note in the tracker, and none is wrong, only unchecked by eye. They are listed under "Known issues" in the guide.
+
+## Still needs Toast
+
+Only actions that need his accounts:
+
+1. Create the FTP account for the subdomain in the 1-grid panel and add it to `.env.local`.
+2. Say go for the first deploy.
+3. Optional: add the site in Cloudflare Web Analytics and put the token in `.env.local`.
+4. Optional, any time: traffic counts at a real junction, to replace the guide's invented example numbers.
