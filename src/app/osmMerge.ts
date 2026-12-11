@@ -74,7 +74,7 @@ const isObject = (v: unknown): v is Record<string, unknown> =>
 
 /**
  * Rewrites the scenarios of a project after some roads were cut in two: a road that was closed, or
- * given a speed or a green time, is now several roads, and each takes over what the old one had. A
+ * given a speed, a lane count or a green time, is now several roads, and each takes over what the old one had. A
  * green time belongs to the road that arrives at its junction, so only the piece that ends there
  * takes it. Anything that is not shaped like a scenario is left as it was.
  */
@@ -99,6 +99,14 @@ export function carryScenarios(
                 for (const piece of replaced[id] ?? [id]) speeds[piece] = value;
             }
             overrides.speeds = speeds;
+        }
+        // Lane counts (ADV-01) belong to the whole road, so every piece takes them, like speeds.
+        if (isObject(o.lanes)) {
+            const lanes: Record<string, unknown> = {};
+            for (const [id, value] of Object.entries(o.lanes)) {
+                for (const piece of replaced[id] ?? [id]) lanes[piece] = value;
+            }
+            overrides.lanes = lanes;
         }
         if (isObject(o.lights)) {
             const lights: Record<string, unknown> = {};

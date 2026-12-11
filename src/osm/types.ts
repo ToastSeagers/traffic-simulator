@@ -115,7 +115,12 @@ export interface ImportSummary {
     duplicatesDropped: number;
     loopsSplit: number;
     speeds: { fromTag: number; defaulted: number; suspect: number; clamped: number };
-    lanes: { tagged: number; oddSplit: number };
+    /**
+     * `tagged`: directions with a `lanes` count; `oddSplit`: two-way ways with an odd total;
+     * `multiLane`: roads (a two-way road once) the simulation drives with more than one lane in at
+     * least one direction (ADV-01).
+     */
+    lanes: { tagged: number; oddSplit: number; multiLane: number };
     needsConfirmation: boolean;
     /** What OSM-03 did. Absent when simplifying was switched off. */
     simplify?: {

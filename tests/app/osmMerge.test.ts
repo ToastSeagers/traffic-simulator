@@ -92,6 +92,28 @@ describe('adding roads to the open project', () => {
         expect(Object.values(must(graph.nodes.get('node_1')).phaseTimings)).not.toContain(30);
     });
 
+    it('carries a lane count in a scenario onto both pieces of a road that was cut (ADV-01)', () => {
+        const { graph, controller } = project();
+        const proposal = must(controller.create('Two lanes on the west road'));
+        must(graph.edges.get('edge_0')).laneCount = 2;
+        graph.notifyChanged();
+        expect(proposal.overrides.lanes).toEqual({ edge_0: 2 });
+
+        const { text } = mergeIntoProject(controller.toProjectText(), crossRoad());
+        expect(controller.loadProjectText(text)).toEqual([]);
+        const pieces = [...graph.edges.values()].filter(
+            (e) =>
+                Math.abs(e.startNode.lat + 34) < 1e-6 &&
+                Math.abs(e.endNode.lat + 34) < 1e-6 &&
+                e.startNode.lng < e.endNode.lng &&
+                e.endNode.lng <= 18.5
+        );
+        expect(pieces).toHaveLength(2);
+        for (const e of pieces) expect(e.laneCount).toBe(2);
+        controller.select(null);
+        for (const e of graph.edges.values()) expect(e.laneCount).toBe(1);
+    });
+
     it('is one undo step, and undo brings back the exact old project', () => {
         const { graph, controller, history } = project();
         controller.create('Proposal');
