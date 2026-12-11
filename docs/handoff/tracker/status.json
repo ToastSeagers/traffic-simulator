@@ -124,12 +124,12 @@
   "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/25 (merge commit a9eadc6). ui.ts split into src/app/ui/ and src/app/io/mapFile.ts; no inline styles."
  ],
  "CORE-03": [
-  "doing",
-  "Sonnet agent, then CORE-09, in its own worktree (branch task/CORE-03-09)."
+  "done",
+  "Merged (task/CORE-03-09). src/sim/rng.ts (mulberry32, named streams entry:/turn:), run number saved as run.seed in map version 3, Run number box with Pick random. Repeatability checked in the browser."
  ],
  "CORE-09": [
-  "doing",
-  "Sonnet agent, after CORE-03, in its own worktree (branch task/CORE-03-09)."
+  "done",
+  "Merged (task/CORE-03-09). Amber stop-or-go decision at 3.7 m/s2, 0.3 s start-up reaction; measured 2.16 s saturation headway, 1.50 s lost time. IDM T unchanged."
  ],
  "UX-09": [
   "done",

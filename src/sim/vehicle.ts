@@ -27,6 +27,16 @@ export class Vehicle {
     spawnTime: number;
     markedForDespawn: boolean;
 
+    /**
+     * What the driver decided on seeing amber (CORE-09): 'stop' or 'go', made once and kept until
+     * the vehicle crosses the line or the light turns green. Null when there is nothing to decide.
+     */
+    amberDecision: 'stop' | 'go' | null = null;
+    /** True while stopped and holding; the next time it wants to move off it waits for its reaction. */
+    holding = false;
+    /** Steps left before a stopped vehicle that has begun to move off may actually accelerate. */
+    reactionStepsLeft = 0;
+
     constructor(edge: Edge, spawnTimeMs: number) {
         this.edge = edge;
         this.progress = 0; // Metres

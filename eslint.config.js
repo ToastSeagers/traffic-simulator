@@ -39,8 +39,9 @@ export default tseslint.config(
         languageOptions: { globals: globals.node },
     },
     // The simulation core (src/sim) must run in Node and in a Web Worker: no DOM, no Leaflet,
-    // nothing from src/app, no clock and no bare Math.random (REPO-09). Time and randomness are
-    // passed in. tsconfig.sim.json enforces the same boundary at compile time.
+    // nothing from src/app, no clock and no Math.random (REPO-09). Time comes from the sim clock and
+    // randomness from the seeded streams in rng.ts (CORE-03). tsconfig.sim.json enforces the same
+    // boundary at compile time.
     {
         files: ['src/sim/**/*.ts'],
         rules: {
@@ -79,14 +80,10 @@ export default tseslint.config(
                 {
                     selector: "MemberExpression[object.name='Math'][property.name='random']",
                     message:
-                        'Use the random function passed in. Only src/sim/random.ts may call Math.random.',
+                        'Use the seeded streams in src/sim/rng.ts. Nothing in src/sim may call Math.random.',
                 },
             ],
         },
-    },
-    {
-        files: ['src/sim/random.ts'],
-        rules: { 'no-restricted-syntax': 'off' },
     },
     eslintConfigPrettier
 );

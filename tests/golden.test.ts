@@ -1,12 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { Graph, Simulation } from '../src/sim';
-import { seededRandom } from './sim/helpers';
 
 // Characterisation snapshot of the whole simulation on the Kenilworth example.
 // REPO-05 (TypeScript) and REPO-09 (sim/UI split) must keep it green WITHOUT editing
 // the snapshot. A task that changes behaviour on purpose runs `vitest -u` and puts
 // "golden: <why>" in its commit message.
+
+/** The golden run's seed. Changing it changes every number in the snapshot. */
+const GOLDEN_SEED = 20261210;
 
 const round = (n: number) => Math.round(n * 1000) / 1000;
 
@@ -19,7 +21,7 @@ describe('golden run: Kenilworth Murray Road', () => {
                 'utf8'
             )
         );
-        const sim = new Simulation(graph, { random: seededRandom(20261210) });
+        const sim = new Simulation(graph, { seed: GOLDEN_SEED });
         sim.init();
         const { physics, trafficLights: lights } = sim;
 

@@ -1,7 +1,7 @@
 import { SimClock } from './clock';
 import type { Graph } from './graph';
 import { PhysicsEngine } from './physics';
-import type { PhysicsOptions } from './physics';
+import { DEFAULT_SEED, RngStreams } from './rng';
 import { TrafficLightSystem } from './signals';
 
 /** The numbers the dashboard shows. Plain values: the app formats them (units, decimals). */
@@ -20,8 +20,10 @@ export interface SimMetrics {
     bottleneck: string;
 }
 
-/** Options for `Simulation`: those of `PhysicsEngine`, plus the step rate. */
-export interface SimulationOptions extends PhysicsOptions {
+/** Options for `Simulation`. */
+export interface SimulationOptions {
+    /** The run's seed, an unsigned 32-bit whole number. Default `DEFAULT_SEED`. Same seed, same run. */
+    seed?: number;
     /** Fixed steps per simulated second. Default 10 (a step of 0.1 s). */
     stepsPerSecond?: number;
 }
@@ -36,12 +38,15 @@ export class Simulation {
     readonly trafficLights: TrafficLightSystem;
     readonly physics: PhysicsEngine;
     readonly clock: SimClock;
+    /** The seed of the current run (set by the constructor and `reset`). */
+    seed: number;
 
-    constructor(graph: Graph, { stepsPerSecond, ...physicsOptions }: SimulationOptions = {}) {
+    constructor(graph: Graph, { stepsPerSecond, seed = DEFAULT_SEED }: SimulationOptions = {}) {
         this.graph = graph;
+        this.seed = seed;
         this.clock = new SimClock(stepsPerSecond);
         this.trafficLights = new TrafficLightSystem();
-        this.physics = new PhysicsEngine(this.trafficLights, physicsOptions);
+        this.physics = new PhysicsEngine(this.trafficLights, { streams: new RngStreams(seed) });
     }
 
     /** Builds the signal controllers for the current map. Call after the map changes. */
@@ -76,8 +81,14 @@ export class Simulation {
         return false;
     }
 
-    /** Clears all vehicles and statistics, restarts every signal and sets the clock to zero. */
-    reset(): void {
+    /**
+     * Clears all vehicles and statistics, restarts every signal, sets the clock to zero and
+     * reseeds every random stream, so the run starts again exactly as the first one did.
+     * @param seed The seed of the new run. Default: the current one, which repeats the last run.
+     */
+    reset(seed: number = this.seed): void {
+        this.seed = seed;
+        this.physics.streams.reseed(seed);
         this.clock.reset();
         this.physics.reset();
         this.trafficLights.reset(this.graph);

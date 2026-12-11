@@ -2,15 +2,26 @@ import { computeEdgeLength, positionAlongEdge } from './geometry';
 import type { VehiclePosition } from './geometry';
 import type { Edge, Graph, Node } from './graph';
 import { calculateIDM } from './idm';
-import { defaultRandom } from './random';
-import type { RandomFn } from './random';
+import { DEFAULT_PARAMS } from './params';
+import { RngStreams } from './rng';
 import type { TrafficLightSystem } from './signals';
 import { Vehicle } from './vehicle';
 
+/**
+ * Names of the random streams (rng.ts). The names are part of the contract: renaming one changes
+ * every seeded result. Each is per junction, so adding a road elsewhere moves no other draw.
+ */
+export const STREAMS = {
+    /** Which road a new vehicle enters on, at one entry junction. */
+    entry: (nodeId: string): string => `entry:${nodeId}`,
+    /** Which road a vehicle takes onward at one junction (until trips arrive in CORE-04). */
+    turn: (nodeId: string): string => `turn:${nodeId}`,
+} as const;
+
 /** Options for `PhysicsEngine`. */
 export interface PhysicsOptions {
-    /** Source of randomness, a number in [0, 1). Default: `defaultRandom` (random.ts). */
-    random?: RandomFn;
+    /** The run's random streams. Default: a fresh set with `DEFAULT_SEED`. */
+    streams?: RngStreams;
 }
 
 export class PhysicsEngine {
@@ -38,15 +49,18 @@ export class PhysicsEngine {
      */
     nowMs = 0;
 
-    /** Random numbers in [0, 1) for choosing entry and onward roads. */
-    random: RandomFn;
+    /** Length of the current step in seconds, as given to `update`. */
+    stepSeconds = 0.1;
+
+    /** The run's named random streams, for choosing entry and onward roads. */
+    streams: RngStreams;
 
     constructor(
         trafficLights: TrafficLightSystem,
-        { random = defaultRandom }: PhysicsOptions = {}
+        { streams = new RngStreams() }: PhysicsOptions = {}
     ) {
         this.trafficLights = trafficLights;
-        this.random = random;
+        this.streams = streams;
     }
 
     /** Clears every vehicle, spawn timer, backlog and statistic, as at the start of a run. */
@@ -82,6 +96,7 @@ export class PhysicsEngine {
      */
     update(deltaTimeMs: number, graph: Graph, nowMs: number): void {
         const dt = deltaTimeMs / 1000; // seconds
+        this.stepSeconds = dt;
         this.nowMs = nowMs;
 
         this.handleSpawning(dt, graph);
@@ -137,7 +152,7 @@ export class PhysicsEngine {
 
             // Release at most one vehicle per step, and only if the entry has room.
             if (waiting > 0) {
-                const edge = outgoingEdges[Math.floor(this.random() * outgoingEdges.length)];
+                const edge = this.streams.get(STREAMS.entry(node.id)).pick(outgoingEdges);
 
                 // Nearest vehicle to the start of the entry edge
                 let nearest: Vehicle | null = null;
@@ -167,7 +182,51 @@ export class PhysicsEngine {
         }
     }
 
+    /**
+     * The amber decision (CORE-09): stop if the vehicle can pull up before the line at the
+     * deceleration drivers accept, otherwise go. Made once, when amber first comes into view.
+     * @param v The vehicle: its speed (m/s).
+     * @param distanceToLine Metres from its front bumper to the stop line.
+     */
+    decideOnAmber(v: Vehicle, distanceToLine: number): 'stop' | 'go' {
+        const { amberDecel, restMargin } = DEFAULT_PARAMS.signal;
+        const stoppingDistance = (v.speed * v.speed) / (2 * amberDecel);
+        return stoppingDistance <= distanceToLine - restMargin ? 'stop' : 'go';
+    }
+
+    /**
+     * Start-up reaction (CORE-09): a vehicle that is stopped and first wants to accelerate waits
+     * `startReactionTime` before it does, so each driver in a queue reacts when the one ahead moves.
+     * @param v The vehicle. Its reaction state is updated.
+     * @param acceleration What the car-following model asks for, in m/s squared.
+     * @returns The acceleration to use, in m/s squared.
+     */
+    applyStartReaction(v: Vehicle, acceleration: number): number {
+        const { startReactionTime } = DEFAULT_PARAMS.signal;
+        const { stoppedSpeed, moveOffAcceleration } = DEFAULT_PARAMS;
+        if (v.reactionStepsLeft > 0) {
+            v.reactionStepsLeft--;
+            return Math.min(acceleration, 0);
+        }
+        if (v.speed >= stoppedSpeed) {
+            v.holding = false;
+            return acceleration;
+        }
+        if (acceleration <= moveOffAcceleration) {
+            v.holding = true; // stopped and still held by the light or the car ahead
+            return acceleration;
+        }
+        if (v.holding) {
+            // Just now free to move: react first.
+            v.holding = false;
+            v.reactionStepsLeft = Math.round(startReactionTime / this.stepSeconds) - 1;
+            return Math.min(acceleration, 0);
+        }
+        return acceleration;
+    }
+
     updateVehicles(dt: number, graph: Graph): void {
+        const { signal } = DEFAULT_PARAMS;
         // Group vehicles by edge and sort by progress (descending) to find leaders
         const edgeVehicles = new Map<string, Vehicle[]>();
         for (const v of this.vehicles) {
@@ -204,19 +263,31 @@ export class PhysicsEngine {
             const edgeLength = this.getEdgeLength(v.edge);
             const distanceToIntersection = edgeLength - v.progress;
 
-            // If we are close to the intersection and there's no vehicle closer than the light
-            if (distanceToIntersection < Math.min(distanceToLeader, 100)) {
-                const lightState = this.trafficLights.getState(v.edge);
+            const lightState = this.trafficLights.getState(v.edge);
+            if (lightState === 'green') v.amberDecision = null; // a new decision at the next amber
 
-                if (lightState === 'red' || lightState === 'amber') {
-                    // Treat the red light as a stopped vehicle exactly at the intersection
+            // If we are close to the intersection and there's no vehicle closer than the light
+            if (distanceToIntersection < Math.min(distanceToLeader, signal.lookAhead)) {
+                if (lightState === 'amber' && v.amberDecision === null) {
+                    v.amberDecision = this.decideOnAmber(v, distanceToIntersection);
+                }
+                // Red stops everyone who has not already committed to going through on amber.
+                const mustStop =
+                    lightState === 'red'
+                        ? v.amberDecision !== 'go'
+                        : lightState === 'amber' && v.amberDecision === 'stop';
+                if (mustStop) {
+                    // Treat the light as a stopped vehicle exactly at the intersection
                     distanceToLeader = distanceToIntersection;
                     leaderSpeed = 0;
                 }
             }
 
-            // Calculate IDM acceleration
-            v.acceleration = calculateIDM(v, distanceToLeader, leaderSpeed);
+            // Calculate IDM acceleration, then hold back a stopped vehicle that is only now moving off
+            v.acceleration = this.applyStartReaction(
+                v,
+                calculateIDM(v, distanceToLeader, leaderSpeed)
+            );
         }
 
         // Apply kinematics and routing
@@ -247,6 +318,7 @@ export class PhysicsEngine {
     }
 
     routeVehicle(v: Vehicle): void {
+        v.amberDecision = null; // a decision belongs to one line; the next junction decides afresh
         const currentNode = v.edge.endNode;
 
         if (currentNode.type === 'inflow_outflow' || currentNode.edges.length === 0) {
@@ -266,7 +338,7 @@ export class PhysicsEngine {
         }
 
         // Pick random edge
-        const nextEdge = validEdges[Math.floor(this.random() * validEdges.length)];
+        const nextEdge = this.streams.get(STREAMS.turn(currentNode.id)).pick(validEdges);
 
         const overshot = v.progress - this.getEdgeLength(v.edge);
         v.edge = nextEdge;

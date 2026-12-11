@@ -12,6 +12,7 @@ import {
 } from './loop';
 import type { LoopLimits, LoopState, Speed } from './loop';
 import { SpeedControl } from './speedControl';
+import { SeedControl } from './seedControl';
 import { renderDashboard } from './dashboard';
 import { byId } from './dom';
 
@@ -25,6 +26,7 @@ class Engine {
     lastTime: number;
     speed: Speed = 1;
     speedControl: SpeedControl;
+    seedControl: SeedControl;
     loopState: LoopState = { accumulator: 0 };
     readonly speedMeter = new SpeedMeter(1);
     private readonly loopLimits: LoopLimits;
@@ -33,7 +35,7 @@ class Engine {
         this.graph = new Graph();
         this.mapManager = new MapManager('leaflet-map');
 
-        this.simulation = new Simulation(this.graph);
+        this.simulation = new Simulation(this.graph, { seed: this.graph.run.seed });
         this.loopLimits = makeLoopLimits(this.simulation.clock.dt);
 
         this.renderer = new Renderer(
@@ -45,7 +47,10 @@ class Engine {
         );
         this.uiManager = new UIManager(this.graph, this.renderer, this.mapManager);
         // A loaded map starts a fresh run: old vehicles and light timings must not carry over.
-        this.uiManager.onGraphReplaced = () => this.reset();
+        this.uiManager.onGraphReplaced = () => {
+            this.seedControl.setSeed(this.graph.run.seed);
+            this.reset();
+        };
         // Editing a map under live traffic has no meaningful result: pause on entering Edit Mode.
         this.uiManager.onEnterEdit = () => this.pause();
         this.graph.onChange((reason) => this.onGraphChanged(reason));
@@ -74,6 +79,14 @@ class Engine {
             this.speed = speed;
             this.speedMeter.clear();
         });
+
+        // The run number is the simulation's seed, saved with the map. A new number starts a new run,
+        // so the figures on screen always belong to the number shown.
+        this.seedControl = new SeedControl((seed) => {
+            this.graph.run.seed = seed;
+            this.reset();
+        });
+        this.seedControl.setSeed(this.graph.run.seed);
 
         // Start rendering loop (always running to draw the canvas, physics updates only when isRunning=true)
         requestAnimationFrame((t) => this.loop(t));
@@ -120,7 +133,7 @@ class Engine {
         this.isRunning = false;
         this.loopState.accumulator = 0;
         this.speedControl.showAchieved(null, false);
-        this.simulation.reset();
+        this.simulation.reset(this.graph.run.seed); // the same number repeats the same traffic
         this.updateDashboard();
         this.renderer.draw();
     }
