@@ -5,6 +5,7 @@
     --accent-colour: #4caf50;
     --accent-hover: #45a049;
     --border-colour: #333;
+    --warn-colour: #ffb74d;
 
     --font-family: 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
 }
@@ -135,6 +136,59 @@ button.active {
     display: flex;
     gap: 10px;
     margin-bottom: 20px;
+}
+
+/* Speed control: a small segmented control under Start, Pause and Reset */
+.speed-control {
+    margin-bottom: 20px;
+}
+
+.speed-label {
+    display: block;
+    font-size: 0.85rem;
+    margin-bottom: 5px;
+    color: #ccc;
+}
+
+.speed-buttons {
+    display: flex;
+    border: 1px solid var(--border-colour);
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.speed-btn {
+    border: 0;
+    border-radius: 0;
+    padding: 6px 4px;
+    font-variant-numeric: tabular-nums;
+}
+
+.speed-btn + .speed-btn {
+    border-left: 1px solid var(--border-colour);
+}
+
+.speed-btn[aria-pressed='true'] {
+    background-color: var(--accent-colour);
+    color: #fff;
+}
+
+.speed-btn:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: -3px;
+}
+
+.speed-readout {
+    display: block;
+    min-height: 1.2em;
+    margin-top: 6px;
+    font-size: 0.8rem;
+    color: #aaa;
+    font-variant-numeric: tabular-nums;
+}
+
+.speed-readout.below-requested {
+    color: var(--warn-colour);
 }
 
 /* Input Fields */

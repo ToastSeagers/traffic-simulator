@@ -3,7 +3,8 @@
  * `src/app/` (enforced by tsconfig.sim.json and the ESLint rules).
  */
 export { Simulation } from './simulation';
-export type { SimMetrics } from './simulation';
+export type { SimMetrics, SimulationOptions } from './simulation';
+export { SimClock, DEFAULT_STEPS_PER_SECOND } from './clock';
 export { PhysicsEngine } from './physics';
 export type { PhysicsOptions } from './physics';
 export { Vehicle } from './vehicle';

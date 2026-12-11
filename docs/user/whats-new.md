@@ -14,6 +14,7 @@ This page lists the changes you can see in the Traffic Simulator, newest first. 
 
 ## 11 December 2026
 
+- **Speed control.** Choose 1x, 5x, 20x or Max under Simulation Controls. The simulation now runs in fixed 0.1 second steps, so a run gives the same numbers whatever your computer or speed. Pausing, or switching to another tab, no longer makes traffic jump when you come back, and the one-minute flow counts and signal timings follow simulated time. The page tells you when your computer cannot keep up with the speed you asked for.
 - **Importing a map checks the file first.** If the file is broken, your current map stays as it is and you see a message saying why. If the app can repair something, it still loads the map and tells you what it changed. Import asks you to confirm before it replaces your map.
 - **Reset clears every figure.** The dashboard numbers start again from zero, not just the vehicle count.
 - **Editing pauses and resets the run.** Entering Edit Mode pauses the run. Changing the map resets the run, so the figures always belong to the map you can see.

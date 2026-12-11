@@ -153,6 +153,44 @@
                         <button id="btn-pause">Pause</button>
                         <button id="btn-reset">Reset</button>
                     </div>
+                    <div class="speed-control">
+                        <span id="speed-label" class="speed-label">Speed</span>
+                        <div class="speed-buttons" role="group" aria-labelledby="speed-label">
+                            <button
+                                type="button"
+                                class="speed-btn"
+                                data-speed="1"
+                                aria-pressed="true"
+                            >
+                                1x
+                            </button>
+                            <button
+                                type="button"
+                                class="speed-btn"
+                                data-speed="5"
+                                aria-pressed="false"
+                            >
+                                5x
+                            </button>
+                            <button
+                                type="button"
+                                class="speed-btn"
+                                data-speed="20"
+                                aria-pressed="false"
+                            >
+                                20x
+                            </button>
+                            <button
+                                type="button"
+                                class="speed-btn"
+                                data-speed="max"
+                                aria-pressed="false"
+                            >
+                                Max
+                            </button>
+                        </div>
+                        <span id="speed-readout" class="speed-readout" role="status"></span>
+                    </div>
                     <div class="dashboard">
                         <h3>Dashboard</h3>
                         <div class="metric">

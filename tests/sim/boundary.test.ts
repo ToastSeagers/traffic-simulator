@@ -6,8 +6,6 @@ import { seededRandom } from './helpers';
 // REPO-09: the simulation core runs headless. This test imports only the src/sim barrel, in the
 // Node environment (no DOM, no Leaflet), builds the Kenilworth example and runs it for a minute.
 
-const STEP_MS = 50;
-
 function runKenilworth(seed: number, seconds: number) {
     const graph = new Graph();
     graph.fromJSON(
@@ -15,9 +13,7 @@ function runKenilworth(seed: number, seconds: number) {
     );
     const sim = new Simulation(graph, { random: seededRandom(seed) });
     sim.init();
-    for (let step = 1; step <= (seconds * 1000) / STEP_MS; step++) {
-        sim.step(STEP_MS, step * STEP_MS);
-    }
+    sim.runFor(seconds);
     return sim;
 }
 

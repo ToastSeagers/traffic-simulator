@@ -3,7 +3,15 @@ import type { ChangeReason } from '../sim';
 import { MapManager } from './map';
 import { UIManager } from './ui';
 import { Renderer } from './renderer';
-import { clampFrameDelta } from './loopTiming';
+import {
+    isBelowRequested,
+    makeLoopLimits,
+    MAX_SPEED_BUDGET_MS,
+    planFrame,
+    SpeedMeter,
+} from './loop';
+import type { LoopLimits, LoopState, Speed } from './loop';
+import { SpeedControl } from './speedControl';
 import { renderDashboard } from './dashboard';
 import { byId } from './dom';
 
@@ -15,12 +23,18 @@ class Engine {
     uiManager: UIManager;
     isRunning: boolean;
     lastTime: number;
+    speed: Speed = 1;
+    speedControl: SpeedControl;
+    loopState: LoopState = { accumulator: 0 };
+    readonly speedMeter = new SpeedMeter(1);
+    private readonly loopLimits: LoopLimits;
 
     constructor() {
         this.graph = new Graph();
         this.mapManager = new MapManager('leaflet-map');
 
         this.simulation = new Simulation(this.graph);
+        this.loopLimits = makeLoopLimits(this.simulation.clock.dt);
 
         this.renderer = new Renderer(
             'simulation-canvas',
@@ -56,6 +70,10 @@ class Engine {
         byId('btn-start').addEventListener('click', () => this.start());
         byId('btn-pause').addEventListener('click', () => this.pause());
         byId('btn-reset').addEventListener('click', () => this.reset());
+        this.speedControl = new SpeedControl((speed) => {
+            this.speed = speed;
+            this.speedMeter.clear();
+        });
 
         // Start rendering loop (always running to draw the canvas, physics updates only when isRunning=true)
         requestAnimationFrame((t) => this.loop(t));
@@ -73,6 +91,8 @@ class Engine {
                 this.simulation.init();
             }
             this.isRunning = true;
+            this.loopState.accumulator = 0;
+            this.speedMeter.clear();
         }
     }
 
@@ -93,10 +113,13 @@ class Engine {
 
     pause(): void {
         this.isRunning = false;
+        this.speedControl.showAchieved(null, false);
     }
 
     reset(): void {
         this.isRunning = false;
+        this.loopState.accumulator = 0;
+        this.speedControl.showAchieved(null, false);
         this.simulation.reset();
         this.updateDashboard();
         this.renderer.draw();
@@ -104,15 +127,37 @@ class Engine {
 
     loop(timestamp: number): void {
         // lastTime is updated on every frame, paused or not, so a pause never builds up a backlog.
-        // The clamp covers a hidden tab (rAF stalls) and a slow device. Stopgap, replaced by the
-        // fixed step in CORE-02.
-        const deltaTime = clampFrameDelta(timestamp - this.lastTime);
+        // The real frame time is clamped (a hidden tab or a stall cannot jump the sim), and
+        // planFrame adds nothing while paused.
+        const realDelta = Math.min(
+            Math.max((timestamp - this.lastTime) / 1000, 0),
+            this.loopLimits.maxFrameDelta
+        );
         this.lastTime = timestamp;
 
         if (this.isRunning) {
-            // The animation frame timestamp is the simulation's time for this step.
-            this.simulation.step(deltaTime, timestamp);
+            const { steps } = planFrame(
+                this.loopState,
+                realDelta,
+                this.speed,
+                this.loopLimits,
+                true
+            );
+            const started = performance.now();
+            let ran = 0;
+            while (ran < steps) {
+                this.simulation.step();
+                ran++;
+                // At max, stop early once the frame's time budget is spent, so drawing stays smooth.
+                if (this.speed === 'max' && performance.now() - started > MAX_SPEED_BUDGET_MS)
+                    break;
+            }
+            this.speedMeter.record(ran * this.loopLimits.dt, realDelta);
+            const achieved = this.speedMeter.value;
+            this.speedControl.showAchieved(achieved, isBelowRequested(achieved, this.speed));
             this.updateDashboard();
+        } else {
+            planFrame(this.loopState, realDelta, this.speed, this.loopLimits, false);
         }
 
         // Render continuously to ensure canvas stays responsive even when sim is paused
