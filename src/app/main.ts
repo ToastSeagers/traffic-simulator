@@ -19,6 +19,7 @@ import { DashboardTimer, renderDashboard } from './dashboard';
 import { byId } from './dom';
 import { LiveCharts } from './ui/liveCharts';
 import { startSession } from './startup';
+import { initAnalytics } from './analytics';
 
 class Engine {
     graph: Graph;
@@ -203,3 +204,6 @@ class Engine {
 
 // Initialize the engine when the DOM is ready (or script is loaded as module)
 new Engine();
+
+// Counts visits with Cloudflare Web Analytics, only in a production build that has a token.
+initAnalytics();
