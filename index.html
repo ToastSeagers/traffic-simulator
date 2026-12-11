@@ -227,6 +227,36 @@
                         ></progress>
                         <p id="compare-message" class="fast-message" role="status"></p>
                     </div>
+                    <div class="optimise-run" id="optimise-run">
+                        <h2 class="compare-title">Signal timings</h2>
+                        <p id="optimise-hint" class="compare-hint"></p>
+                        <div id="optimise-fields" class="optimise-fields">
+                            <label for="optimise-scope" class="example-label">Light</label>
+                            <select id="optimise-scope" class="dropdown-input"></select>
+                            <p id="optimise-source" class="optimise-source"></p>
+                        </div>
+                        <div class="fast-run-actions">
+                            <button id="btn-optimise-run" type="button">Find better timings</button>
+                            <button id="btn-optimise-cancel" type="button" hidden>Cancel</button>
+                        </div>
+                        <progress
+                            id="optimise-progress"
+                            class="fast-progress"
+                            max="1"
+                            value="0"
+                            aria-label="Signal timing search progress"
+                            hidden
+                        ></progress>
+                        <p id="optimise-message" class="fast-message" role="status"></p>
+                        <div id="optimise-summary" class="optimise-summary" hidden></div>
+                        <div class="fast-run-actions" id="optimise-result-actions" hidden>
+                            <button id="btn-optimise-show" type="button">Show results</button>
+                            <button id="btn-optimise-open" type="button" hidden>
+                                Open the scenario
+                            </button>
+                        </div>
+                        <p class="optimise-caveat" id="optimise-caveat"></p>
+                    </div>
                     <div class="export-name" id="export-name-box">
                         <label for="export-map-name" class="example-label">
                             Map name for downloads and reports
@@ -734,6 +764,32 @@
                         <button id="btn-compare-map" type="button">Save the map as it was</button>
                     </div>
                 </details>
+            </div>
+        </dialog>
+
+        <!-- Signal timing results (EXP-07): filled by src/app/ui/optimisePanel.ts -->
+        <dialog
+            id="optimise-modal"
+            class="help-dialog compare-dialog"
+            aria-labelledby="optimise-title-dialog"
+        >
+            <div class="modal-content">
+                <h2 id="optimise-title-dialog" class="modal-title">Signal timing results</h2>
+                <button
+                    type="button"
+                    id="btn-optimise-close"
+                    class="close-button"
+                    aria-label="Close results"
+                >
+                    &times;
+                </button>
+                <div id="optimise-results" class="optimise-results"></div>
+                <div class="export-actions" id="optimise-dialog-actions">
+                    <button id="btn-optimise-add" type="button" hidden>
+                        Add it as a scenario anyway
+                    </button>
+                </div>
+                <div id="optimise-comparison" class="compare-results"></div>
             </div>
         </dialog>
 

@@ -277,6 +277,10 @@
  ],
  "ADV-04": [
   "done",
-  "Merged (task/ADV-04-vehicle-mix). Six vehicle types (car, minibus taxi, bus, articulated bus, light truck, heavy truck) in src/sim/vehicleTypes.ts; each trip can carry a mix (map version 9), drawn from its own random stream so arrivals do not move; vehicles drawn to size and colour with a legend; per-type figures in results, the dashboard and CSV. Car figures kept at the old values (golden unchanged); the brief's car T 1.4 and a 1.4, and all non-car figures, are for ADV-07 to check. Browser: Cape Town typical mix on Main Rd west trips gave taxis, buses and trucks in the expected shares; a 22 m truck queues and draws correctly."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/57. Six vehicle types (car, minibus taxi, bus, articulated bus, light truck, heavy truck) in src/sim/vehicleTypes.ts; each trip can carry a mix (map version 9), drawn from its own random stream so arrivals do not move; vehicles drawn to size and colour with a legend; per-type figures in results, the dashboard and CSV. Car figures kept at the old values (golden unchanged); the brief's car T 1.4 and a 1.4, and all non-car figures, are for ADV-07 to check. Browser: Cape Town typical mix on Main Rd west trips gave taxis, buses and trucks in the expected shares; a 22 m truck queues and draws correctly."
+ ],
+ "EXP-07": [
+  "done",
+  "Merged (task/EXP-07-optimiser). Signal timings box: Webster cycle and splits from the trips, then a search over cycle (40 to 120 s) and greens (at least 7 s) with the same traffic for every candidate, a coarse screen, re-runs of the best 3, then a check on fresh runs through Compare scenarios. A clear improvement becomes an \"Optimised: <light>\" scenario; otherwise the current plan is kept. Refuses lights with Y of 1 or more. Browser: two-junction map at half demand, 24.5 s less delay a vehicle (95% range 10.5 to 38.6 s); at full demand, check runs gridlock and there is no verdict. The optimiser picks longer cycles than Webster (75 s against 40 s), worth a look in ADV-07."
  ]
 }

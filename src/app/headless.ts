@@ -82,6 +82,13 @@ export interface SeedsProgress {
     total: number;
 }
 
+/** Options for running several requests a few workers at a time. */
+export interface PoolOptions {
+    maxWorkers?: number;
+    onProgress?: (progress: SeedsProgress) => void;
+    factory?: WorkerFactory;
+}
+
 /**
  * Runs the same request for several seeds, a few workers at a time. The results come back in the
  * order of `seeds`, whichever run finishes first. One failure cancels the rest.
@@ -89,11 +96,22 @@ export interface SeedsProgress {
 export function runSeeds(
     base: Omit<RunRequest, 'seed'>,
     seeds: readonly number[],
-    options: {
-        maxWorkers?: number;
-        onProgress?: (progress: SeedsProgress) => void;
-        factory?: WorkerFactory;
-    } = {}
+    options: PoolOptions = {}
+): RunHandle<RunResult[]> {
+    return runRequests(
+        seeds.map((seed) => ({ ...base, seed })),
+        options
+    );
+}
+
+/**
+ * Runs any list of requests, a few workers at a time (the signal optimiser sends several plans and
+ * seeds in one go, EXP-07). The results come back in the order of `requests`. One failure cancels
+ * the rest.
+ */
+export function runRequests(
+    requests: readonly RunRequest[],
+    options: PoolOptions = {}
 ): RunHandle<RunResult[]> {
     const maxWorkers = Math.max(
         1,
@@ -102,7 +120,7 @@ export function runSeeds(
                 typeof navigator === 'undefined' ? undefined : navigator.hardwareConcurrency
             )
     );
-    const total = seeds.length;
+    const total = requests.length;
     const results: (RunResult | undefined)[] = new Array<RunResult | undefined>(total);
     const fractions = new Array<number>(total).fill(0);
     const active = new Map<number, RunHandle<RunResult>>();
@@ -127,7 +145,7 @@ export function runSeeds(
             while (!stopped && active.size < maxWorkers && next < total) {
                 const index = next++;
                 const handle = runHeadless(
-                    { ...base, seed: seeds[index] as number },
+                    requests[index] as RunRequest,
                     (p) => {
                         fractions[index] = p.fraction;
                         report();
