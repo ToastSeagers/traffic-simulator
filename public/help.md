@@ -22,6 +22,16 @@ Type a suburb, town or street into **Search for a place** at the top left of the
 - Results are remembered in your browser, so searching for the same place again sends nothing.
 - If the service refuses a request, the box says "Search is unavailable right now" and stops trying for an hour. Panning and zooming the map still work.
 
+## On a phone or tablet
+
+- **Phone (a narrow screen):** the map fills the screen and the control panel is a sheet at the bottom. Press **Hide panel** to see the whole map and **Show panel** to bring it back. Pan with one finger and zoom by pinching or with the **+** and **-** buttons.
+- **What a phone does:** open an example map from **Example maps**, press **Start** in Simulation Mode, read the Dashboard and change values. Tap a junction or road with the **Select** tool and its speed limit or light timings show in the sheet.
+- **Drawing roads is switched off on a phone.** The Edit Tools say "Edit tools need a larger screen". Press **Edit anyway** if you want to draw, drag, delete or import roads there. It works by touch, but fingers are clumsy for precise work.
+- **Tablet or touch laptop:** everything works. Tap the map to place junctions in **Draw Road**, tap a junction and then another to join them, and press **Finish road** to end a road (a touch screen has no Enter key). Drag a junction or a blue dot with one finger. Pan with one finger on empty ground. On a selected road, **Add curve point** puts a bend point in the middle of its longest stretch, ready to drag.
+- Buttons and the things you can grab on the map are bigger on a touch screen. A mouse keeps the compact layout.
+
+---
+
 ## Building the Road Network (Edit Mode)
 
 In **Edit Mode**, you interact directly with the map to draw your network.

@@ -15,6 +15,7 @@ import { HelpDialog } from './ui/help';
 import { ContentsList } from './ui/contentsList';
 import { Inspector } from './ui/inspector';
 import { MapInput } from './ui/mapInput';
+import { PhoneLayout } from './ui/phoneLayout';
 import type { EditorState } from './ui/mapInput';
 import type { SelectionModel } from './ui/selection';
 import { focusKind, resolveShortcut, shortcutText } from './ui/shortcuts';
@@ -22,6 +23,11 @@ import type { Shortcut, ShortcutId } from './ui/shortcuts';
 import { onMac, ShortcutsDialog } from './ui/shortcutsDialog';
 import { startWarning } from './ui/startCheck';
 import { clearMessage, showMessage, TOOL_HINTS } from './ui/status';
+
+const EMPTY_HINT =
+    'Click the map to place an intersection. Click one intersection, then another, to join them with a road. Esc stops.';
+const EMPTY_HINT_LOCKED =
+    'Load an example map from the panel, or press Edit anyway in the Edit Tools to draw roads.';
 
 /**
  * Wires the panel together: the mode and tool buttons, Export / Import, the keyboard shortcuts,
@@ -35,7 +41,7 @@ export class UIManager {
     /** True while a dialog this class does not own (the welcome) is open, so keys do nothing behind it. */
     isOtherDialogOpen: () => boolean = () => false;
 
-    private readonly state: EditorState = { mode: 'edit', editSubMode: 'select' };
+    private readonly state: EditorState = { mode: 'edit', editSubMode: 'select', locked: false };
     private readonly selection: SelectionModel;
     private readonly inspector: Inspector;
     private readonly mapInput: MapInput;
@@ -125,6 +131,10 @@ export class UIManager {
         });
 
         this.initEventListeners();
+        // Phones: a bottom sheet, and road drawing behind "Edit anyway" (UX-05).
+        const phone = new PhoneLayout();
+        phone.onLockChange = (locked) => this.setLocked(locked);
+        this.setLocked(phone.locked);
         graph.onChange(() => this.updateEmptyState());
         // Imported roads carry OpenStreetMap's licence: show the credit on the map while they are there.
         graph.onChange(() => mapManager.setRoadCredit(graph.sources.length > 0));
@@ -223,10 +233,21 @@ export class UIManager {
         this.btnRemovePoint.addEventListener('click', () =>
             this.mapInput.removeSelectedBendPoint()
         );
+        // Finishing a road is a double-click or Enter; a touch screen has neither, so offer a button.
+        const finishRoad = byId<HTMLButtonElement>('btn-finish-road');
+        finishRoad.addEventListener('click', () => {
+            if (this.mapInput.finishRoad()) showMessage('Road finished. Tap to start another.');
+        });
         this.selection.subscribe(() => {
             this.btnRemovePoint.disabled = this.selection.bendPoint === null;
+            finishRoad.hidden = !(
+                this.state.editSubMode === 'draw' && this.selection.drawingStart !== null
+            );
         });
 
+        byId('btn-add-curve-point').addEventListener('click', () =>
+            this.mapInput.addCurvePointToSelectedRoad()
+        );
         this.btnUndo.addEventListener('click', () => this.undo());
         this.btnRedo.addEventListener('click', () => this.redo());
 
@@ -428,7 +449,19 @@ export class UIManager {
         }
     }
 
+    /** Phone lock on or off: when it goes on, drop any half-drawn road and go back to Select. */
+    private setLocked(locked: boolean): void {
+        this.state.locked = locked;
+        if (locked) {
+            this.mapInput.abortGestures();
+            this.setEditSubMode('select');
+        }
+        this.updateEmptyState();
+    }
+
     private setEditSubMode(subMode: 'select' | 'draw' | 'stop'): void {
+        // On a locked phone only Select is on offer (a keyboard shortcut could still ask).
+        if (this.state.locked) subMode = 'select';
         this.state.editSubMode = subMode;
         const selecting = subMode === 'select';
         const tools: [HTMLButtonElement, string][] = [
@@ -452,7 +485,9 @@ export class UIManager {
      */
     private updateEmptyState(): void {
         const empty = this.graph.nodes.size === 0;
-        byId('empty-hint').hidden = !(empty && this.editing);
+        const hint = byId('empty-hint');
+        hint.hidden = !(empty && this.editing);
+        hint.textContent = this.state.locked ? EMPTY_HINT_LOCKED : EMPTY_HINT;
         byId('selection-info').classList.toggle('hidden', empty);
     }
 

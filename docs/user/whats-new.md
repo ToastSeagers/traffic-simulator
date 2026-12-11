@@ -3,7 +3,7 @@ title: "What's new"
 audience: [resident, advocate, student, hobbyist]
 status: ready
 applies_to: "0.5"
-last_verified: 2026-12-11
+last_verified: 2026-12-12
 needs: []
 time: "3 min read"
 ---
@@ -11,6 +11,10 @@ time: "3 min read"
 # What's new
 
 This page lists the changes you can see in the Traffic Simulator, newest first. Each entry says what changed for you, so you can tell whether an old result still means what you think it means.
+
+## 12 December 2026
+
+- **Works on a phone and a tablet.** On a narrow screen the map now fills the page and the control panel is a sheet at the bottom that you open and close with **Hide panel** and **Show panel**. On a phone you can load an example, run it, pan, pinch to zoom and change a speed limit or a light's timings; drawing roads sits behind an **Edit anyway** button. On a tablet everything works by touch, with bigger buttons and bigger targets on the map, a **Finish road** button and an **Add curve point** button. On a computer nothing changes. Results are exactly the same as before.
 
 ## 11 December 2026
 
