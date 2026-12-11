@@ -98,7 +98,10 @@ export {
     edgePath,
     controlSegmentOfPath,
     controlSegmentMidpoint,
-    MAX_PATH_STRAY_METRES,
+    PATH_STRAY_FRACTION,
+    PATH_STRAY_FLOOR_METRES,
+    PATH_OVERSHOOT_FRACTION,
+    PATH_OVERSHOOT_FLOOR_METRES,
     PATH_SAMPLE_SPACING_METRES,
 } from './geometry';
 export type { VehiclePosition } from './geometry';

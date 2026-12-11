@@ -5,7 +5,8 @@ import {
     edgePath,
     getDistanceInMetres,
     nearestPointOnPath,
-    MAX_PATH_STRAY_METRES,
+    PATH_STRAY_FLOOR_METRES,
+    PATH_STRAY_FRACTION,
 } from '../../src/sim';
 import {
     controlSegmentOfPath,
@@ -39,15 +40,38 @@ function strayFromPolygon(edge: Edge, p: { lat: number; lng: number }): number {
     return getDistanceInMetres(p.lat, p.lng, n.lat, n.lng);
 }
 
+/** The most the path may stray from the polygon: a fraction of the shortest leg, at least the floor. */
+function strayAllowed(edge: Edge): number {
+    const polygon = [edge.startNode, ...edge.controlPoints, edge.endNode];
+    let shortest = Infinity;
+    for (let i = 0; i < polygon.length - 1; i++) {
+        shortest = Math.min(
+            shortest,
+            getDistanceInMetres(
+                polygon[i].lat,
+                polygon[i].lng,
+                polygon[i + 1].lat,
+                polygon[i + 1].lng
+            )
+        );
+    }
+    return Math.max(PATH_STRAY_FLOOR_METRES, PATH_STRAY_FRACTION * shortest);
+}
+
+/** Where a path point is in metres east and north of the base point. */
+function metres(p: { lat: number; lng: number }): [number, number] {
+    return [(p.lng - BASE.lng) / M_LNG, (p.lat - BASE.lat) / M_LAT];
+}
+
 describe('the sampled road path (UX-15)', () => {
     it('path passes through every control point', () => {
         const { edge } = road(
             [0, 0],
             [400, 0],
             [
-                [100, 30],
-                [200, -20],
-                [300, 40],
+                [100, 12],
+                [200, -10],
+                [300, 15],
             ]
         );
         const path = edgePath(edge);
@@ -108,8 +132,41 @@ describe('the sampled road path (UX-15)', () => {
         for (const bends of cases) {
             const { edge } = road([0, 0], [400, 0], bends);
             for (const p of edgePath(edge)) {
-                expect(strayFromPolygon(edge, p)).toBeLessThanOrEqual(MAX_PATH_STRAY_METRES + 0.05);
+                expect(strayFromPolygon(edge, p)).toBeLessThanOrEqual(strayAllowed(edge) + 0.05);
             }
+        }
+    });
+
+    it('a long gentle bend (280 m legs, about 11 degrees each side) rounds off, without overshoot', () => {
+        // The road from (0, 0) to (560, 0) with its middle pushed 55 m south: the case of a
+        // hand-drawn road with one bend point.
+        const { edge } = road([0, 0], [560, 0], [[280, -55]]);
+        const path = edgePath(edge);
+        expect(path.length).toBeGreaterThan(100);
+        const i = edgeControlIndices(edge)[1];
+        let widest = 0;
+        for (const p of path) {
+            const [x, y] = metres(p);
+            // Inside the bend (on the side the road turns towards) is allowed, outside is not.
+            const lineY = x <= 280 ? (-55 * x) / 280 : (-55 * (560 - x)) / 280;
+            expect(y).toBeGreaterThanOrEqual(lineY - 28.1); // under the 10% overshoot allowed (28 m)
+            widest = Math.max(widest, getDistanceInMetres(p.lat, p.lng, path[i].lat, path[i].lng));
+        }
+        expect(widest).toBeLessThan(290); // the whole road is under 600 m: nothing runs off
+        // Smooth at the bend point.
+        const h = (a: number, b: number) =>
+            Math.atan2(path[b].lat - path[a].lat, (path[b].lng - path[a].lng) * 0.83);
+        expect(Math.abs(h(i, i + 1) - h(i - 1, i))).toBeLessThan(0.05);
+        expect(strayFromPolygon(edge, path[Math.floor(path.length / 4)])).toBeLessThan(15);
+    });
+
+    it('a right angle with 250 m legs does not bulge outside the corner', () => {
+        const { edge } = road([0, 0], [250, 250], [[250, 0]]);
+        const allowed = Math.max(1, 0.1 * 250); // the overshoot rule: 10% of the legs, at least 1 m
+        for (const p of edgePath(edge)) {
+            const [x, y] = metres(p);
+            expect(y).toBeGreaterThanOrEqual(-allowed - 0.05); // not south of the first leg
+            expect(x).toBeLessThanOrEqual(250 + allowed + 0.05); // not east of the second
         }
     });
 

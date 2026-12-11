@@ -51,11 +51,21 @@ function controlPolygon(edge: Edge): LatLng[] {
 /** Distance between samples along a curved road, metres (UX-15). */
 export const PATH_SAMPLE_SPACING_METRES = 2.5;
 /**
- * How far a sampled curve may stray from the polygon through the bend points, metres. A segment
- * that strays further (a very sharp bend makes a spline swing wide) is drawn and driven as the
- * straight line between its two bend points instead.
+ * How far a sampled curve may stray from the polygon through the bend points: a fraction of the
+ * shortest leg around the segment, but never less than a floor of a few metres. A long, gentle
+ * bend rounds off by tens of metres at most; a short, tight one by little. Past it the spline is
+ * swinging wide, so the segment is retried with less tension and then drawn straight.
  */
-export const MAX_PATH_STRAY_METRES = 5;
+export const PATH_STRAY_FRACTION = 0.2;
+export const PATH_STRAY_FLOOR_METRES = 5;
+/**
+ * How far a curve may go past the outer side of a bend (outside the lines of the two legs that
+ * meet there): a fraction of the shorter of those legs, at least a floor in metres. A smooth
+ * curve through a bend point has to swing a little outside the corner, so some is allowed; a
+ * sharp bend on long legs would swing far, and is retried with less tension and then drawn straight.
+ */
+export const PATH_OVERSHOOT_FRACTION = 0.1;
+export const PATH_OVERSHOOT_FLOOR_METRES = 1;
 /** Most samples one segment gets, so a very long segment cannot make a huge table. */
 const MAX_SAMPLES_PER_SEGMENT = 400;
 const METRES_PER_DEGREE = 111_320;
@@ -123,7 +133,17 @@ function samplePath(edge: Edge): { points: LatLng[]; controlIndex: number[] } {
         }
         return flat[i];
     };
-    const strayLimit = MAX_PATH_STRAY_METRES / METRES_PER_DEGREE;
+    const floor = PATH_STRAY_FLOOR_METRES / METRES_PER_DEGREE;
+    const overshootFloor = PATH_OVERSHOOT_FLOOR_METRES / METRES_PER_DEGREE;
+    const legLength = (j: number): number =>
+        j < 0 || j >= flat.length - 1
+            ? Infinity
+            : Math.hypot(flat[j + 1].x - flat[j].x, flat[j + 1].y - flat[j].y);
+    const cross = (a: Flat, b: Flat, c: Flat): number =>
+        (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+    /** Which way the road turns at bend point `j` (+1 left, -1 right, 0 none). */
+    const turn = (j: number): number =>
+        j < 1 || j > flat.length - 2 ? 0 : Math.sign(cross(flat[j - 1], flat[j], flat[j + 1]));
 
     const points: LatLng[] = [poly[0]];
     const controlIndex: number[] = [0];
@@ -135,6 +155,10 @@ function samplePath(edge: Edge): { points: LatLng[]; controlIndex: number[] } {
             poly[i + 1].lng
         );
         const n = Math.min(MAX_SAMPLES_PER_SEGMENT, Math.ceil(chord / PATH_SAMPLE_SPACING_METRES));
+        const strayLimit = Math.max(
+            floor,
+            PATH_STRAY_FRACTION * Math.min(legLength(i - 1), legLength(i), legLength(i + 1))
+        );
         // Try the spline as it comes; if it swings too wide, pull the neighbouring points in
         // (a lower tension) and try again; if it still does, this segment is a straight line.
         let inner: LatLng[] = [];
@@ -155,6 +179,23 @@ function samplePath(edge: Edge): { points: LatLng[]; controlIndex: number[] } {
                     stray = Math.min(stray, flatDistanceToSegment(f, flat[j], flat[j + 1]));
                 }
                 if (stray > strayLimit) wild = true;
+                // No bulge outside a bend: near each end of the segment, stay on the inner side
+                // (the side the road turns towards) of the line of each leg at that bend point.
+                const near = k / n >= 0.5 ? i + 1 : i;
+                const sign = turn(near);
+                if (sign !== 0) {
+                    const own = -sign * cross(flat[i], flat[i + 1], f);
+                    const beyond =
+                        near === i + 1
+                            ? -sign * cross(flat[i + 1], flat[i + 2], f)
+                            : -sign * cross(flat[i - 1], flat[i], f);
+                    const other = legLength(near === i + 1 ? i + 1 : i - 1);
+                    const allowed = Math.max(
+                        overshootFloor,
+                        PATH_OVERSHOOT_FRACTION * Math.min(legLength(i), other)
+                    );
+                    if (own > allowed * legLength(i) || beyond > allowed * other) wild = true;
+                }
                 tried.push({ lat: f.y, lng: f.x / cosLat });
             }
             if (!wild) {
