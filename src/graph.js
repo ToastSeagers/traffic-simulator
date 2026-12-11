@@ -13,6 +13,8 @@ export class MapFileError extends Error {
     }
 }
 
+import { LIMITS } from './validate.js';
+
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
@@ -73,6 +75,8 @@ export class Graph {
         this.view = null;
         /** @type {Array<(reason: string) => void>} */
         this.changeCallbacks = [];
+        this.batchDepth = 0;
+        this.batchPending = null;
     }
 
     /**
@@ -90,7 +94,30 @@ export class Graph {
      * @param {string} [reason]
      */
     notifyChanged(reason = 'edit') {
+        if (this.batchDepth > 0) {
+            this.batchPending = reason;
+            return;
+        }
         for (const callback of this.changeCallbacks) callback(reason);
+    }
+
+    /**
+     * Runs several edits that make up one user action and tells the listeners once, after
+     * the last of them (and only if something changed).
+     * @param {() => void} fn
+     */
+    batch(fn) {
+        this.batchDepth++;
+        try {
+            fn();
+        } finally {
+            this.batchDepth--;
+        }
+        if (this.batchDepth === 0 && this.batchPending !== null) {
+            const reason = this.batchPending;
+            this.batchPending = null;
+            this.notifyChanged(reason);
+        }
     }
 
     /**
@@ -155,8 +182,34 @@ export class Graph {
         this.notifyChanged();
     }
 
+    /**
+     * Links two opposite roads into one two-way road. The first road wins: the second takes its
+     * bend points (reversed, as copies) and its speed limit.
+     * @param {Edge} a
+     * @param {Edge} b
+     * @returns {boolean} false, with nothing changed, when they are not opposite or either is already paired.
+     */
+    pairEdges(a, b) {
+        if (!a || !b || a === b) return false;
+        if (a.startNode !== b.endNode || a.endNode !== b.startNode) return false;
+        if (a.pairedEdgeId || b.pairedEdgeId) return false;
+        a.pairedEdgeId = b.id;
+        b.pairedEdgeId = a.id;
+        b.controlPoints = a.controlPoints.map((p) => ({ lat: p.lat, lng: p.lng })).reverse();
+        b.speedLimit = a.speedLimit;
+        this.invalidateEdge(b);
+        this.notifyChanged();
+        return true;
+    }
+
     /** Removes an edge without telling the listeners (the caller does that once). */
     _detachEdge(edge) {
+        // Its partner is no longer half of a two-way road.
+        if (edge.pairedEdgeId) {
+            const partner = this.edges.get(edge.pairedEdgeId);
+            if (partner && partner.pairedEdgeId === edge.id) partner.pairedEdgeId = null;
+            edge.pairedEdgeId = null;
+        }
         const index = edge.startNode.edges.indexOf(edge);
         if (index > -1) {
             edge.startNode.edges.splice(index, 1);
@@ -305,12 +358,12 @@ export class Graph {
                 if (n.type !== undefined) warnings.push(`Node "${n.id}" had an unknown type, so it was set to none.`);
             }
             const rate = typeof n.inflowRate === 'number' && Number.isFinite(n.inflowRate) ? n.inflowRate : 0;
-            node.inflowRate = clamp(rate, 0, 100);
+            node.inflowRate = clamp(rate, LIMITS.inflowRate.min, LIMITS.inflowRate.max);
             if (rate !== node.inflowRate) warnings.push(`Node "${n.id}" had an inflow rate outside 0 to 100, so it was adjusted.`);
             if (n.phaseTimings !== undefined) {
                 const t = n.phaseTimings;
                 if (Array.isArray(t) && t.length > 0 && t.every((x) => typeof x === 'number' && Number.isFinite(x))) {
-                    node.phaseTimings = t.map((x) => clamp(x, 5, 120));
+                    node.phaseTimings = t.map((x) => clamp(x, LIMITS.phaseTime.min, LIMITS.phaseTime.max));
                 } else {
                     warnings.push(`Node "${n.id}" had unreadable light timings, so the defaults were used.`);
                 }
@@ -347,7 +400,7 @@ export class Graph {
             }
             seenPairs.add(pairKey);
             const speed = typeof e.speedLimit === 'number' && Number.isFinite(e.speedLimit) ? e.speedLimit : 60;
-            const edge = new Edge(e.id, startNode, endNode, clamp(speed, 10, 120));
+            const edge = new Edge(e.id, startNode, endNode, clamp(speed, LIMITS.speedLimit.min, LIMITS.speedLimit.max));
             if (speed !== edge.speedLimit) warnings.push(`Road "${e.id}" had a speed limit outside 10 to 120 km/h, so it was adjusted.`);
             if (e.controlPoints !== undefined) {
                 const cp = e.controlPoints;

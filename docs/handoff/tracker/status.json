@@ -33,10 +33,34 @@
  ],
  "BUG-04": [
   "done",
-  "Merged with BUG-12 (task/BUG-04-12-edit-and-pause). Edit Mode pauses; an edit during a run resets it with a message; a new light is coloured at once. Checked on the two-junction network."
+  "Merged to main with BUG-12 in PR https://github.com/ToastSeagers/traffic-simulator/pull/9 (merge commit 715b005). Edit Mode pauses; an edit during a run resets it with a message; Graph.onChange is the hook for undo and autosave."
  ],
  "BUG-12": [
   "done",
-  "Merged with BUG-04 (task/BUG-04-12-edit-and-pause). Pause then Start keeps the phase and timer; Reset restarts at phase 0. Checked in the browser."
+  "Merged to main with BUG-04 in PR https://github.com/ToastSeagers/traffic-simulator/pull/9 (merge commit 715b005). Pause then Start keeps the phase and timer; Reset restarts at phase 0."
+ ],
+ "REPO-06": [
+  "done",
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/10 (merge commit edccedd). Leaflet 1.9.4 from npm, no unpkg requests."
+ ],
+ "BUG-09": [
+  "done",
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/11 (merge commit 6b48132). Frame step capped at 100 ms."
+ ],
+ "BUG-05": [
+  "done",
+  "Merged with BUG-05, 06, 07 and 11 (task/BUG-05-07-11-editor-safety). Checked in the browser on the two-junction network."
+ ],
+ "BUG-06": [
+  "done",
+  "Merged with BUG-05, 06, 07 and 11 (task/BUG-05-07-11-editor-safety). Checked in the browser on the two-junction network."
+ ],
+ "BUG-07": [
+  "done",
+  "Merged with BUG-05, 06, 07 and 11 (task/BUG-05-07-11-editor-safety). Checked in the browser on the two-junction network."
+ ],
+ "BUG-11": [
+  "done",
+  "Merged with BUG-05, 06, 07 and 11 (task/BUG-05-07-11-editor-safety). Checked in the browser on the two-junction network."
  ]
 }

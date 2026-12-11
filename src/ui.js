@@ -1,5 +1,5 @@
-import L from 'leaflet';
 import { groupEdgesIntoPhases } from './trafficLights.js';
+import { LIMITS, validateNumber } from './validate.js';
 
 export class UIManager {
     constructor(graph, renderer, mapManager) {
@@ -22,6 +22,9 @@ export class UIManager {
 
         this.draggingNode = null;
         this.draggingControlPoint = null; 
+        // The last Draw-mode click, so the second click of a double-click can be ignored.
+        this.lastClickPixel = null;
+        this.lastClickTime = 0;
 
         // DOM Elements
         this.btnEditMode = document.getElementById('btn-edit-mode');
@@ -91,35 +94,20 @@ export class UIManager {
             }
         });
 
+        // A message under a field goes away as soon as the user edits that field.
+        document.addEventListener('input', (e) => {
+            if (e.target instanceof Element && e.target.matches('input[aria-invalid]')) this.clearFieldError(e.target);
+        });
+
         // Edge properties
         this.btnUpdateEdge.addEventListener('click', () => this.updateSelectedEdge());
-        this.btnDeleteEdge.addEventListener('click', () => {
-            if (this.selectedEdge) {
-                // Clear the selection first: the engine may report a reset in the selection panel.
-                const edge = this.selectedEdge;
-                this.clearSelection();
-                // If it's a two way road, delete the paired edge too
-                if (edge.pairedEdgeId) {
-                    const paired = this.graph.edges.get(edge.pairedEdgeId);
-                    if (paired) this.graph.removeEdge(paired);
-                }
-                this.graph.removeEdge(edge);
-                this.renderer.draw();
-            }
-        });
+        this.btnDeleteEdge.addEventListener('click', () => this.deleteSelection());
 
         // Node properties
         this.inputNodeType.addEventListener('change', () => this.toggleNodePropertyFields());
         this.btnUpdateNode.addEventListener('click', () => this.updateSelectedNode());
         
-        this.btnDeleteNode.addEventListener('click', () => {
-            if (this.selectedNode) {
-                const node = this.selectedNode;
-                this.clearSelection();
-                this.graph.removeNode(node);
-                this.renderer.draw();
-            }
-        });
+        this.btnDeleteNode.addEventListener('click', () => this.deleteSelection());
 
         // Keyboard shortcuts
         document.addEventListener('keydown', (e) => {
@@ -132,23 +120,14 @@ export class UIManager {
                 return;
             }
 
-            if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+            // Typing, or a focused button or dropdown, must never delete the selection.
+            if (e.target instanceof Element && e.target.closest('input, select, textarea, button, [contenteditable]')) return;
+            if (!this.readmeModal.classList.contains('hidden')) return;
 
             if (e.key === 'Delete' || e.key === 'Backspace') {
-                if (this.selectedNode) {
-                    const node = this.selectedNode;
-                    this.clearSelection();
-                    this.graph.removeNode(node);
-                    this.renderer.draw();
-                } else if (this.selectedEdge) {
-                    const edge = this.selectedEdge;
-                    this.clearSelection();
-                    if (edge.pairedEdgeId) {
-                        const paired = this.graph.edges.get(edge.pairedEdgeId);
-                        if (paired) this.graph.removeEdge(paired);
-                    }
-                    this.graph.removeEdge(edge);
-                    this.renderer.draw();
+                if (this.deleteSelection() && e.key === 'Backspace') {
+                    // Old browsers treat Backspace as "back".
+                    e.preventDefault();
                 }
             }
         });
@@ -183,7 +162,13 @@ export class UIManager {
 
         map.on('mousemove', (e) => {
             if (this.mode !== 'edit') return;
-            
+
+            // The button was released somewhere we did not hear about (outside the window, say).
+            if ((this.draggingNode || this.draggingControlPoint) && (e.originalEvent.buttons & 1) === 0) {
+                this.endDrag();
+                return;
+            }
+
             if (this.draggingNode) {
                 this.draggingNode.lat = e.latlng.lat;
                 this.draggingNode.lng = e.latlng.lng;
@@ -208,19 +193,13 @@ export class UIManager {
             }
         });
 
-        map.on('mouseup', () => {
-            if (this.draggingNode || this.draggingControlPoint) {
-                this.draggingNode = null;
-                this.draggingControlPoint = null;
-                map.dragging.enable();
-                // Once per drag, not on every mousemove.
-                this.graph.notifyChanged();
-            }
-        });
+        map.on('mouseup', () => this.endDrag());
+        // Releasing the button over the panel, outside the page, or switching window must end the drag too.
+        window.addEventListener('mouseup', () => this.endDrag());
+        window.addEventListener('blur', () => this.endDrag());
 
         map.on('dblclick', (e) => {
             if (this.mode !== 'edit') return;
-            L.DomEvent.stopPropagation(e);
 
             if (this.editSubMode === 'select' && this.selectedEdge) {
                 const clickedEdge = this.renderer.findEdgeAt(e.latlng.lat, e.latlng.lng);
@@ -243,6 +222,48 @@ export class UIManager {
                 }
             }
         });
+    }
+
+    /**
+     * Deletes the selected node or road. Asks first when it would remove a junction that has roads
+     * or a two-way road; an unconnected node or a one-way road goes without a prompt.
+     * Returns true when something was deleted.
+     */
+    deleteSelection() {
+        const node = this.selectedNode;
+        const edge = this.selectedEdge;
+        if (!node && !edge) return false;
+
+        // confirm() goes away once undo exists (UX-01).
+        if (node) {
+            const hasRoads = [...this.graph.edges.values()].some((e) => e.startNode === node || e.endNode === node);
+            if (hasRoads && !window.confirm('Delete this node and the roads connected to it? This cannot be undone.')) return false;
+        } else if (edge.pairedEdgeId && !window.confirm('Delete this two-way road, both directions? This cannot be undone.')) {
+            return false;
+        }
+
+        // Clear the selection first: the engine may report a reset in the selection panel.
+        this.clearSelection();
+        if (node) {
+            this.graph.removeNode(node);
+        } else {
+            // A two-way road goes in both directions.
+            const paired = edge.pairedEdgeId ? this.graph.edges.get(edge.pairedEdgeId) : null;
+            if (paired) this.graph.removeEdge(paired);
+            this.graph.removeEdge(edge);
+        }
+        this.renderer.draw();
+        return true;
+    }
+
+    /** Ends a node or bend-point drag, however it ended. Safe to call when nothing is being dragged. */
+    endDrag() {
+        if (!this.draggingNode && !this.draggingControlPoint) return;
+        this.draggingNode = null;
+        this.draggingControlPoint = null;
+        this.mapManager.map.dragging.enable();
+        // Once per drag, not on every mousemove.
+        this.graph.notifyChanged();
     }
 
     setMode(mode) {
@@ -289,6 +310,8 @@ export class UIManager {
         if (this.mode !== 'edit') return;
         if (this.draggingNode || this.draggingControlPoint) return;
 
+        if (this.editSubMode === 'draw' && this.isRepeatClick(lat, lng)) return;
+
         const clickedNode = this.renderer.findNodeAt(lat, lng);
 
         if (this.editSubMode === 'select') {
@@ -306,7 +329,7 @@ export class UIManager {
             if (clickedNode) {
                 if (this.drawingStartNode && this.drawingStartNode !== clickedNode) {
                     // Create road
-                    this.graph.addEdge(this.drawingStartNode, clickedNode);
+                    this.connectNodes(this.drawingStartNode, clickedNode);
                     this.drawingStartNode = clickedNode; 
                 } else {
                     this.drawingStartNode = clickedNode;
@@ -315,10 +338,13 @@ export class UIManager {
                 this.renderer.setSelection(this.drawingStartNode, null);
             } else {
                 // Clicked empty space: Create a new node
-                const newNode = this.graph.addNode(lat, lng);
-                if (this.drawingStartNode) {
-                    this.graph.addEdge(this.drawingStartNode, newNode);
-                }
+                let newNode;
+                this.graph.batch(() => {
+                    newNode = this.graph.addNode(lat, lng);
+                    if (this.drawingStartNode) {
+                        this.connectNodes(this.drawingStartNode, newNode);
+                    }
+                });
                 this.drawingStartNode = newNode;
                 this.renderer.setSelection(this.drawingStartNode, null);
             }
@@ -330,13 +356,45 @@ export class UIManager {
         }
     }
 
+    /**
+     * Draws a road from one node to another. If the opposite road already exists on its own, the
+     * two are joined into one two-way road (the older road keeps its curve).
+     */
+    connectNodes(from, to) {
+        this.graph.batch(() => {
+            const edge = this.graph.addEdge(from, to);
+            if (!edge) return;
+            const opposite = to.edges.find((e) => e.endNode === from);
+            if (opposite && !opposite.pairedEdgeId) this.graph.pairEdges(opposite, edge);
+        });
+    }
+
+    /**
+     * True when this click is the second half of a double-click (within 5 px and 300 ms of the
+     * last one), which would otherwise place two nodes on top of each other. Records the click.
+     */
+    isRepeatClick(lat, lng) {
+        const pixel = this.mapManager.latLngToPixel(lat, lng);
+        const now = performance.now();
+        const last = this.lastClickPixel;
+        const repeat = last !== null
+            && now - this.lastClickTime < 300
+            && Math.hypot(pixel.x - last.x, pixel.y - last.y) <= 5;
+        this.lastClickPixel = pixel;
+        this.lastClickTime = now;
+        return repeat;
+    }
+
     selectNode(node) {
+        this.clearFieldErrors();
         this.selectedNode = node;
         this.selectedEdge = null;
         this.updateSelectionUI(`Node selected: ${node.name || node.id}`);
         
         this.inputNodeName.value = node.name;
-        this.inputNodeType.value = node.type;
+        // A type the dropdown does not offer would leave it blank, so show "none" instead.
+        const knownType = [...this.inputNodeType.options].some((o) => o.value === node.type);
+        this.inputNodeType.value = knownType ? node.type : 'none';
         
         this.toggleNodePropertyFields();
         this.inputNodeInflowRate.value = node.inflowRate;
@@ -361,6 +419,8 @@ export class UIManager {
     }
 
     renderPhaseInputs() {
+        // The rows below are about to be replaced, so a hovered row can no longer fire mouseleave.
+        this.renderer.hoveredEdges = null;
         this.nodePhasesContainer.innerHTML = '';
         if (!this.selectedNode) return;
         
@@ -380,7 +440,7 @@ export class UIManager {
             const labelText = `Phase ${i+1} (${phase.label}):`;
             
             div.innerHTML = `<label style="display:inline-block; width: 160px; font-size: 0.9em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${phase.label}">${labelText}</label>
-                             <input type="number" class="phase-input" data-index="${i}" value="${this.selectedNode.phaseTimings[i] || 15}" min="5" max="120" style="width: 50px;">`;
+                             <input type="number" class="phase-input" data-index="${i}" value="${this.selectedNode.phaseTimings[i] || 15}" min="${LIMITS.phaseTime.min}" max="${LIMITS.phaseTime.max}" style="width: 50px;">`;
             
             div.addEventListener('mouseenter', () => {
                 this.renderer.hoveredEdges = phase.edges;
@@ -399,19 +459,72 @@ export class UIManager {
         }
     }
 
+    /** Shows a message under a number field and marks it invalid. */
+    showFieldError(input, message) {
+        let note = input.nextElementSibling;
+        if (!note || !note.classList.contains('field-error')) {
+            note = document.createElement('p');
+            note.className = 'field-error';
+            note.setAttribute('role', 'alert');
+            input.insertAdjacentElement('afterend', note);
+        }
+        note.textContent = message;
+        input.setAttribute('aria-invalid', 'true');
+    }
+
+    clearFieldError(input) {
+        input.removeAttribute('aria-invalid');
+        const note = input.nextElementSibling;
+        if (note && note.classList.contains('field-error')) note.remove();
+    }
+
+    clearFieldErrors() {
+        for (const input of document.querySelectorAll('input[aria-invalid]')) this.clearFieldError(input);
+    }
+
+    /**
+     * Checks a number field. On a bad value the message goes under the field and null comes back,
+     * so the caller can stop before changing anything. Otherwise returns the number.
+     */
+    readField(input, rules) {
+        const result = validateNumber(input.value, rules);
+        if (result.ok) {
+            this.clearFieldError(input);
+            return result.value;
+        }
+        this.showFieldError(input, result.message);
+        return null;
+    }
+
     updateSelectedNode() {
         if (this.selectedNode) {
-            this.selectedNode.name = this.inputNodeName.value;
-            this.selectedNode.type = this.inputNodeType.value;
-            this.selectedNode.inflowRate = parseInt(this.inputNodeInflowRate.value, 10);
-            
-            if (this.selectedNode.type === 'traffic_light') {
-                const inputs = this.nodePhasesContainer.querySelectorAll('.phase-input');
-                inputs.forEach(input => {
-                    const idx = parseInt(input.getAttribute('data-index'), 10);
-                    this.selectedNode.phaseTimings[idx] = parseInt(input.value, 10);
-                });
+            const node = this.selectedNode;
+            const type = this.inputNodeType.value;
+
+            // Check every number first: if any is bad, refuse the whole update and change nothing.
+            let inflowRate = node.inflowRate;
+            const phaseChanges = [];
+            let valid = true;
+            if (type === 'inflow_outflow') {
+                const v = this.readField(this.inputNodeInflowRate, { label: 'Inflow', ...LIMITS.inflowRate, unit: 'vehicles per minute' });
+                if (v === null) valid = false; else inflowRate = v;
             }
+            if (type === 'traffic_light') {
+                for (const input of this.nodePhasesContainer.querySelectorAll('.phase-input')) {
+                    const idx = parseInt(input.getAttribute('data-index'), 10);
+                    const v = this.readField(input, { label: `Phase ${idx + 1} green time`, ...LIMITS.phaseTime, unit: 'seconds' });
+                    if (v === null) valid = false; else phaseChanges.push([idx, v]);
+                }
+            }
+            if (!valid) {
+                this.updateSelectionUI('Nothing was changed. Fix the highlighted fields and try again.');
+                return;
+            }
+
+            node.name = this.inputNodeName.value;
+            node.type = type;
+            node.inflowRate = inflowRate;
+            for (const [idx, seconds] of phaseChanges) node.phaseTimings[idx] = seconds;
             
             this.updateSelectionUI(`Node updated: ${this.selectedNode.name}`);
             // After the message above, so a reset notice from the engine is not overwritten.
@@ -421,6 +534,7 @@ export class UIManager {
     }
 
     selectEdge(edge) {
+        this.clearFieldErrors();
         this.selectedEdge = edge;
         this.selectedNode = null;
         this.updateSelectionUI(`Edge selected: ${edge.id}`);
@@ -435,6 +549,8 @@ export class UIManager {
     clearSelection() {
         this.selectedNode = null;
         this.selectedEdge = null;
+        this.clearFieldErrors();
+        this.renderer.hoveredEdges = null;
         this.updateSelectionUI('None');
         this.edgeControls.classList.add('hidden');
         this.nodeControls.classList.add('hidden');
@@ -447,36 +563,43 @@ export class UIManager {
 
     updateSelectedEdge() {
         if (this.selectedEdge) {
-            const newSpeed = parseInt(this.inputSpeedLimit.value, 10);
+            const newSpeed = this.readField(this.inputSpeedLimit, { label: 'Speed limit', ...LIMITS.speedLimit, unit: 'km/h' });
+            if (newSpeed === null) {
+                this.updateSelectionUI('Nothing was changed. Fix the highlighted field and try again.');
+                return;
+            }
             this.selectedEdge.speedLimit = newSpeed;
             
+            const edge = this.selectedEdge;
             const dir = this.inputEdgeDirection.value;
-            if (dir === 'two-way' && !this.selectedEdge.pairedEdgeId) {
-                // Create reverse edge
-                const rev = this.graph.addEdge(this.selectedEdge.endNode, this.selectedEdge.startNode, newSpeed);
-                if (rev) {
-                    // Copy control points in reverse
-                    rev.controlPoints = [...this.selectedEdge.controlPoints].reverse();
-                    this.selectedEdge.pairedEdgeId = rev.id;
-                    rev.pairedEdgeId = this.selectedEdge.id;
+            // One user action, so the listeners hear about it once, after the message below.
+            this.graph.batch(() => {
+                let message = `Edge ${edge.id} updated.`;
+                if (dir === 'two-way' && !edge.pairedEdgeId) {
+                    // Use the road that already runs the other way, or make one. This road's shape wins.
+                    const reverse = this.graph.addEdge(edge.endNode, edge.startNode, newSpeed)
+                        ?? edge.endNode.edges.find((e) => e.endNode === edge.startNode);
+                    if (!reverse || !this.graph.pairEdges(edge, reverse)) {
+                        this.inputEdgeDirection.value = 'one-way';
+                        message = `Edge ${edge.id} updated, but it stays one-way because the road coming back could not be joined to it.`;
+                    }
+                } else if (dir === 'one-way' && edge.pairedEdgeId) {
+                    // Remove the reverse road. removeEdge clears this road's pairedEdgeId.
+                    const paired = this.graph.edges.get(edge.pairedEdgeId);
+                    if (paired) this.graph.removeEdge(paired);
+                    edge.pairedEdgeId = null;
                 }
-            } else if (dir === 'one-way' && this.selectedEdge.pairedEdgeId) {
-                // Remove reverse edge
-                const paired = this.graph.edges.get(this.selectedEdge.pairedEdgeId);
-                if (paired) {
-                    this.graph.removeEdge(paired);
+
+                // Sync paired edge speed
+                if (edge.pairedEdgeId) {
+                    const paired = this.graph.edges.get(edge.pairedEdgeId);
+                    if (paired) paired.speedLimit = newSpeed;
                 }
-                this.selectedEdge.pairedEdgeId = null;
-            }
 
-            // Sync paired edge speed
-            if (this.selectedEdge.pairedEdgeId) {
-                const paired = this.graph.edges.get(this.selectedEdge.pairedEdgeId);
-                if (paired) paired.speedLimit = newSpeed;
-            }
-
-            this.updateSelectionUI(`Edge ${this.selectedEdge.id} updated.`);
-            this.graph.notifyChanged();
+                this.updateSelectionUI(message);
+                // Make sure a notification goes out even when only the speed changed.
+                this.graph.notifyChanged();
+            });
             this.renderer.draw();
         }
     }
