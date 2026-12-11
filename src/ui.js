@@ -8,6 +8,8 @@ export class UIManager {
         this.mapManager = mapManager;
         /** Called after a map file has replaced the graph. Engine sets it to reset the run. */
         this.onGraphReplaced = () => {};
+        /** Called when the user switches to Edit Mode. Engine sets it to pause the run. */
+        this.onEnterEdit = () => {};
 
         // Modes: 'edit' or 'sim'
         this.mode = 'edit';
@@ -64,6 +66,8 @@ export class UIManager {
 
         this.initEventListeners();
         this.initMapEvents();
+        // Make the starting state consistent (also turns double-click zoom off in Edit Mode).
+        this.setMode('edit');
     }
 
     initEventListeners() {
@@ -91,13 +95,15 @@ export class UIManager {
         this.btnUpdateEdge.addEventListener('click', () => this.updateSelectedEdge());
         this.btnDeleteEdge.addEventListener('click', () => {
             if (this.selectedEdge) {
+                // Clear the selection first: the engine may report a reset in the selection panel.
+                const edge = this.selectedEdge;
+                this.clearSelection();
                 // If it's a two way road, delete the paired edge too
-                if (this.selectedEdge.pairedEdgeId) {
-                    const paired = this.graph.edges.get(this.selectedEdge.pairedEdgeId);
+                if (edge.pairedEdgeId) {
+                    const paired = this.graph.edges.get(edge.pairedEdgeId);
                     if (paired) this.graph.removeEdge(paired);
                 }
-                this.graph.removeEdge(this.selectedEdge);
-                this.clearSelection();
+                this.graph.removeEdge(edge);
                 this.renderer.draw();
             }
         });
@@ -108,8 +114,9 @@ export class UIManager {
         
         this.btnDeleteNode.addEventListener('click', () => {
             if (this.selectedNode) {
-                this.graph.removeNode(this.selectedNode);
+                const node = this.selectedNode;
                 this.clearSelection();
+                this.graph.removeNode(node);
                 this.renderer.draw();
             }
         });
@@ -129,16 +136,18 @@ export class UIManager {
 
             if (e.key === 'Delete' || e.key === 'Backspace') {
                 if (this.selectedNode) {
-                    this.graph.removeNode(this.selectedNode);
+                    const node = this.selectedNode;
                     this.clearSelection();
+                    this.graph.removeNode(node);
                     this.renderer.draw();
                 } else if (this.selectedEdge) {
-                    if (this.selectedEdge.pairedEdgeId) {
-                        const paired = this.graph.edges.get(this.selectedEdge.pairedEdgeId);
+                    const edge = this.selectedEdge;
+                    this.clearSelection();
+                    if (edge.pairedEdgeId) {
+                        const paired = this.graph.edges.get(edge.pairedEdgeId);
                         if (paired) this.graph.removeEdge(paired);
                     }
-                    this.graph.removeEdge(this.selectedEdge);
-                    this.clearSelection();
+                    this.graph.removeEdge(edge);
                     this.renderer.draw();
                 }
             }
@@ -204,6 +213,8 @@ export class UIManager {
                 this.draggingNode = null;
                 this.draggingControlPoint = null;
                 map.dragging.enable();
+                // Once per drag, not on every mousemove.
+                this.graph.notifyChanged();
             }
         });
 
@@ -227,6 +238,7 @@ export class UIManager {
                             this.graph.invalidateEdge(paired);
                         }
                     }
+                    this.graph.notifyChanged();
                     this.renderer.draw();
                 }
             }
@@ -235,7 +247,14 @@ export class UIManager {
 
     setMode(mode) {
         this.mode = mode;
+        // Drop half-finished gestures and highlights so nothing stale carries across modes.
+        this.drawingStartNode = null;
+        this.draggingNode = null;
+        this.draggingControlPoint = null;
+        this.renderer.hoveredEdges = null;
+        this.mapManager.map.dragging.enable();
         if (mode === 'edit') {
+            this.onEnterEdit();
             this.btnEditMode.classList.add('active');
             this.btnSimMode.classList.remove('active');
             this.editTools.classList.remove('hidden');
@@ -395,6 +414,8 @@ export class UIManager {
             }
             
             this.updateSelectionUI(`Node updated: ${this.selectedNode.name}`);
+            // After the message above, so a reset notice from the engine is not overwritten.
+            this.graph.notifyChanged();
             this.renderer.draw();
         }
     }
@@ -455,6 +476,7 @@ export class UIManager {
             }
 
             this.updateSelectionUI(`Edge ${this.selectedEdge.id} updated.`);
+            this.graph.notifyChanged();
             this.renderer.draw();
         }
     }

@@ -25,10 +25,18 @@
  ],
  "BUG-02": [
   "done",
-  "Merged with BUG-02/BUG-03 PR (task/BUG-02-03-stale-state). Lengths live on the edge; Reset clears every statistic; import resets the run. Checked on the two-junction network."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/8 (merge commit a565306). Lengths live on the edge; Reset clears every statistic; import resets the run. Checked on the two-junction network."
  ],
  "BUG-03": [
   "done",
-  "Merged with BUG-02/BUG-03 PR (task/BUG-02-03-stale-state). Lengths live on the edge; Reset clears every statistic; import resets the run. Checked on the two-junction network."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/8 (merge commit a565306). Lengths live on the edge; Reset clears every statistic; import resets the run. Checked on the two-junction network."
+ ],
+ "BUG-04": [
+  "done",
+  "Merged with BUG-12 (task/BUG-04-12-edit-and-pause). Edit Mode pauses; an edit during a run resets it with a message; a new light is coloured at once. Checked on the two-junction network."
+ ],
+ "BUG-12": [
+  "done",
+  "Merged with BUG-04 (task/BUG-04-12-edit-and-pause). Pause then Start keeps the phase and timer; Reset restarts at phase 0. Checked in the browser."
  ]
 }
