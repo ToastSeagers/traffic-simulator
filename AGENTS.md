@@ -125,7 +125,7 @@ src/
     ui/liveCharts.ts      the Charts box under the Dashboard: redraws on the dashboard's 4 Hz timer, only while open and when sim time moved
     ui/metricsText.ts     the metrics in plain words for the Dashboard and the Fast run list (no DOM, tested)
     history.ts            History (snapshot list, 100 undo steps) and GraphHistory (undo and redo through onChange; snapshots come from an adapter, the app passes the whole project including scenarios; UX-01, EXP-01)
-    ui.ts                 UIManager: wires the panel (mode and tool buttons, Export / Import, keyboard) to the modules below
+    ui.ts                 UIManager: wires the panel (mode and tool buttons, Export / Import, keyboard) to the modules below. The Compare, Signal timings, Green waves and Calibration panels are **not** imported at the top: `loadLatePanels()` loads them with dynamic `import()` when the page is idle (or on entering Sim Mode, with a "Loading the analysis tools..." line), so they are separate chunks with their own CSS (BUG-14). Keep new heavy, not-first-paint panels the same way; `package.json` `sideEffects` (CSS, `src/app`, `src/osm` have them; `src/sim` has none) is what lets the bundler leave sim code only those panels use out of the main chunk, so do not add top-level side effects to `src/sim` modules
     ui/                   one job per file (UX-10)
       selection.ts        SelectionModel: the selected node or road, the road start while drawing, subscribe(); the renderer reads it
       inspector.ts        the Selection panel: node and road forms that save live on `change` and when a field is left (no Update buttons), message line, deleteSelection() (UX-16)

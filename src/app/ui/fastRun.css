@@ -87,10 +87,6 @@
     margin-top: 10px;
 }
 
-.export-actions[hidden] {
-    display: none;
-}
-
 .export-actions button {
     flex: 1 1 auto;
     padding: 6px 8px;
@@ -114,10 +110,6 @@
 .trace {
     margin-top: 10px;
     font-size: 0.8rem;
-}
-
-.trace[hidden] {
-    display: none;
 }
 
 .trace summary {

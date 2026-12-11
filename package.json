@@ -4,6 +4,11 @@
   "description": "Web-based 2D traffic simulator on a real map",
   "private": true,
   "type": "module",
+  "sideEffects": [
+    "**/*.css",
+    "src/app/**",
+    "src/osm/**"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/ToastSeagers/traffic-simulator.git"
