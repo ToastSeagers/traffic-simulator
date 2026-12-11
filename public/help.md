@@ -50,7 +50,7 @@ Using the **Select** tool, you can click on Nodes or Roads to modify their prope
 
 **Road (Edge) Properties:**
 - **Speed Limit:** Set the maximum speed limit (in km/h).
-- **Direction:** Toggle between **One-Way** and **Two-Way**. Setting it to two-way will automatically create a reverse road mirroring your curve control points.
+- **Direction:** Toggle between **One-Way** and **Two-Way**. Setting it to two-way will automatically create a reverse road mirroring your curve control points. A two-way road is drawn as two lines side by side, one for each direction, with cars on the left of their own direction. Click either line to select the road; both light up. Cars are drawn to scale, so zoom in to see them at their real length.
 
 **Intersection (Node) Properties:**
 - **Type:** Change the node type.
