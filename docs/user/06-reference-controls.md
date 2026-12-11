@@ -43,6 +43,19 @@ Two words to know. A traffic light (robot) is called a [traffic light](glossary.
 - Clicking on the start node of a road you are drawing says where the road starts and carries on. <!-- verified: src/app/ui/mapInput.ts:150-157 -->
 - Dragging a node or bend point on a two-way road moves the matching point on the road coming back. One drag is one undo step. <!-- verified: src/app/ui/mapInput.ts:340-360 -->
 
+## Phones and touch screens
+
+These controls only show on a narrow screen or a touch screen. See [the tour of the screen](02-tour-of-the-screen.md) for what a phone can and cannot do.
+
+| Control | What it does | Range and default | Gotcha |
+|---|---|---|---|
+| `btn-sheet-toggle` | Hide panel or Show panel: folds the bottom sheet down to one row, or opens it again. | Under 700 px wide only. Open by default. | Hiding the sheet does not move the map. <!-- verified: src/app/ui/layoutMode.ts:7, src/app/ui/phoneLayout.ts --> |
+| `ui-panel-body` | Everything in the panel below the title. | None. | Container. Hidden while the sheet is folded, so the keyboard skips it. |
+| `edit-gate` | The notice "Edit tools need a larger screen" on a phone with a touch screen. | Under 700 px and a touch screen. | You can still select a junction or road and change its values. <!-- verified: src/app/ui/layoutMode.ts:27-28 --> |
+| `btn-edit-anyway` | Shows the drawing and editing tools on a phone. | Until you reload the page. | Drawing with a finger works, but a larger screen is easier. |
+| `btn-finish-road` | Ends the road you are drawing. | Shown only while drawing a road. | Replaces the double-click that ends a road with a mouse. |
+| `btn-add-curve-point` | Adds a bend point in the middle of the selected road's longest stretch. | One undo step. | On a two-way road it bends both directions. Drag the blue dot to shape the curve. |
+
 ## Keyboard shortcuts
 
 Ctrl means Ctrl, or Cmd on a Mac. <!-- verified: src/app/ui/shortcuts.ts:51-187 -->
