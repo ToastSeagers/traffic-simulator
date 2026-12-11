@@ -141,18 +141,18 @@
  ],
  "UX-03": [
   "done",
-  "Merged (task/UX-03-canvas). Canvas sized by devicePixelRatio (canvasSize.ts), ResizeObserver and DPR watch; requestDraw coalesces to one draw a frame; 0 draws a second when paused and idle."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/28 (merge commit fd70633). DPR-sized canvas, draws only when needed."
  ],
  "CORE-04": [
   "doing",
   "Sonnet agent in its own worktree."
  ],
  "UX-01": [
-  "doing",
-  "Sonnet agent in its own worktree."
+  "done",
+  "Merged (task/UX-01-13). Whole-map snapshot history (100 steps), one step per change; delete and import confirms replaced by Undo hints."
  ],
  "UX-13": [
-  "doing",
-  "Sonnet agent in its own worktree."
+  "done",
+  "Merged (task/UX-01-13). One shortcut table drives the keys and the Shortcuts dialog (? or the button); keys ignored while typing."
  ]
 }
