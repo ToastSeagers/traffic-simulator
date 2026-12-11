@@ -146,13 +146,14 @@ export function runPlan(plan: SignalPlan, incoming: readonly Edge[], node: Node)
             movements.push({ inEdge, outEdge });
             let row = allowed.get(m.inEdgeId);
             if (!row) allowed.set(m.inEdgeId, (row = new Map()));
-            const group = m.lanes ? m.lanes.reduce((bits, l) => bits | (1 << l), 0) : EVERY_LANE;
+            const turnLanes = laneMaskFor(inEdge, outEdge);
+            let group = m.lanes ? m.lanes.reduce((bits, l) => bits | (1 << l), 0) : EVERY_LANE;
+            // A group none of whose lanes can make the turn any more (the arrows were changed
+            // after it was set, ADV-09) would leave the movement red for ever: it is ignored.
+            if ((group & turnLanes) === 0) group = EVERY_LANE;
             row.set(m.outEdgeId, group);
             // The lanes that really carry this movement: its group and the turn lanes.
-            served.set(
-                m.inEdgeId,
-                (served.get(m.inEdgeId) ?? 0) | (group & laneMaskFor(inEdge, outEdge))
-            );
+            served.set(m.inEdgeId, (served.get(m.inEdgeId) ?? 0) | (group & turnLanes));
         }
         return {
             id: p.id,

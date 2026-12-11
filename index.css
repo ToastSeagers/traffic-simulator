@@ -826,6 +826,7 @@ input[type='number'].plan-number {
 
 .plan-move {
     display: flex;
+    flex-wrap: wrap;
     gap: 4px;
     align-items: center;
     padding: 3px 0;
@@ -836,6 +837,25 @@ input[type='number'].plan-number {
 .plan-move-name {
     flex: 1 1 auto;
     min-width: 0;
+}
+
+.plan-lanes {
+    flex: 1 0 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 0 4px;
+}
+
+.plan-lanes-label {
+    font-size: 0.8rem;
+    color: var(--chart-text);
+    margin-right: 2px;
+}
+
+.plan-lane-btn {
+    padding: 3px 8px;
 }
 
 .plan-none {
