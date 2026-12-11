@@ -1,1 +1,27 @@
-{}
+{
+  "src/sim/junctions.ts": ["04-junctions-and-lights.md"],
+  "src/sim/signalPlan.ts": ["01-quick-start.md", "04-junctions-and-lights.md"],
+  "src/sim/phaseGroups.ts": ["04-junctions-and-lights.md"],
+  "src/sim/validate.ts": ["03-building-a-network.md", "04-junctions-and-lights.md"],
+  "src/sim/metrics.ts": ["01-quick-start.md", "05-running-a-simulation.md"],
+  "src/sim/params.ts": ["04-junctions-and-lights.md", "05-running-a-simulation.md"],
+  "src/sim/runner.ts": ["05-running-a-simulation.md"],
+  "src/app/ui/phases.ts": ["01-quick-start.md", "04-junctions-and-lights.md"],
+  "src/app/ui/demand.ts": ["01-quick-start.md", "03-building-a-network.md"],
+  "src/app/ui/bans.ts": ["04-junctions-and-lights.md"],
+  "src/app/ui/mapInput.ts": ["03-building-a-network.md"],
+  "src/app/ui/inspector.ts": ["03-building-a-network.md"],
+  "src/app/ui/metricsText.ts": ["05-running-a-simulation.md"],
+  "src/app/ui/fastRun.ts": ["05-running-a-simulation.md"],
+  "src/app/ui/searchBox.ts": ["01-quick-start.md", "02-tour-of-the-screen.md"],
+  "src/app/ui/welcome.ts": ["01-quick-start.md", "02-tour-of-the-screen.md"],
+  "src/app/startup.ts": ["01-quick-start.md"],
+  "src/app/autosave.ts": ["01-quick-start.md", "index.md"],
+  "src/app/main.ts": ["05-running-a-simulation.md"],
+  "src/app/loop.ts": ["05-running-a-simulation.md"],
+  "src/app/renderer.ts": ["02-tour-of-the-screen.md"],
+  "index.html": ["02-tour-of-the-screen.md"],
+  "public/examples/index.json": ["01-quick-start.md", "04-junctions-and-lights.md"],
+  "feature: example maps": ["01-quick-start.md"],
+  "feature: place search": ["01-quick-start.md"]
+}
