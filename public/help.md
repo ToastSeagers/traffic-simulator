@@ -107,7 +107,7 @@ The **Example maps** list under Export and Import has five maps to open and try.
 - **Kenilworth, Murray Road:** the real roads and lights around Murray Road in Cape Town.
 - **One crossing with a light:** a four-way crossing with one light and a spawn and exit point on each arm.
 - **T-junction with a light:** a main road, a side road and a light, to see how long the side road waits.
-- **Loop** and **Merge:** a ring of one-way roads and two roads becoming one. Vehicles do not give way yet, so these are a loop and a merge, not a real roundabout or give-way junction.
+- **Loop** and **Merge:** a ring of one-way roads and two roads becoming one. Cars on a side road give way to the main road, and at the merge the car from the minor road waits for a gap, but there are no roundabout rules yet, so the loop is not a real roundabout.
 
 The **Welcome** button (next to Shortcuts) shows the welcome again. It opens by itself only on your first visit to this browser.
 

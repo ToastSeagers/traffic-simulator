@@ -23,14 +23,14 @@
   {
     "file": "loop.json",
     "title": "Loop (not yet a roundabout)",
-    "description": "Four one-way roads in a ring with a spawn and exit point on each arm. There are no give-way rules yet, so this is a loop and not a real roundabout.",
+    "description": "Four one-way roads in a ring with a spawn and exit point on each arm. Cars joining the ring give way to cars already on it, but it has no roundabout rules of its own, so treat it as a loop and not a real roundabout.",
     "teaches": "How traffic flows round a ring of one-way roads.",
     "featured": false
   },
   {
     "file": "merge.json",
-    "title": "Merge (not yet with give-way)",
-    "description": "Two one-way roads joining into one. Vehicles queue without overlapping, but neither road gives way to the other yet.",
+    "title": "Merge",
+    "description": "Two one-way roads joining into one. The north road is the main road: cars from the south road wait for a gap in its traffic before they join.",
     "teaches": "What happens where two lanes of traffic become one.",
     "featured": false
   }

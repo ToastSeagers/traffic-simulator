@@ -183,7 +183,7 @@ function loop() {
     return m.toFile({
         title: 'Loop (not yet a roundabout)',
         description:
-            'Four one-way roads in a ring with a spawn and exit point on each arm. There are no give-way rules yet, so this is a loop and not a real roundabout.',
+            'Four one-way roads in a ring with a spawn and exit point on each arm. Cars joining the ring give way to cars already on it, but it has no roundabout rules of its own, so treat it as a loop and not a real roundabout.',
     });
 }
 
@@ -198,9 +198,9 @@ function merge() {
     m.road(south, join, 60, [[-90, -30]]);
     m.road(join, exit, 60);
     return m.toFile({
-        title: 'Merge (not yet with give-way)',
+        title: 'Merge',
         description:
-            'Two one-way roads joining into one. Vehicles queue without overlapping, but neither road gives way to the other yet.',
+            'Two one-way roads joining into one. The north road is the main road: cars from the south road wait for a gap in its traffic before they join.',
     });
 }
 
