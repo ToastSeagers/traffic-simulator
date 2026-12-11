@@ -265,6 +265,10 @@
  ],
  "OSM-09": [
   "done",
-  "Merged (task/OSM-09-turn-restrictions). OSM turn restrictions (no_* and only_*, car-specific tags, except respected) become bannedTurns on the via junction after simplification; routing never uses a banned turn; banned turns drop out of signal plans; the node panel lists them with Allow and Ban a turn (one undo step each); scenarios can override bans; map file version 8. Via-way and unmatched relations are counted as not imported. Browser: banning Heading East: right at Junction A sent 0 cars that way over 15 min, Undo and Redo worked. Kenilworth has only 1 car restriction, at the box edge, which is not imported."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/54. OSM turn restrictions (no_* and only_*, car-specific tags, except respected) become bannedTurns on the via junction after simplification; routing never uses a banned turn; banned turns drop out of signal plans; the node panel lists them with Allow and Ban a turn (one undo step each); scenarios can override bans; map file version 8. Via-way and unmatched relations are counted as not imported. Browser: banning Heading East: right at Junction A sent 0 cars that way over 15 min, Undo and Redo worked. Kenilworth has only 1 car restriction, at the box edge, which is not imported."
+ ],
+ "CORE-12": [
+  "done",
+  "Merged (task/CORE-12-performance). npm run bench (16 junctions, 36 roads, about 1,500 vehicles, 600 s) goes from about 4,050 to about 6,770 steps/s, about 1.7x, with a bit-identical result digest; the 3x target was not met. The rest of the step time is spread thinly; Math.pow(v/v0, 4) in IDM is about 25% but cannot be replaced without changing seeded results. Items 2 to 5 of the brief were already done on main."
  ]
 }
