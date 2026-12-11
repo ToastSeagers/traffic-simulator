@@ -14,7 +14,7 @@
  *    braking, driving 5% over the limit), the bus and truck speed caps (the 80 km/h truck cap is
  *    the rule for goods vehicles over 9 000 kg GVM, which still has to be read in the National
  *    Road Traffic Regulations), the 22 m length of a heavy truck (an interlink; a rigid heavy
- *    truck is nearer 16 m), the MOBIL figures (stored for ADV-02, nothing reads them yet).
+ *    truck is nearer 16 m), the MOBIL figures (read by ADV-02).
  *  - THE CAR is the old single-vehicle model unchanged (4.5 m, T 1.2 s, s0 2 m, a 1.5, b 2.0),
  *    so a map with no mix gives the same results as before. The brief's table suggests T 1.4 and
  *    a 1.4 for cars; that would change every existing result, so it waits for ADV-07.
@@ -25,7 +25,7 @@ import type { Rng } from './rng';
 
 export type VehicleTypeId = 'car' | 'taxi' | 'bus' | 'articulatedBus' | 'lightTruck' | 'heavyTruck';
 
-/** What the lane-changing model (ADV-02) will need. Stored now, not used yet. */
+/** What the lane-changing model (ADV-02, mobil.ts) reads. */
 export interface MobilParams {
     /** Politeness: 0 is purely selfish, 1 weighs others as much as yourself. */
     p: number;

@@ -103,6 +103,13 @@ export function dashboardRows(metrics: SimMetrics): Record<string, string> {
     };
 }
 
+/** "Lane changes per car", only on a run where cars changed lane (a map with one lane everywhere never does). */
+function laneChangeRow(perVehicle: number | null | undefined): [string, string][] {
+    return perVehicle === null || perVehicle === undefined || perVehicle <= 0
+        ? []
+        : [['Lane changes per car', perVehicle.toFixed(2)]];
+}
+
 /** The Fast run list: the same figures plus the run's counts. */
 export function resultRows(metrics: SimMetrics): [string, string][] {
     const rows = dashboardRows(metrics);
@@ -115,6 +122,7 @@ export function resultRows(metrics: SimMetrics): [string, string][] {
         ['Worst approach by delay', rows.worst],
         ['Queues, now and longest', rows.queues],
         ['Stops per car', rows.stops],
+        ...laneChangeRow(w.laneChangesPerVehicle),
         ['Throughput', rows.throughput],
         ['Journey time, with waiting to enter', formatJourney(w.meanTravelTime)],
         ['Journey time, on the roads', formatJourney(w.meanTravelTimeInNetwork)],

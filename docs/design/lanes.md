@@ -128,7 +128,7 @@ OSM-02 already reads `lanes`, `lanes:forward` and `lanes:backward` into `Edge.la
 
 Not done in ADV-01:
 
-- **Lane changes** of any kind (ADV-02), including the mandatory change before a lane drop or a turn. Hook: `requiredLane(vehicle)` returns `null`.
+- **Lane changes** of any kind (ADV-02: done, see section 12), including the mandatory change before a lane drop or a turn. Hook: `requiredLane(vehicle)` returns `null` until ADV-03.
 - **Turn lanes and the lane connection table** (ADV-03): `entryLanes` returns every lane and `lanesInto` is the clamp rule above. `Edge.turnLanes` is stored and not read.
 - Per-lane signal groups (arrows for one lane), per-lane conflict geometry at a junction.
 - A per-road lane width, shoulders, bus lanes and lanes for some vehicle types only.
@@ -136,7 +136,7 @@ Not done in ADV-01:
 
 Room left for them:
 
-- **ADV-02** needs a vehicle to count as a leader in two lanes during a change. The CORE-05 list is intrusive (`ahead` and `behind` live on the vehicle), so a vehicle cannot be in two lists. Recommended: keep the vehicle in its **target** lane's list from the moment the change starts (with `laneFrom`, `laneTo`, `laneProgress` on the vehicle), and keep a small per-lane list of vehicles **leaving** that lane, which the leader search in the old lane also checks (a handful at a time, so O(n) stays). The drawn offset is interpolated between the two lanes' offsets.
+- **ADV-02** (built as recommended here, section 12.3) needs a vehicle to count as a leader in two lanes during a change. The CORE-05 list is intrusive (`ahead` and `behind` live on the vehicle), so a vehicle cannot be in two lists. Recommended: keep the vehicle in its **target** lane's list from the moment the change starts (with `laneFrom`, `laneTo`, `laneProgress` on the vehicle), and keep a small per-lane list of vehicles **leaving** that lane, which the leader search in the old lane also checks (a handful at a time, so O(n) stays). The drawn offset is interpolated between the two lanes' offsets.
 - **ADV-03** replaces `lanesInto` and `entryLanes` with the connection table, and `entryLaneOnto`'s choice then picks among the allowed target lanes. The per-lane platoon keys and per-lane scans are already in place for lane groups.
 
 ## 10. Editor and renderer
@@ -158,3 +158,66 @@ Design-driven, in `tests/sim/lanes.test.ts` and next to the code they cover:
 8. Import of `lanes`, `lanes:forward` and `lanes:backward` into `laneCount`, capped at 4; the Kenilworth fixture still imports.
 9. Scenarios: a lane override is diffed, applied, listed, sanitised and dropped with a closed road.
 10. A 10-minute run on a network with two junctions (one with a light), one- and two-lane roads and a mixed fleet: no overlap within a lane at any step, no gridlock.
+
+## 12. Lane changing, MOBIL (ADV-02)
+
+Written 11 December 2026. Code: `src/sim/mobil.ts` (the decision, pure), `PhysicsEngine.updateLaneChanges`, `startLaneChange`, `endLaneChange` (the change itself), `src/sim/following.ts` (leader search). Tests: `tests/sim/mobil.test.ts`. This section adds to ADV-01's design and changes none of its decisions; where section 9 recommended a way to hold a changing vehicle, section 12.3 is that way, as built.
+
+### 12.1 The rules, exactly
+
+Sources: Kesting, Treiber and Helbing (2007), "General lane-changing model MOBIL for car-following models", *Transportation Research Record* 1999, 86-94, sections 2.1 to 2.3, equations 2 to 7 and table 1 (read from the paper itself); Treiber and Kesting, *Traffic Flow Dynamics* (2013), chapter 13; traffic-simulation.de/info/info_MOBIL.html (parameter values and the "European rules" description; its exact overtaking condition is only in a German reference, so the paper's equation 5 is what is used).
+
+The paper keeps right and passes on the left. South Africa keeps left and passes on the right, so everything is mirrored: **the default lane is lane 0, the kerb lane, and the passing lane of lane k is lane k + 1.** `c` is the changing vehicle, `n` the follower in the target lane, `o` the follower it leaves behind, `a` an IDM acceleration (idm.ts, with the vehicle's own parameters), a tilde means "after the change". A change **towards the kerb** is the paper's left-to-right change, and **away from the kerb** its right-to-left change.
+
+- **Safety (eq. 2):** `a~_n >= -b_safe`, where `a~_n` is the IDM acceleration of the new follower with `c` as its leader. `b_safe` is on the vehicle type (4 for a car, 3 for buses and trucks). Also a physical gap (the brief): the gap to the new leader must exceed `s0 + 0.5 * length` of `c`, and the gap to the new follower must exceed that follower's `s0 + 0.5 * length` of `c`. The new leader's gap is found along the route if the target lane has nobody ahead on this road.
+- **Away from the kerb (eq. 7 with a_bias):** `a~_c - a_c(eur) + p * (a~_n - a_n) > a_th + a_bias`. The old follower is not counted, because the new lane has priority (paper, section 2.3).
+- **Towards the kerb (eq. 6):** `a~_c(eur) - a_c + p * (a~_o - a_o) > a_th - a_bias`. The new follower is not counted.
+- **Passing rule (eq. 5), the no-undertaking rule:** the "eur" values replace the plain ones only when the vehicle is faster than the vehicle ahead in the passing lane and that vehicle is not in congested traffic. For a change towards the kerb: `a~_c(eur) = min(a~_c, a_c)` if `v_c > v_lead > v_crit`, where `v_lead` is the speed of its current leader (which is in the passing lane), else `a~_c`. For a change away from the kerb: `a_c(eur) = min(a_c, a~_c)` if `v_c > v_lead > v_crit`, where `v_lead` is the leader in the target (passing) lane, else `a_c`. This is the paper's equation 5 with left and right swapped.
+- **The same rule on the road, not only in the incentive.** In the paper equation 5 replaces the longitudinal dynamics in the default lane. Without that, a car that moved into the kerb lane beside a slower car in the passing lane (the kerb bias makes it want to) would simply drive past it on the left. So each vehicle in a lane that has a lane to its right keeps `passCap`: when `v_c > v_lead > v_crit` for the leader in the lane to its right, and following that leader would give less acceleration than it has now, its acceleration is capped at that lower figure (`laneLimited`, applied every step). It is recomputed every 0.5 s with the evaluation, not every step, so it can be up to 0.5 s old; it is only an extra limit, since its own leader is always obeyed. Vehicles on a one-lane road never have one.
+- **Parameters.** `p`, `a_th` (`deltaAth`) and `b_safe` are per vehicle type (vehicleTypes.ts). `a_bias = 0.3 m/s²` (paper table 1: 0.3; the info page says 0.2), `a_th = 0.1`, `b_safe = 4` (paper table 1). `v_crit` is the paper's 60 km/h, **but never more than half the road's speed limit**: at urban limits of 50 or 60 km/h a flat 60 would make all traffic count as congested and the passing rule would never apply. Unsourced; `DEFAULT_PARAMS.lanes.mobil.congestedLimitFraction`.
+- **More than two lanes.** The paper says to generalise the same way. Each adjacent pair of lanes is a default lane and a passing lane. A vehicle in a middle lane weighs both neighbours and takes the one with the larger margin (as the paper does for the symmetric rule).
+- **Timing (brief).** Each vehicle weighs up a change every 0.5 s of sim time (`evalInterval`), staggered by when it came on the road, and may not start another change within 3 s of the last one starting (`cooldown`). A change does not start within 5 m of the end of the road, or for a vehicle that is committed to a junction, clearing on amber, or holding at a stop sign.
+- **What the incentive does not see.** A red or amber light it would stop for counts as a stopped obstacle at the line in both lanes (so a queue at a light is compared with the light in both). Give-way and stop-sign holds are not seen, and the zip merge is not applied to the lane it might move to.
+
+### 12.2 Needed changes (the `requiredLane` hook)
+
+`requiredLane(vehicle)` is still null until ADV-03. When it returns a lane (tests stub `PhysicsEngine.requiredLaneOf`): a vehicle in that lane never changes (no change is worth leaving it for); a vehicle in another lane moves one lane at a time towards it, with **no incentive test and no bias**, only the safety criterion and the physical gaps, at every distance, not only near the line. **Urgency:** within 50 m of the line the safe braking limit rises from the type's `b_safe` towards 6 m/s² (`urgentBSafe`) at the line. **Deviation from the brief:** the brief says "`b_safe` reduced towards 1 m/s² within 50 m", but a lower `b_safe` is a *stricter* safety test, so it would make a needed change harder exactly when it is urgent. The brief's words are "the closer to the junction, the lower the safety threshold", and the intent that is read here is that the check relaxes. 6 m/s² is well under the 9 m/s² of a hard stop and is unsourced. **Slowing to find a gap:** if a needed change is within 50 m of the line and blocked, the vehicle brakes gently (`seekDecelFraction` of its comfortable braking, 0.5) while it is faster than 2 m/s, so the traffic in the lane passes it and a gap opens.
+
+### 12.3 One vehicle in two lanes during a change
+
+The CORE-05 list is intrusive, so a vehicle cannot be in two lists. As ADV-01 recommended: **at the start of a change the vehicle moves to the target lane's list, in its place by `progress`** (`occupancyInsertByProgress`, O(n) in that lane, once per change), `Vehicle.lane` becomes the target and `laneFrom` the lane it is leaving. `PhysicsEngine.changing` lists the vehicles in a change (a handful at a time). Everything that needs "the vehicles in a lane" then reads the list and `changing`:
+
+- **Followers in the target lane** see it as `ahead` in the list, as for any vehicle.
+- **Followers in the lane it is leaving** find it in `changing` (`changingLeader` in `findLeader`): the nearest changing vehicle with `laneFrom` equal to their lane that is ahead of them, if nearer than their own leader.
+- **The changing vehicle itself** follows the nearest vehicle ahead in both lanes: its list neighbour in the target lane, and the nearest vehicle ahead in the old lane (a walk of the old lane's list).
+- **Spawning, the entry guard and the leader search over a junction** use `rearInLane`: the end of the list, or a vehicle still changing out of that lane, whichever is further back. (Without it a vehicle that has just entered a road and moved lane left its old lane looking empty and a new vehicle was released into it. Found by the one-hour overlap test.)
+- **Neighbours for the incentive** (`neighboursIn`) count a vehicle changing out of a lane as still in it.
+- **The junction scans** read the lists, so a changing vehicle is seen in its target lane. Giving way is decided for the front vehicle of a lane as before.
+
+The change lasts `changeDuration` = 2 s (`laneT` runs 0 to 1). The drawn sideways position is `Vehicle.lanePosition`: a smooth step (3t² - 2t³) from `laneFrom` to `lane`, which the renderer feeds to the same lane-offset arithmetic as before (it is linear in the lane number, so a fraction works). The physics does not move the vehicle sideways: it counts as being in both lanes for the whole 2 s and in one lane after. At the end of the road the change is cut short (`leaveEdge` ends it), and the vehicle takes the next road from its target lane. A vehicle that starts a change is never within 5 m of the line, and a change started at speed finishes within about 2 s.
+
+### 12.4 Randomness, and the one-lane rule
+
+No random number is drawn: the decision is a function of the state, in vehicle order, so no stream moves and the same seed repeats. A road with one lane never enters any of this (`laneCount < 2` is skipped before anything is read), the new `Vehicle` fields have no effect on it, and the added terms in the step loop are skipped, so **one lane everywhere is bit-identical: the golden snapshot and the bench digest `7add7ff8` did not change.** The windowed metrics gain `laneChangesPerVehicle` only once a vehicle has changed lane, for the same reason (the bench digest hashes the metrics object).
+
+### 12.5 Measured (seeded)
+
+- 2 km road, 100 km/h, 1,500 veh/h, 5% heavy trucks (80 km/h cap), 30 min, seed 5: mean speed 21.4 m/s on one lane, 25.0 m/s on two lanes with lane changes, 24.4 m/s on two lanes with changes off (vehicles stay in the lane they spawn in, 861 changes with them on, about 1.1 per vehicle).
+- 2 km, 60 km/h, 2,800 veh/h, Cape Town mix, 15 min, seed 42: 561 changes with politeness 0 for everyone and 246 with politeness 1, about the same mean speed (13.5 and 13.6 m/s).
+- One hour at 3,000 veh/h on a two-lane 2 km road: no pair of vehicles in a lane (counting both lanes of a changing one) ever overlaps, and every list stays ordered.
+
+### 12.6 Not done
+
+Lane changes for a turn are in place but unused until ADV-03 fills in `requiredLane`. No cooperative or forced merging (a car does not make room for another), no lane changes at all on a road edited mid-run, no courtesy to vehicles in the junction ahead, no lane-specific vehicle types. The values marked unsourced above and `a_bias` are for ADV-07 to check against counted traffic.
+
+### 12.7 Two extra rules against flip-flopping (not in the paper)
+
+Found in the browser on `tests/fixtures/two-junctions.json` with the six Main Road roads at two lanes, the Cape Town mix and the default seed (10 minutes): 552 changes, 62 of them back into the lane just left within 4 s, 35 made below 2 m/s. Logging the cases showed two causes, both queues and slow leaders rather than the cooldown being too short:
+
+1. **Queue hopping.** On the approach to a light, each lane's queue is a few cars long and a stopped leader is a long way off. IDM's acceleration is very sensitive to the gap to a stopped or crawling leader, so one car's length of difference between the two queues is a gain well above `a_th` (0.1 m/s²). A car joins the shorter queue, which is then the longer one, and the next car, or the same car 3 s later, swaps back. 35 of the changes were made below 2 m/s, in standing queues.
+2. **Returning behind who it left.** A car pulls out of a lane because of a slow or stopped vehicle ahead in it. Three seconds later (the cooldown) that vehicle is still ahead, the car's new lane has a slower leader of its own, and the same criterion says go back, to the same slow vehicle, so the move achieved nothing. The paper has no memory between changes, and its equations are used as published; these two rules only decide when a change is allowed to be considered:
+
+- **No chosen change below `minChangeSpeed` = 2 m/s.** Needed changes (section 12.2) are not held by it.
+- **No chosen return to the lane just left until it has passed the vehicle it pulled out for.** At the start of a change the vehicle records the lane it leaves and its leader there (`returnLane`, `returnRef`, `returnEdge`). A chosen change back into that lane is not considered while that leader is still ahead of it (on the same road with a larger `progress`, or already on a later road) and still in the run, and not for more than `returnHoldMax` = 20 s (a cap so a vehicle that never moves cannot hold a car for ever; unsourced). It ends at once when the vehicle takes another road. If it had no vehicle ahead (a light or the end of the route was its leader), there is nothing to pass and there is no hold. Overtaking a truck is unaffected: the return to the kerb lane is exactly the change that waits until the truck is passed.
+
+Same run after: 429 changes, 1 return within 4 s on the same road (7 within 5 s counting cars that changed lane at the end of one road and again on the next, which are not returns), none below 2 m/s, 286 journeys (296 before), no overlaps, no gridlock. The ten fewer journeys is a few per cent and within what changes the run when the traffic shifts: the cars no longer hop to the shorter queue. `tests/sim/mobil.test.ts`, "no flip-flopping", keeps it: fewer than 2% of changes are a return to the previous lane within 5 s on the same road, none below 2 m/s, no overlap, no gridlock.

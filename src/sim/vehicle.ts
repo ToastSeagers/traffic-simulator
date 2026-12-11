@@ -45,6 +45,37 @@ export class Vehicle {
      * the network and carried on at each junction (lanes.ts); nothing changes it along a road yet.
      */
     lane = 0;
+    /**
+     * During a lane change (ADV-02) the lane it is leaving, or -1 when it is not changing. The
+     * vehicle sits in the list of `lane` (the target) from the start and counts as a vehicle in
+     * `laneFrom` as well until the change ends (design lanes.md section 12).
+     */
+    laneFrom = -1;
+    /** 0 to 1 through a change: the drawn sideways position runs from `laneFrom` to `lane`. */
+    laneT = 1;
+    /** Sim seconds of its last lane change (start), for the cooldown. */
+    lastLaneChange = -Infinity;
+    /** Sim seconds of its next lane-change evaluation; 0 until it is first looked at. */
+    nextLaneEval = 0;
+    /**
+     * The lane it last left and the vehicle that was ahead of it there (lanes.md section 12.7):
+     * a discretionary change back waits until that vehicle is passed. -1 / null when none.
+     */
+    returnLane = -1;
+    /** The road that `returnLane` and `returnRef` belong to. */
+    returnEdge: Edge | null = null;
+    returnRef: Vehicle | null = null;
+    /** Sim seconds when the hold above ends whatever happens. */
+    returnUntil = 0;
+    /** Lane changes made so far (metrics only). */
+    laneChanges = 0;
+    /**
+     * The most acceleration the no-undertaking rule allows (ADV-02), refreshed at each evaluation:
+     * Infinity unless a slower car in the lane to its right holds it back. Never read on a one-lane road.
+     */
+    passCap = Infinity;
+    /** True while a needed change is close and blocked: the vehicle slows to find a gap. */
+    seeking = false;
     /** The vehicle just ahead in the same lane, or null when it is the front-most (CORE-05). */
     ahead: Vehicle | null = null;
     /** The vehicle just behind in the same lane, or null when it is the last (CORE-05). */
@@ -111,6 +142,16 @@ export class Vehicle {
     stops = 0;
     /** True once it has reached 1.4 m/s since its last stop. */
     hasMoved = false;
+
+    /**
+     * Where it is drawn across the road, in lanes (a fraction between two lanes during a change):
+     * a smooth step from `laneFrom` to `lane` over `laneT`.
+     */
+    get lanePosition(): number {
+        if (this.laneFrom < 0) return this.lane;
+        const t = Math.min(1, Math.max(0, this.laneT));
+        return this.laneFrom + (this.lane - this.laneFrom) * (t * t * (3 - 2 * t));
+    }
 
     /** Sets the driver's desired-speed factor and the desired speed on the current road. */
     setSpeedFactor(factor: number): void {

@@ -444,7 +444,8 @@ export class Renderer {
         // A vehicle drives in its own lane (ADV-01): on a two-way road all lanes are on the left
         // of its own direction, lane 0 at the kerb.
         const lanes = vehicle.edge.laneCount;
-        const lane = Math.min(vehicle.lane, lanes - 1);
+        // Part way between two lanes during a change (ADV-02).
+        const lane = Math.min(vehicle.lanePosition, lanes - 1);
         const { x, y } = offsetLeftOfHeading(
             middle,
             pos.heading,
