@@ -361,6 +361,10 @@
  ],
  "OPS-02": [
   "done",
-  "Merged (task/OPS-02-deploy). scripts/deploy.mjs: FTPS (explicit, port 21) upload of only the files that changed, using a hash manifest on the server; index.html and .htaccess go last; --prune deletes only files it uploaded before. A real deploy runs tests and type check, needs a clean main that matches origin/main, and refuses a folder that looks like the main website (_next, wp-config.php, public_html, sitemap.xml). npm run deploy:dry builds and lists the plan without reading .env.local or connecting (35 files, 922 KB on 12 Dec). No deploy has been run: the first one needs Toast's FTP account and his go."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/75. scripts/deploy.mjs: FTPS (explicit, port 21) upload of only the files that changed, using a hash manifest on the server; index.html and .htaccess go last; --prune deletes only files it uploaded before. A real deploy runs tests and type check, needs a clean main that matches origin/main, and refuses a folder that looks like the main website (_next, wp-config.php, public_html, sitemap.xml). npm run deploy:dry builds and lists the plan without reading .env.local or connecting (35 files, 922 KB on 12 Dec). No deploy has been run: the first one needs Toast's FTP account and his go."
+ ],
+ "DOC-13": [
+  "done",
+  "Merged (task/DOC-13-docs-build). npm run build now also builds the user guide: scripts/build-docs.mjs turns docs/user/*.md into dist/docs/ (44 pages, about 415 KB) with a contents list, heading anchors, banners from status, print styles, light and dark, previous and next links and a small search; works without JavaScript. npm run docs builds only the guide; npm run docs:serve previews it at localhost:4174/docs/. Broken page links or bad front matter fail the build. Assets carry a content hash; .htaccess caches /docs/assets/ for a year."
  ]
 }
