@@ -194,6 +194,36 @@ export const DEFAULT_PARAMS = {
          * lane changes.
          */
         zipZone: 30,
+        /**
+         * Lane changing (ADV-02, MOBIL; design lanes.md section 12). Kesting, Treiber and Helbing
+         * (2007), Transportation Research Record 1999, table 1: threshold 0.1 m/s squared, safe
+         * braking 4 m/s squared, bias 0.3 m/s squared. The per-driver figures (politeness,
+         * threshold, safe braking) are on the vehicle type, not here.
+         */
+        mobil: {
+            /** s. How often a vehicle weighs up a change (brief), not every step. */
+            evalInterval: 0.5,
+            /** s. After a change a vehicle may not change again for this long (brief). */
+            cooldown: 3,
+            /** s. How long a change takes; the drawn sideways move follows it (brief: about 2 s). */
+            changeDuration: 2,
+            /** m/s squared. Bonus for the kerb lane and penalty for leaving it (Kesting 2007, table 1). */
+            bias: 0.3,
+            /** km/h. Below this a lane ahead counts as congested and the passing rule is off (Kesting 2007: 60). */
+            congestedKmh: 60,
+            /** Fraction of the limit. The congested speed is never above this share of the limit, so the rule still bites on a 50 or 60 km/h road. Unsourced. */
+            congestedLimitFraction: 0.5,
+            /** m. A change does not start nearer than this to the end of the road. Unsourced. */
+            minToLine: 5,
+            /** m. A needed change gets more urgent within this distance of the line (brief: 50). */
+            urgencyDistance: 50,
+            /** m/s squared. The braking a follower may be asked for at the line by a needed change. Unsourced, well under the 9 of a hard stop. */
+            urgentBSafe: 6,
+            /** Share of the comfortable braking a vehicle uses to slow while it looks for a gap. Unsourced. */
+            seekDecelFraction: 0.5,
+            /** m/s. A vehicle looking for a gap does not slow below this. Unsourced. */
+            seekMinSpeed: 2,
+        },
     },
     /** Limits for the trip rates a user can type. */
     demand: {

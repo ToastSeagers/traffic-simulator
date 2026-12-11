@@ -1,0 +1,242 @@
+/**
+ * Lane changing by MOBIL (ADV-02; design docs/design/lanes.md section 12). "Minimising Overall
+ * Braking Induced by Lane changes": Kesting, Treiber and Helbing (2007), "General lane-changing
+ * model MOBIL for car-following models", Transportation Research Record 1999, 86-94, sections 2.1
+ * to 2.3; Treiber and Kesting, Traffic Flow Dynamics (2013), chapter 13. Pure: it reads the
+ * network through a `FollowingContext` and changes nothing, so the engine applies the decision.
+ *
+ * The paper's "European" rules keep right and pass on the left. South Africa keeps left and
+ * passes on the right, so everything is mirrored: the default lane is lane 0 (the kerb, on the
+ * left) and the passing lane of lane k is lane k + 1. In the code a change "towards the kerb" is
+ * the paper's left-to-right change, and "away from the kerb" its right-to-left change.
+ *
+ *   safety     a~_n >= -b_safe                                            (paper eq. 2)
+ *   towards    a~_c(eur) - a_c + p (a~_o - a_o) > a_th - a_bias           (eq. 6, mirrored)
+ *   away       a~_c - a_c(eur) + p (a~_n - a_n) > a_th + a_bias           (eq. 7, mirrored)
+ *   passing    a(eur) = min(a_c, a~_c) if v_c > v_lead > v_crit, else a_c (eq. 5, mirrored)
+ *
+ * c is the changing vehicle, n the follower in the target lane, o the follower it leaves behind.
+ * A tilde is the value after the change. The passing rule keeps a faster vehicle in lane k from
+ * simply driving past a slower one in lane k + 1: it limits what it may do in lane k to what it
+ * would do following that slower vehicle (`passCap`, applied each step by the engine).
+ */
+import { findLeader, leaderAlongRoute } from './following';
+import type { FollowingContext, LeaderResult } from './following';
+import { calculateIDM } from './idm';
+import { DEFAULT_PARAMS } from './params';
+import type { Vehicle } from './vehicle';
+
+/** m. The smallest gap handed to IDM (the same floor the step loop uses). */
+const MIN_GAP = 0.01;
+
+/** What the evaluation of one vehicle decided. */
+export interface LaneEvaluation {
+    /** The lane to move into, or null for no change. */
+    lane: number | null;
+    /** True when the change is needed for the route (`requiredLane`), not chosen. */
+    mandatory: boolean;
+    /** True when a needed change is within the urgency distance and still blocked: slow and look for a gap. */
+    seeking: boolean;
+    /** The most acceleration the no-undertaking rule allows now (Infinity for none). */
+    passCap: number;
+}
+
+/** The vehicle just ahead of and just behind a position in one lane (a vehicle changing out counts). */
+interface Neighbours {
+    leader: Vehicle | null;
+    follower: Vehicle | null;
+}
+
+/** The vehicles in `lane` of `v`'s road just ahead of and just behind `v`, not counting `v`. */
+export function neighboursIn(ctx: FollowingContext, v: Vehicle, lane: number): Neighbours {
+    let leader: Vehicle | null = null;
+    let follower: Vehicle | null = null;
+    for (let w = ctx.occupancy(v.edge)?.[lane]?.first ?? null; w !== null; w = w.behind) {
+        if (w === v) continue;
+        if (w.progress > v.progress) leader = w;
+        else {
+            follower = w;
+            break;
+        }
+    }
+    // A vehicle changing out of this lane still takes up room in it.
+    for (const c of ctx.changing) {
+        if (c === v || c.edge !== v.edge || c.laneFrom !== lane) continue;
+        if (c.progress > v.progress) {
+            if (leader === null || c.progress < leader.progress) leader = c;
+        } else if (follower === null || c.progress > follower.progress) {
+            follower = c;
+        }
+    }
+    return { leader, follower };
+}
+
+/**
+ * The distance to a signal this vehicle would stop for, as a stopped obstacle (Infinity for none),
+ * so the lanes are compared with the same light in both. The same reading as the step loop's, but
+ * it decides nothing and remembers nothing.
+ */
+function lightGap(x: Vehicle, ctx: FollowingContext): number {
+    const toLine = ctx.edgeLength(x.edge) - x.progress;
+    if (toLine > DEFAULT_PARAMS.lookAhead || x.committed) return Infinity;
+    const state = ctx.lightState(x.edge, x.route[x.routeIndex + 1]);
+    if (state === 'green') return Infinity;
+    if (x.amberDecision === 'go') return Infinity;
+    if (state === 'red') return toLine;
+    // Amber: it stops if it can, as `decideOnAmber` says.
+    if (x.amberDecision === 'stop') return toLine;
+    const { amberDecel, restMargin } = DEFAULT_PARAMS.signal;
+    return (x.speed * x.speed) / (2 * amberDecel) <= toLine - restMargin ? toLine : Infinity;
+}
+
+/** IDM acceleration of `x` behind something `gap` metres ahead moving at `speed`, with the light counted. */
+function accel(x: Vehicle, ctx: FollowingContext, gap: number, speed: number): number {
+    const light = lightGap(x, ctx);
+    if (light < gap) return calculateIDM(x, Math.max(light, MIN_GAP), 0);
+    return calculateIDM(x, Math.max(gap, MIN_GAP), speed);
+}
+
+/** The acceleration `x` has now, from the leader it really has. */
+function currentAccel(x: Vehicle, ctx: FollowingContext): number {
+    const lead = findLeader(x, ctx, DEFAULT_PARAMS.lookAhead);
+    return accel(x, ctx, lead.gap, lead.speed);
+}
+
+/** m/s. Below this speed a lane ahead counts as congested and the passing rule does not apply. */
+function congestedSpeed(v: Vehicle): number {
+    const { congestedKmh, congestedLimitFraction } = DEFAULT_PARAMS.lanes.mobil;
+    return Math.min(congestedKmh / 3.6, (v.edge.speedLimit / 3.6) * congestedLimitFraction);
+}
+
+/** What `v` would have as the first vehicle ahead of it in `lane`: a vehicle on this road, else along the route. */
+function leaderInLane(
+    v: Vehicle,
+    lane: number,
+    leader: Vehicle | null,
+    ctx: FollowingContext
+): LeaderResult {
+    if (leader) {
+        return {
+            gap: leader.progress - leader.length - v.progress,
+            speed: leader.speed,
+            kind: 'vehicle',
+            vehicle: leader,
+        };
+    }
+    return leaderAlongRoute(v, ctx, DEFAULT_PARAMS.lookAhead, lane);
+}
+
+/**
+ * Weighs up a lane change for `v` (call it every `evalInterval` seconds, once the cooldown is
+ * over). Discretionary changes follow the incentive criterion above; if `requiredLane` is set the
+ * choice is replaced by a needed change towards it, which needs only the safety criterion, with a
+ * higher safe braking limit the nearer the line (urgency).
+ * @param v The vehicle, on a road with more than one lane and not already changing.
+ * @param ctx Network and signal lookups (`changing` included).
+ * @param required The lane its route needs it in, or null for any (`requiredLane` in lanes.ts).
+ * @param allowChange False during the cooldown: only the passing-rule cap is worked out.
+ */
+export function evaluateLaneChange(
+    v: Vehicle,
+    ctx: FollowingContext,
+    required: number | null,
+    allowChange = true
+): LaneEvaluation {
+    const mobil = DEFAULT_PARAMS.lanes.mobil;
+    const { p, deltaAth, bSafe } = v.type.mobil;
+    const lanes = v.edge.laneCount;
+    const toLine = ctx.edgeLength(v.edge) - v.progress;
+    const vCrit = congestedSpeed(v);
+
+    const lead = findLeader(v, ctx, DEFAULT_PARAMS.lookAhead);
+    const aC = accel(v, ctx, lead.gap, lead.speed);
+    const here = neighboursIn(ctx, v, v.lane);
+    const o = here.follower;
+    // The old follower: what it has now, and what it would have with c's leader in front of it.
+    let dO = 0;
+    if (o) {
+        const gapToC = v.progress - v.length - o.progress;
+        const gapToLead = lead.gap + (v.progress - o.progress);
+        const before = accel(o, ctx, gapToC, v.speed);
+        const after = accel(o, ctx, gapToLead, lead.speed);
+        dO = after - before;
+    }
+
+    // What lies in each lane next to it, and the no-undertaking cap from the lane away from the kerb.
+    let passCap = Infinity;
+    let bestLane: number | null = null;
+    let bestMargin = 0;
+    let seeking = false;
+    const mandatoryLane =
+        required !== null && required !== v.lane ? v.lane + Math.sign(required - v.lane) : null;
+    const urgency =
+        required === null ? 0 : Math.min(1, Math.max(0, 1 - toLine / mobil.urgencyDistance));
+    const safeBraking =
+        mandatoryLane === null ? bSafe : bSafe + Math.max(0, mobil.urgentBSafe - bSafe) * urgency;
+
+    for (const target of [v.lane - 1, v.lane + 1]) {
+        if (target < 0 || target >= lanes) continue;
+        const away = target > v.lane; // away from the kerb
+        const next = neighboursIn(ctx, v, target);
+        const ahead = leaderInLane(v, target, next.leader, ctx);
+        const aNew = accel(v, ctx, ahead.gap, ahead.speed);
+
+        // The passing rule on lane k (the kerb side of the pair) caps what it may do there.
+        if (away) {
+            const slower = next.leader !== null && v.speed > ahead.speed && ahead.speed > vCrit;
+            if (slower && aNew < aC) passCap = aNew;
+        }
+
+        // In the lane its route needs it in, it stays: no change is worth leaving it for.
+        if (required === v.lane) continue;
+        const discretionary = mandatoryLane === null;
+        if (!discretionary && target !== mandatoryLane) continue;
+
+        // Physical room: a gap each side of at least s0 plus half this vehicle's length.
+        const n = next.follower;
+        const gapN = n ? v.progress - v.length - n.progress : Infinity;
+        const room =
+            ahead.gap > v.s0 + 0.5 * v.length && (n === null || gapN > n.s0 + 0.5 * v.length);
+        // Safety (eq. 2): the new follower, with v now its leader, brakes no harder than the limit.
+        let safe = room;
+        let dN = 0;
+        if (safe && n) {
+            const after = accel(n, ctx, gapN, v.speed);
+            if (after < -safeBraking) safe = false;
+            else dN = after - currentAccel(n, ctx);
+        }
+        if (!safe) {
+            if (!discretionary && toLine < mobil.urgencyDistance) seeking = true;
+            continue;
+        }
+        if (!discretionary) {
+            bestLane = target;
+            bestMargin = Infinity;
+            continue;
+        }
+
+        let margin: number;
+        if (away) {
+            // Eq. 7: it gains in the new lane; it weighs only the follower it would get in front of.
+            const passing = next.leader !== null && v.speed > ahead.speed && ahead.speed > vCrit;
+            const aEur = passing ? Math.min(aC, aNew) : aC;
+            margin = aNew - aEur + p * dN - (deltaAth + mobil.bias);
+        } else {
+            // Eq. 6: it never gains from a faster kerb lane while it is faster than the car it follows.
+            const passing = lead.vehicle !== null && v.speed > lead.speed && lead.speed > vCrit;
+            const aEur = passing ? Math.min(aNew, aC) : aNew;
+            margin = aEur - aC + p * dO - (deltaAth - mobil.bias);
+        }
+        if (margin > bestMargin) {
+            bestMargin = margin;
+            bestLane = target;
+        }
+    }
+    if (!allowChange) bestLane = null;
+    return {
+        lane: bestLane,
+        mandatory: mandatoryLane !== null && bestLane !== null,
+        seeking: mandatoryLane !== null && bestLane === null && seeking,
+        passCap,
+    };
+}

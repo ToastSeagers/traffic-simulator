@@ -135,6 +135,12 @@ export interface SimMetrics {
         /** s, completedAt - enteredAt. */
         meanTravelTimeInNetwork: number | null;
         stopsPerVehicle: number | null;
+        /**
+         * Lane changes per finished vehicle (ADV-02). Left out altogether until a vehicle has
+         * changed lane, so a map with one lane everywhere has exactly the figures it had before
+         * (the bench digest hashes this object).
+         */
+        laneChangesPerVehicle?: number | null;
         /** m/s */
         meanSpeed: number | null;
         /** s, mean delay over every vehicle served at every approach. */
@@ -240,6 +246,7 @@ export class MetricsCollector {
     private travelSum = 0;
     private travelNetSum = 0;
     private stopsSum = 0;
+    private laneChangesSum = 0;
     private distance = 0;
     private vehicleSeconds = 0;
     private delaySum = 0;
@@ -275,7 +282,7 @@ export class MetricsCollector {
         this.syncedJunctions = null;
         this.generated = this.entered = this.completed = 0;
         this.wGenerated = this.wEntered = this.wCompleted = 0;
-        this.travelSum = this.travelNetSum = this.stopsSum = 0;
+        this.travelSum = this.travelNetSum = this.stopsSum = this.laneChangesSum = 0;
         this.distance = this.vehicleSeconds = 0;
         this.delaySum = this.served = 0;
         this.exitCounts.clear();
@@ -401,6 +408,7 @@ export class MetricsCollector {
         sums.travelSum += t - v.generatedAt;
         this.travelNetSum += t - v.enteredAt;
         this.stopsSum += v.stops;
+        this.laneChangesSum += v.laneChanges;
         this.exitCounts.set(destinationId, (this.exitCounts.get(destinationId) ?? 0) + 1);
     }
 
@@ -605,6 +613,9 @@ export class MetricsCollector {
                 meanTravelTime: mean(this.travelSum, this.wCompleted),
                 meanTravelTimeInNetwork: mean(this.travelNetSum, this.wCompleted),
                 stopsPerVehicle: mean(this.stopsSum, this.wCompleted),
+                ...(this.laneChangesSum > 0
+                    ? { laneChangesPerVehicle: mean(this.laneChangesSum, this.wCompleted) }
+                    : {}),
                 meanSpeed: mean(this.distance, this.vehicleSeconds),
                 meanDelay: mean(this.delaySum, this.served),
                 throughputPerHour: perHour(this.wCompleted),
