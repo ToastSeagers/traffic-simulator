@@ -24,7 +24,7 @@ npm run dev
 ## Folder layout
 
 - `index.html`, `index.css`: the page and its styles
-- `src/`: the simulator in plain JavaScript modules (`engine.js` starts the app)
+- `src/`: the simulator in TypeScript modules (`engine.ts` starts the app)
 - `public/`: files copied as they are into the build, including `help.md`
 - `examples/`: sample maps you can import (see `examples/README.md`)
 - `tests/fixtures/`: small maps for tests
