@@ -35,8 +35,9 @@ export function resultRows(metrics: SimMetrics): [string, string][] {
 /** The line shown once a run is done: how much was simulated and how fast. */
 export function summaryLine(result: RunResult, realSeconds: number): string {
     const rate = realSeconds > 0 ? Math.round(result.simSeconds / realSeconds) : 0;
-    const speed = rate > 0 ? `, ${rate} times faster than real time` : '';
-    return `Run ${result.seed}: ${formatDuration(result.simSeconds)} simulated in ${formatDuration(realSeconds)}${speed}. Figures cover the whole run, warm-up included.`;
+    const speed = rate > 0 ? `, ${rate.toLocaleString('en-ZA')} times faster than real time` : '';
+    const took = realSeconds < 1 ? 'under a second' : formatDuration(realSeconds);
+    return `Run ${result.seed}: ${formatDuration(result.simSeconds)} simulated in ${took}${speed}. Figures cover the whole run, warm-up included.`;
 }
 
 /**
