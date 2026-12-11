@@ -14,6 +14,8 @@ export type {
     TypeMetrics,
 } from './metrics';
 export {
+    BAY_OFFSET_LANES,
+    DEFAULT_STOP_CHANCE,
     DWELL_LIMITS,
     MAX_STOPS_PER_ROAD,
     STOP_KINDS,
@@ -93,7 +95,7 @@ export {
     OSM_ATTRIBUTION,
     OSM_LICENSE,
 } from './graph';
-export { positionAlongEdge } from './geometry';
+export { cachedEdgeLength, distanceAlongEdge, positionAlongEdge } from './geometry';
 export { HIGHWAY_CLASSES } from './types';
 export type { ChangeReason } from './graph';
 export {

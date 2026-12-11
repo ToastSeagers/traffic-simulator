@@ -3,7 +3,6 @@ import type { Rng } from './rng';
 import { stopKindOfType } from './stops';
 import type { StopKind, StopState } from './stops';
 import type { CurveLimit } from './turns';
-import { DEFAULT_PARAMS } from './params';
 import { CAR, desiredSpeed } from './vehicleTypes';
 import type { VehicleType } from './vehicleTypes';
 
@@ -169,7 +168,7 @@ export class Vehicle {
     stopRng: Rng | null = null;
     /** True while it stands in a bay beside the lane: it is in no lane list and nobody follows it. */
     bayed = false;
-    /** 0 in the lane, 1 in the bay: the drawn sideways position (drawn only). */
+    /** 0 in the lane, 1 in the bay: how far it has moved towards the kerb, in bay widths (drawn only). */
     bayT = 0;
     /**
      * Metres to the obstacle a stop puts in front of it this step, or Infinity (set by
@@ -184,11 +183,9 @@ export class Vehicle {
      * a smooth step from `laneFrom` to `lane` over `laneT`.
      */
     get lanePosition(): number {
-        // In a bay it sits beside the kerb lane: one lane width towards the kerb at bayT = 1.
-        const bay = this.bayT === 0 ? 0 : this.bayT * DEFAULT_PARAMS.stops.bayOffsetLanes;
-        if (this.laneFrom < 0) return this.lane - bay;
+        if (this.laneFrom < 0) return this.lane;
         const t = Math.min(1, Math.max(0, this.laneT));
-        return this.laneFrom + (this.lane - this.laneFrom) * (t * t * (3 - 2 * t)) - bay;
+        return this.laneFrom + (this.lane - this.laneFrom) * (t * t * (3 - 2 * t));
     }
 
     /** Sets the driver's desired-speed factor and the desired speed on the current road. */

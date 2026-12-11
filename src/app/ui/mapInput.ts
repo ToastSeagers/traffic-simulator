@@ -1,5 +1,5 @@
 import type { Edge, Graph, LatLng, Node } from '../../sim';
-import { controlSegmentMidpoint } from '../../sim';
+import { controlSegmentMidpoint, distanceAlongEdge } from '../../sim';
 import type { MapManager } from '../map';
 import type { ControlPointHit, Renderer } from '../renderer';
 import { pairedBendIndex } from './curveGeometry';
@@ -7,6 +7,7 @@ import type { DrawTarget } from './drawSnap';
 import { describeRoad, nodeName } from './names';
 import type { SelectionModel } from './selection';
 import { showMessage } from './status';
+import { addStop } from './stopsPanel';
 
 /** A double-click this soon after a "+" handle made a point is the same gesture, not a removal. */
 const HANDLE_DOUBLE_CLICK_MS = 500;
@@ -14,7 +15,7 @@ const HANDLE_DOUBLE_CLICK_MS = 500;
 /** The editor's current mode and tool. UIManager changes it; the map input only reads it. */
 export interface EditorState {
     mode: 'edit' | 'sim';
-    editSubMode: 'select' | 'draw';
+    editSubMode: 'select' | 'draw' | 'stop';
 }
 
 /**
@@ -87,11 +88,34 @@ export class MapInput {
 
         if (this.state.editSubMode === 'select') {
             this.selectAt(this.renderer.findNodeAt(lat, lng), lat, lng);
+        } else if (this.state.editSubMode === 'stop') {
+            this.stopAt(lat, lng);
         } else {
             this.lastPointer = { lat, lng };
             this.drawAt(this.renderer.pickDrawTarget(lat, lng), lat, lng);
             this.refreshPreview();
         }
+    }
+
+    /** One click in the Add stop tool: puts a taxi stop on the road under the pointer (ADV-05). One undo step. */
+    private stopAt(lat: number, lng: number): void {
+        const edge = this.renderer.findEdgeAt(lat, lng);
+        if (!edge) {
+            showMessage('Click on a road to put a stop on it.');
+            return;
+        }
+        const edit = addStop(edge, distanceAlongEdge(edge, lat, lng));
+        if (edit === null) return;
+        if ('refused' in edit) {
+            showMessage(edit.refused, 'error');
+            return;
+        }
+        this.graph.notifyChanged();
+        this.selection.selectEdge(edge);
+        showMessage(
+            `Saved: ${edit.what}. Change it in the panel, or click the road again for another.`
+        );
+        this.renderer.draw();
     }
 
     private selectAt(clickedNode: Node | null, lat: number, lng: number): void {

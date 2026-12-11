@@ -56,6 +56,7 @@ export class UIManager {
     private readonly simTools = byId('sim-tools');
     private readonly btnToolSelect = byId<HTMLButtonElement>('btn-tool-select');
     private readonly btnToolDraw = byId<HTMLButtonElement>('btn-tool-draw');
+    private readonly btnToolStop = byId<HTMLButtonElement>('btn-tool-stop');
     private readonly btnUndo = byId<HTMLButtonElement>('btn-undo');
     private readonly btnRedo = byId<HTMLButtonElement>('btn-redo');
     private readonly toolInstruction = byId('tool-instruction');
@@ -183,6 +184,7 @@ export class UIManager {
         this.btnSimMode.addEventListener('click', () => this.setMode('sim'));
         this.btnToolSelect.addEventListener('click', () => this.setEditSubMode('select'));
         this.btnToolDraw.addEventListener('click', () => this.setEditSubMode('draw'));
+        this.btnToolStop.addEventListener('click', () => this.setEditSubMode('stop'));
 
         this.btnRemovePoint.addEventListener('click', () =>
             this.mapInput.removeSelectedBendPoint()
@@ -386,16 +388,22 @@ export class UIManager {
         }
     }
 
-    private setEditSubMode(subMode: 'select' | 'draw'): void {
+    private setEditSubMode(subMode: 'select' | 'draw' | 'stop'): void {
         this.state.editSubMode = subMode;
         const selecting = subMode === 'select';
-        this.btnToolSelect.classList.toggle('active', selecting);
-        this.btnToolDraw.classList.toggle('active', !selecting);
-        this.btnToolSelect.setAttribute('aria-pressed', String(selecting));
-        this.btnToolDraw.setAttribute('aria-pressed', String(!selecting));
-        this.toolInstruction.textContent = selecting ? TOOL_HINTS.select : TOOL_HINTS.draw;
-        if (selecting) this.selection.setDrawingStart(null);
-        else this.selection.clear();
+        const tools: [HTMLButtonElement, string][] = [
+            [this.btnToolSelect, 'select'],
+            [this.btnToolDraw, 'draw'],
+            [this.btnToolStop, 'stop'],
+        ];
+        for (const [button, name] of tools) {
+            button.classList.toggle('active', subMode === name);
+            button.setAttribute('aria-pressed', String(subMode === name));
+        }
+        this.toolInstruction.textContent = TOOL_HINTS[subMode];
+        // Drawing, and the stop tool in the middle of a road, start from a clean slate.
+        this.selection.setDrawingStart(null);
+        if (!selecting) this.selection.clear();
     }
 
     /**

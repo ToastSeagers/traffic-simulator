@@ -58,6 +58,15 @@ export function defaultStopSettings(): StopSettings {
     };
 }
 
+/** Lanes. How far a vehicle in a bay sits from the centre of the kerb lane, towards the kerb (drawn only). */
+export const BAY_OFFSET_LANES = DEFAULT_PARAMS.stops.bayOffsetLanes;
+
+/** The chance a vehicle stops at a stop of each kind when the stop has no chance of its own. */
+export const DEFAULT_STOP_CHANCE: Record<StopKind, number> = {
+    taxi: DEFAULT_PARAMS.stops.pStopTaxi,
+    bus: DEFAULT_PARAMS.stops.pStopBus,
+};
+
 /** Most stops on one road: a sanity limit for files and the editor. */
 export const MAX_STOPS_PER_ROAD = 40;
 

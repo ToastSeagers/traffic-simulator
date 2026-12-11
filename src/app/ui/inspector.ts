@@ -7,6 +7,7 @@ import type { Renderer } from '../renderer';
 import { clearFieldErrors, readSnapped } from './fields';
 import { describeNode, describeRoad, nodeName } from './names';
 import { editLaneArrows, renderLaneArrows } from './laneArrows';
+import { editStops, renderStops } from './stopsPanel';
 import { editPlan, renderPhaseInputs } from './phases';
 import type { SelectionModel } from './selection';
 import { shortcutText } from './shortcuts';
@@ -44,6 +45,7 @@ export class Inspector {
     private readonly edgeLanesBack = byId<HTMLSelectElement>('edge-lanes-back');
     private readonly edgeLanesBackRow = byId('edge-lanes-back-row');
     private readonly edgeArrows = byId('edge-arrows');
+    private readonly edgeStops = byId('edge-stops');
 
     constructor(
         private readonly graph: Graph,
@@ -71,6 +73,9 @@ export class Inspector {
         });
         this.edgeArrows.addEventListener('click', (e) => {
             if (e.target instanceof HTMLButtonElement) this.applyArrows(e.target);
+        });
+        this.edgeStops.addEventListener('click', (e) => {
+            if (e.target instanceof HTMLButtonElement) this.applyStops(e.target);
         });
         this.bansBox.addEventListener('click', (e) => {
             if (e.target instanceof HTMLButtonElement) this.applyBans(e.target);
@@ -105,6 +110,7 @@ export class Inspector {
             this.speedLimit.value = String(edge.speedLimit);
             this.edgeDirection.value = edge.pairedEdgeId ? 'two-way' : 'one-way';
             this.renderLanes(edge);
+            renderStops(this.edgeStops, edge);
             this.edgeControls.classList.remove('hidden');
             this.nodeControls.classList.add('hidden');
         } else {
@@ -232,7 +238,9 @@ export class Inspector {
     private onEdgeFieldChange(target: EventTarget | null): void {
         const edge = this.selection.edge;
         if (!edge) return;
-        if (target === this.speedLimit) this.applySpeed(edge);
+        if (target instanceof HTMLElement && this.edgeStops.contains(target)) {
+            if (!(target instanceof HTMLButtonElement)) this.applyStops(target);
+        } else if (target === this.speedLimit) this.applySpeed(edge);
         else if (target === this.edgeDirection) this.applyDirection(edge);
         else if (target === this.edgeLanes) this.applyLanes(edge, this.edgeLanes);
         else if (target === this.edgeLanesBack) {
@@ -259,6 +267,20 @@ export class Inspector {
     private renderArrows(edge: Edge): void {
         renderLaneArrows(this.edgeArrows, edge);
         this.edgeArrows.classList.toggle('hidden', edge.laneCount < 2);
+    }
+
+    /** A field changed or Delete was pressed in the list of stops on the road (ADV-05). One undo step. */
+    private applyStops(target: HTMLElement): void {
+        const edge = this.selection.edge;
+        if (!edge) return;
+        const edit = editStops(edge, target);
+        if (edit === null) return;
+        if ('refused' in edit) {
+            showMessage(edit.refused, 'error');
+            return;
+        }
+        this.commit(edit.what);
+        renderStops(this.edgeStops, edge);
     }
 
     /** A click in the arrow picker. One undo step. */
