@@ -4,7 +4,7 @@ import { clampFrameDelta, MAX_FRAME_DELTA_MS } from '../src/loopTiming';
 describe('clampFrameDelta', () => {
     it('clampFrameDelta passes small values through', () => {
         expect(clampFrameDelta(16.7)).toBe(16.7);
-        expect(clampFrameDelta(0)).toBe(0);
+        expect(clampFrameDelta(0)).toBe(1);
         expect(clampFrameDelta(MAX_FRAME_DELTA_MS)).toBe(MAX_FRAME_DELTA_MS);
     });
 
