@@ -128,14 +128,9 @@ export class Renderer {
         const vLength = vehicle.length; // meters
         const vWidth = 2; // meters
         
-        // Convert heading from map (lat/lng math) to canvas. 
-        // Leaflet Y is inverted relative to math Y, canvas Y is inverted too. 
-        // We'll draw a generic box for now and rotate.
-        
         this.ctx.save();
         this.ctx.translate(x, y);
-        // Map heading is atan2(lat, lng). Lat is North (up). On canvas, Y goes down.
-        // We might need to adjust the angle. Let's start with a basic negative rotation.
+        // heading is counter-clockwise from east (see geo.js); canvas rotation is clockwise.
         this.ctx.rotate(-pos.heading);
         
         this.ctx.fillStyle = '#ff5722'; // Orange car

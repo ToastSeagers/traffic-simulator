@@ -1,18 +1,4 @@
-// Haversine formula to calculate distance in metres between two lat/lng points
-function getDistanceInMetres(lat1, lon1, lat2, lon2) {
-    const R = 6371e3; // metres
-    const φ1 = lat1 * Math.PI/180;
-    const φ2 = lat2 * Math.PI/180;
-    const Δφ = (lat2-lat1) * Math.PI/180;
-    const Δλ = (lon2-lon1) * Math.PI/180;
-
-    const a = Math.sin(Δφ/2) * Math.sin(Δφ/2) +
-              Math.cos(φ1) * Math.cos(φ2) *
-              Math.sin(Δλ/2) * Math.sin(Δλ/2);
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
-
-    return R * c;
-}
+import { getDistanceInMetres, bearingRadians } from './geo.js';
 
 export class PhysicsEngine {
     constructor(trafficLights) {
@@ -82,7 +68,7 @@ export class PhysicsEngine {
                     lat: p1.lat + (p2.lat - p1.lat) * ratio,
                     lng: p1.lng + (p2.lng - p1.lng) * ratio,
                     // calculate heading
-                    heading: Math.atan2(p2.lat - p1.lat, p2.lng - p1.lng)
+                    heading: bearingRadians(p1.lat, p1.lng, p2.lat, p2.lng)
                 };
             }
             remainingProgress -= segDist;
@@ -94,7 +80,7 @@ export class PhysicsEngine {
         return {
             lat: lastP.lat,
             lng: lastP.lng,
-            heading: Math.atan2(lastP.lat - prevP.lat, lastP.lng - prevP.lng)
+            heading: bearingRadians(prevP.lat, prevP.lng, lastP.lat, lastP.lng)
         };
     }
 

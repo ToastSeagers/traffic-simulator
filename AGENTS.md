@@ -20,7 +20,7 @@ Live at https://traffic.seagers.co.za. Owner: Toast Seagers, who directs the wor
 | Layer | Technology |
 |---|---|
 | Language | Vanilla JavaScript, ES modules (TypeScript is planned: REPO-05) |
-| Rendering | HTML5 Canvas drawn over a Leaflet 1.9.4 map (OpenStreetMap tiles) |
+| Rendering | HTML5 Canvas drawn over a Leaflet 1.9.4 map (OpenStreetMap tiles). Leaflet comes from npm and Vite bundles it, not a CDN (REPO-06) |
 | Build | Vite 8 (`vite.config.js`) |
 | Tests | Vitest 5, `node` environment |
 | Hosting | 1-grid shared hosting, static files |
@@ -29,7 +29,7 @@ No UI framework, no backend. Keep it that way unless a task says otherwise.
 
 ## Commands
 
-Run from the repo root. Needs Node.js 22.12 or newer.
+Run from the repo root. Needs Node.js 22.12 or newer in the 22 line, or Node.js 24 (see `engines` in `package.json`).
 
 | Command | What it does |
 |---|---|
@@ -56,7 +56,10 @@ src/                      the simulator (plain JS modules)
   graph.js                Graph, Node, Edge; JSON save and load; MapFileError
   physics.js              IDM car-following, spawning, entry queues, routing choice, metrics
   trafficLights.js        signal controllers and phase grouping
-public/                   copied as is into the build (includes help.md)
+  geo.js                  bearings (latitude-corrected, radians anticlockwise from east) and distances in metres
+  loopTiming.js           frame-time clamp (100 ms)
+  validate.js             limits for typed numbers and the editor fields
+public/                   copied as is into the build (includes help.md, the in-app Help text)
 examples/                 sample maps to import (kenilworth-murray-road.json)
 tests/                    Vitest tests; fixtures/ holds small maps; __snapshots__/ holds the golden snapshot
 docs/handoff/, docs/review/   the plan (see above)
@@ -67,7 +70,7 @@ REPO-05 (TypeScript) and REPO-09 (split the simulation from the UI into `src/sim
 ## Architecture rules
 
 1. **Separation of concerns by module** (table above). Canvas code stays in `renderer.js`, DOM code in `ui.js` and `engine.js`, maths in `physics.js` and `trafficLights.js`.
-2. **Target: the simulation runs independently of the frame rate.** Today the loop passes the raw frame time to the physics (no fixed step, no limit), so results depend on how fast the browser draws. CORE-02 adds a fixed time step and BUG-09 a stopgap limit. Do not add new code that depends on the frame time.
+2. **Target: the simulation runs independently of the frame rate.** Today the loop passes the frame time to the physics, capped at 100 ms by `clampFrameDelta` in `src/loopTiming.js` (the BUG-09 stopgap). There is no fixed step, so results still depend on how fast the browser draws. CORE-02 adds the fixed time step. Do not add new code that depends on the frame time.
 3. **No new objects in the render loop.** Pre-calculate complex maths. Use object pooling for vehicles if counts pass about 1000 (not done yet).
 4. **The road network is a directed graph.** Nodes are intersections, edges are road segments. A two-way road is two edges linked by `pairedEdgeId`.
 5. **Target: the simulation core is free of the DOM.** Once REPO-09 lands, nothing in `src/sim/` touches `document`, Leaflet, `performance.now()` or bare `Math.random()`. Time comes from the sim clock, randomness from the seeded generator. Today `physics.js` still uses `performance.now()` and `Math.random()`: do not add more.
@@ -76,11 +79,11 @@ REPO-05 (TypeScript) and REPO-09 (split the simulation from the UI into `src/sim
 
 A saved map is JSON written by `Graph.toJSON()` and read by `Graph.fromJSON()`:
 
-- `version` (currently `1`), `nodes`, `edges`, `nodeCounter`, `edgeCounter`, and an optional `view` (`lat`, `lng`, `zoom`, the saved map view; `Graph` only carries it, the UI reads and writes it).
-- Node: `id`, `lat`, `lng`, `name`, `type`, `inflowRate` (vehicles per minute, 0 to 100), `phaseTimings` (seconds per phase, default `[15,15,15,15]`).
+- `version` (currently `2`, `MAP_FILE_VERSION` in `graph.js`), `nodes`, `edges`, `nodeCounter`, `edgeCounter`, and an optional `view` (`lat`, `lng`, `zoom`, the saved map view; `Graph` only carries it, the UI reads and writes it).
+- Node: `id`, `lat`, `lng`, `name`, `type`, `inflowRate` (vehicles per minute, 0 to 100), `phaseTimings` (an object `{ [incomingEdgeId]: seconds }`, 5 to 120 s per road, default 15 s; BUG-08). A phase uses the value of its first road. Keyed by road, so timings survive roads being added or removed.
 - Node `type` is one of `none`, `traffic_light`, `stop_sign`, `inflow_outflow`.
 - Edge: `id`, `startNodeId`, `endNodeId`, `speedLimit` (km/h), `controlPoints` (bend points), `pairedEdgeId`.
-- `fromJSON` validates everything first and only then replaces the map. A bad file throws `MapFileError` (message safe to show to the user) and leaves the current map untouched. Problems it can repair are returned as warnings.
+- `fromJSON` validates everything first and only then replaces the map. A bad file throws `MapFileError` (message safe to show to the user) and leaves the current map untouched. Problems it can repair are returned as `{ warnings }`. Version 1 files (phase timings as a positional array per node) are converted on load.
 - **Saved maps keep loading.** Never break an existing map file. If the format changes, bump `version` and convert older files on load.
 
 ## What the simulation does today (and does not)
@@ -113,7 +116,13 @@ A saved map is JSON written by `Graph.toJSON()` and read by `Graph.fromJSON()`:
 
 ## UI and design work
 
-Any task that changes how something looks or is laid out (editor, panels, dashboard, charts, help pages, icons, share images) **starts by invoking the `frontend-design:frontend-design` skill** (ground rule 12 in `docs/handoff/00-README.md`). Write the short design plan first. Until UX-11 sets a visual direction, keep to the current look and make no theme-wide changes. Docs move with the code: a user-visible change updates `public/help.md` in the same branch.
+Any task that changes how something looks or is laid out (editor, panels, dashboard, charts, help pages, icons, share images) **starts by invoking the `frontend-design:frontend-design` skill** (ground rule 12 in `docs/handoff/00-README.md`). Write the short design plan first. Until UX-11 sets a visual direction, keep to the current look and make no theme-wide changes. Docs move with the code: see Documentation below.
+
+## Documentation
+
+Any change a user can see, or that changes what a number means, must update `docs/user/` in the same pull request: the reference page, the guide page, `docs/user/whats-new.md`, the page's `applies_to` and `last_verified`, its `_sources.json` entry, and any `<!-- verified: ... -->` comment whose line changed. If a limit is fixed, update the limits page and its `status`. If you add a feature that is not documented yet, add the page or mark it `planned`. Use plain words, South African English and no em-dashes. If nothing user-visible changed, say so in the pull request. `.github/pull_request_template.md` has the checklist.
+
+`docs/user/` is not set up yet (DOC-01, the documentation plan, waits on Toast's decision), so `whats-new.md` is the only page for now. The in-app Help text in `public/help.md` is updated in the same branch.
 
 ## Git and secrets
 
