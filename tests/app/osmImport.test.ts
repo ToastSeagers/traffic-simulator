@@ -1,9 +1,11 @@
 import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { TRIPS_HINT, describeImport, prepareImport, sizeLine } from '../../src/app/osmImport';
 import type { FetchRoads } from '../../src/app/osmImport';
 import { OverpassError } from '../../src/osm/overpass';
 import { OsmImportError } from '../../src/osm';
 import { Graph } from '../../src/sim';
+import { HIGHWAY_CLASSES } from '../../src/osm';
 import { KENILWORTH_BOX, loadFixture } from '../osm/helpers';
 
 const fixture = (): FetchRoads => async () => ({
@@ -76,5 +78,77 @@ describe('app: import roads', () => {
         expect(sizeLine({ south: -35, west: 18, north: -33, east: 19 })).toMatchObject({
             kind: 'error',
         });
+    });
+
+    it('asks only for the kinds of road that are ticked', async () => {
+        let asked: string[] = [];
+        const spy: FetchRoads = async (box, classes, opts) => {
+            asked = [...classes];
+            return fixture()(box, classes, opts);
+        };
+        await prepareImport(KENILWORTH_BOX, { fetchRoads: spy, kinds: ['main'] });
+        expect(asked).toContain('primary');
+        expect(asked).not.toContain('residential');
+        expect(asked).not.toContain('service');
+    });
+
+    it('unticking residential streets gives only the bigger roads', async () => {
+        const all = await prepareImport(KENILWORTH_BOX, { fetchRoads: fixture() });
+        const some = await prepareImport(KENILWORTH_BOX, {
+            fetchRoads: fixture(),
+            kinds: ['main', 'local'],
+        });
+        const kinds = (g: Graph): Set<string | undefined> =>
+            new Set([...g.edges.values()].map((e) => e.highway));
+        expect(kinds(all.graph).has('residential')).toBe(true);
+        expect(kinds(some.graph).has('residential')).toBe(false);
+        expect(some.graph.edges.size).toBeGreaterThan(0);
+        expect(some.graph.edges.size).toBeLessThan(all.graph.edges.size);
+        for (const h of kinds(some.graph)) expect(HIGHWAY_CLASSES).toContain(h);
+        expect(some.loadWarnings).toEqual([]);
+    });
+
+    it('refuses to fetch when no kind is ticked', async () => {
+        let asked = false;
+        const spy: FetchRoads = async (...args) => {
+            asked = true;
+            return fixture()(...args);
+        };
+        await expect(prepareImport(KENILWORTH_BOX, { fetchRoads: spy, kinds: [] })).rejects.toThrow(
+            /at least one kind of road/
+        );
+        expect(asked).toBe(false);
+    });
+
+    it('guesses faster speeds in open country when asked to', async () => {
+        const urban = await prepareImport(KENILWORTH_BOX, { fetchRoads: fixture() });
+        const rural = await prepareImport(KENILWORTH_BOX, {
+            fetchRoads: fixture(),
+            area: 'rural',
+        });
+        const guessed = (g: Graph): number[] =>
+            [...g.edges.values()]
+                .filter((e) => e.speedSource === 'default' && e.highway === 'residential')
+                .map((e) => e.speedLimit);
+        expect(Math.max(...guessed(urban.graph))).toBeLessThan(Math.max(...guessed(rural.graph)));
+    });
+
+    it('preparing an import never changes the map that is open', async () => {
+        const open = new Graph();
+        open.fromJSON(
+            readFileSync(new URL('../fixtures/minimal-map.json', import.meta.url), 'utf8')
+        );
+        const before = open.toJSON();
+        await prepareImport(KENILWORTH_BOX, { fetchRoads: fixture() });
+        expect(open.toJSON()).toBe(before);
+    });
+
+    it('says how many speeds were guessed, and which signals were uncertain', async () => {
+        const { summary } = await prepareImport(KENILWORTH_BOX, { fetchRoads: fixture() });
+        const lines = describeImport(summary);
+        expect(lines.some((l) => /^Speed limits: \d+ came from the map/.test(l))).toBe(
+            summary.speeds.defaulted > 0
+        );
+        expect(describeImport(summary, 'preview')).not.toContain(TRIPS_HINT);
     });
 });

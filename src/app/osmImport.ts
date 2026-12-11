@@ -5,8 +5,16 @@
  */
 import { Graph } from '../sim';
 import type { Bounds } from '../sim';
-import { DEFAULT_CLASSES, OsmImportError, checkBox, importOverpass, roundBox } from '../osm';
-import type { BoxCheck, ImportSummary } from '../osm';
+import {
+    NO_KINDS_MESSAGE,
+    OsmImportError,
+    checkBox,
+    classesForKinds,
+    defaultKinds,
+    importOverpass,
+    roundBox,
+} from '../osm';
+import type { AreaChoice, BoxCheck, ImportSummary } from '../osm';
 import { fetchOverpass } from '../osm/overpass';
 import type { FetchOptions, FetchResult } from '../osm/overpass';
 
@@ -16,13 +24,23 @@ export const TRIPS_HINT =
 /** Fetches the roads for a box. The default is the real service; tests pass a fake. */
 export type FetchRoads = (
     bounds: Bounds,
-    classes: typeof DEFAULT_CLASSES,
+    classes: ReturnType<typeof classesForKinds>,
     opts: FetchOptions
 ) => Promise<FetchResult>;
+
+/** What the user chose in the panel (OSM-07). */
+export interface ImportChoices {
+    /** Ids of the road kinds that are ticked (see ROAD_KINDS). Default: main roads, local roads and residential streets. */
+    kinds?: readonly string[];
+    /** How to guess a speed limit where the map has none. Default: built-up area. */
+    area?: AreaChoice;
+}
 
 export interface PreparedImport {
     /** The new project as map file text (a base map, no scenarios). */
     text: string;
+    /** The same roads as a graph, for the preview and for adding to a map. */
+    graph: Graph;
     summary: ImportSummary;
     fromCache: boolean;
     fetchedAt: string;
@@ -42,21 +60,27 @@ export function checkView(view: Bounds): BoxCheck {
  */
 export async function prepareImport(
     view: Bounds,
-    options: { signal?: AbortSignal; fetchRoads?: FetchRoads; fetchOptions?: FetchOptions } = {}
+    options: {
+        signal?: AbortSignal;
+        fetchRoads?: FetchRoads;
+        fetchOptions?: FetchOptions;
+    } & ImportChoices = {}
 ): Promise<PreparedImport> {
     const box = roundBox(view);
     const check = checkBox(box);
     if (!check.ok) throw new OsmImportError(check.message);
+    const classes = classesForKinds(options.kinds ?? defaultKinds());
+    if (classes.length === 0) throw new OsmImportError(NO_KINDS_MESSAGE);
     const fetchRoads: FetchRoads = options.fetchRoads ?? fetchOverpass;
-    const fetched = await fetchRoads(box, DEFAULT_CLASSES, {
+    const fetched = await fetchRoads(box, classes, {
         ...options.fetchOptions,
         signal: options.signal,
     });
     if (options.signal?.aborted) throw new OsmImportError('Import cancelled.');
     const { graph, summary } = importOverpass(fetched.json, {
         box,
-        classes: [...DEFAULT_CLASSES],
-        area: 'urban',
+        classes: [...classes],
+        area: options.area ?? 'urban',
         source: {
             endpoint: fetched.endpoint,
             osmTimestamp: fetched.osmTimestamp,
@@ -65,9 +89,11 @@ export async function prepareImport(
     });
     const text = graph.toJSON();
     // The same checks a map file gets: an import must always make a loadable file.
-    const { warnings } = new Graph().fromJSON(text);
+    const loaded = new Graph();
+    const { warnings } = loaded.fromJSON(text);
     return {
         text,
+        graph: loaded,
         summary,
         fromCache: fetched.fromCache,
         fetchedAt: fetched.fetchedAt,
@@ -78,11 +104,14 @@ export async function prepareImport(
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 
 /** The summary in plain words, one line each: what came in, what was left out, and what to do next. */
-export function describeImport(summary: ImportSummary): string[] {
+export function describeImport(
+    summary: ImportSummary,
+    mode: 'preview' | 'done' = 'done'
+): string[] {
     const lines: string[] = [];
     const roads = summary.twoWayRoads + summary.oneWayEdges;
     lines.push(
-        `${plural(roads, 'road', 'roads')}, ${plural(summary.junctions, 'junction', 'junctions')} and ${plural(summary.boundaryNodes, 'boundary point', 'boundary points')} imported.`
+        `${plural(roads, 'road', 'roads')}, ${plural(summary.junctions, 'junction', 'junctions')} and ${plural(summary.boundaryNodes, 'boundary point', 'boundary points')} ${mode === 'preview' ? 'found' : 'imported'}.`
     );
     const skipped = summary.ways.skipped;
     const left: string[] = [];
@@ -90,6 +119,12 @@ export function describeImport(summary: ImportSummary): string[] {
     if (skipped.noAccess > 0) left.push(`${skipped.noAccess} closed to cars`);
     if (skipped.busOnly > 0) left.push(`${skipped.busOnly} for buses only`);
     if (left.length > 0) lines.push(`Left out: ${left.join(', ')}.`);
+    const { speeds } = summary;
+    if (speeds.defaulted > 0) {
+        lines.push(
+            `Speed limits: ${speeds.fromTag} came from the map and ${speeds.defaulted} ${speeds.defaulted === 1 ? 'was' : 'were'} guessed from the kind of road.`
+        );
+    }
     const tidy = summary.simplify;
     if (tidy && (tidy.nodesAfter < tidy.nodesBefore || tidy.controlPointsDropped > 0)) {
         lines.push(
@@ -116,8 +151,20 @@ export function describeImport(summary: ImportSummary): string[] {
             `Not used: ${plural(signals.ignored, 'traffic signal', 'traffic signals')} in the middle of a block (usually a pedestrian crossing).`
         );
     }
-    lines.push(TRIPS_HINT);
+    if (signals.ambiguous > 0) {
+        lines.push(
+            `Check: ${plural(signals.ambiguous, 'traffic signal', 'traffic signals')} sat between two junctions and ${signals.ambiguous === 1 ? 'was' : 'were'} given to the nearer one.`
+        );
+    }
+    if (mode === 'done') lines.push(TRIPS_HINT);
     return lines;
+}
+
+/** The preview's size warning for an import that may be slow, or null. */
+export function slowNote(summary: ImportSummary): string | null {
+    return summary.needsConfirmation
+        ? `This import has ${summary.edges.toLocaleString('en-ZA')} road sections, which may make the simulator slow.`
+        : null;
 }
 
 /** The line under the size check: how big the view is, and whether it can be imported. */

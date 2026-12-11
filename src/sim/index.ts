@@ -27,6 +27,7 @@ export {
     MapFileError,
     MAP_FILE_VERSION,
     isNodeType,
+    copyOsmFields,
     OSM_ATTRIBUTION,
     OSM_LICENSE,
 } from './graph';

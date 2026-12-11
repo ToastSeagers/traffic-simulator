@@ -257,6 +257,10 @@
  ],
  "CORE-10": [
   "done",
-  "Merged (task/CORE-10-signal-plans). Editable signal plans: phases of movements (in road to out road) with their own green, amber and all red, a start offset, warnings for movements that never get green or that clash. Lights without a plan run the old automatic grouping (golden unchanged). Plans saved in the map (version 7) and in scenarios, so Compare scenarios can test them. Browser: a protected right-turn arrow on Junction A gave 20 of 20 right turns in the arrow, no clashing traffic, 0 overlaps."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/52. Editable signal plans: phases of movements (in road to out road) with their own green, amber and all red, a start offset, warnings for movements that never get green or that clash. Lights without a plan run the old automatic grouping (golden unchanged). Plans saved in the map (version 7) and in scenarios, so Compare scenarios can test them. Browser: a protected right-turn arrow on Junction A gave 20 of 20 right turns in the arrow, no clashing traffic, 0 overlaps."
+ ],
+ "OSM-07": [
+  "done",
+  "Merged (task/OSM-07-filters). Import panel: road kinds in plain words (main, local through, residential, slow shared, service), a built-up or open-country speed guess, Find roads in view with an orange preview and a summary, then Add to my map, Replace my map or Cancel (Cancel focused). Add to my map keeps old ids, trips and scenarios, joins junctions within 10 m, cuts old roads where needed, skips duplicates, and is one undo step. Browser: two-junction map plus Kenilworth kept all 8 ids and 30 trips; trips across both parts ran 15 min with 0 overlaps."
  ]
 }

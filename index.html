@@ -299,24 +299,58 @@
                     <details class="osm-import" id="osm-import">
                         <summary>Import roads from OpenStreetMap</summary>
                         <p class="osm-import-help">
-                            Brings in the roads in the part of the map you can see now, as a new
-                            map. Zoom in on the area first.
+                            Brings in the real roads for the part of the map you can see now. Zoom
+                            in on the area first. You see a preview before anything on your map
+                            changes.
                         </p>
                         <p id="osm-size" class="osm-size"></p>
+                        <fieldset class="osm-kinds" id="osm-kinds">
+                            <legend>Roads to bring in</legend>
+                        </fieldset>
+                        <p id="osm-kinds-note" class="osm-size is-error" role="alert" hidden></p>
+                        <label for="osm-area" class="osm-area-label">
+                            Where a road has no speed limit, assume
+                        </label>
+                        <select id="osm-area" class="dropdown-input"></select>
                         <button id="btn-osm-import" type="button" class="osm-import-button">
-                            Import roads in view
+                            Find roads in view
                         </button>
-                        <div id="osm-confirm" class="osm-box" hidden>
-                            <p id="osm-confirm-text" role="alert"></p>
-                            <div class="osm-actions">
-                                <button id="btn-osm-yes" type="button"></button>
-                                <button id="btn-osm-no" type="button"></button>
-                            </div>
-                        </div>
                         <div id="osm-progress" class="osm-box" hidden>
                             <p id="osm-progress-text" role="status"></p>
                             <progress class="osm-bar" aria-label="Import in progress"></progress>
                             <button id="btn-osm-cancel" type="button">Cancel</button>
+                        </div>
+                        <div
+                            id="osm-preview"
+                            class="osm-box"
+                            role="group"
+                            aria-labelledby="osm-preview-title"
+                            hidden
+                        >
+                            <h4 id="osm-preview-title" class="osm-preview-title">Preview</h4>
+                            <p class="osm-legend">
+                                <span class="osm-swatch" aria-hidden="true"></span>
+                                The orange roads on the map are the ones that would come in.
+                            </p>
+                            <ul id="osm-preview-lines" class="osm-lines"></ul>
+                            <p id="osm-merge-head" class="osm-subhead" hidden>
+                                If you add them to your map
+                            </p>
+                            <ul id="osm-merge-lines" class="osm-lines" hidden></ul>
+                            <details id="osm-preview-warnings" class="osm-warnings" hidden>
+                                <summary id="osm-preview-warnings-summary"></summary>
+                                <ul id="osm-preview-warnings-list" class="osm-lines"></ul>
+                            </details>
+                            <p id="osm-choice-text" class="osm-choice-text"></p>
+                            <div class="osm-actions osm-choices">
+                                <button id="btn-osm-merge" type="button" class="osm-merge">
+                                    Add to my map
+                                </button>
+                                <button id="btn-osm-replace" type="button" class="osm-replace">
+                                    Replace my map
+                                </button>
+                                <button id="btn-osm-discard" type="button">Cancel</button>
+                            </div>
                         </div>
                         <div id="osm-result" class="osm-box" role="status" hidden>
                             <ul id="osm-result-lines" class="osm-lines"></ul>
