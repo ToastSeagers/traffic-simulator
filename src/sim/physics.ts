@@ -2,10 +2,11 @@ import { ArrivalGenerator, demandStream, validateDemand } from './demand';
 import type { DemandProblem } from './demand';
 import { computeEdgeLength, positionAlongEdge } from './geometry';
 import type { VehiclePosition } from './geometry';
-import type { Edge, Graph, Node } from './graph';
+import type { Edge, Graph } from './graph';
 import { createOccupancy, findLeader, occupancyInsertAtStart, occupancyRemove } from './following';
 import type { EdgeOccupancy, FollowingContext } from './following';
 import { calculateIDM, equilibriumSpeedForGap } from './idm';
+import { MetricsCollector } from './metrics';
 import {
     arrivalTime,
     buildJunctions,
@@ -79,14 +80,11 @@ export class PhysicsEngine {
     /** The amber counts already handled (CORE-08), by controller, so clearing is marked once per green. */
     private clearingSeen: WeakMap<TrafficLightController, number> = new WeakMap();
 
-    // Analytics
-    totalJourneyTimesMs = 0;
+    /** Trips completed since the start of the run (the metrics have the windowed figures). */
     completedJourneys = 0;
-    currentBottleneckName = 'None';
 
-    /** Throughput over the last minute: when each vehicle entered and left. */
-    spawnTimestamps: number[] = [];
-    despawnTimestamps: number[] = [];
+    /** Observes the run: the hooks below tell it what happened (metrics.ts). */
+    readonly metrics: MetricsCollector = new MetricsCollector();
 
     /**
      * The sim clock's time at the current step in milliseconds, as given to `update`. The
@@ -137,6 +135,7 @@ export class PhysicsEngine {
         if (v.id === 0) v.id = this.nextVehicleId++;
         this.vehicles.push(v);
         this.enterEdge(v);
+        this.metrics.onEntered(v, this.nowMs / 1000);
     }
 
     /** Takes a vehicle off the roads altogether. */
@@ -173,11 +172,8 @@ export class PhysicsEngine {
         this.syncedGraph = null; // the next step starts the trips afresh
         this.generatedCount = 0;
         this.abandonedCount = 0;
-        this.totalJourneyTimesMs = 0;
         this.completedJourneys = 0;
-        this.currentBottleneckName = 'None';
-        this.spawnTimestamps = [];
-        this.despawnTimestamps = [];
+        this.metrics.reset();
         this.nowMs = 0;
     }
 
@@ -206,27 +202,14 @@ export class PhysicsEngine {
 
         this.handleSpawning(dt, graph);
         this.updateVehicles(dt, graph);
-        this.filterThroughputWindows();
-    }
-
-    filterThroughputWindows(): void {
-        const now = this.nowMs;
-        const oneMinuteAgo = now - 60000;
-
-        while (this.spawnTimestamps.length > 0 && this.spawnTimestamps[0] < oneMinuteAgo) {
-            this.spawnTimestamps.shift();
-        }
-        while (this.despawnTimestamps.length > 0 && this.despawnTimestamps[0] < oneMinuteAgo) {
-            this.despawnTimestamps.shift();
-        }
-    }
-
-    getSystemInflow(): number {
-        return this.spawnTimestamps.length;
-    }
-
-    getSystemOutflow(): number {
-        return this.despawnTimestamps.length;
+        this.metrics.afterStep(
+            this.nowMs / 1000,
+            dt,
+            this.nowMs,
+            this.vehicles,
+            (edge) => this.getEdgeLength(edge),
+            this.getVehiclesWaitingToEnter()
+        );
     }
 
     getVehiclesWaitingToEnter(): number {
@@ -277,6 +260,7 @@ export class PhysicsEngine {
             }
             queue.push(vehicle);
             this.generatedCount++;
+            this.metrics.onGenerated(this.nowMs / 1000);
         }
 
         // At most one vehicle per entry road per step, and only if there is room.
@@ -303,7 +287,6 @@ export class PhysicsEngine {
                 );
                 vehicle.spawnTime = this.nowMs;
                 this.addVehicle(vehicle);
-                this.spawnTimestamps.push(this.nowMs);
                 queue.shift();
             }
             if (queue.length === 0) this.entryQueues.delete(edgeId);
@@ -520,6 +503,7 @@ export class PhysicsEngine {
         const { lookAhead } = DEFAULT_PARAMS;
         this.syncedGraph ??= graph;
         this.ensureJunctions(graph);
+        this.metrics.sync(graph, this.junctions.junctions);
         this.markClearing();
         const clockSeconds = this.nowMs / 1000;
 
@@ -589,11 +573,9 @@ export class PhysicsEngine {
                 if (!this.routeVehicle(v, graph)) break;
             }
             if (v.markedForDespawn) {
-                const now = this.nowMs;
                 if (!v.abandoned) {
-                    this.totalJourneyTimesMs += now - v.spawnTime;
                     this.completedJourneys++;
-                    this.despawnTimestamps.push(now);
+                    this.metrics.onCompleted(v, v.edge.endNode.id, this.nowMs / 1000);
                 } else {
                     this.abandonedCount++;
                 }
@@ -601,8 +583,6 @@ export class PhysicsEngine {
                 this.vehicles.splice(i, 1);
             }
         }
-
-        this.calculateBottleneck(graph);
     }
 
     /**
@@ -641,6 +621,14 @@ export class PhysicsEngine {
         const taken = this.junctions.lookup.get(v.edge.id)?.get(nextEdge.id);
         if (taken) this.recordCrossing(taken.id, taken.followUp, this.nowMs / 1000);
         v.committed = false;
+        // The front crossed the line a little before the end of this step.
+        const now = this.nowMs / 1000;
+        this.metrics.onCrossed(
+            v,
+            v.edge,
+            edgeLength,
+            v.speed > 0 ? Math.max(now - overshot / v.speed, v.edgeEnteredAt) : now
+        );
         this.leaveEdge(v);
         v.edge = nextEdge;
         v.routeIndex++;
@@ -648,29 +636,5 @@ export class PhysicsEngine {
         v.v0 = nextEdge.speedLimit / 3.6;
         this.enterEdge(v);
         return true;
-    }
-
-    calculateBottleneck(graph: Graph): void {
-        let maxStationary = -1;
-        let bottleneckNode: Node | null = null;
-
-        for (const node of graph.nodes.values()) {
-            let stationaryCount = 0;
-            for (const v of this.vehicles) {
-                if (v.edge.endNode === node && v.speed < 1.0) {
-                    stationaryCount++;
-                }
-            }
-            if (stationaryCount > maxStationary) {
-                maxStationary = stationaryCount;
-                bottleneckNode = node;
-            }
-        }
-
-        if (maxStationary > 2 && bottleneckNode) {
-            this.currentBottleneckName = bottleneckNode.name;
-        } else {
-            this.currentBottleneckName = 'None';
-        }
     }
 }

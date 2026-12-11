@@ -1,25 +1,10 @@
 import { SimClock } from './clock';
 import type { DemandProblem } from './demand';
 import type { Graph } from './graph';
+import type { MetricSeries, RunConfig, SimMetrics } from './metrics';
 import { PhysicsEngine } from './physics';
 import { DEFAULT_SEED, RngStreams } from './rng';
 import { TrafficLightSystem } from './signals';
-
-/** The numbers the dashboard shows. Plain values: the app formats them (units, decimals). */
-export interface SimMetrics {
-    /** Vehicles on the network now. */
-    vehicles: number;
-    /** Vehicles that entered in the last minute. */
-    inflowPerMin: number;
-    /** Vehicles that left in the last minute. */
-    outflowPerMin: number;
-    /** Mean time of completed journeys, in seconds (0 when none has finished). */
-    avgJourneySeconds: number;
-    /** Vehicles held back because their entry road is full. */
-    waitingToEnter: number;
-    /** Name of the junction with the longest standing queue, or 'None'. */
-    bottleneck: string;
-}
 
 /** Options for `Simulation`. */
 export interface SimulationOptions {
@@ -27,6 +12,13 @@ export interface SimulationOptions {
     seed?: number;
     /** Fixed steps per simulated second. Default 10 (a step of 0.1 s). */
     stepsPerSecond?: number;
+    /**
+     * Seconds at the start of the run left out of every average (CORE-11). Default: 10% of
+     * `durationSeconds` up to 300 s, or 300 s when that is not given either.
+     */
+    warmupSeconds?: number;
+    /** How long the run will be, in seconds, if known. Only sets the default warm-up. */
+    durationSeconds?: number;
 }
 
 /**
@@ -42,12 +34,26 @@ export class Simulation {
     /** The seed of the current run (set by the constructor and `reset`). */
     seed: number;
 
-    constructor(graph: Graph, { stepsPerSecond, seed = DEFAULT_SEED }: SimulationOptions = {}) {
+    constructor(
+        graph: Graph,
+        {
+            stepsPerSecond,
+            seed = DEFAULT_SEED,
+            warmupSeconds,
+            durationSeconds,
+        }: SimulationOptions = {}
+    ) {
         this.graph = graph;
         this.seed = seed;
         this.clock = new SimClock(stepsPerSecond);
         this.trafficLights = new TrafficLightSystem();
         this.physics = new PhysicsEngine(this.trafficLights, { streams: new RngStreams(seed) });
+        this.setRun({ warmupSeconds, durationSeconds });
+    }
+
+    /** Sets the run's warm-up and length (see `SimulationOptions`). Takes effect from now on, so set it before stepping. */
+    setRun(run: RunConfig): void {
+        this.physics.metrics.setRun(run);
     }
 
     /** Builds the signal controllers for the current map. Call after the map changes. */
@@ -100,19 +106,22 @@ export class Simulation {
         return this.physics.getDemandProblems();
     }
 
+    /**
+     * The figures now (see metrics.ts for every definition). A plain object, safe to post to or
+     * from a worker. Reading it changes nothing.
+     */
     getMetrics(): SimMetrics {
-        const { physics } = this;
-        const avgJourneySeconds =
-            physics.completedJourneys > 0
-                ? physics.totalJourneyTimesMs / physics.completedJourneys / 1000
-                : 0;
-        return {
-            vehicles: physics.vehicles.length,
-            inflowPerMin: physics.getSystemInflow(),
-            outflowPerMin: physics.getSystemOutflow(),
-            avgJourneySeconds,
-            waitingToEnter: physics.getVehiclesWaitingToEnter(),
-            bottleneck: physics.currentBottleneckName,
-        };
+        const { physics, clock } = this;
+        return physics.metrics.getMetrics({
+            t: clock.now,
+            graph: this.graph,
+            inNetwork: physics.vehicles.length,
+            entryQueues: physics.entryQueues,
+        });
+    }
+
+    /** The one-second series of the latest hour at most (queues, vehicles, speed). */
+    getSeries(): MetricSeries {
+        return this.physics.metrics.getSeries();
     }
 }

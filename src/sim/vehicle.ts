@@ -69,7 +69,22 @@ export class Vehicle {
     /** Steps left before a stopped vehicle that has begun to move off may actually accelerate. */
     reactionStepsLeft = 0;
 
+    // Bookkeeping for the metrics (metrics.ts). It is only ever read there: it never changes how a car drives.
+    /** Sim seconds when the trip was made (joined its entry queue). */
+    generatedAt: number;
+    /** Sim seconds when it came onto the roads. */
+    enteredAt: number;
+    /** Sim seconds when its front came onto its current road. */
+    edgeEnteredAt: number;
+    /** Stops so far (see the definition in metrics.ts). */
+    stops = 0;
+    /** True once it has reached 1.4 m/s since its last stop. */
+    hasMoved = false;
+
     constructor(edge: Edge, spawnTimeMs: number) {
+        this.generatedAt = spawnTimeMs / 1000;
+        this.enteredAt = spawnTimeMs / 1000;
+        this.edgeEnteredAt = spawnTimeMs / 1000;
         this.edge = edge;
         this.progress = 0; // Metres
         this.speed = 0; // m/s

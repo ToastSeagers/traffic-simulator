@@ -1,7 +1,7 @@
 import { Graph, MapFileError } from './graph';
 import { applyScenarioJSON, parseScenarios } from './scenario';
 import { Simulation } from './simulation';
-import type { SimMetrics } from './simulation';
+import type { SimMetrics } from './metrics';
 import type { DemandProblem } from './demand';
 import { isValidSeed } from './rng';
 import type { GraphJSON } from './types';
@@ -132,7 +132,11 @@ function checkRequest(request: RunRequest): void {
 export function runSimulation(request: RunRequest, hooks: RunHooks = {}): RunResult {
     checkRequest(request);
     const graph = buildRunGraph(request.projectText, request.scenarioId);
-    const sim = new Simulation(graph, { seed: request.seed });
+    const sim = new Simulation(graph, {
+        seed: request.seed,
+        warmupSeconds: request.warmupSeconds,
+        durationSeconds: request.durationSeconds,
+    });
     sim.init();
 
     const sps = sim.clock.stepsPerSecond;

@@ -368,10 +368,28 @@ select.dropdown-input {
     font-size: 0.9rem;
 }
 
+/* What the figures cover: warming up, or the measuring period. Quiet, so the numbers stay the focus. */
+.metric-status {
+    margin-bottom: 10px;
+    font-size: 0.8rem;
+    color: #ccc;
+}
+
+/* Gridlock: the same red as the other warnings of this panel, white text 5.6:1. */
+.metric-gridlock {
+    margin-bottom: 10px;
+    padding: 8px 10px;
+    border-radius: 4px;
+    background-color: var(--danger-fill);
+    color: white;
+    font-size: 0.85rem;
+    font-weight: bold;
+}
+
 /* A long road name is cut short with an ellipsis instead of widening the panel. */
 .metric .metric-bottleneck {
     text-align: right;
-    max-width: 150px;
+    max-width: 170px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;

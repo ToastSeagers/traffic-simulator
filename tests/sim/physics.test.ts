@@ -112,7 +112,8 @@ describe('free flow', () => {
             types: { 0: 'inflow_outflow', 1: 'inflow_outflow' },
         });
         addTrip(g.graph, must(g.nodes[0]).id, must(g.nodes[1]).id, 30);
-        const sim = new Simulation(g.graph, { seed: 3 });
+        // No warm-up: the one journey ends long before the default 300 s.
+        const sim = new Simulation(g.graph, { seed: 3, warmupSeconds: 0 });
         sim.init();
         let top = 0;
         const done = sim.runUntil((s) => {
@@ -123,7 +124,7 @@ describe('free flow', () => {
         const limit = 60 / 3.6;
         expect(top).toBeGreaterThan(limit * 0.97);
         expect(top).toBeLessThan(limit * 1.03);
-        const seconds = sim.getMetrics().avgJourneySeconds;
+        const seconds = sim.getMetrics().window.meanTravelTimeInNetwork ?? NaN;
         expect(Math.abs(seconds - 1000 / limit) / (1000 / limit)).toBeLessThan(0.05);
     });
 });

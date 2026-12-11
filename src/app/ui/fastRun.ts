@@ -1,6 +1,7 @@
 import './fastRun.css';
 import { DEFAULT_SCENARIO_RUN } from '../../sim';
-import type { Graph, RunProgress, RunResult, SimMetrics } from '../../sim';
+import type { Graph, RunProgress, RunResult } from '../../sim';
+import { gridlockLine, resultRows } from './metricsText';
 import type { ScenarioController } from '../scenarios';
 import { runHeadless } from '../headless';
 import type { RunHandle } from '../headless';
@@ -17,27 +18,16 @@ export function formatDuration(seconds: number): string {
     return `${s} s`;
 }
 
-/** The result as label and value pairs for the list under the button. */
-export function resultRows(metrics: SimMetrics): [string, string][] {
-    return [
-        ['Vehicles on the map', String(metrics.vehicles)],
-        ['Entered, last minute', String(Math.round(metrics.inflowPerMin))],
-        ['Left, last minute', String(Math.round(metrics.outflowPerMin))],
-        [
-            'Average journey',
-            metrics.avgJourneySeconds > 0 ? formatDuration(metrics.avgJourneySeconds) : 'None yet',
-        ],
-        ['Waiting to enter', String(metrics.waitingToEnter)],
-        ['Longest queue at', metrics.bottleneck],
-    ];
-}
-
 /** The line shown once a run is done: how much was simulated and how fast. */
 export function summaryLine(result: RunResult, realSeconds: number): string {
     const rate = realSeconds > 0 ? Math.round(result.simSeconds / realSeconds) : 0;
     const speed = rate > 0 ? `, ${rate.toLocaleString('en-ZA')} times faster than real time` : '';
     const took = realSeconds < 1 ? 'under a second' : formatDuration(realSeconds);
-    return `Run ${result.seed}: ${formatDuration(result.simSeconds)} simulated in ${took}${speed}. Figures cover the whole run, warm-up included.`;
+    const warmup =
+        result.warmupSeconds > 0
+            ? `The first ${formatDuration(result.warmupSeconds)} (the warm-up) is left out of the figures.`
+            : 'There was no warm-up, so the figures include the empty start.';
+    return `Run ${result.seed}: ${formatDuration(result.simSeconds)} simulated in ${took}${speed}. ${warmup}`;
 }
 
 /**
@@ -151,7 +141,10 @@ export class FastRunPanel {
             problems > 0
                 ? ` ${problems} ${problems === 1 ? 'trip cannot run' : 'trips cannot run'}: check the trips.`
                 : '';
-        this.setMessage(summaryLine(result, realSeconds) + note);
+        const gridlock = gridlockLine(result.metrics);
+        this.setMessage(
+            summaryLine(result, realSeconds) + note + (gridlock === null ? '' : ` ${gridlock}`)
+        );
         this.list.replaceChildren();
         for (const [label, value] of resultRows(result.metrics)) {
             const dt = document.createElement('dt');

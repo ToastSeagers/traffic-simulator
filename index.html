@@ -313,29 +313,39 @@
                     </div>
                     <div class="dashboard">
                         <h3>Dashboard</h3>
+                        <p id="metric-status" class="metric-status"></p>
+                        <p id="metric-gridlock" class="metric-gridlock" role="alert" hidden></p>
                         <div class="metric">
-                            <span>Active Vehicles:</span>
+                            <span>Cars on the map:</span>
                             <span id="metric-vehicles">0</span>
-                        </div>
-                        <div class="metric">
-                            <span>System Inflow:</span>
-                            <span id="metric-inflow">0 veh/min</span>
                         </div>
                         <div class="metric">
                             <span>Waiting to enter:</span>
                             <span id="metric-waiting">0</span>
                         </div>
                         <div class="metric">
-                            <span>System Outflow:</span>
-                            <span id="metric-outflow">0 veh/min</span>
+                            <span>Mean delay:</span>
+                            <span id="metric-delay">None yet</span>
                         </div>
                         <div class="metric">
-                            <span>Avg Journey:</span>
-                            <span id="metric-journey">0s</span>
+                            <span>Worst approach:</span>
+                            <span id="metric-bottleneck" class="metric-bottleneck">None yet</span>
                         </div>
                         <div class="metric">
-                            <span>Bottleneck:</span>
-                            <span id="metric-bottleneck" class="metric-bottleneck">None</span>
+                            <span>Queues:</span>
+                            <span id="metric-queues">0 now, longest 0</span>
+                        </div>
+                        <div class="metric">
+                            <span>Stops per car:</span>
+                            <span id="metric-stops">None yet</span>
+                        </div>
+                        <div class="metric">
+                            <span>Throughput:</span>
+                            <span id="metric-throughput">None yet</span>
+                        </div>
+                        <div class="metric">
+                            <span>Avg journey:</span>
+                            <span id="metric-journey">None yet</span>
                         </div>
                     </div>
                 </section>

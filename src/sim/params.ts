@@ -137,6 +137,28 @@ export const DEFAULT_PARAMS = {
         /** Vehicles per hour, per origin and destination pair. */
         maxVehPerHour: 10000,
     },
+    /**
+     * Metrics (CORE-11; design sim-core.md section 16). The queue and stop thresholds are this
+     * project's own definitions, not standards. The warm-up and gridlock values are the brief's.
+     */
+    metrics: {
+        /** m/s. On an approach, slower than this and close to the vehicle ahead is "in a queue". */
+        queueSpeed: 1.4,
+        /** m. Closer than this to the vehicle ahead (or to the stop line) is "close". */
+        queueGap: 7,
+        /** m/s. A vehicle below this speed has stopped. */
+        stopSpeed: 0.3,
+        /** m/s. A vehicle must have reached this speed since its last stop for the next one to count. */
+        restartSpeed: 1.4,
+        /** The warm-up is this fraction of the run length, up to `warmupMax`. */
+        warmupFraction: 0.1,
+        /** s. The longest default warm-up, and the warm-up when the run length is not known. */
+        warmupMax: 300,
+        /** s. No vehicle crossing any node or completing for this long, with vehicles about, is gridlock. */
+        gridlockSeconds: 300,
+        /** An approach needs this many vehicles served before it can be named the worst. */
+        bottleneckMinServed: 5,
+    },
     /** m/s. A vehicle slower than this counts as stopped (for the start-up reaction). */
     stoppedSpeed: 0.1,
     /** m/s squared. A stopped vehicle whose acceleration rises above this has started to move off. */
