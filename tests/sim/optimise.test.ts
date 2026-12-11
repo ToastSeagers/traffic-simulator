@@ -252,11 +252,13 @@ describe('optimiser on two lights with a shared cycle (EXP-07)', () => {
             for (let i = 0; i < 13_200; i++) {
                 sim.step();
                 if (i % 5 !== 0) continue;
-                for (const occ of sim.physics.occupancy.values()) {
-                    for (let v = occ.first; v; v = v.behind) {
-                        const behind = v.behind;
-                        if (behind)
-                            expect(v.progress - v.length - behind.progress).toBeGreaterThan(0);
+                for (const lanes of sim.physics.occupancy.values()) {
+                    for (const occ of lanes) {
+                        for (let v = occ.first; v; v = v.behind) {
+                            const behind = v.behind;
+                            if (behind)
+                                expect(v.progress - v.length - behind.progress).toBeGreaterThan(0);
+                        }
                     }
                 }
             }
