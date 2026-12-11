@@ -1,4 +1,5 @@
 import { groupEdgesIntoPhases } from './trafficLights.js';
+import { LIMITS, validateNumber } from './validate.js';
 
 export class UIManager {
     constructor(graph, renderer, mapManager) {
@@ -91,6 +92,11 @@ export class UIManager {
             if (e.target === this.readmeModal) {
                 this.closeReadme();
             }
+        });
+
+        // A message under a field goes away as soon as the user edits that field.
+        document.addEventListener('input', (e) => {
+            if (e.target instanceof Element && e.target.matches('input[aria-invalid]')) this.clearFieldError(e.target);
         });
 
         // Edge properties
@@ -380,6 +386,7 @@ export class UIManager {
     }
 
     selectNode(node) {
+        this.clearFieldErrors();
         this.selectedNode = node;
         this.selectedEdge = null;
         this.updateSelectionUI(`Node selected: ${node.name || node.id}`);
@@ -433,7 +440,7 @@ export class UIManager {
             const labelText = `Phase ${i+1} (${phase.label}):`;
             
             div.innerHTML = `<label style="display:inline-block; width: 160px; font-size: 0.9em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${phase.label}">${labelText}</label>
-                             <input type="number" class="phase-input" data-index="${i}" value="${this.selectedNode.phaseTimings[i] || 15}" min="5" max="120" style="width: 50px;">`;
+                             <input type="number" class="phase-input" data-index="${i}" value="${this.selectedNode.phaseTimings[i] || 15}" min="${LIMITS.phaseTime.min}" max="${LIMITS.phaseTime.max}" style="width: 50px;">`;
             
             div.addEventListener('mouseenter', () => {
                 this.renderer.hoveredEdges = phase.edges;
@@ -452,19 +459,72 @@ export class UIManager {
         }
     }
 
+    /** Shows a message under a number field and marks it invalid. */
+    showFieldError(input, message) {
+        let note = input.nextElementSibling;
+        if (!note || !note.classList.contains('field-error')) {
+            note = document.createElement('p');
+            note.className = 'field-error';
+            note.setAttribute('role', 'alert');
+            input.insertAdjacentElement('afterend', note);
+        }
+        note.textContent = message;
+        input.setAttribute('aria-invalid', 'true');
+    }
+
+    clearFieldError(input) {
+        input.removeAttribute('aria-invalid');
+        const note = input.nextElementSibling;
+        if (note && note.classList.contains('field-error')) note.remove();
+    }
+
+    clearFieldErrors() {
+        for (const input of document.querySelectorAll('input[aria-invalid]')) this.clearFieldError(input);
+    }
+
+    /**
+     * Checks a number field. On a bad value the message goes under the field and null comes back,
+     * so the caller can stop before changing anything. Otherwise returns the number.
+     */
+    readField(input, rules) {
+        const result = validateNumber(input.value, rules);
+        if (result.ok) {
+            this.clearFieldError(input);
+            return result.value;
+        }
+        this.showFieldError(input, result.message);
+        return null;
+    }
+
     updateSelectedNode() {
         if (this.selectedNode) {
-            this.selectedNode.name = this.inputNodeName.value;
-            this.selectedNode.type = this.inputNodeType.value;
-            this.selectedNode.inflowRate = parseInt(this.inputNodeInflowRate.value, 10);
-            
-            if (this.selectedNode.type === 'traffic_light') {
-                const inputs = this.nodePhasesContainer.querySelectorAll('.phase-input');
-                inputs.forEach(input => {
-                    const idx = parseInt(input.getAttribute('data-index'), 10);
-                    this.selectedNode.phaseTimings[idx] = parseInt(input.value, 10);
-                });
+            const node = this.selectedNode;
+            const type = this.inputNodeType.value;
+
+            // Check every number first: if any is bad, refuse the whole update and change nothing.
+            let inflowRate = node.inflowRate;
+            const phaseChanges = [];
+            let valid = true;
+            if (type === 'inflow_outflow') {
+                const v = this.readField(this.inputNodeInflowRate, { label: 'Inflow', ...LIMITS.inflowRate, unit: 'vehicles per minute' });
+                if (v === null) valid = false; else inflowRate = v;
             }
+            if (type === 'traffic_light') {
+                for (const input of this.nodePhasesContainer.querySelectorAll('.phase-input')) {
+                    const idx = parseInt(input.getAttribute('data-index'), 10);
+                    const v = this.readField(input, { label: `Phase ${idx + 1} green time`, ...LIMITS.phaseTime, unit: 'seconds' });
+                    if (v === null) valid = false; else phaseChanges.push([idx, v]);
+                }
+            }
+            if (!valid) {
+                this.updateSelectionUI('Nothing was changed. Fix the highlighted fields and try again.');
+                return;
+            }
+
+            node.name = this.inputNodeName.value;
+            node.type = type;
+            node.inflowRate = inflowRate;
+            for (const [idx, seconds] of phaseChanges) node.phaseTimings[idx] = seconds;
             
             this.updateSelectionUI(`Node updated: ${this.selectedNode.name}`);
             // After the message above, so a reset notice from the engine is not overwritten.
@@ -474,6 +534,7 @@ export class UIManager {
     }
 
     selectEdge(edge) {
+        this.clearFieldErrors();
         this.selectedEdge = edge;
         this.selectedNode = null;
         this.updateSelectionUI(`Edge selected: ${edge.id}`);
@@ -488,6 +549,7 @@ export class UIManager {
     clearSelection() {
         this.selectedNode = null;
         this.selectedEdge = null;
+        this.clearFieldErrors();
         this.renderer.hoveredEdges = null;
         this.updateSelectionUI('None');
         this.edgeControls.classList.add('hidden');
@@ -501,7 +563,11 @@ export class UIManager {
 
     updateSelectedEdge() {
         if (this.selectedEdge) {
-            const newSpeed = parseInt(this.inputSpeedLimit.value, 10);
+            const newSpeed = this.readField(this.inputSpeedLimit, { label: 'Speed limit', ...LIMITS.speedLimit, unit: 'km/h' });
+            if (newSpeed === null) {
+                this.updateSelectionUI('Nothing was changed. Fix the highlighted field and try again.');
+                return;
+            }
             this.selectedEdge.speedLimit = newSpeed;
             
             const edge = this.selectedEdge;

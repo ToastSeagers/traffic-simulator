@@ -13,6 +13,8 @@ export class MapFileError extends Error {
     }
 }
 
+import { LIMITS } from './validate.js';
+
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
@@ -356,12 +358,12 @@ export class Graph {
                 if (n.type !== undefined) warnings.push(`Node "${n.id}" had an unknown type, so it was set to none.`);
             }
             const rate = typeof n.inflowRate === 'number' && Number.isFinite(n.inflowRate) ? n.inflowRate : 0;
-            node.inflowRate = clamp(rate, 0, 100);
+            node.inflowRate = clamp(rate, LIMITS.inflowRate.min, LIMITS.inflowRate.max);
             if (rate !== node.inflowRate) warnings.push(`Node "${n.id}" had an inflow rate outside 0 to 100, so it was adjusted.`);
             if (n.phaseTimings !== undefined) {
                 const t = n.phaseTimings;
                 if (Array.isArray(t) && t.length > 0 && t.every((x) => typeof x === 'number' && Number.isFinite(x))) {
-                    node.phaseTimings = t.map((x) => clamp(x, 5, 120));
+                    node.phaseTimings = t.map((x) => clamp(x, LIMITS.phaseTime.min, LIMITS.phaseTime.max));
                 } else {
                     warnings.push(`Node "${n.id}" had unreadable light timings, so the defaults were used.`);
                 }
@@ -398,7 +400,7 @@ export class Graph {
             }
             seenPairs.add(pairKey);
             const speed = typeof e.speedLimit === 'number' && Number.isFinite(e.speedLimit) ? e.speedLimit : 60;
-            const edge = new Edge(e.id, startNode, endNode, clamp(speed, 10, 120));
+            const edge = new Edge(e.id, startNode, endNode, clamp(speed, LIMITS.speedLimit.min, LIMITS.speedLimit.max));
             if (speed !== edge.speedLimit) warnings.push(`Road "${e.id}" had a speed limit outside 10 to 120 km/h, so it was adjusted.`);
             if (e.controlPoints !== undefined) {
                 const cp = e.controlPoints;
