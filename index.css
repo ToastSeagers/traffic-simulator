@@ -48,6 +48,7 @@ body {
 #app {
     display: flex;
     height: 100vh;
+    height: 100dvh; /* the visible height on a phone, whose address bar comes and goes */
     width: 100vw;
 }
 
@@ -165,6 +166,13 @@ button.active {
     display: flex;
     gap: 10px;
     margin-top: 10px;
+}
+
+/* UX-14: shown beside Export Map while autosave is off and the map has changes not in a file. */
+.unsaved-marker {
+    align-self: center;
+    color: var(--warn-colour);
+    font-size: 0.9em;
 }
 
 .help-actions {
@@ -1253,4 +1261,169 @@ button.map-contents-item:focus-visible {
 .arrow-btn:focus-visible {
     outline: 2px solid #fff;
     outline-offset: 1px;
+}
+
+/* ------------------------------------------------------------------------------------------
+   Touch and phones (UX-05). Widths here match src/app/ui/layoutMode.ts.
+   ------------------------------------------------------------------------------------------ */
+
+/* The panel's body is only a wrapper, so the bottom sheet can hide it in one go. */
+.panel-body {
+    display: contents;
+}
+
+/* Only the phone layout has a sheet to open and close. */
+.sheet-toggle {
+    display: none;
+}
+
+.edit-gate {
+    margin-bottom: 15px;
+    padding: 10px 12px;
+    background-color: #2a2a2a;
+    border: 1px solid var(--border-colour);
+    border-left: 4px solid var(--warn-colour);
+    border-radius: 4px;
+}
+
+.edit-gate p {
+    margin-bottom: 10px;
+}
+
+/* Tablets: the side panel is a little narrower to leave room for the map. */
+@media (min-width: 700px) and (max-width: 999px) {
+    .panel {
+        width: 300px;
+    }
+}
+
+/* Phones: the map fills the screen and the panel is a sheet at the bottom. */
+@media (max-width: 699px) {
+    #app {
+        --sheet-h: 45dvh;
+        position: relative;
+    }
+
+    #app[data-sheet='closed'] {
+        --sheet-h: 57px; /* the header row: the toggle button and the title */
+    }
+
+    .panel {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: auto;
+        height: var(--sheet-h);
+        max-height: 80dvh;
+        border-right: 0;
+        border-top: 1px solid var(--border-colour);
+        border-radius: 14px 14px 0 0;
+        box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.5);
+        overscroll-behavior: contain; /* scrolling the sheet must not scroll the page behind it */
+    }
+
+    #app[data-sheet='closed'] .panel {
+        height: auto;
+    }
+
+    /* The header stays in view while the sheet scrolls, so the toggle is always there. */
+    .panel-header {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        min-height: 56px;
+        padding: 6px 12px 6px 16px;
+        background-color: var(--panel-bg);
+    }
+
+    .panel-header h1 {
+        font-size: 1.1rem;
+    }
+
+    .sheet-toggle {
+        display: inline-flex;
+        align-items: center;
+        flex: none;
+        min-height: 44px;
+        padding: 8px 16px;
+    }
+
+    .panel section {
+        padding: 16px;
+    }
+
+    .status {
+        margin: 12px 16px 0;
+    }
+
+    /* Everything that sits low on the map moves up to clear the sheet. */
+    #app[data-sheet] .leaflet-bottom {
+        bottom: var(--sheet-h);
+    }
+
+    .map-notice {
+        bottom: calc(var(--sheet-h) + 12px);
+    }
+
+    .empty-hint {
+        bottom: calc(var(--sheet-h) + 16px);
+    }
+
+    /* Below the search box, not under it. */
+    .vehicle-legend {
+        top: 68px;
+    }
+
+    .help-dialog {
+        width: calc(100vw - 16px);
+        max-width: none;
+        max-height: calc(100dvh - 16px);
+    }
+
+    .modal-content {
+        padding: 18px 16px;
+        max-height: calc(100dvh - 18px);
+    }
+}
+
+/* Phones, until "Edit anyway": no drawing, no dragging, no deleting. Select, look and run stay. */
+.phone-locked .needs-edit {
+    display: none !important;
+}
+
+/* A finger is about 40 px wide: give everything you press room, and keep text at 16 px so iOS
+   Safari does not zoom the page when a field is focused. A mouse keeps the compact panel. */
+@media (pointer: coarse) {
+    button,
+    select,
+    summary,
+    input:not([type='checkbox']):not([type='radio']):not([type='range']) {
+        min-height: 44px;
+    }
+
+    select,
+    input:not([type='checkbox']):not([type='radio']):not([type='range']) {
+        font-size: 16px;
+    }
+
+    input[type='checkbox'],
+    input[type='radio'] {
+        width: 24px;
+        height: 24px;
+    }
+
+    .leaflet-touch .leaflet-bar a {
+        width: 44px;
+        height: 44px;
+        line-height: 44px;
+    }
+
+    .leaflet-touch .leaflet-control-zoom a {
+        font-size: 24px;
+    }
 }

@@ -4,6 +4,8 @@ import type { Graph, MapView } from '../sim';
 import { byId } from './dom';
 import { HISTORY_LIMIT, GraphHistory } from './history';
 import { ScenarioController } from './scenarios';
+import { ShareLink } from './ui/shareLink';
+import { appBuild } from './export/meta';
 import { ScenarioPanel } from './ui/scenarioPanel';
 import { FastRunPanel } from './ui/fastRun';
 import { ImportRoadsPanel } from './ui/importRoads';
@@ -15,6 +17,7 @@ import { HelpDialog } from './ui/help';
 import { ContentsList } from './ui/contentsList';
 import { Inspector } from './ui/inspector';
 import { MapInput } from './ui/mapInput';
+import { PhoneLayout } from './ui/phoneLayout';
 import type { EditorState } from './ui/mapInput';
 import type { SelectionModel } from './ui/selection';
 import { focusKind, resolveShortcut, shortcutText } from './ui/shortcuts';
@@ -22,6 +25,12 @@ import type { Shortcut, ShortcutId } from './ui/shortcuts';
 import { onMac, ShortcutsDialog } from './ui/shortcutsDialog';
 import { startWarning } from './ui/startCheck';
 import { clearMessage, showMessage, TOOL_HINTS } from './ui/status';
+import { UnsavedChanges } from './unsaved';
+
+const EMPTY_HINT =
+    'Click the map to place an intersection. Click one intersection, then another, to join them with a road. Esc stops.';
+const EMPTY_HINT_LOCKED =
+    'Load an example map from the panel, or press Edit anyway in the Edit Tools to draw roads.';
 
 /**
  * Wires the panel together: the mode and tool buttons, Export / Import, the keyboard shortcuts,
@@ -34,8 +43,12 @@ export class UIManager {
     onEnterEdit: () => void = () => {};
     /** True while a dialog this class does not own (the welcome) is open, so keys do nothing behind it. */
     isOtherDialogOpen: () => boolean = () => false;
+    /** Whether autosave is keeping the map (UX-02). Startup sets it; the Unsaved changes marker reads it. */
+    autosaveWorking: () => boolean = () => true;
+    /** The map as it was at the last export, import, example load or Start fresh (UX-14). */
+    readonly unsaved: UnsavedChanges;
 
-    private readonly state: EditorState = { mode: 'edit', editSubMode: 'select' };
+    private readonly state: EditorState = { mode: 'edit', editSubMode: 'select', locked: false };
     private readonly selection: SelectionModel;
     private readonly inspector: Inspector;
     private readonly mapInput: MapInput;
@@ -62,6 +75,7 @@ export class UIManager {
     private readonly toolInstruction = byId('tool-instruction');
     private readonly btnRemovePoint = byId<HTMLButtonElement>('btn-remove-point');
     private readonly fileImport = byId<HTMLInputElement>('file-import');
+    private readonly unsavedMarker = byId('unsaved-marker');
 
     constructor(
         private readonly graph: Graph,
@@ -71,6 +85,8 @@ export class UIManager {
         this.selection = renderer.selection;
         // First, so a refused scenario edit is put back before undo history records it.
         this.scenarios = new ScenarioController(graph);
+        // Taken now, while the map is still empty: a new page has nothing unsaved.
+        this.unsaved = new UnsavedChanges(() => this.scenarios.toProjectText(true));
         this.scenarios.onBlocked = (reason) => {
             this.mapInput.abortGestures();
             this.selection.clear();
@@ -104,10 +120,16 @@ export class UIManager {
         this.history.onUpdate = () => this.updateHistoryButtons();
         // A rename or delete changes no road, so the graph does not announce it: record it here.
         this.scenarios.subscribe(() => this.history.record());
+        this.scenarios.subscribe(() => this.refreshUnsaved());
+        graph.onChange(() => this.refreshUnsaved());
         this.inspector.scenarioName = () => this.scenarios.active?.name ?? null;
         new ScenarioPanel(this.scenarios, (message) => this.afterScenarioSwitch(message));
         new FastRunPanel(this.scenarios, graph);
         new MapNameField();
+        new ShareLink(() => {
+            this.graph.view = mapManager.getView();
+            return this.scenarios.toProjectText();
+        }, appBuild().appVersion);
         new ImportRoadsPanel({
             getBounds: () => mapManager.getVisibleBounds(),
             onViewChanged: (fn) => mapManager.map.on('moveend', fn),
@@ -125,6 +147,14 @@ export class UIManager {
         });
 
         this.initEventListeners();
+        // Phones: a bottom sheet, and road drawing behind "Edit anyway" (UX-05).
+        const phone = new PhoneLayout();
+        phone.onLockChange = (locked) => this.setLocked(locked);
+        this.setLocked(phone.locked);
+        // Views are framed in the part of the map above the sheet. The first call also moves the
+        // starting view there; later ones leave the map where it is.
+        mapManager.setCoveredBottom(phone.coveredPx, true);
+        phone.onSheetChange = (px) => mapManager.setCoveredBottom(px);
         graph.onChange(() => this.updateEmptyState());
         // Imported roads carry OpenStreetMap's licence: show the credit on the map while they are there.
         graph.onChange(() => mapManager.setRoadCredit(graph.sources.length > 0));
@@ -169,6 +199,24 @@ export class UIManager {
             );
         });
         return this.latePanels;
+    }
+
+    /**
+     * Records that the map is safe in a file now: after an export, a file import, an example load
+     * or Start fresh (UX-14). Other loads (an OpenStreetMap import, a restored autosave) do not count.
+     */
+    markSaved(): void {
+        this.unsaved.markSaved();
+        this.refreshUnsaved();
+    }
+
+    /**
+     * Shows "Unsaved changes" next to Export Map while autosave is not working and the map differs
+     * from the last file. With autosave working the map is kept, so there is no marker. Cheap when
+     * autosave works: the map is not read at all.
+     */
+    refreshUnsaved(): void {
+        this.unsavedMarker.hidden = this.autosaveWorking() || !this.unsaved.dirty;
     }
 
     /** True in Edit Mode. */
@@ -223,10 +271,21 @@ export class UIManager {
         this.btnRemovePoint.addEventListener('click', () =>
             this.mapInput.removeSelectedBendPoint()
         );
+        // Finishing a road is a double-click or Enter; a touch screen has neither, so offer a button.
+        const finishRoad = byId<HTMLButtonElement>('btn-finish-road');
+        finishRoad.addEventListener('click', () => {
+            if (this.mapInput.finishRoad()) showMessage('Road finished. Tap to start another.');
+        });
         this.selection.subscribe(() => {
             this.btnRemovePoint.disabled = this.selection.bendPoint === null;
+            finishRoad.hidden = !(
+                this.state.editSubMode === 'draw' && this.selection.drawingStart !== null
+            );
         });
 
+        byId('btn-add-curve-point').addEventListener('click', () =>
+            this.mapInput.addCurvePointToSelectedRoad()
+        );
         this.btnUndo.addEventListener('click', () => this.undo());
         this.btnRedo.addEventListener('click', () => this.redo());
 
@@ -234,7 +293,10 @@ export class UIManager {
         byId('btn-import-trigger').addEventListener('click', () => this.fileImport.click());
         this.fileImport.addEventListener('change', () =>
             importMap(this.fileImport, (text) => this.scenarios.loadProjectText(text), {
-                onLoaded: (w) => this.afterImport(w),
+                onLoaded: (w) => {
+                    this.markSaved();
+                    this.afterImport(w);
+                },
             })
         );
 
@@ -321,6 +383,7 @@ export class UIManager {
     private exportMap(): void {
         this.graph.view = this.mapManager.getView();
         exportMap(this.scenarios.toProjectText());
+        this.markSaved();
     }
 
     /** Goes back one step. The run restarts, because the map under it changed. */
@@ -428,7 +491,19 @@ export class UIManager {
         }
     }
 
+    /** Phone lock on or off: when it goes on, drop any half-drawn road and go back to Select. */
+    private setLocked(locked: boolean): void {
+        this.state.locked = locked;
+        if (locked) {
+            this.mapInput.abortGestures();
+            this.setEditSubMode('select');
+        }
+        this.updateEmptyState();
+    }
+
     private setEditSubMode(subMode: 'select' | 'draw' | 'stop'): void {
+        // On a locked phone only Select is on offer (a keyboard shortcut could still ask).
+        if (this.state.locked) subMode = 'select';
         this.state.editSubMode = subMode;
         const selecting = subMode === 'select';
         const tools: [HTMLButtonElement, string][] = [
@@ -452,7 +527,9 @@ export class UIManager {
      */
     private updateEmptyState(): void {
         const empty = this.graph.nodes.size === 0;
-        byId('empty-hint').hidden = !(empty && this.editing);
+        const hint = byId('empty-hint');
+        hint.hidden = !(empty && this.editing);
+        hint.textContent = this.state.locked ? EMPTY_HINT_LOCKED : EMPTY_HINT;
         byId('selection-info').classList.toggle('hidden', empty);
     }
 

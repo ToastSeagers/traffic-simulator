@@ -17,6 +17,14 @@ import { MIN_NODE_GAP_PX, pickDrawTarget } from './ui/drawSnap';
 import type { DrawTarget } from './ui/drawSnap';
 import { closestOnPath } from './ui/drawSnap';
 import {
+    bendHitRadius as bendReach,
+    COARSE_ROAD_REACH_PX,
+    drawnSizes,
+    isCoarsePointer,
+    nodeHitRadius,
+    roadHitReach,
+} from './ui/touchTargets';
+import {
     carSizePx,
     laneCentrePx,
     laneDividersPx,
@@ -66,7 +74,6 @@ export interface MidpointHit {
 
 /** Extra reach for fingers: bend points and handles are easier to hit on a touch screen. */
 const HIT_SLOP_PX = 5;
-const COARSE_HIT_RADIUS_PX = 22;
 
 export class Renderer {
     canvas: HTMLCanvasElement;
@@ -137,6 +144,8 @@ export class Renderer {
         this.selection.subscribe(() => this.requestDraw());
         this.graph.onChange(() => this.requestDraw());
 
+        this.applyPointerSizes();
+        this.watchPointerKind();
         this.resize();
         // The container changes size with the window and with the panel width.
         const parent = this.canvas.parentElement;
@@ -307,12 +316,13 @@ export class Renderer {
                 yield { item: edge, path: r.edgePixels(edge, twoWay) };
         };
         const pointer = this.mapManager.latLngToPixel(lat, lng);
+        const coarse = isCoarsePointer();
         const target = pickDrawTarget(
             pointer,
             nodes(this),
             roads(this),
-            this.NODE_RADIUS + 5,
-            MIN_NODE_GAP_PX
+            nodeHitRadius(coarse, this.NODE_RADIUS),
+            coarse ? Math.max(MIN_NODE_GAP_PX, COARSE_ROAD_REACH_PX) : MIN_NODE_GAP_PX
         );
         if (target.kind !== 'road') return target;
         // The road is picked where it is drawn, but a side road joins at the middle of the road
@@ -788,10 +798,24 @@ export class Renderer {
 
     /** How close (pixels) the pointer must be to grab a bend point or a "+" handle. */
     private bendHitRadius(): number {
-        const coarse =
-            typeof window.matchMedia === 'function' &&
-            window.matchMedia('(pointer: coarse)').matches;
-        return coarse ? COARSE_HIT_RADIUS_PX : this.CP_RADIUS + HIT_SLOP_PX;
+        return bendReach(isCoarsePointer(), this.CP_RADIUS);
+    }
+
+    /** Draws handles a little bigger for a finger than for a mouse (UX-05). */
+    private applyPointerSizes(): void {
+        const sizes = drawnSizes(isCoarsePointer());
+        this.NODE_RADIUS = sizes.node;
+        this.CP_RADIUS = sizes.bend;
+        this.CP_SELECTED_RADIUS = sizes.bendSelected;
+        this.HANDLE_RADIUS = sizes.handle;
+    }
+
+    private watchPointerKind(): void {
+        if (typeof window.matchMedia !== 'function') return;
+        window.matchMedia('(pointer: coarse)').addEventListener('change', () => {
+            this.applyPointerSizes();
+            this.requestDraw();
+        });
     }
 
     drawHoveredEdge(edge: Edge): void {
@@ -839,11 +863,12 @@ export class Renderer {
 
     findNodeAt(lat: number, lng: number): Node | null {
         const targetPixel = this.mapManager.latLngToPixel(lat, lng);
+        const reach = nodeHitRadius(isCoarsePointer(), this.NODE_RADIUS);
 
         for (const node of this.graph.nodes.values()) {
             const nodePixel = this.mapManager.latLngToPixel(node.lat, node.lng);
             const dist = Math.hypot(nodePixel.x - targetPixel.x, nodePixel.y - targetPixel.y);
-            if (dist <= this.NODE_RADIUS + 5) {
+            if (dist <= reach) {
                 return node;
             }
         }
@@ -893,11 +918,12 @@ export class Renderer {
     findEdgeAt(lat: number, lng: number): Edge | null {
         const target = this.mapManager.latLngToPixel(lat, lng);
         const twoWay = this.twoWayIds();
+        const coarse = isCoarsePointer();
 
         let best: Edge | null = null;
         let bestDistance = Infinity;
         for (const edge of this.graph.edges.values()) {
-            const reach = this.roadWidth(edge, twoWay) / 2 + 5;
+            const reach = roadHitReach(coarse, this.roadWidth(edge, twoWay));
             const { distance } = closestOnPath(this.edgePixels(edge, twoWay), target);
             if (distance <= reach && distance < bestDistance) {
                 bestDistance = distance;
