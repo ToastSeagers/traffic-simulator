@@ -175,11 +175,13 @@ export class UIManager {
             if (this.draggingNode) {
                 this.draggingNode.lat = e.latlng.lat;
                 this.draggingNode.lng = e.latlng.lng;
+                this.graph.invalidateNode(this.draggingNode);
                 this.renderer.draw();
             } else if (this.draggingControlPoint) {
                 const { edge, index } = this.draggingControlPoint;
                 edge.controlPoints[index].lat = e.latlng.lat;
                 edge.controlPoints[index].lng = e.latlng.lng;
+                this.graph.invalidateEdge(edge);
                 // Update paired edge control points in reverse
                 if (edge.pairedEdgeId) {
                     const paired = this.graph.edges.get(edge.pairedEdgeId);
@@ -187,6 +189,7 @@ export class UIManager {
                         const pairedIdx = paired.controlPoints.length - 1 - index;
                         paired.controlPoints[pairedIdx].lat = e.latlng.lat;
                         paired.controlPoints[pairedIdx].lng = e.latlng.lng;
+                        this.graph.invalidateEdge(paired);
                     }
                 }
                 this.renderer.draw();
@@ -211,12 +214,14 @@ export class UIManager {
                     const edgeToUpdate = this.selectedEdge;
                     const index = this.renderer.findBestControlPointInsertion(edgeToUpdate, e.latlng.lat, e.latlng.lng);
                     edgeToUpdate.controlPoints.splice(index, 0, { lat: e.latlng.lat, lng: e.latlng.lng });
-                    
+                    this.graph.invalidateEdge(edgeToUpdate);
+
                     if (edgeToUpdate.pairedEdgeId) {
                         const paired = this.graph.edges.get(edgeToUpdate.pairedEdgeId);
                         if (paired) {
                             const pairedIdx = paired.controlPoints.length - index;
                             paired.controlPoints.splice(pairedIdx, 0, { lat: e.latlng.lat, lng: e.latlng.lng });
+                            this.graph.invalidateEdge(paired);
                         }
                     }
                     this.renderer.draw();

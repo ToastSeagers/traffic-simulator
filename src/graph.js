@@ -54,6 +54,7 @@ export class Edge {
         this.speedLimit = speedLimit;
         this.controlPoints = []; // Array of {lat, lng}
         this.pairedEdgeId = null; // ID of the reverse edge if this is a two-way road
+        this.lengthMetres = null; // Cached road length; PhysicsEngine fills it in. null means recompute.
     }
 }
 
@@ -132,6 +133,26 @@ export class Graph {
             edge.startNode.edges.splice(index, 1);
         }
         this.edges.delete(edge.id);
+    }
+
+    /**
+     * Forgets the cached length of one road after its shape changed.
+     * @param {Edge} edge
+     */
+    invalidateEdge(edge) {
+        edge.lengthMetres = null;
+    }
+
+    /**
+     * Forgets the cached length of every road that starts or ends at a node, after the node moved.
+     * @param {Node} node
+     */
+    invalidateNode(node) {
+        for (const edge of this.edges.values()) {
+            if (edge.startNode === node || edge.endNode === node) {
+                edge.lengthMetres = null;
+            }
+        }
     }
 
     /**
