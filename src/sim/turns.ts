@@ -188,11 +188,14 @@ export function accelerationUnderLimit(
 
 /**
  * A driver's desired-speed factor (CORE-14): normal with the mean and spread in
- * `DEFAULT_PARAMS.driver`, clamped. Draws exactly two numbers from the stream.
+ * `DEFAULT_PARAMS.driver`, clamped. Draws exactly two numbers from the stream. `mean` is the
+ * calibrated mean (ADV-07, behaviour.ts); the default is the table's.
  */
-export function sampleSpeedFactor(rng: Rng): number {
-    const { speedFactorMean, speedFactorSd, speedFactorMin, speedFactorMax } =
-        DEFAULT_PARAMS.driver;
-    const f = rng.normal(speedFactorMean, speedFactorSd);
+export function sampleSpeedFactor(
+    rng: Rng,
+    mean: number = DEFAULT_PARAMS.driver.speedFactorMean
+): number {
+    const { speedFactorSd, speedFactorMin, speedFactorMax } = DEFAULT_PARAMS.driver;
+    const f = rng.normal(mean, speedFactorSd);
     return Math.min(speedFactorMax, Math.max(speedFactorMin, f));
 }

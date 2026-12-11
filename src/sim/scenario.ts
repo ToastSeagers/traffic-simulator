@@ -4,6 +4,7 @@ import { normaliseMix, sameMix } from './vehicleTypes';
 import { isValidSeed } from './rng';
 import { LIMITS } from './validate';
 import { isLaneCount } from './lanes';
+import { behaviourText, cloneBehaviour, isValidBehaviour, sameBehaviour } from './behaviour';
 import { bansKey, cloneBans, readBannedTurns, withoutBansOn } from './bannedTurns';
 import { clonePlan, cycleSeconds, planKey, readSignalPlan, withoutRoads } from './signalPlan';
 import type {
@@ -62,6 +63,7 @@ export function countChanges(overrides: ScenarioOverrides): number {
     for (const timings of Object.values(overrides.lights)) count += Object.keys(timings).length;
     count += Object.keys(overrides.plans ?? {}).length;
     count += Object.keys(overrides.bans ?? {}).length;
+    if (overrides.behaviour !== undefined) count++;
     return count;
 }
 
@@ -122,6 +124,10 @@ export function applyScenarioJSON(
         else trips.set(key, cloneTrip(d));
     }
     out.demand = [...trips.values()];
+    // Driver behaviour (ADV-07): the scenario's values replace the base's; null means the defaults.
+    const behaviour = scenario.overrides.behaviour;
+    if (behaviour === null) delete out.behaviour;
+    else if (behaviour !== undefined) out.behaviour = cloneBehaviour(behaviour);
     return out;
 }
 
@@ -234,6 +240,9 @@ export function diffAgainstBase(base: GraphJSON, live: GraphJSON): DiffResult {
     if (Object.keys(plans).length > 0) overrides.plans = plans;
     if (Object.keys(bans).length > 0) overrides.bans = bans;
     if (Object.keys(lanes).length > 0) overrides.lanes = lanes;
+    if (!sameBehaviour(base.behaviour ?? null, live.behaviour ?? null)) {
+        overrides.behaviour = live.behaviour ? cloneBehaviour(live.behaviour) : null;
+    }
     return { ok: true, overrides };
 }
 
@@ -291,6 +300,13 @@ export function listChanges(base: GraphJSON, overrides: ScenarioOverrides): Chan
     }
     for (const edgeId of overrides.closed) {
         lines.push({ text: `${road(edgeId)}: closed`, reopenEdgeId: edgeId });
+    }
+    if (overrides.behaviour !== undefined) {
+        lines.push({
+            text: overrides.behaviour
+                ? `Driver behaviour: ${behaviourText(overrides.behaviour)}`
+                : 'Driver behaviour: the defaults',
+        });
     }
     const baseTrips = new Map((base.demand ?? []).map((d) => [pairKey(d.from, d.to), d]));
     for (const d of overrides.demand) {
@@ -414,6 +430,11 @@ export function sanitiseOverrides(
                 overrides.demand.push(trip);
             } else dropped++;
         }
+    }
+    if (raw.behaviour === null) overrides.behaviour = null;
+    else if (raw.behaviour !== undefined) {
+        if (isValidBehaviour(raw.behaviour)) overrides.behaviour = cloneBehaviour(raw.behaviour);
+        else dropped++;
     }
     // A closed road cannot also have its own speed, lane count or green time.
     for (const id of overrides.closed) {

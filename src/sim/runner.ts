@@ -4,6 +4,8 @@ import { Simulation } from './simulation';
 import type { SimMetrics } from './metrics';
 import type { DemandProblem } from './demand';
 import { isValidSeed } from './rng';
+import { Probe } from './probes';
+import type { ProbeResult, ProbeSpec } from './probes';
 import type { GraphJSON } from './types';
 
 /*
@@ -25,6 +27,11 @@ export interface RunRequest {
     warmupSeconds: number;
     /** Simulated seconds of the measured part (1 to 86,400). */
     durationSeconds: number;
+    /**
+     * What to measure for calibration (ADV-07, probes.ts). Probes only read the traffic, so a run
+     * gives the same figures with or without them.
+     */
+    probes?: ProbeSpec;
 }
 
 /** One reading of the metrics, taken as the run goes. */
@@ -49,6 +56,8 @@ export interface RunResult {
     series: SeriesPoint[];
     /** Trips that could not run (no route, bad rate). */
     demandProblems: DemandProblem[];
+    /** The probes' figures, when the request asked for probes. */
+    probes?: ProbeResult;
 }
 
 /** Progress, sent after every chunk of simulated time. */
@@ -146,6 +155,7 @@ export function runSimulation(request: RunRequest, hooks: RunHooks = {}): RunRes
     const seriesSteps = Math.round(SERIES_SECONDS * sps);
     const totalSeconds = totalSteps / sps;
 
+    const probe = request.probes ? new Probe(request.probes, warmupSteps / sps) : null;
     const series: SeriesPoint[] = [];
     let atWarmupEnd: SimMetrics | null = null;
 
@@ -156,7 +166,14 @@ export function runSimulation(request: RunRequest, hooks: RunHooks = {}): RunRes
         let n = Math.min(chunkSteps, totalSteps - done);
         if (warmupSteps > done) n = Math.min(n, warmupSteps - done);
         n = Math.min(n, seriesSteps - (done % seriesSteps));
-        for (let i = 0; i < n; i++) sim.step();
+        if (probe) {
+            for (let i = 0; i < n; i++) {
+                sim.step();
+                probe.afterStep(sim);
+            }
+        } else {
+            for (let i = 0; i < n; i++) sim.step();
+        }
         done += n;
         if (done === warmupSteps && warmupSteps > 0) atWarmupEnd = sim.getMetrics();
         if (done % seriesSteps === 0) {
@@ -169,7 +186,7 @@ export function runSimulation(request: RunRequest, hooks: RunHooks = {}): RunRes
         });
     }
 
-    return {
+    const result: RunResult = {
         seed: request.seed,
         scenarioId: request.scenarioId,
         warmupSeconds: request.warmupSeconds,
@@ -180,4 +197,6 @@ export function runSimulation(request: RunRequest, hooks: RunHooks = {}): RunRes
         series,
         demandProblems: [...sim.getDemandProblems()],
     };
+    if (probe) result.probes = probe.result(sim);
+    return result;
 }

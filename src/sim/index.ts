@@ -274,3 +274,84 @@ export type {
     PhaseTimes,
     Finalist,
 } from './optimise';
+export {
+    BEHAVIOUR_KEYS,
+    BEHAVIOUR_LABELS,
+    BEHAVIOUR_LIMITS,
+    DEFAULT_BEHAVIOUR,
+    behaviourText,
+    behaviourValueText,
+    carTypeFor,
+    cloneBehaviour,
+    isDefaultBehaviour,
+    isValidBehaviour,
+    readBehaviour,
+    roundBehaviourValue,
+    sameBehaviour,
+} from './behaviour';
+export type { Behaviour, BehaviourKey } from './behaviour';
+export { Probe, countMatches, routePasses } from './probes';
+export type { CountProbe, ProbeResult, ProbeSpec, QueueProbe, TravelProbe } from './probes';
+export {
+    OBSERVATION_COLUMNS,
+    formatTime,
+    junctionLabel,
+    parseObservations,
+    parseTime,
+    parseVehicleClass,
+    peakHour,
+    resolveObservations,
+    rowsWithin,
+    splitCsv,
+} from './observations';
+export type {
+    CountMeasure,
+    HoldOut,
+    LineError,
+    Measure,
+    ObservationKind,
+    ObservationRow,
+    ObservationSet,
+    ParsedObservations,
+    QueueMeasure,
+    ResolvedObservations,
+    TravelMeasure,
+} from './observations';
+export {
+    CALIBRATION_SEED_START,
+    CALIBRATION_TARGETS,
+    CalibrationError,
+    DEFAULT_CALIBRATE,
+    DEFAULT_FIT_DEMAND,
+    SEARCH_RANGES,
+    calibrateBehaviour,
+    calibrationProblem,
+    compareMeasures,
+    evaluateObservations,
+    fitDemand,
+    flatMap,
+    geh,
+    probeSpecFor,
+    summariseSet,
+    tripCounts,
+    tripsFromCounts,
+} from './calibrate';
+export type {
+    CalibrateRequest,
+    CalibrateResult,
+    CalibrateSettings,
+    CalibrationHooks,
+    CalibrationProgress,
+    Evaluation,
+    FitDemandRequest,
+    FitDemandResult,
+    FitDemandSettings,
+    KindSummary,
+    MeasureRow,
+    RunSettings as CalibrationRunSettings,
+    SearchRange,
+    SetSummary,
+    TripsFromCountsResult,
+} from './calibrate';
+export { SATURATION_REFERENCE, dischargeGraph, measureDischarge } from './discharge';
+export type { DischargeOptions, DischargeResult } from './discharge';

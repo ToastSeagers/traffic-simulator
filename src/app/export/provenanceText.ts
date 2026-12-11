@@ -1,4 +1,4 @@
-import { shortHash } from '../../sim';
+import { behaviourText, shortHash } from '../../sim';
 import type { Provenance } from '../../sim';
 import { formatDuration } from '../ui/metricsText';
 
@@ -27,6 +27,11 @@ export function paramsText(p: Provenance): string {
     return JSON.stringify(p.params);
 }
 
+/** The Base map's driver behaviour (ADV-07) in words: "Default" or the calibrated values. */
+export function behaviourRowText(p: Provenance): string {
+    return p.behaviour ? `Calibrated: ${behaviourText(p.behaviour)}` : 'Default';
+}
+
 /** The lines for the Details list and the report: label and value. */
 export function provenanceRows(p: Provenance): [string, string][] {
     const scenarioWords = p.scenarios.map((s) => s.name).join('; ');
@@ -48,6 +53,7 @@ export function provenanceRows(p: Provenance): [string, string][] {
         ),
         ['Physics values hash', p.physicsHash],
         ['Physics values', paramsText(p)],
+        ['Driver behaviour (Base map)', behaviourRowText(p)],
         ['Simulator version', `${p.appVersion} (commit ${p.commit})`],
     ];
 }
@@ -75,6 +81,7 @@ export function provenanceLines(p: Provenance): string[] {
         `Time step: ${timeStepText(p.stepsPerSecond)}`,
         `Physics values hash: ${p.physicsHash}`,
         `Physics values: ${paramsText(p)}`,
+        `Driver behaviour (Base map): ${behaviourRowText(p)}`,
         reproduceSteps(p),
     ];
 }
