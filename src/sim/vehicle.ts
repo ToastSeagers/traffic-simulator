@@ -23,6 +23,11 @@ export class Vehicle {
     /** Comfortable deceleration, m/s^2. */
     b: number;
 
+    /** The vehicle just ahead on the same road, or null when it is the front-most (CORE-05). */
+    ahead: Vehicle | null = null;
+    /** The vehicle just behind on the same road, or null when it is the last (CORE-05). */
+    behind: Vehicle | null = null;
+
     /** The roads it will drive, by id, from where it entered to its destination (CORE-04). */
     route: string[] = [];
     /** Where on `route` the vehicle is now: `route[routeIndex]` is its current road. */

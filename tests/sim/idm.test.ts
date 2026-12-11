@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { PhysicsEngine } from '../../src/sim/physics';
 import { Vehicle } from '../../src/sim/vehicle';
 import { calculateIDM } from '../../src/sim/idm';
+import { DEFAULT_PARAMS } from '../../src/sim/params';
 import { TrafficLightSystem } from '../../src/sim/signals';
 import { addTrip, makeGraph, StubLights, must } from './helpers';
 
@@ -150,12 +151,17 @@ describe('calculateIDM', () => {
         expect(calculateIDM(vehicle, Infinity, 0)).toBeCloseTo(0, 6);
     });
 
-    it('brakes behind a stationary leader 30 m ahead, capped at -2b', () => {
+    it('brakes behind a stationary leader 30 m ahead, never harder than the emergency cap', () => {
         const { vehicle } = aVehicle();
         vehicle.speed = vehicle.v0;
         const accel = calculateIDM(vehicle, 30, 0);
         expect(accel).toBeLessThan(0);
-        expect(accel).toBeGreaterThanOrEqual(-2 * vehicle.b);
-        expect(accel).toBe(-2 * vehicle.b); // the uncapped value is about -9 m/s^2
+        expect(accel).toBeGreaterThanOrEqual(-DEFAULT_PARAMS.vehicle.maxDecel);
+    });
+
+    it('caps braking at maxDecel (9 m/s squared), not at 2b, when the gap is tiny', () => {
+        const { vehicle } = aVehicle();
+        vehicle.speed = vehicle.v0;
+        expect(calculateIDM(vehicle, 1, 0)).toBe(-DEFAULT_PARAMS.vehicle.maxDecel);
     });
 });

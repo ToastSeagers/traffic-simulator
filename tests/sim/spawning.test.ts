@@ -79,7 +79,7 @@ describe('spawning from trips', () => {
         expect(physics.getVehiclesWaitingToEnter()).toBeLessThanOrEqual(12);
 
         // Remove the blocker: the backlog clears.
-        physics.vehicles = physics.vehicles.filter((v) => v !== blocker);
+        physics.removeVehicle(blocker);
         let cleared = false;
         for (let i = 0; i < 400; i++) {
             check();

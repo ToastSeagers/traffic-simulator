@@ -1,3 +1,4 @@
+import { DEFAULT_PARAMS } from './params';
 import type { Vehicle } from './vehicle';
 
 /**
@@ -5,7 +6,7 @@ import type { Vehicle } from './vehicle';
  * @param vehicle The follower: its speed (m/s) and its IDM parameters v0, s0, T, a and b.
  * @param distanceToLeader Bumper-to-bumper gap to the leader, in metres (`Infinity` for none).
  * @param leaderSpeed Speed of the leader, in m/s.
- * @returns Acceleration in m/s^2, never harder than emergency braking at twice `vehicle.b`.
+ * @returns Acceleration in m/s^2, never harder than `DEFAULT_PARAMS.vehicle.maxDecel` (emergency braking).
  */
 export function calculateIDM(
     vehicle: Vehicle,
@@ -27,8 +28,9 @@ export function calculateIDM(
     // Acceleration
     let accel = a * (1 - Math.pow(v / v0, 4) - Math.pow(s_star / distanceToLeader, 2));
 
-    // Cap acceleration/deceleration
-    if (accel < -b * 2) accel = -b * 2; // Emergency braking
+    // Cap deceleration at emergency braking
+    const maxDecel = DEFAULT_PARAMS.vehicle.maxDecel;
+    if (accel < -maxDecel) accel = -maxDecel;
 
     return accel;
 }
