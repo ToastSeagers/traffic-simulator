@@ -52,7 +52,8 @@ describe('edge length', () => {
         ];
         const p = physics();
         const sum = legs.reduce((total, e) => total + p.getEdgeLength(e), 0);
-        expect(p.getEdgeLength(edges[0])).toBeCloseTo(sum, 6);
+        // The road is a smooth curve through the bend points (UX-15): close to the sum of the legs.
+        expect(Math.abs(p.getEdgeLength(edges[0]) - sum) / sum).toBeLessThan(0.03);
     });
 
     it('is 0 for a zero-length edge and getVehiclePosition is not NaN', () => {
@@ -91,7 +92,8 @@ describe('edge length', () => {
         const b = graph.addNode(cp.lat, cp.lng);
         const legs = [must(graph.addEdge(a, b)), must(graph.addEdge(b, nodes[1]))];
         const expected = legs.reduce((total, e) => total + p.getEdgeLength(e), 0);
-        expect(p.getEdgeLength(edges[0])).toBeCloseTo(expected, 6);
+        // The road is a smooth curve through the bend point (UX-15), within 1% of the two legs.
+        expect(Math.abs(p.getEdgeLength(edges[0]) - expected) / expected).toBeLessThan(0.01);
         expect(expected).toBeGreaterThan(p.getEdgeLength(legs[0]));
     });
 
@@ -203,10 +205,10 @@ describe('getVehiclePosition on a road with bend points (CORE-12)', () => {
         const second = p.getEdgeLength(edge) * 0.75;
         const a = p.getVehiclePosition(vehicleAt(edge, first));
         const b = p.getVehiclePosition(vehicleAt(edge, second));
-        expect(a.heading).toBeCloseTo(Math.PI / 2, 6); // north
-        expect(a.lng).toBeCloseTo(BASE.lng, 9);
-        expect(b.heading).toBeCloseTo(0, 2); // east
-        expect(b.lat).toBeCloseTo(BASE.lat + 0.001, 9);
+        expect(Math.abs(a.heading - Math.PI / 2)).toBeLessThan(0.2); // north (a smooth curve)
+        expect(a.lng).toBeCloseTo(BASE.lng, 3);
+        expect(Math.abs(b.heading)).toBeLessThan(0.15); // east (the road is a smooth curve now)
+        expect(b.lat).toBeCloseTo(BASE.lat + 0.001, 3);
         expect(b.lng).toBeGreaterThan(BASE.lng);
     });
 
@@ -218,7 +220,7 @@ describe('getVehiclePosition on a road with bend points (CORE-12)', () => {
         edge.lengthMetres = null;
         const after = p.getVehiclePosition(vehicleAt(edge, 150));
         expect(after.lat).not.toBeCloseTo(before.lat, 6);
-        expect(after.lng).toBeCloseTo(BASE.lng, 9); // still on the first, northward, segment
+        expect(after.lng).toBeCloseTo(BASE.lng, 3); // still on the first, northward, stretch
         expect(p.getEdgeLength(edge)).toBeGreaterThan(400);
     });
 });

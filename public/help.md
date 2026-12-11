@@ -44,6 +44,7 @@ In **Edit Mode**, you interact directly with the map to draw your network.
 3. Drag a small **+** in the middle of any part of the road to add a bend point and shape the road in one move. Clicking a **+** adds a bend point right there. Double-clicking the road also adds one.
 4. Drag a blue dot to move it. Click a dot to select it (it gets bigger and turns yellow).
 5. To remove a bend point, double-click it, or select it and press **Delete** or **Remove bend point**. On a two-way road, both directions change together. Undo (**Ctrl+Z**) puts it back.
+6. The road runs in a smooth curve through its bend points, not in straight lines between them. Cars follow the curve you see, and its length is the length the simulation uses. Gentle and ordinary bends round off at any length, and a right angle rounds off too. Only a bend so sharp that a smooth curve would swing far outside the corner (a hairpin or a zig-zag on short stretches) stays straight. Move the points further apart or add one more point to round it off.
 
 ### Modifying Properties
 Using the **Select** tool, you can click on Nodes or Roads to modify their properties in the left-hand panel.

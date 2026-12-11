@@ -156,9 +156,13 @@ describe('tight curves in a road', () => {
         g.node('B').lng = BASE.lng + 40 * M_LNG;
         const limits = curveLimits(road);
         expect(limits).toHaveLength(1);
-        // radius = half the shorter segment / tan(45 degrees) = 20 m, so v = sqrt(2 * 20) = 6.3 m/s
-        expect(limits[0].speed).toBeCloseTo(Math.sqrt(2 * 20), 1);
-        expect(limits[0].s).toBeCloseTo(40, 0);
+        // The road is a smooth curve now (UX-15); its radius read 20 m either side of the bend is
+        // a little under the 20 m of the old fitted arc, so v is a little under sqrt(2 * 20) = 6.3 m/s.
+        expect(limits[0].speed).toBeGreaterThan(5);
+        expect(limits[0].speed).toBeLessThan(6.4);
+        // Measured along the curve, which is a little longer than the 40 m straight run to the bend point.
+        expect(limits[0].s).toBeGreaterThan(39);
+        expect(limits[0].s).toBeLessThan(44);
     });
 
     it('a gentle bend (10 degrees on 50 m segments) needs no slowing at 60 km/h', () => {
@@ -192,9 +196,11 @@ describe('tight curves in a road', () => {
             physics.update(STEP_MS, graph, nowMs);
             if (v.progress > 200 && v.progress < 300) lowest = Math.min(lowest, v.speed);
         }
-        // 250 m segments: radius 125 m, v = sqrt(2 * 125) = 15.8 m/s, a little under the 16.7 limit.
-        expect(lowest).toBeLessThan(16.4);
-        expect(lowest).toBeGreaterThan(14);
+        // 250 m segments make a sharper corner than the spline may swing round (UX-15 falls back
+        // to straight lines), so the radius over 125 m either side is about 88 m and v = sqrt(2 * 88)
+        // = 13.3 m/s, under the 16.7 limit.
+        expect(lowest).toBeLessThan(14.5);
+        expect(lowest).toBeGreaterThan(12);
         expect(v.speed).toBeGreaterThan(15);
     });
 });
