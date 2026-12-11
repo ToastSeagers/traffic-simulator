@@ -1,0 +1,33 @@
+---
+title: "What's new"
+audience: [resident, advocate, student, hobbyist]
+status: ready
+applies_to: "0.5"
+last_verified: 2026-12-11
+needs: []
+time: "3 min read"
+---
+
+# What's new
+
+This page lists the changes you can see in the Traffic Simulator, newest first. Each entry says what changed for you, so you can tell whether an old result still means what you think it means.
+
+## 11 December 2026
+
+- **Importing a map checks the file first.** If the file is broken, your current map stays as it is and you see a message saying why. If the app can repair something, it still loads the map and tells you what it changed. Import asks you to confirm before it replaces your map.
+- **Reset clears every figure.** The dashboard numbers start again from zero, not just the vehicle count.
+- **Editing pauses and resets the run.** Entering Edit Mode pauses the run. Changing the map resets the run, so the figures always belong to the map you can see.
+- **Pause keeps the traffic light phase.** Start after Pause carries on from the same phase instead of jumping back to the start.
+- **The map library ships with the app.** Leaflet, the library that draws the map, now loads with the app and not from an outside website.
+- **Long frames are capped.** If the browser stalls, for example when the tab is in the background, the simulation moves on by at most 100 ms when it comes back. Cars no longer jump, and a burst of cars does not appear all at once.
+- **Safer editing.**
+  - A drag ends when you let go of the mouse, even outside the map.
+  - A double-click while drawing no longer starts an extra road.
+  - Delete and Backspace do nothing while you are typing in a box or while Help is open.
+  - Deleting a road asks you to confirm. Deleting one direction of a two-way road removes both directions.
+  - Toggling a road to two-way pairs it with the road in the opposite direction.
+  - Speed, inflow and green time boxes refuse blank, negative, zero, non-number and absurd values, and say what range they accept.
+- **Current map tiles and zoom buttons.** The map uses the current OpenStreetMap tile address, shows the attribution, and has zoom buttons at the bottom right. If the tiles cannot load, a notice says so. The simulation still runs.
+- **Green times are kept per road.** Each light's green time is stored against the road that enters the junction, so adding or removing a road does not move the other timings. Saved maps are now file version 2. Older version 1 maps still open and are converted when you load them.
+- **Diagonal roads point the right way.** Road directions now allow for the fact that a degree of longitude is shorter than a degree of latitude in Cape Town. Cars on diagonal roads are drawn along the road, and traffic lights pair up approaches that really are opposite each other.
+- **Waiting to enter.** Entry points now let in their full inflow rate. A car that cannot get in straight away waits in an entry queue, and the dashboard counts it as "Waiting to enter".
