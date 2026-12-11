@@ -240,6 +240,13 @@ describe('the other metrics (CORE-11)', () => {
         const series = sim.getSeries();
         expect(series.t).toHaveLength(900);
         expect(must(series.queue['edge_0'])).toHaveLength(900);
+        // The delay columns line up with the other columns and add up to the window's figures.
+        expect(series.delaySum).toHaveLength(900);
+        expect(series.delayCount).toHaveLength(900);
+        const served = series.delayCount.reduce((x, y) => x + y, 0);
+        const sum = series.delaySum.reduce((x, y) => x + y, 0);
+        expect(served).toBe(m.approaches.reduce((x, ap) => x + ap.served, 0));
+        expect(sum / served).toBeCloseTo(must(m.window.meanDelay), 6);
     });
 
     it('flags gridlock when nothing crosses a node for 300 s', () => {

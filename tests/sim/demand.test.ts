@@ -282,7 +282,7 @@ describe('old files: node inflow rates become trips', () => {
         graph.setDemand([{ from: 'node_0', to: 'node_3', vehPerHour: 0.5 }]);
         const text = graph.toJSON();
         const data = JSON.parse(text);
-        expect(data.version).toBe(5);
+        expect(data.version).toBe(6);
         expect(data.demand).toEqual([{ from: 'node_0', to: 'node_3', vehPerHour: 0.5 }]);
         expect(data.nodes[0]).not.toHaveProperty('inflowRate');
         const again = new Graph();

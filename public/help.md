@@ -114,6 +114,9 @@ The dashboard updates four times a second while the simulation runs. It first sa
 - **Avg journey:** for cars that finished, the time from when the trip started (including waiting to enter) to arriving. The Fast run list also gives the time on the roads only.
 - **Gridlock:** a red warning appears if for 5 minutes cars were on the roads and none crossed a junction or finished. It stays up for the rest of the run, and the averages are still shown.
 
+### Charts
+Under the Dashboard, **Charts** opens three small graphs of the run so far: **Cars over time** (on the map and waiting to enter), **Queues over time** (all approaches, plus the three busiest roads) and **Mean delay, last 5 minutes** (the delay of cars crossing a stop line in the last 5 simulated minutes). The bottom axis is simulated time, so pausing stops the lines and Reset clears them. The grey band at the start is the warm-up. Lines differ by colour and by dash pattern, and the key above each graph names them. Move the pointer over a graph to read the values at that time, or open **Show the numbers** under it for a table. The charts update four times a second, and only while the box is open. After a Fast run, **Charts for this run** shows the same graphs with one point a minute (queues as one line).
+
 Pausing changes none of these figures, because they run on simulated time only. The same run number gives the same figures every time.
 
 ---
@@ -123,6 +126,20 @@ Pausing changes none of these figures, because they run on simulated time only. 
 You do not need to rebuild your network every time!
 - **Export Map:** Downloads your current road network (including nodes, road curves, speed limits, and traffic light timings) as a `traffic_map.json` file.
 - **Import Map:** Loads a previously exported `.json` file, instantly restoring your network configuration.
+
+### Import roads from OpenStreetMap
+In Edit Mode, open **Import roads from OpenStreetMap** in the panel. It turns the part of the map you can see into a road network, so you do not have to draw it.
+
+1. Zoom and pan until the view covers the area you want. The line under the heading says how big the view is. Above 2 km² a warning says the import may be slow, and above 4 km² (or a side longer than 3 km) the button is switched off until you zoom in.
+2. Press **Import roads in view**. If your map is not empty it asks first, because the import replaces the whole map and its scenarios. **Undo** brings your old map back.
+3. A bar shows while the roads are fetched. **Cancel** stops it and changes nothing.
+4. A summary says how many roads, junctions and boundary points came in and what was left out, and lists things to check.
+
+What you get: two-way and one-way roads, roundabouts as one-way rings, road names, lanes, and speed limits from the map data. Where there is no speed limit in the data, the simulator guesses (60 km/h in town, 30 km/h on service roads) and says so, so check the main roads. Service roads (parking aisles, driveways), footpaths and private roads are left out. Roads that run past the edge of the view stop at it, and the end becomes a **boundary point**, a Spawn/Exit Point. **No cars appear until you add trips**: select a boundary point and use "Where do cars from here go?". Traffic lights, stop signs, turn restrictions and bus stops are not imported yet, so add the lights yourself.
+
+The roads are fetched from the OpenStreetMap Overpass service, and the same area is kept in this browser for a week, so importing it again is instant. If the service is busy it says so: wait a few minutes and try again.
+
+**Credit and licence.** Road data is © OpenStreetMap contributors, under the Open Database Licence (ODbL). A saved map with imported roads carries that credit and where the data came from, and the simulator keeps it when you save. If you share such a map, keep the credit and share it under the same licence.
 
 ### Example maps
 The **Example maps** list under Export and Import has five maps to open and try. Pick one and press **Load**; the map moves to it and a line says what it is good for. Loading is one step, so **Undo** brings your old map back.
