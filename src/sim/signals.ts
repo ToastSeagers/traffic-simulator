@@ -26,11 +26,15 @@ export type { PhaseGroup } from './phaseGroups';
 export class TrafficLightSystem {
     controllers: Map<string, TrafficLightController> = new Map();
 
+    /** Goes up each time the controllers are built again (the plans may have changed). */
+    epoch = 0;
+
     /**
      * Rebuilds the controllers based on the current graph state.
      * @param graph
      */
     init(graph: Graph): void {
+        this.epoch++;
         this.controllers.clear();
         for (const node of graph.nodes.values()) {
             if (node.type === 'traffic_light') {
@@ -54,6 +58,13 @@ export class TrafficLightSystem {
         for (const controller of this.controllers.values()) {
             controller.update(deltaTimeMs);
         }
+    }
+
+    /** The lanes of `edge` that get green for the movement onto `out` in some phase, or null (ADV-09). */
+    greenLanes(edge: Edge, out: Edge): number | null {
+        const node = edge.endNode;
+        if (!node || node.type !== 'traffic_light') return null;
+        return this.controllers.get(node.id)?.greenLanes(edge, out.id) ?? null;
     }
 
     /** True when at least one light is actuated (ADV-06), so the detectors need reading each step. */
@@ -125,6 +136,11 @@ export interface RunningPhase {
      * these (ADV-03).
      */
     servedLanes(inEdgeId: string): number;
+    /**
+     * The lane mask this phase gives the movement (-1 for every lane), or undefined when the phase
+     * does not have the movement at all (ADV-09).
+     */
+    groupOf(inEdgeId: string, outEdgeId: string): number | undefined;
 }
 
 /** A lane mask with every lane set: a movement with no lane group. */
@@ -146,13 +162,14 @@ export function runPlan(plan: SignalPlan, incoming: readonly Edge[], node: Node)
             movements.push({ inEdge, outEdge });
             let row = allowed.get(m.inEdgeId);
             if (!row) allowed.set(m.inEdgeId, (row = new Map()));
-            const group = m.lanes ? m.lanes.reduce((bits, l) => bits | (1 << l), 0) : EVERY_LANE;
+            const turnLanes = laneMaskFor(inEdge, outEdge);
+            let group = m.lanes ? m.lanes.reduce((bits, l) => bits | (1 << l), 0) : EVERY_LANE;
+            // A group none of whose lanes can make the turn any more (the arrows were changed
+            // after it was set, ADV-09) would leave the movement red for ever: it is ignored.
+            if ((group & turnLanes) === 0) group = EVERY_LANE;
             row.set(m.outEdgeId, group);
             // The lanes that really carry this movement: its group and the turn lanes.
-            served.set(
-                m.inEdgeId,
-                (served.get(m.inEdgeId) ?? 0) | (group & laneMaskFor(inEdge, outEdge))
-            );
+            served.set(m.inEdgeId, (served.get(m.inEdgeId) ?? 0) | (group & turnLanes));
         }
         return {
             id: p.id,
@@ -168,6 +185,7 @@ export function runPlan(plan: SignalPlan, incoming: readonly Edge[], node: Node)
                 return group === EVERY_LANE || lane === undefined || ((group >> lane) & 1) === 1;
             },
             servedLanes: (inEdgeId) => served.get(inEdgeId) ?? EVERY_LANE,
+            groupOf: (inEdgeId, outEdgeId) => allowed.get(inEdgeId)?.get(outEdgeId),
         };
     });
 }
@@ -397,6 +415,23 @@ export class TrafficLightController {
      * movement the phase does not list is red. Without it, it is the best state any movement
      * from the road has in this phase.
      */
+    /**
+     * The lanes of `edge` that get green for the movement onto `outEdgeId` in some phase, as a mask
+     * (ADV-09), or null when no phase limits it to some lanes (every lane, or not in the plan).
+     */
+    greenLanes(edge: Edge, outEdgeId: string): number | null {
+        let lanes = 0;
+        let found = false;
+        for (const phase of this.steps) {
+            const group = phase.groupOf(edge.id, outEdgeId);
+            if (group === undefined) continue;
+            if (group === EVERY_LANE) return null;
+            found = true;
+            lanes |= group;
+        }
+        return found ? lanes : null;
+    }
+
     getStateForEdge(edge: Edge, outEdgeId?: string, lane?: number): LightState {
         if (this.steps.length === 0) return 'green';
 

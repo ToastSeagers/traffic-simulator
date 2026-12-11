@@ -205,7 +205,9 @@ export class Inspector {
         if (!node || node.type !== 'traffic_light' || !this.phasesBox.contains(target)) return;
         const edit = editPlan(node, this.graph, target);
         if (edit === null) {
-            if (target instanceof HTMLInputElement && target.getAttribute('aria-invalid')) {
+            if (target.dataset.action === 'toggle-lane') {
+                showMessage('Keep at least one lane with green for each movement.', 'error');
+            } else if (target instanceof HTMLInputElement && target.getAttribute('aria-invalid')) {
                 showMessage('Not saved. Fix the highlighted field.', 'error');
             } else if (
                 target instanceof HTMLSelectElement &&
@@ -220,6 +222,19 @@ export class Inspector {
         this.commit(edit.what, edit.notes);
         // The blocks were built from the old plan: build them again from the new one.
         renderPhaseInputs(this.phasesBox, node, this.graph, this.renderer);
+        if (target.dataset.action === 'toggle-lane') {
+            // Keep the keyboard where it was: the buttons were just built again.
+            for (const b of this.phasesBox.querySelectorAll<HTMLElement>('.plan-lane-btn')) {
+                const d = b.dataset;
+                if (
+                    d.phase === target.dataset.phase &&
+                    d.movement === target.dataset.movement &&
+                    d.lane === target.dataset.lane
+                ) {
+                    b.focus();
+                }
+            }
+        }
     }
 
     /** A click on "Allow" or a choice in "Ban a turn" (OSM-09). */
