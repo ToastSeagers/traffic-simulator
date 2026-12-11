@@ -1,5 +1,5 @@
 /** Current version of the saved map file format. */
-export const MAP_FILE_VERSION = 1;
+export const MAP_FILE_VERSION = 2;
 const MAX_FILE_CHARS = 5 * 1024 * 1024;
 const MAX_NODES = 5000;
 const MAX_EDGES = 20000;
@@ -14,6 +14,7 @@ export class MapFileError extends Error {
 }
 
 import { LIMITS } from './validate.js';
+import { groupEdgesIntoPhases, DEFAULT_GREEN_SECONDS } from './trafficLights.js';
 
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -34,7 +35,10 @@ export class Node {
         this.name = `Intersection ${id.split('_')[1] ?? id}`;
         this.type = 'none'; // 'none', 'traffic_light', 'stop_sign', 'inflow_outflow'
         this.inflowRate = 0; // Vehicles per minute
-        this.phaseTimings = [15, 15, 15, 15]; // Default green times in seconds for up to 4 phases
+        // Green time in seconds for each road that enters this node: { [incomingEdgeId]: seconds }.
+        // A phase uses the value of its first road (lowest angle) and 15 s when there is none. Kept
+        // per road, not per list position, so timings survive roads being added or removed.
+        this.phaseTimings = {};
         this.edges = []; // Outgoing edges
     }
 }
@@ -210,6 +214,9 @@ export class Graph {
             if (partner && partner.pairedEdgeId === edge.id) partner.pairedEdgeId = null;
             edge.pairedEdgeId = null;
         }
+        // Its green time goes with it (timings are keyed by incoming road).
+        delete edge.endNode.phaseTimings?.[edge.id];
+        delete edge.startNode.phaseTimings?.[edge.id];
         const index = edge.startNode.edges.indexOf(edge);
         if (index > -1) {
             edge.startNode.edges.splice(index, 1);
@@ -272,7 +279,7 @@ export class Graph {
                 name: node.name,
                 type: node.type,
                 inflowRate: node.inflowRate,
-                phaseTimings: [...node.phaseTimings]
+                phaseTimings: { ...node.phaseTimings }
             });
         }
 
@@ -332,6 +339,8 @@ export class Graph {
         const warnings = [];
         const nodes = new Map();
         const edges = new Map();
+        const legacyTimings = new Map(); // node id -> positional array (version 1)
+        const rawTimings = new Map(); // node id -> { edgeId: seconds } as read from the file
 
         data.nodes.forEach((n, i) => {
             const label = `Node ${i + 1}`;
@@ -360,10 +369,13 @@ export class Graph {
             const rate = typeof n.inflowRate === 'number' && Number.isFinite(n.inflowRate) ? n.inflowRate : 0;
             node.inflowRate = clamp(rate, LIMITS.inflowRate.min, LIMITS.inflowRate.max);
             if (rate !== node.inflowRate) warnings.push(`Node "${n.id}" had an inflow rate outside 0 to 100, so it was adjusted.`);
-            if (n.phaseTimings !== undefined) {
+            if (n.phaseTimings !== undefined && n.phaseTimings !== null) {
                 const t = n.phaseTimings;
-                if (Array.isArray(t) && t.length > 0 && t.every((x) => typeof x === 'number' && Number.isFinite(x))) {
-                    node.phaseTimings = t.map((x) => clamp(x, LIMITS.phaseTime.min, LIMITS.phaseTime.max));
+                if (Array.isArray(t) && t.every((x) => typeof x === 'number' && Number.isFinite(x))) {
+                    // Version 1 (positional). Converted below, once the roads exist.
+                    legacyTimings.set(node.id, t.map((x) => clamp(x, LIMITS.phaseTime.min, LIMITS.phaseTime.max)));
+                } else if (isObject(t)) {
+                    rawTimings.set(node.id, t);
                 } else {
                     warnings.push(`Node "${n.id}" had unreadable light timings, so the defaults were used.`);
                 }
@@ -423,6 +435,37 @@ export class Graph {
                 edge.pairedEdgeId = partner.id;
             } else {
                 warnings.push(`Road "${edge.id}" claimed to be one half of a two-way road, but its partner does not match, so it is now one-way.`);
+            }
+        }
+
+        // Light timings: keep each one with its road.
+        for (const node of nodes.values()) {
+            const incoming = [...edges.values()].filter((e) => e.endNode === node);
+            const legacy = legacyTimings.get(node.id);
+            const raw = rawTimings.get(node.id);
+            if (legacy) {
+                // Old files list one time per phase, in the old phase order (the order of the roads in the file).
+                const phases = groupEdgesIntoPhases(incoming, { keepInputOrder: true });
+                phases.forEach((phase, i) => {
+                    const seconds = legacy[i] ?? DEFAULT_GREEN_SECONDS;
+                    for (const edge of phase.edges) node.phaseTimings[edge.id] = seconds;
+                });
+                // Extra entries have no phase. The old default [15,15,15,15] is not worth a warning.
+                const lost = legacy.slice(phases.length).filter((x) => x !== DEFAULT_GREEN_SECONDS);
+                if (lost.length > 0) {
+                    warnings.push(`Node "${node.id}" had ${lost.length} light timing${lost.length === 1 ? '' : 's'} that match no phase, so ${lost.length === 1 ? 'it was' : 'they were'} dropped.`);
+                }
+            } else if (raw) {
+                for (const [edgeId, value] of Object.entries(raw)) {
+                    const edge = edges.get(edgeId);
+                    if (!edge || edge.endNode !== node) {
+                        warnings.push(`Node "${node.id}" had a light timing for road "${edgeId}", which does not enter it, so it was dropped.`);
+                    } else if (typeof value !== 'number' || !Number.isFinite(value)) {
+                        warnings.push(`Node "${node.id}" had an unreadable light timing for road "${edgeId}", so the default was used.`);
+                    } else {
+                        node.phaseTimings[edgeId] = clamp(value, LIMITS.phaseTime.min, LIMITS.phaseTime.max);
+                    }
+                }
             }
         }
 

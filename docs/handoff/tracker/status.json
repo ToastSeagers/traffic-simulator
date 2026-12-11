@@ -49,18 +49,30 @@
  ],
  "BUG-05": [
   "done",
-  "Merged with BUG-05, 06, 07 and 11 (task/BUG-05-07-11-editor-safety). Checked in the browser on the two-junction network."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/12 (merge commit c2c33a4). Checked in the browser on the two-junction network."
  ],
  "BUG-06": [
   "done",
-  "Merged with BUG-05, 06, 07 and 11 (task/BUG-05-07-11-editor-safety). Checked in the browser on the two-junction network."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/12 (merge commit c2c33a4). Checked in the browser on the two-junction network."
  ],
  "BUG-07": [
   "done",
-  "Merged with BUG-05, 06, 07 and 11 (task/BUG-05-07-11-editor-safety). Checked in the browser on the two-junction network."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/12 (merge commit c2c33a4). Checked in the browser on the two-junction network."
  ],
  "BUG-11": [
   "done",
-  "Merged with BUG-05, 06, 07 and 11 (task/BUG-05-07-11-editor-safety). Checked in the browser on the two-junction network."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/12 (merge commit c2c33a4). Checked in the browser on the two-junction network."
+ ],
+ "CORE-01": [
+  "done",
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/13 (merge commit 5249218). docs/design/sim-core.md; proposes CORE-15 and splitting CORE-06."
+ ],
+ "UX-12": [
+  "done",
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/14 (merge commit 9757ddd). Current OSM tiles, zoom buttons, offline notice."
+ ],
+ "BUG-08": [
+  "done",
+  "Merged (task/BUG-08-phase-timings). Timings keyed by incoming road, map version 2, old maps converted. Golden updated: lights start with the lowest-angle phase."
  ]
 }

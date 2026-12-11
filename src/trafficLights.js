@@ -75,10 +75,9 @@ class TrafficLightController {
     }
 
     getGreenTimeForCurrentPhase() {
-        if (!this.node || !this.node.phaseTimings) return 15000;
-        // Phase timings are stored in seconds, convert to ms
-        const seconds = this.node.phaseTimings[this.currentPhaseIndex];
-        return (seconds || 15) * 1000;
+        const phase = this.phases[this.currentPhaseIndex];
+        // Timings are stored in seconds per incoming road, convert to ms
+        return getPhaseGreenSeconds(this.node, phase) * 1000;
     }
 
     update(deltaTimeMs) {
@@ -124,6 +123,27 @@ class TrafficLightController {
     }
 }
 
+export const DEFAULT_GREEN_SECONDS = 15;
+
+/**
+ * Green time of one phase, in seconds. Timings are kept per incoming road
+ * (node.phaseTimings = { [edgeId]: seconds }), so a phase reads the value of its first
+ * road (the one with the lowest angle) and falls back to the default when there is none.
+ * @param {{phaseTimings?: Object<string, number>}|null} node
+ * @param {Array<{id: string}>|undefined} phaseEdges The roads of one phase, as groupEdgesIntoPhases lists them.
+ */
+export function getPhaseGreenSeconds(node, phaseEdges) {
+    const first = phaseEdges && phaseEdges[0];
+    const seconds = node && node.phaseTimings && first ? node.phaseTimings[first.id] : undefined;
+    return typeof seconds === 'number' && Number.isFinite(seconds) && seconds > 0 ? seconds : DEFAULT_GREEN_SECONDS;
+}
+
+/** Sets the green time of one phase by writing it to every road in that phase. */
+export function setPhaseGreenSeconds(node, phaseEdges, seconds) {
+    if (!node.phaseTimings) node.phaseTimings = {};
+    for (const edge of phaseEdges) node.phaseTimings[edge.id] = seconds;
+}
+
 export function getCardinalDirection(angle) {
     if (angle >= 337.5 || angle < 22.5) return 'East';
     if (angle >= 22.5 && angle < 67.5) return 'North-East';
@@ -136,7 +156,15 @@ export function getCardinalDirection(angle) {
     return 'Unknown';
 }
 
-export function groupEdgesIntoPhases(edges) {
+/**
+ * Groups the roads into an approach into phases (opposite pairs). The result is stable:
+ * roads are sorted by angle (ties by id) and phases come out ordered by the smallest angle
+ * among their roads, whatever order the roads were created in.
+ * @param {Array} edges
+ * @param {{keepInputOrder?: boolean}} [options] keepInputOrder skips the sort. Only the
+ *   loader of old maps (positional timings) needs it, to rebuild the old phase order.
+ */
+export function groupEdgesIntoPhases(edges, { keepInputOrder = false } = {}) {
     if (edges.length === 0) return [];
     
     // Calculate incoming angle for each edge (using the last segment before the node)
@@ -156,13 +184,15 @@ export function groupEdgesIntoPhases(edges) {
         return { edge, angle, cardinal: getCardinalDirection(angle) };
     });
 
+    const byAngle = (a, b) => a.angle - b.angle || (a.edge.id < b.edge.id ? -1 : a.edge.id > b.edge.id ? 1 : 0);
+    if (!keepInputOrder) edgeAngles.sort(byAngle);
+
     const phases = [];
     const unassigned = [...edgeAngles];
 
     while (unassigned.length > 0) {
         const current = unassigned.shift();
-        const phaseGroupEdges = [current.edge];
-        const phaseGroupCardinals = [current.cardinal];
+        const members = [current];
 
         // Find opposite
         const oppositeAngle = (current.angle + 180) % 360;
@@ -181,16 +211,18 @@ export function groupEdgesIntoPhases(edges) {
         }
 
         if (bestMatchIdx !== -1) {
-            phaseGroupEdges.push(unassigned[bestMatchIdx].edge);
-            phaseGroupCardinals.push(unassigned[bestMatchIdx].cardinal);
+            members.push(unassigned[bestMatchIdx]);
             unassigned.splice(bestMatchIdx, 1);
         }
 
+        if (!keepInputOrder) members.sort(byAngle);
         phases.push({
-            edges: phaseGroupEdges,
-            label: phaseGroupCardinals.join('/')
+            minAngle: Math.min(...members.map(m => m.angle)),
+            edges: members.map(m => m.edge),
+            label: members.map(m => m.cardinal).join('/')
         });
     }
 
-    return phases;
+    if (!keepInputOrder) phases.sort((a, b) => a.minAngle - b.minAngle || (a.edges[0].id < b.edges[0].id ? -1 : 1));
+    return phases.map(({ edges, label }) => ({ edges, label }));
 }

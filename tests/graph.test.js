@@ -68,7 +68,7 @@ describe('Graph save and load', () => {
         expect(nodes[2].edges).toEqual([]);
     });
 
-    it('gives a node loaded without phaseTimings the default [15,15,15,15]', () => {
+    it('gives a node loaded without phaseTimings an empty timings object', () => {
         const graph = new Graph();
         graph.fromJSON(
             JSON.stringify({
@@ -76,7 +76,7 @@ describe('Graph save and load', () => {
                 edges: [],
             })
         );
-        expect(graph.nodes.get('node_0').phaseTimings).toEqual([15, 15, 15, 15]);
+        expect(graph.nodes.get('node_0').phaseTimings).toEqual({});
         expect(graph.nodes.get('node_0').inflowRate).toBe(0);
     });
 
@@ -128,10 +128,11 @@ describe('Graph.fromJSON validation (BUG-01)', () => {
     });
 
     it('version greater than supported is rejected, a missing version is accepted', () => {
-        expect(() => new Graph().fromJSON(file({ version: 2 }))).toThrow(/newer version/);
+        expect(() => new Graph().fromJSON(file({ version: 3 }))).toThrow(/newer version/);
         expect(() => new Graph().fromJSON(file({ version: 1 }))).not.toThrow();
+        expect(() => new Graph().fromJSON(file({ version: 2 }))).not.toThrow();
         expect(() => new Graph().fromJSON(file())).not.toThrow();
-        expect(JSON.parse(new Graph().toJSON()).version).toBe(1);
+        expect(JSON.parse(new Graph().toJSON()).version).toBe(2);
     });
 
     it('skips edge with missing endpoint and reports a warning', () => {
@@ -193,9 +194,10 @@ describe('Graph.fromJSON validation (BUG-01)', () => {
         const a = graph.nodes.get('node_4');
         expect(a.type).toBe('none');
         expect(a.name).toBe('Intersection 4');
-        expect(a.phaseTimings).toEqual([15, 15, 15, 15]);
+        expect(a.phaseTimings).toEqual({});
         expect(graph.nodes.get('odd').name).toBe('Intersection odd');
-        expect(graph.nodes.get('odd').phaseTimings).toEqual([5, 120, 20]);
+        // Legacy positional timings with no roads to attach to: nothing to keep, and the stray 5 and 120 are reported.
+        expect(graph.nodes.get('odd').phaseTimings).toEqual({});
     });
 
     it('clamps speed limit and inflow rate', () => {
