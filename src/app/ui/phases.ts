@@ -7,11 +7,14 @@ import {
     buildJunctions,
     clonePlan,
     cycleSeconds,
+    describeLaneGroup,
     describeMovement,
     detectorsOf,
     effectivePlan,
+    hasLaneChoice,
     incomingEdgesOf,
     isActuated,
+    lanesOffered,
     moveMovement,
     movePhase,
     planProblems,
@@ -19,8 +22,12 @@ import {
     removeMovement,
     removePhase,
     samePlan,
+    effectiveLanes,
+    laneWords,
+    toggledGroup,
+    setMovementLanes,
 } from '../../sim';
-import type { Graph, Node, PlanMovement, SignalPlan } from '../../sim';
+import type { Graph, MovementEdges, Node, PlanMovement, SignalPlan } from '../../sim';
 import type { Renderer } from '../renderer';
 import { readSnapped } from './fields';
 
@@ -110,6 +117,58 @@ function button(text: string, action: string, phaseId: string, label: string): H
     b.dataset.phase = phaseId;
     b.setAttribute('aria-label', label);
     return b;
+}
+
+/** The lanes that get green for the movement in some phase, or null when any lane does. */
+function greenLanesOf(plan: SignalPlan, m: PlanMovement, offered: number[]): number[] | null {
+    const lanes = new Set<number>();
+    for (const phase of plan.phases) {
+        for (const x of phase.movements) {
+            if (key(x) !== key(m)) continue;
+            const group = effectiveLanes(x.lanes, offered);
+            if (group === null) return null;
+            for (const l of group) lanes.add(l);
+        }
+    }
+    return lanes.size === 0 ? null : [...lanes].sort((a, b) => a - b);
+}
+
+/**
+ * The lane picker of one movement (ADV-09): a toggle for each lane the turn arrows let make the
+ * movement, lit when that lane has green. Lanes are counted from the kerb, as in the arrow picker.
+ */
+function laneChoice(
+    phaseId: string,
+    movement: string,
+    info: MovementEdges,
+    m: PlanMovement,
+    offered: number[],
+    plan: SignalPlan
+): HTMLElement {
+    const on = new Set(effectiveLanes(m.lanes, offered) ?? offered);
+    const row = el('div', 'plan-lanes');
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-label', `Lanes with green for ${describeMovement(info)}`);
+    row.append(el('span', 'plan-lanes-label', 'Green for'));
+    for (const lane of offered) {
+        const b = el('button', 'arrow-btn plan-lane-btn', `Lane ${lane + 1}`);
+        b.type = 'button';
+        b.dataset.action = 'toggle-lane';
+        b.dataset.phase = phaseId;
+        b.dataset.movement = movement;
+        b.dataset.lane = String(lane);
+        b.setAttribute('aria-pressed', String(on.has(lane)));
+        if (lane === 0) b.title = 'Lane 1 is the kerb lane, on the left.';
+        row.append(b);
+    }
+    // Cars choose a lane that gets green for their turn in some phase (ADV-09): say which.
+    const green = greenLanesOf(plan, m, offered);
+    if (green) {
+        row.append(
+            el('span', 'plan-lanes-note', `Cars making this turn use ${laneWords(green)} only.`)
+        );
+    }
+    return row;
 }
 
 /**
@@ -263,7 +322,15 @@ export function renderPhaseInputs(
             const info = byKey.get(key(m));
             if (!info) continue;
             const li = el('li', 'plan-move');
-            li.append(el('span', 'plan-move-name', describeMovement(info)));
+            const offered = lanesOffered(info.inEdge, info.outEdge);
+            const summary = describeLaneGroup(m.lanes, offered);
+            li.append(
+                el(
+                    'span',
+                    'plan-move-name',
+                    summary ? `${describeMovement(info)}, ${summary}` : describeMovement(info)
+                )
+            );
             const others = plan.phases.filter((p) => p.id !== phase.id);
             if (others.length > 0) {
                 const move = el('select', 'plan-select');
@@ -283,6 +350,9 @@ export function renderPhaseInputs(
             );
             out.dataset.movement = key(m);
             li.append(out);
+            if (hasLaneChoice(offered)) {
+                li.append(laneChoice(phase.id, key(m), info, m, offered, plan));
+            }
             list.append(li);
         }
         const addable = possible.filter(
@@ -436,6 +506,23 @@ export function editPlan(node: Node, graph: Graph, target: HTMLElement): PlanEdi
         return movePhase(plan, phaseId, action === 'earlier' ? -1 : 1)
             ? { plan, what: 'phase order', notes }
             : null;
+    }
+    if (action === 'toggle-lane' && target.dataset.movement) {
+        const [inEdgeId = '', outEdgeId = ''] = target.dataset.movement.split('>');
+        const lane = Number(target.dataset.lane);
+        const incoming = incomingEdgesOf(node, graph.edges.values());
+        const info = possibleMovements(node, incoming).find(
+            (m) => m.inEdge.id === inEdgeId && m.outEdge.id === outEdgeId
+        );
+        const phase = plan.phases.find((p) => p.id === phaseId);
+        const move = phase?.movements.find(
+            (m) => m.inEdgeId === inEdgeId && m.outEdgeId === outEdgeId
+        );
+        if (!info || !phase || !move) return null;
+        const next = toggledGroup(move.lanes, lanesOffered(info.inEdge, info.outEdge), lane);
+        if (!next) return null;
+        setMovementLanes(phase.movements, inEdgeId, outEdgeId, next.lanes);
+        return { plan, what: 'lanes with green', notes };
     }
     if (action === 'remove-movement' && target.dataset.movement) {
         const [inEdgeId = '', outEdgeId = ''] = target.dataset.movement.split('>');

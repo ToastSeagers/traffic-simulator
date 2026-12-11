@@ -139,6 +139,16 @@ export {
     removePhase,
     samePlan,
 } from './signalPlan';
+export {
+    describeLaneGroup,
+    effectiveLanes,
+    hasLaneChoice,
+    laneWords,
+    lanesOffered,
+    setMovementLanes,
+    staleLanes,
+    toggledGroup,
+} from './laneGroups';
 export type { ClashSource, MovementEdges, PlanProblem } from './signalPlan';
 export { allowTurn, banTurn, bansKey, isTurnBanned } from './bannedTurns';
 export {

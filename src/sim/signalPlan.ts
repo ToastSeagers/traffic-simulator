@@ -13,6 +13,7 @@ import type {
     SignalPlan,
 } from './types';
 import { MAX_LANES } from './lanes';
+import { laneWords, lanesOffered, staleLanes } from './laneGroups';
 import { LIMITS } from './validate';
 
 /**
@@ -472,8 +473,16 @@ export function moveMovement(
     m: PlanMovement
 ): boolean {
     if (fromPhaseId === toPhaseId) return false;
+    const lanes = plan.phases
+        .find((p) => p.id === fromPhaseId)
+        ?.movements.find((x) => movementKey(x) === movementKey(m))?.lanes;
     if (!removeMovement(plan, fromPhaseId, m)) return false;
-    addMovement(plan, toPhaseId, m);
+    if (addMovement(plan, toPhaseId, m) && lanes) {
+        const moved = plan.phases
+            .find((p) => p.id === toPhaseId)
+            ?.movements.find((x) => movementKey(x) === movementKey(m));
+        if (moved) moved.lanes = [...lanes];
+    }
     return true;
 }
 
@@ -487,7 +496,7 @@ export interface ClashSource {
 }
 
 export interface PlanProblem {
-    kind: 'road-never-green' | 'movement-never-green' | 'empty-phase' | 'clash';
+    kind: 'road-never-green' | 'movement-never-green' | 'empty-phase' | 'clash' | 'lane-group';
     text: string;
 }
 
@@ -534,6 +543,21 @@ export function planProblems(
             problems.push({
                 kind: 'empty-phase',
                 text: `${p.name} has no movements, so every road stays red for ${p.green} s.`,
+            });
+        }
+    }
+    const infos = new Map(all.map((m) => [movementKey(toPlan(m)), m]));
+    for (const p of plan.phases) {
+        for (const m of p.movements) {
+            const info = infos.get(movementKey(m));
+            if (!info || !m.lanes) continue;
+            const offered = lanesOffered(info.inEdge, info.outEdge);
+            const stale = staleLanes(m.lanes, offered);
+            if (stale.length === 0) continue;
+            const none = stale.length === new Set(m.lanes).size;
+            problems.push({
+                kind: 'lane-group',
+                text: `${p.name}: "${describeMovement(info)}" has green for ${laneWords(stale)}, which cannot make that turn now. ${none ? 'No lane in its group can, so every lane that can make the turn gets green.' : 'That lane is left out.'} Pick the lanes again to clear this.`,
             });
         }
     }
