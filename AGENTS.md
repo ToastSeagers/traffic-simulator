@@ -39,7 +39,7 @@ Run from the repo root. Needs Node.js 22.12 or newer in the 22 line, or Node.js 
 | `npm run preview` | Serve the built `dist/` locally |
 | `npm test` | Run Vitest once (`vitest run`) |
 | `npm run test:watch` | Vitest in watch mode |
-| `npm run typecheck` | `tsc --noEmit` over `src/`, `tests/` and `vite.config.ts`. Must exit 0 |
+| `npm run typecheck` | `tsc --noEmit` over `src/`, `tests/` and `vite.config.ts`, then again with `tsconfig.sim.json` over `src/sim` alone (no DOM types). Must exit 0 |
 | `npm run lint` | ESLint over the repo (flat config in `eslint.config.js`). Must exit 0 |
 | `npm run format` | Prettier, writes changes (4-space indent, single quotes, 100 columns; Markdown is not formatted) |
 | `npm run format:check` | Prettier check only. Must exit 0 |
@@ -55,40 +55,49 @@ Only the commands marked as existing are real: do not claim others run.
 
 ```
 index.html, index.css     the page and its styles
-src/                      the simulator (TypeScript modules)
-  engine.ts               app start and the requestAnimationFrame loop; needs a DOM
-  ui.ts                   DOM, panels and event listeners; needs a DOM
-  map.ts                  Leaflet setup and lat/lng to screen conversion
-  renderer.ts             Canvas drawing only
-  graph.ts                Graph, Node, Edge; JSON save and load; MapFileError
-  physics.ts              IDM car-following, spawning, entry queues, routing choice, metrics
-  trafficLights.ts        signal controllers and phase grouping
-  geo.ts                  bearings (latitude-corrected, radians anticlockwise from east) and distances in metres
-  loopTiming.ts           frame-time clamp (100 ms)
-  validate.ts             limits for typed numbers and the editor fields
-  types.ts                shared types: LatLng, NodeType, LightState, MapView, Bounds and the map file (NodeJSON, EdgeJSON, GraphJSON)
-  dom.ts                  byId(): getElementById that throws when the element is missing
+src/
+  sim/                    the simulation core: plain TypeScript, no DOM, runs in Node and a Web Worker
+    index.ts              barrel: the only thing src/app imports
+    simulation.ts         Simulation { graph, trafficLights, physics }: init(), step(deltaMs, nowMs), reset(), getMetrics()
+    physics.ts            PhysicsEngine: spawning, entry queues, car-following loop, routing choice, metrics
+    vehicle.ts            Vehicle (its constructor takes the spawn time)
+    idm.ts                calculateIDM: the IDM car-following formula
+    signals.ts            signal controllers and phase grouping
+    graph.ts              Graph, Node, Edge; JSON save and load; MapFileError
+    geometry.ts           distances in metres, bearings (radians anticlockwise from east), edge length and position along an edge
+    validate.ts           limits for typed numbers and the editor fields
+    random.ts             defaultRandom: the one place that may call Math.random
+    types.ts              shared types: LatLng, NodeType, LightState, MapView, Bounds and the map file (NodeJSON, EdgeJSON, GraphJSON)
+  app/                    the browser app: needs a DOM; may import from ../sim (index.ts) only
+    main.ts               app start and the requestAnimationFrame loop (index.html loads this)
+    dashboard.ts          renderDashboard(metrics): writes the numbers into the page
+    ui.ts                 DOM, panels and event listeners
+    map.ts                Leaflet setup and lat/lng to screen conversion
+    renderer.ts           Canvas drawing only
+    loopTiming.ts         frame-time clamp (100 ms)
+    dom.ts                byId(): getElementById that throws when the element is missing
+tsconfig.sim.json         compiles src/sim with no DOM lib, so browser APIs there fail to compile
 public/                   copied as is into the build (includes help.md, the in-app Help text)
 examples/                 sample maps to import (kenilworth-murray-road.json)
-tests/                    Vitest tests; fixtures/ holds small maps; __snapshots__/ holds the golden snapshot
+tests/                    Vitest tests: sim/ (core, plus boundary.test.ts that runs it headless), app/, fixtures/ (small maps), golden.test.ts with __snapshots__/ (the golden snapshot)
 docs/handoff/, docs/review/   the plan (see above)
 ```
 
-REPO-09 (split the simulation from the UI into `src/sim/`) will move these files. Update this map in the same commit that moves them.
+The boundary is one-way: `src/app` imports `src/sim`, never the other way. `tsconfig.sim.json` and the ESLint rules for `src/sim/**` in `eslint.config.js` enforce it.
 
 ## Architecture rules
 
-1. **Separation of concerns by module** (table above). Canvas code stays in `renderer.ts`, DOM code in `ui.ts` and `engine.ts`, maths in `physics.ts` and `trafficLights.ts`.
-2. **Target: the simulation runs independently of the frame rate.** Today the loop passes the frame time to the physics, capped at 100 ms by `clampFrameDelta` in `src/loopTiming.ts` (the BUG-09 stopgap). There is no fixed step, so results still depend on how fast the browser draws. CORE-02 adds the fixed time step. Do not add new code that depends on the frame time.
+1. **Separation of concerns by module** (table above). Canvas code stays in `renderer.ts`, DOM code in `ui.ts`, `dashboard.ts` and `main.ts` (all in `src/app/`), maths in `src/sim/` (`physics.ts`, `idm.ts`, `signals.ts`).
+2. **Target: the simulation runs independently of the frame rate.** Today the loop passes the frame time to the physics, capped at 100 ms by `clampFrameDelta` in `src/app/loopTiming.ts` (the BUG-09 stopgap). There is no fixed step, so results still depend on how fast the browser draws. CORE-02 adds the fixed time step. Do not add new code that depends on the frame time.
 3. **No new objects in the render loop.** Pre-calculate complex maths. Use object pooling for vehicles if counts pass about 1000 (not done yet).
 4. **The road network is a directed graph.** Nodes are intersections, edges are road segments. A two-way road is two edges linked by `pairedEdgeId`.
-5. **Target: the simulation core is free of the DOM.** Once REPO-09 lands, nothing in `src/sim/` touches `document`, Leaflet, `performance.now()` or bare `Math.random()`. Time comes from the sim clock, randomness from the seeded generator. Today `physics.ts` still uses `performance.now()` and `Math.random()`: do not add more.
+5. **The simulation core is free of the DOM (REPO-09).** Nothing in `src/sim/` touches `document`, `window`, `performance`, Leaflet, `src/app` or bare `Math.random()`: `tsconfig.sim.json` (no DOM lib) and the ESLint rules fail the build if it does. Time is passed in: `Simulation.step(deltaMs, nowMs)` and `PhysicsEngine.update(deltaMs, graph, nowMs)` take the timestamp (the app passes the animation frame timestamp, tests pass simulated time). Randomness is injected: `new Simulation(graph, { random })` or `new PhysicsEngine(lights, { random })`, defaulting to `defaultRandom` in `src/sim/random.ts`. CORE-02 replaces `nowMs` with the sim clock and CORE-03 replaces `random` with the seeded generator. `src/app` imports only from `src/sim/index.ts`.
 
 ## Data model and JSON format
 
 A saved map is JSON written by `Graph.toJSON()` and read by `Graph.fromJSON()`:
 
-- `version` (currently `2`, `MAP_FILE_VERSION` in `graph.ts`; the file's shape is `GraphJSON` in `types.ts`), `nodes`, `edges`, `nodeCounter`, `edgeCounter`, and an optional `view` (`lat`, `lng`, `zoom`, the saved map view; `Graph` only carries it, the UI reads and writes it).
+- `version` (currently `2`, `MAP_FILE_VERSION` in `src/sim/graph.ts`; the file's shape is `GraphJSON` in `src/sim/types.ts`), `nodes`, `edges`, `nodeCounter`, `edgeCounter`, and an optional `view` (`lat`, `lng`, `zoom`, the saved map view; `Graph` only carries it, the UI reads and writes it).
 - Node: `id`, `lat`, `lng`, `name`, `type`, `inflowRate` (vehicles per minute, 0 to 100), `phaseTimings` (an object `{ [incomingEdgeId]: seconds }`, 5 to 120 s per road, default 15 s; BUG-08). A phase uses the value of its first road. Keyed by road, so timings survive roads being added or removed.
 - Node `type` is one of `none`, `traffic_light`, `stop_sign`, `inflow_outflow`.
 - Edge: `id`, `startNodeId`, `endNodeId`, `speedLimit` (km/h), `controlPoints` (bend points), `pairedEdgeId`.
@@ -110,7 +119,7 @@ A saved map is JSON written by `Graph.toJSON()` and read by `Graph.fromJSON()`:
 - Write or update a test with every behaviour change. A simulation change needs a test that shows the behaviour, not just that the code runs.
 - `tests/golden.test.ts` pins the whole simulation against `tests/__snapshots__/golden.test.ts.snap`. **The golden snapshot only changes in a commit whose message says `golden: <why>`.** Refactors (REPO-05, REPO-09) must keep it green without editing it.
 - Known wrong behaviour is pinned with clearly marked tests, and fixed behaviour is waiting as `it.todo`. A BUG task flips them.
-- `src/engine.ts` and `src/ui.ts` need a DOM, so Vitest does not import them (the environment is `node`). Test logic by keeping it out of those files.
+- `src/app/main.ts` and `src/app/ui.ts` need a DOM, so Vitest does not import them (the environment is `node`). Test logic by keeping it out of those files, in `src/sim/`. `tests/sim/boundary.test.ts` runs the whole simulation headless.
 - Vitest config key names change between majors: check https://vitest.dev/guide/ before editing the `test` block.
 
 ## Coding conventions
@@ -119,7 +128,7 @@ A saved map is JSON written by `Graph.toJSON()` and read by `Graph.fromJSON()`:
 - **No em-dashes** in docs, comments or UI copy. Use commas, colons or brackets.
 - **Metric units only**: km/h, metres, seconds.
 - **South Africa drives on the left.** Right turns cross oncoming traffic, two-way roads draw on the left, slower traffic keeps left.
-- **TypeScript is strict**: no `any`, `@ts-ignore` or `@ts-expect-error`. Use `import type` for types (`verbatimModuleSyntax`), no `.js` extension in imports, `byId()` from `src/dom.ts` for DOM lookups, and narrow `unknown` (for example parsed JSON) with checks, not casts. `noUncheckedIndexedAccess` is off on purpose.
+- **TypeScript is strict**: no `any`, `@ts-ignore` or `@ts-expect-error`. Use `import type` for types (`verbatimModuleSyntax`), no `.js` extension in imports, `byId()` from `src/app/dom.ts` for DOM lookups, and narrow `unknown` (for example parsed JSON) with checks, not casts. `noUncheckedIndexedAccess` is off on purpose.
 - Small, modular functions. JSDoc on physics formulas: say what the inputs and outputs are and their units.
 - Brand imagery is a toast as in "cheers" (clinking champagne glasses), never bread.
 - LF line endings.

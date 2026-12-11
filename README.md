@@ -26,10 +26,12 @@ npm run dev
 ## Folder layout
 
 - `index.html`, `index.css`: the page and its styles
-- `src/`: the simulator in TypeScript modules (`engine.ts` starts the app)
+- `src/sim/`: the simulation core (graph, physics, signals), plain TypeScript that needs no browser
+- `src/app/`: the browser app (map, canvas, panels); `main.ts` starts it
+- `tsconfig.sim.json`: compiles `src/sim` without DOM types, to keep the split honest
 - `public/`: files copied as they are into the build, including `help.md`
 - `examples/`: sample maps you can import (see `examples/README.md`)
-- `tests/fixtures/`: small maps for tests
+- `tests/`: Vitest tests (`sim/`, `app/`, the golden snapshot) and `tests/fixtures/`, small maps for tests
 - `docs/`: review notes and hand-off briefs for planned work
 
 ## Contributing
