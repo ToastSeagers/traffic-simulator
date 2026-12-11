@@ -7,12 +7,7 @@
       "name": "Intersection 0",
       "type": "inflow_outflow",
       "inflowRate": 30,
-      "phaseTimings": [
-        15,
-        15,
-        15,
-        15
-      ]
+      "phaseTimings": [15, 15, 15, 15]
     },
     {
       "id": "node_1",
@@ -21,12 +16,7 @@
       "name": "Intersection 1",
       "type": "traffic_light",
       "inflowRate": 0,
-      "phaseTimings": [
-        5,
-        10,
-        15,
-        15
-      ]
+      "phaseTimings": [5, 10, 15, 15]
     },
     {
       "id": "node_2",
@@ -35,12 +25,7 @@
       "name": "Intersection 2",
       "type": "inflow_outflow",
       "inflowRate": 30,
-      "phaseTimings": [
-        15,
-        15,
-        15,
-        15
-      ]
+      "phaseTimings": [15, 15, 15, 15]
     },
     {
       "id": "node_3",
@@ -49,12 +34,7 @@
       "name": "Intersection 3",
       "type": "inflow_outflow",
       "inflowRate": 60,
-      "phaseTimings": [
-        15,
-        15,
-        15,
-        15
-      ]
+      "phaseTimings": [15, 15, 15, 15]
     }
   ],
   "edges": [

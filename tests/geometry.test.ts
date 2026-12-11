@@ -7,19 +7,34 @@ const physics = () => new PhysicsEngine(new StubLights('green'));
 
 describe('edge length', () => {
     it('measures 0.001 degrees of latitude as 111.19 m', () => {
-        const { edges } = makeGraph({ nodes: [[0, 0], [0, 0.001]], edges: [[0, 1]] });
+        const { edges } = makeGraph({
+            nodes: [
+                [0, 0],
+                [0, 0.001],
+            ],
+            edges: [[0, 1]],
+        });
         expect(physics().getEdgeLength(edges[0])).toBeCloseTo(111.19, 1);
     });
 
     it('measures 0.01 degrees of longitude at latitude -34 as about 922 m', () => {
         // 0.01 * 111,195 * cos(34 deg) = 921.8 m
-        const { edges } = makeGraph({ nodes: [[0, 0], [0.01, 0]], edges: [[0, 1]] });
+        const { edges } = makeGraph({
+            nodes: [
+                [0, 0],
+                [0.01, 0],
+            ],
+            edges: [[0, 1]],
+        });
         expect(physics().getEdgeLength(edges[0])).toBeCloseTo(922, 0);
     });
 
     it('sums three legs when there are two control points', () => {
         const { graph, nodes, edges } = makeGraph({
-            nodes: [[0, 0], [0.003, 0.002]],
+            nodes: [
+                [0, 0],
+                [0.003, 0.002],
+            ],
             edges: [[0, 1]],
         });
         const cp1 = { lat: BASE.lat + 0.001, lng: BASE.lng };
@@ -30,14 +45,24 @@ describe('edge length', () => {
         const a = graph.addNode(BASE.lat, BASE.lng);
         const b = graph.addNode(cp1.lat, cp1.lng);
         const c = graph.addNode(cp2.lat, cp2.lng);
-        const legs = [must(graph.addEdge(a, b)), must(graph.addEdge(b, c)), must(graph.addEdge(c, nodes[1]))];
+        const legs = [
+            must(graph.addEdge(a, b)),
+            must(graph.addEdge(b, c)),
+            must(graph.addEdge(c, nodes[1])),
+        ];
         const p = physics();
         const sum = legs.reduce((total, e) => total + p.getEdgeLength(e), 0);
         expect(p.getEdgeLength(edges[0])).toBeCloseTo(sum, 6);
     });
 
     it('is 0 for a zero-length edge and getVehiclePosition is not NaN', () => {
-        const { edges } = makeGraph({ nodes: [[0, 0], [0, 0]], edges: [[0, 1]] });
+        const { edges } = makeGraph({
+            nodes: [
+                [0, 0],
+                [0, 0],
+            ],
+            edges: [[0, 1]],
+        });
         const p = physics();
         expect(p.getEdgeLength(edges[0])).toBe(0);
         const pos = p.getVehiclePosition(vehicleAt(edges[0], 0));
@@ -47,7 +72,13 @@ describe('edge length', () => {
     });
 
     it('edge length is recalculated after a control point moves', () => {
-        const { graph, nodes, edges } = makeGraph({ nodes: [[0, 0], [0.002, 0]], edges: [[0, 1]] });
+        const { graph, nodes, edges } = makeGraph({
+            nodes: [
+                [0, 0],
+                [0.002, 0],
+            ],
+            edges: [[0, 1]],
+        });
         const p = physics();
         p.getEdgeLength(edges[0]); // cache the straight length first
 
@@ -66,8 +97,15 @@ describe('edge length', () => {
 
     it('moving a node drops the cached length of every road touching it', () => {
         const { graph, nodes, edges } = makeGraph({
-            nodes: [[0, 0], [0.001, 0], [0.002, 0]],
-            edges: [[0, 1], [1, 2]],
+            nodes: [
+                [0, 0],
+                [0.001, 0],
+                [0.002, 0],
+            ],
+            edges: [
+                [0, 1],
+                [1, 2],
+            ],
         });
         const p = physics();
         const before = [p.getEdgeLength(edges[0]), p.getEdgeLength(edges[1])];
@@ -81,8 +119,20 @@ describe('edge length', () => {
     });
 
     it('a new graph with the same edge ids gets its own lengths', () => {
-        const short = makeGraph({ nodes: [[0, 0], [0.001, 0]], edges: [[0, 1]] }).graph.toJSON();
-        const long = makeGraph({ nodes: [[0, 0], [0.01, 0]], edges: [[0, 1]] }).graph.toJSON();
+        const short = makeGraph({
+            nodes: [
+                [0, 0],
+                [0.001, 0],
+            ],
+            edges: [[0, 1]],
+        }).graph.toJSON();
+        const long = makeGraph({
+            nodes: [
+                [0, 0],
+                [0.01, 0],
+            ],
+            edges: [[0, 1]],
+        }).graph.toJSON();
         const p = physics(); // one engine, as in the app: it is reused across imports
 
         const g1 = new Graph();
@@ -97,7 +147,13 @@ describe('edge length', () => {
 
 describe('getVehiclePosition', () => {
     const setup = () => {
-        const { edges, nodes } = makeGraph({ nodes: [[0, 0], [0, 0.002]], edges: [[0, 1]] });
+        const { edges, nodes } = makeGraph({
+            nodes: [
+                [0, 0],
+                [0, 0.002],
+            ],
+            edges: [[0, 1]],
+        });
         const p = physics();
         return { p, edge: edges[0], nodes, length: p.getEdgeLength(edges[0]) };
     };

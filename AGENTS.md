@@ -40,10 +40,16 @@ Run from the repo root. Needs Node.js 22.12 or newer in the 22 line, or Node.js 
 | `npm test` | Run Vitest once (`vitest run`) |
 | `npm run test:watch` | Vitest in watch mode |
 | `npm run typecheck` | `tsc --noEmit` over `src/`, `tests/` and `vite.config.ts`. Must exit 0 |
-| `lint`, `format` | Not added yet (REPO-07) |
+| `npm run lint` | ESLint over the repo (flat config in `eslint.config.js`). Must exit 0 |
+| `npm run format` | Prettier, writes changes (4-space indent, single quotes, 100 columns; Markdown is not formatted) |
+| `npm run format:check` | Prettier check only. Must exit 0 |
 | `deploy:dry`, `deploy` | Not added yet (OPS-02) |
 
 Only the commands marked as existing are real: do not claim others run.
+
+**CI** (`.github/workflows/ci.yml`, REPO-08) runs on pushes to `main` and on pull requests: `npm ci`, lint, format:check, typecheck, test and build on Node 24, then uploads `dist/` for 7 days. It never deploys. On pull requests a separate job prints a warning (it never fails) when `src/` changed without any change under `docs/`. Run the same five checks locally before pushing. Dependabot opens weekly update pull requests (`.github/dependabot.yml`).
+
+**Tooling notes:** typescript-eslint needs the TypeScript JS API that TypeScript 7 lacks, so `eslint.config.js` redirects it to `@typescript/typescript6`, and `.npmrc` sets `legacy-peer-deps=true`. Once typescript-eslint supports TypeScript 7, remove both. After cloning, run `git config blame.ignoreRevsFile .git-blame-ignore-revs` so `git blame` skips the Prettier reformat.
 
 ## Project structure
 

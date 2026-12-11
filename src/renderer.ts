@@ -39,7 +39,13 @@ export class Renderer {
     CP_RADIUS = 5;
     CP_COLOR = '#03a9f4'; // Blue
 
-    constructor(canvasId: string, mapManager: MapManager, graph: Graph, physics: PhysicsEngine, trafficLights: TrafficLightSystem) {
+    constructor(
+        canvasId: string,
+        mapManager: MapManager,
+        graph: Graph,
+        physics: PhysicsEngine,
+        trafficLights: TrafficLightSystem
+    ) {
         this.canvas = byId<HTMLCanvasElement>(canvasId);
         const ctx = this.canvas.getContext('2d');
         if (!ctx) throw new Error('This browser cannot draw on a canvas.');
@@ -97,10 +103,11 @@ export class Renderer {
 
     drawNode(node: Node): void {
         const { x, y } = this.mapManager.latLngToPixel(node.lat, node.lng);
-        
+
         this.ctx.beginPath();
         this.ctx.arc(x, y, this.NODE_RADIUS, 0, 2 * Math.PI);
-        this.ctx.fillStyle = (node === this.selectedNode) ? this.NODE_SELECTED_COLOR : this.NODE_COLOR;
+        this.ctx.fillStyle =
+            node === this.selectedNode ? this.NODE_SELECTED_COLOR : this.NODE_COLOR;
         this.ctx.fill();
         this.ctx.strokeStyle = '#000000';
         this.ctx.lineWidth = 1.5;
@@ -108,7 +115,9 @@ export class Renderer {
 
         // Draw type indicators
         if (node.type === 'traffic_light') {
-            const controller = this.trafficLights ? this.trafficLights.controllers.get(node.id) : undefined;
+            const controller = this.trafficLights
+                ? this.trafficLights.controllers.get(node.id)
+                : undefined;
             if (controller) {
                 for (const edge of controller.incomingEdges) {
                     const state = controller.getStateForEdge(edge);
@@ -117,7 +126,10 @@ export class Renderer {
                     else if (state === 'amber') color = '#ff9800';
 
                     // Find angle from node TO the incoming road
-                    const prevP = edge.controlPoints.length > 0 ? edge.controlPoints[edge.controlPoints.length - 1] : edge.startNode;
+                    const prevP =
+                        edge.controlPoints.length > 0
+                            ? edge.controlPoints[edge.controlPoints.length - 1]
+                            : edge.startNode;
                     const prevPixel = this.mapManager.latLngToPixel(prevP.lat, prevP.lng);
                     const angle = Math.atan2(prevPixel.y - y, prevPixel.x - x);
 
@@ -129,7 +141,7 @@ export class Renderer {
                     this.ctx.arc(x, y, this.NODE_RADIUS - 1, angle - spread, angle + spread);
                     this.ctx.lineTo(x, y);
                     this.ctx.fill();
-                    
+
                     this.ctx.strokeStyle = '#000000';
                     this.ctx.lineWidth = 0.5;
                     this.ctx.stroke();
@@ -151,26 +163,26 @@ export class Renderer {
     drawVehicle(vehicle: Vehicle): void {
         const pos = this.physics.getVehiclePosition(vehicle);
         const { x, y } = this.mapManager.latLngToPixel(pos.lat, pos.lng);
-        
+
         // Approximate pixel length for the vehicle (simplified)
         const vLength = vehicle.length; // meters
         const vWidth = 2; // meters
-        
+
         this.ctx.save();
         this.ctx.translate(x, y);
         // heading is counter-clockwise from east (see geo.js); canvas rotation is clockwise.
         this.ctx.rotate(-pos.heading);
-        
+
         this.ctx.fillStyle = '#ff5722'; // Orange car
         this.ctx.fillRect(-vLength / 2, -vWidth, vLength, vWidth * 2);
-        
+
         this.ctx.restore();
     }
 
     drawEdge(edge: Edge): void {
         const start = this.mapManager.latLngToPixel(edge.startNode.lat, edge.startNode.lng);
         const end = this.mapManager.latLngToPixel(edge.endNode.lat, edge.endNode.lng);
-        
+
         // Build array of all points
         const points: Pixel[] = [start];
         for (const cp of edge.controlPoints) {
@@ -183,8 +195,9 @@ export class Renderer {
         for (let i = 1; i < points.length; i++) {
             this.ctx.lineTo(points[i].x, points[i].y);
         }
-        
-        this.ctx.strokeStyle = (edge === this.selectedEdge) ? this.EDGE_SELECTED_COLOR : this.EDGE_COLOR;
+
+        this.ctx.strokeStyle =
+            edge === this.selectedEdge ? this.EDGE_SELECTED_COLOR : this.EDGE_COLOR;
         this.ctx.lineWidth = this.EDGE_WIDTH;
         this.ctx.stroke();
 
@@ -210,7 +223,7 @@ export class Renderer {
     drawHoveredEdge(edge: Edge): void {
         const start = this.mapManager.latLngToPixel(edge.startNode.lat, edge.startNode.lng);
         const end = this.mapManager.latLngToPixel(edge.endNode.lat, edge.endNode.lng);
-        
+
         const points: Pixel[] = [start];
         for (const cp of edge.controlPoints) {
             points.push(this.mapManager.latLngToPixel(cp.lat, cp.lng));
@@ -222,7 +235,7 @@ export class Renderer {
         for (let i = 1; i < points.length; i++) {
             this.ctx.lineTo(points[i].x, points[i].y);
         }
-        
+
         this.ctx.save();
         this.ctx.strokeStyle = '#00ffff'; // Cyan highlight
         this.ctx.lineWidth = this.EDGE_WIDTH + 6;
@@ -231,7 +244,13 @@ export class Renderer {
         this.ctx.restore();
     }
 
-    drawArrowhead(fromX: number, fromY: number, toX: number, toY: number, color: string | CanvasGradient | CanvasPattern): void {
+    drawArrowhead(
+        fromX: number,
+        fromY: number,
+        toX: number,
+        toY: number,
+        color: string | CanvasGradient | CanvasPattern
+    ): void {
         const headlen = 10;
         const dx = toX - fromX;
         const dy = toY - fromY;
@@ -243,8 +262,14 @@ export class Renderer {
 
         this.ctx.beginPath();
         this.ctx.moveTo(arrowX, arrowY);
-        this.ctx.lineTo(arrowX - headlen * Math.cos(angle - Math.PI / 6), arrowY - headlen * Math.sin(angle - Math.PI / 6));
-        this.ctx.lineTo(arrowX - headlen * Math.cos(angle + Math.PI / 6), arrowY - headlen * Math.sin(angle + Math.PI / 6));
+        this.ctx.lineTo(
+            arrowX - headlen * Math.cos(angle - Math.PI / 6),
+            arrowY - headlen * Math.sin(angle - Math.PI / 6)
+        );
+        this.ctx.lineTo(
+            arrowX - headlen * Math.cos(angle + Math.PI / 6),
+            arrowY - headlen * Math.sin(angle + Math.PI / 6)
+        );
         this.ctx.lineTo(arrowX, arrowY);
         this.ctx.fillStyle = color;
         this.ctx.fill();
@@ -252,7 +277,7 @@ export class Renderer {
 
     findNodeAt(lat: number, lng: number): Node | null {
         const targetPixel = this.mapManager.latLngToPixel(lat, lng);
-        
+
         for (const node of this.graph.nodes.values()) {
             const nodePixel = this.mapManager.latLngToPixel(node.lat, node.lng);
             const dist = Math.hypot(nodePixel.x - targetPixel.x, nodePixel.y - targetPixel.y);
@@ -265,7 +290,7 @@ export class Renderer {
 
     findControlPointAt(lat: number, lng: number): ControlPointHit | null {
         if (!this.selectedEdge) return null;
-        
+
         const targetPixel = this.mapManager.latLngToPixel(lat, lng);
         const edge = this.selectedEdge;
 
@@ -288,8 +313,15 @@ export class Renderer {
             const points = [edge.startNode, ...edge.controlPoints, edge.endNode];
             for (let i = 0; i < points.length - 1; i++) {
                 const p1 = this.mapManager.latLngToPixel(points[i].lat, points[i].lng);
-                const p2 = this.mapManager.latLngToPixel(points[i+1].lat, points[i+1].lng);
-                const dist = this.pointToSegmentDistance(targetPixel.x, targetPixel.y, p1.x, p1.y, p2.x, p2.y);
+                const p2 = this.mapManager.latLngToPixel(points[i + 1].lat, points[i + 1].lng);
+                const dist = this.pointToSegmentDistance(
+                    targetPixel.x,
+                    targetPixel.y,
+                    p1.x,
+                    p1.y,
+                    p2.x,
+                    p2.y
+                );
                 if (dist <= threshold) {
                     return edge;
                 }
@@ -301,15 +333,22 @@ export class Renderer {
     findBestControlPointInsertion(edge: Edge, lat: number, lng: number): number {
         const targetPixel = this.mapManager.latLngToPixel(lat, lng);
         const points = [edge.startNode, ...edge.controlPoints, edge.endNode];
-        
+
         let bestIndex = 0;
         let minDist = Infinity;
 
         for (let i = 0; i < points.length - 1; i++) {
             const p1 = this.mapManager.latLngToPixel(points[i].lat, points[i].lng);
-            const p2 = this.mapManager.latLngToPixel(points[i+1].lat, points[i+1].lng);
-            const dist = this.pointToSegmentDistance(targetPixel.x, targetPixel.y, p1.x, p1.y, p2.x, p2.y);
-            
+            const p2 = this.mapManager.latLngToPixel(points[i + 1].lat, points[i + 1].lng);
+            const dist = this.pointToSegmentDistance(
+                targetPixel.x,
+                targetPixel.y,
+                p1.x,
+                p1.y,
+                p2.x,
+                p2.y
+            );
+
             if (dist < minDist) {
                 minDist = dist;
                 bestIndex = i; // i is the index in the controlPoints array where it should be inserted
@@ -318,7 +357,14 @@ export class Renderer {
         return bestIndex;
     }
 
-    pointToSegmentDistance(x: number, y: number, x1: number, y1: number, x2: number, y2: number): number {
+    pointToSegmentDistance(
+        x: number,
+        y: number,
+        x1: number,
+        y1: number,
+        x2: number,
+        y2: number
+    ): number {
         const A = x - x1;
         const B = y - y1;
         const C = x2 - x1;
@@ -327,9 +373,8 @@ export class Renderer {
         const dot = A * C + B * D;
         const len_sq = C * C + D * D;
         let param = -1;
-        
-        if (len_sq != 0) 
-            param = dot / len_sq;
+
+        if (len_sq != 0) param = dot / len_sq;
 
         let xx: number, yy: number;
 

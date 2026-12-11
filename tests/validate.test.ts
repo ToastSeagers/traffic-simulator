@@ -7,7 +7,10 @@ describe('validateNumber', () => {
     it('refuses blank and whitespace-only values', () => {
         for (const raw of ['', '   ', null, undefined]) {
             const r = validateNumber(raw, speed);
-            expect(r).toEqual({ ok: false, message: 'Speed limit is blank. Enter a whole number from 10 to 120 km/h.' });
+            expect(r).toEqual({
+                ok: false,
+                message: 'Speed limit is blank. Enter a whole number from 10 to 120 km/h.',
+            });
         }
     });
 
@@ -24,18 +27,27 @@ describe('validateNumber', () => {
     });
 
     it('accepts zero when zero is in range', () => {
-        expect(validateNumber('0', { label: 'Inflow', ...LIMITS.inflowRate })).toEqual({ ok: true, value: 0 });
+        expect(validateNumber('0', { label: 'Inflow', ...LIMITS.inflowRate })).toEqual({
+            ok: true,
+            value: 0,
+        });
     });
 
     it('refuses absurd values above the maximum', () => {
         const r = validateNumber('500', speed);
-        expect(r).toEqual({ ok: false, message: 'Speed limit must be a whole number from 10 to 120 km/h.' });
+        expect(r).toEqual({
+            ok: false,
+            message: 'Speed limit must be a whole number from 10 to 120 km/h.',
+        });
         expect(validateNumber('99999999999', speed).ok).toBe(false);
     });
 
     it('refuses fractions when a whole number is needed, accepts them otherwise', () => {
         expect(validateNumber('15.5', speed).ok).toBe(false);
-        expect(validateNumber('15.5', { ...speed, integer: false })).toEqual({ ok: true, value: 15.5 });
+        expect(validateNumber('15.5', { ...speed, integer: false })).toEqual({
+            ok: true,
+            value: 15.5,
+        });
     });
 
     it('accepts a valid in-range value unchanged, including the limits themselves', () => {

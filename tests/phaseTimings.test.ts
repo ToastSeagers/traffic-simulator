@@ -16,16 +16,19 @@ interface MapFixture {
     nodes: Array<{ id: string; phaseTimings?: unknown }>;
     edges: unknown[];
 }
-const fixture = (): MapFixture => JSON.parse(readFileSync(new URL('./fixtures/two-junctions.json', import.meta.url), 'utf8'));
+const fixture = (): MapFixture =>
+    JSON.parse(readFileSync(new URL('./fixtures/two-junctions.json', import.meta.url), 'utf8'));
 const loadMap = (data: unknown) => {
     const graph = new Graph();
     const { warnings } = graph.fromJSON(JSON.stringify(data));
     return { graph, warnings };
 };
-const incoming = (graph: Graph, node: Node) => [...graph.edges.values()].filter((e) => e.endNode === node);
+const incoming = (graph: Graph, node: Node) =>
+    [...graph.edges.values()].filter((e) => e.endNode === node);
 const phasesOf = (graph: Graph, node: Node) => groupEdgesIntoPhases(incoming(graph, node));
 const ids = (phase: { edges: Edge[] }) => phase.edges.map((e) => e.id);
-const greens = (graph: Graph, node: Node) => phasesOf(graph, node).map((p) => getPhaseGreenSeconds(node, p.edges));
+const greens = (graph: Graph, node: Node) =>
+    phasesOf(graph, node).map((p) => getPhaseGreenSeconds(node, p.edges));
 
 describe('phase timings keyed by approach (BUG-08)', () => {
     it('phase timing stays with its road when another road is added', () => {
@@ -49,7 +52,8 @@ describe('phase timings keyed by approach (BUG-08)', () => {
         const a = junction([0, 90, 180, 270]);
         const b = junction([270, 180, 90, 0]);
         const c = junction([90, 0, 270, 180]);
-        const labels = (m: { graph: Graph; junction: Node }) => groupEdgesIntoPhases(incoming(m.graph, m.junction)).map((p) => p.label);
+        const labels = (m: { graph: Graph; junction: Node }) =>
+            groupEdgesIntoPhases(incoming(m.graph, m.junction)).map((p) => p.label);
         expect(labels(b)).toEqual(labels(a));
         expect(labels(c)).toEqual(labels(a));
         // Lowest angle first: the east/west phase leads.
@@ -57,11 +61,18 @@ describe('phase timings keyed by approach (BUG-08)', () => {
         // Shuffling the order the edges are passed in changes nothing either.
         const edges = incoming(a.graph, a.junction);
         const shuffled = [edges[2], edges[0], edges[3], edges[1]];
-        expect(groupEdgesIntoPhases(shuffled).map(ids)).toEqual(groupEdgesIntoPhases(edges).map(ids));
+        expect(groupEdgesIntoPhases(shuffled).map(ids)).toEqual(
+            groupEdgesIntoPhases(edges).map(ids)
+        );
     });
 
     it('legacy array timings are converted onto the matching groups on import', () => {
-        const kenilworth = JSON.parse(readFileSync(new URL('../examples/kenilworth-murray-road.json', import.meta.url), 'utf8'));
+        const kenilworth = JSON.parse(
+            readFileSync(
+                new URL('../examples/kenilworth-murray-road.json', import.meta.url),
+                'utf8'
+            )
+        );
         const { graph, warnings } = loadMap(kenilworth); // node_1 has [5, 10, 15, 15]
         const node = must(graph.nodes.get('node_1'));
         // Old phase 0 was edge_0 alone, old phase 1 was edge_5 + edge_7.
@@ -74,7 +85,12 @@ describe('phase timings keyed by approach (BUG-08)', () => {
         must(data.nodes.find((n) => n.id === 'node_1')).phaseTimings = [20, 15, 15, 15]; // four entries, two phases
         const { graph, warnings } = loadMap(data);
         const a = must(graph.nodes.get('node_1'));
-        expect(Object.keys(a.phaseTimings).sort()).toEqual(['edge_0', 'edge_3', 'edge_6', 'edge_8']);
+        expect(Object.keys(a.phaseTimings).sort()).toEqual([
+            'edge_0',
+            'edge_3',
+            'edge_6',
+            'edge_8',
+        ]);
         expect(a.phaseTimings.edge_0).toBe(20);
         expect(a.phaseTimings.edge_3).toBe(20);
         expect(a.phaseTimings.edge_6).toBe(15);
@@ -88,7 +104,9 @@ describe('phase timings keyed by approach (BUG-08)', () => {
         must(data.nodes.find((n) => n.id === 'node_1')).phaseTimings = [25, 10, 40, 30];
         const { graph, warnings } = loadMap(data);
         expect(must(graph.nodes.get('node_1')).phaseTimings.edge_0).toBe(25);
-        expect(warnings.some((w) => w.includes('node_1') && w.includes('match no phase'))).toBe(true);
+        expect(warnings.some((w) => w.includes('node_1') && w.includes('match no phase'))).toBe(
+            true
+        );
     });
 
     it('removing a road removes its timing entry', () => {
@@ -112,7 +130,9 @@ describe('phase timings keyed by approach (BUG-08)', () => {
         setPhaseGreenSeconds(a, phases[1].edges, 10);
         const json = graph.toJSON();
         expect(JSON.parse(json).version).toBe(2);
-        expect(JSON.parse(json).nodes.find((n: { id: string }) => n.id === 'node_1').phaseTimings).toEqual(a.phaseTimings);
+        expect(
+            JSON.parse(json).nodes.find((n: { id: string }) => n.id === 'node_1').phaseTimings
+        ).toEqual(a.phaseTimings);
         const { graph: again, warnings } = loadMap(JSON.parse(json));
         expect(warnings).toEqual([]);
         const b = must(again.nodes.get('node_1'));
@@ -123,7 +143,12 @@ describe('phase timings keyed by approach (BUG-08)', () => {
     it('version 2 timings for roads that do not enter the node are dropped with a warning', () => {
         const data = fixture();
         data.version = 2;
-        must(data.nodes.find((n) => n.id === 'node_1')).phaseTimings = { edge_0: 30, edge_99: 12, edge_1: 12, edge_3: 'x' };
+        must(data.nodes.find((n) => n.id === 'node_1')).phaseTimings = {
+            edge_0: 30,
+            edge_99: 12,
+            edge_1: 12,
+            edge_3: 'x',
+        };
         const { graph, warnings } = loadMap(data);
         expect(must(graph.nodes.get('node_1')).phaseTimings).toEqual({ edge_0: 30 });
         expect(warnings).toHaveLength(3);
@@ -160,7 +185,14 @@ describe('phase timings keyed by approach (BUG-08)', () => {
     });
 
     it('a re-created reverse road starts at the default green time', () => {
-        const { graph, nodes } = makeGraph({ nodes: [[0, 0], [0.001, 0]], edges: [[0, 1]], types: { 0: 'traffic_light' } });
+        const { graph, nodes } = makeGraph({
+            nodes: [
+                [0, 0],
+                [0.001, 0],
+            ],
+            edges: [[0, 1]],
+            types: { 0: 'traffic_light' },
+        });
         const reverse = must(graph.addEdge(nodes[1], nodes[0]));
         setPhaseGreenSeconds(nodes[0], [reverse], 40);
         graph.removeEdge(reverse);

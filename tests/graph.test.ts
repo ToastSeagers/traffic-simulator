@@ -16,8 +16,16 @@ function roundTrip(json: string) {
 describe('Graph save and load', () => {
     it('round trips a small graph with control points and a paired edge', () => {
         const { graph, edges } = makeGraph({
-            nodes: [[0, 0], [0.01, 0], [0.01, 0.01]],
-            edges: [[0, 1, 40], [1, 2], [2, 1, 30]],
+            nodes: [
+                [0, 0],
+                [0.01, 0],
+                [0.01, 0.01],
+            ],
+            edges: [
+                [0, 1, 40],
+                [1, 2],
+                [2, 1, 30],
+            ],
         });
         edges[0].controlPoints = [
             { lat: -33.999, lng: 18.502 },
@@ -38,7 +46,10 @@ describe('Graph save and load', () => {
     });
 
     it('round trips the Kenilworth example', () => {
-        const text = readFileSync(new URL('../examples/kenilworth-murray-road.json', import.meta.url), 'utf8');
+        const text = readFileSync(
+            new URL('../examples/kenilworth-murray-road.json', import.meta.url),
+            'utf8'
+        );
         const original = JSON.parse(text);
         const { first, second, out1, out2 } = roundTrip(text);
         expect(out2).toBe(out1);
@@ -49,7 +60,13 @@ describe('Graph save and load', () => {
     });
 
     it('addEdge refuses a second edge in the same direction', () => {
-        const { graph, nodes, edges } = makeGraph({ nodes: [[0, 0], [0.01, 0]], edges: [[0, 1]] });
+        const { graph, nodes, edges } = makeGraph({
+            nodes: [
+                [0, 0],
+                [0.01, 0],
+            ],
+            edges: [[0, 1]],
+        });
         expect(graph.addEdge(nodes[0], nodes[1])).toBeNull();
         expect(graph.edges.size).toBe(1);
         expect(nodes[0].edges).toEqual([edges[0]]);
@@ -59,8 +76,17 @@ describe('Graph save and load', () => {
 
     it('removeNode removes its edges and the entries in startNode.edges', () => {
         const { graph, nodes } = makeGraph({
-            nodes: [[0, 0], [0.01, 0], [0.02, 0]],
-            edges: [[0, 1], [1, 2], [2, 1], [0, 2]],
+            nodes: [
+                [0, 0],
+                [0.01, 0],
+                [0.02, 0],
+            ],
+            edges: [
+                [0, 1],
+                [1, 2],
+                [2, 1],
+                [0, 2],
+            ],
         });
         graph.removeNode(nodes[1]);
         expect(graph.nodes.has('node_1')).toBe(false);
@@ -82,10 +108,22 @@ describe('Graph save and load', () => {
     });
 
     it('fromJSON leaves the old map untouched when the file is invalid', () => {
-        const { graph, nodes, edges } = makeGraph({ nodes: [[0, 0], [0.01, 0]], edges: [[0, 1]] });
+        const { graph, nodes, edges } = makeGraph({
+            nodes: [
+                [0, 0],
+                [0.01, 0],
+            ],
+            edges: [[0, 1]],
+        });
         const before = graph.toJSON();
         const nodeMap = graph.nodes;
-        for (const bad of ['{"foo":1}', 'not json', '[]', '{"nodes":{},"edges":[]}', '{"version":99,"nodes":[],"edges":[]}']) {
+        for (const bad of [
+            '{"foo":1}',
+            'not json',
+            '[]',
+            '{"nodes":{},"edges":[]}',
+            '{"version":99,"nodes":[],"edges":[]}',
+        ]) {
             expect(() => graph.fromJSON(bad)).toThrow(MapFileError);
         }
         expect(graph.toJSON()).toBe(before);
@@ -186,7 +224,14 @@ describe('Graph.fromJSON validation (BUG-01)', () => {
         graph.fromJSON(
             JSON.stringify({
                 nodes: [
-                    { id: 'node_4', lat: -34, lng: 18.5, type: 'roundabout', name: 5, phaseTimings: 'x' },
+                    {
+                        id: 'node_4',
+                        lat: -34,
+                        lng: 18.5,
+                        type: 'roundabout',
+                        name: 5,
+                        phaseTimings: 'x',
+                    },
                     { id: 'odd', lat: -34, lng: 18.5, phaseTimings: [1, 500, 20] },
                 ],
                 edges: [],
@@ -213,7 +258,12 @@ describe('Graph.fromJSON validation (BUG-01)', () => {
                 edges: [
                     { id: 'edge_0', startNodeId: 'node_0', endNodeId: 'node_1', speedLimit: 500 },
                     { id: 'edge_1', startNodeId: 'node_1', endNodeId: 'node_2', speedLimit: 1 },
-                    { id: 'edge_2', startNodeId: 'node_2', endNodeId: 'node_0', speedLimit: 'fast' },
+                    {
+                        id: 'edge_2',
+                        startNodeId: 'node_2',
+                        endNodeId: 'node_0',
+                        speedLimit: 'fast',
+                    },
                 ],
             })
         );
@@ -228,7 +278,16 @@ describe('Graph.fromJSON validation (BUG-01)', () => {
     it('replaces bad controlPoints with an empty list', () => {
         const graph = new Graph();
         graph.fromJSON(
-            file({ edges: [{ id: 'edge_0', startNodeId: 'node_0', endNodeId: 'node_1', controlPoints: [{ lat: 1 }] }] })
+            file({
+                edges: [
+                    {
+                        id: 'edge_0',
+                        startNodeId: 'node_0',
+                        endNodeId: 'node_1',
+                        controlPoints: [{ lat: 1 }],
+                    },
+                ],
+            })
         );
         expect(must(graph.edges.get('edge_0')).controlPoints).toEqual([]);
     });
@@ -237,12 +296,18 @@ describe('Graph.fromJSON validation (BUG-01)', () => {
         const graph = new Graph();
         graph.fromJSON(
             JSON.stringify({
-                nodes: [0, 1, 2, 3, 4].map((i) => ({ id: `node_${i}`, lat: -34 - i / 100, lng: 18.5 })),
+                nodes: [0, 1, 2, 3, 4].map((i) => ({
+                    id: `node_${i}`,
+                    lat: -34 - i / 100,
+                    lng: 18.5,
+                })),
                 edges: [{ id: 'edge_6', startNodeId: 'node_0', endNodeId: 'node_1' }],
             })
         );
         expect(graph.addNode(-35, 18.5).id).toBe('node_5');
-        expect(must(graph.addEdge(must(graph.nodes.get('node_1')), must(graph.nodes.get('node_2')))).id).toBe('edge_7');
+        expect(
+            must(graph.addEdge(must(graph.nodes.get('node_1')), must(graph.nodes.get('node_2')))).id
+        ).toBe('edge_7');
     });
 
     it('drops pairedEdgeId when partner does not point back', () => {
@@ -250,9 +315,24 @@ describe('Graph.fromJSON validation (BUG-01)', () => {
         graph.fromJSON(
             file({
                 edges: [
-                    { id: 'edge_0', startNodeId: 'node_0', endNodeId: 'node_1', pairedEdgeId: 'edge_1' },
-                    { id: 'edge_1', startNodeId: 'node_1', endNodeId: 'node_0', pairedEdgeId: null },
-                    { id: 'edge_2', startNodeId: 'node_0', endNodeId: 'node_1', pairedEdgeId: 'edge_gone' },
+                    {
+                        id: 'edge_0',
+                        startNodeId: 'node_0',
+                        endNodeId: 'node_1',
+                        pairedEdgeId: 'edge_1',
+                    },
+                    {
+                        id: 'edge_1',
+                        startNodeId: 'node_1',
+                        endNodeId: 'node_0',
+                        pairedEdgeId: null,
+                    },
+                    {
+                        id: 'edge_2',
+                        startNodeId: 'node_0',
+                        endNodeId: 'node_1',
+                        pairedEdgeId: 'edge_gone',
+                    },
                 ],
             })
         );
@@ -265,8 +345,18 @@ describe('Graph.fromJSON validation (BUG-01)', () => {
         const { warnings } = graph.fromJSON(
             file({
                 edges: [
-                    { id: 'edge_0', startNodeId: 'node_0', endNodeId: 'node_1', pairedEdgeId: 'edge_1' },
-                    { id: 'edge_1', startNodeId: 'node_1', endNodeId: 'node_0', pairedEdgeId: 'edge_0' },
+                    {
+                        id: 'edge_0',
+                        startNodeId: 'node_0',
+                        endNodeId: 'node_1',
+                        pairedEdgeId: 'edge_1',
+                    },
+                    {
+                        id: 'edge_1',
+                        startNodeId: 'node_1',
+                        endNodeId: 'node_0',
+                        pairedEdgeId: 'edge_0',
+                    },
                 ],
             })
         );
@@ -275,7 +365,16 @@ describe('Graph.fromJSON validation (BUG-01)', () => {
     });
 
     it('round-trips toJSON then fromJSON', () => {
-        const { graph } = makeGraph({ nodes: [[0, 0], [0.01, 0]], edges: [[0, 1, 50], [1, 0, 50]] });
+        const { graph } = makeGraph({
+            nodes: [
+                [0, 0],
+                [0.01, 0],
+            ],
+            edges: [
+                [0, 1, 50],
+                [1, 0, 50],
+            ],
+        });
         graph.view = { lat: -34, lng: 18.5, zoom: 15 };
         const text = graph.toJSON();
         const copy = new Graph();

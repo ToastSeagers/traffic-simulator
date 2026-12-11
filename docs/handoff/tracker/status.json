@@ -89,6 +89,18 @@
  ],
  "REPO-05": [
   "done",
-  "Merged (task/REPO-05-typescript). Strict TypeScript, npm run typecheck exits 0, no any; golden snapshot only renamed. Checked in the browser."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/19 (merge commit 4b26368). Strict TypeScript, typecheck clean, no any."
+ ],
+ "REPO-07": [
+  "done",
+  "Merged with REPO-08 (task/REPO-07-08-lint-ci). ESLint and Prettier; format commit in .git-blame-ignore-revs. typescript-eslint runs on the TypeScript 6 compatibility package until it supports TS 7."
+ ],
+ "REPO-08": [
+  "done",
+  "Merged with REPO-07 (task/REPO-07-08-lint-ci). CI on push to main and PRs: lint, format, typecheck, test, build; shown green, red, green. Dependabot and a docs reminder on PRs."
+ ],
+ "WEB-01": [
+  "review",
+  "Waiting for Toast: PR https://github.com/ToastSeagers/personal-website/pull/1. Build passes; Toast reviews the tone, merges and deploys."
  ]
 }

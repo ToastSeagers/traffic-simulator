@@ -3,7 +3,7 @@ import { PhysicsEngine, Vehicle } from '../src/physics';
 import { TrafficLightSystem } from '../src/trafficLights';
 import { makeGraph, StubLights, must } from './helpers';
 
-const redLight = () => (new StubLights('red'));
+const redLight = () => new StubLights('red');
 const DT_MS = 50;
 
 // 300 m of due-north road: 300 / 111,195 degrees of latitude.
@@ -11,7 +11,10 @@ const METRES_300 = 300 / 111194.93;
 
 function approachGraph(lengthDeg = METRES_300, speed = 50) {
     return makeGraph({
-        nodes: [[0, 0], [0, lengthDeg]],
+        nodes: [
+            [0, 0],
+            [0, lengthDeg],
+        ],
         edges: [[0, 1, speed]],
         types: { 0: 'inflow_outflow', 1: 'traffic_light' },
     });
@@ -58,8 +61,15 @@ describe('IDM at a red light', () => {
         // (edge_1) is phase 1, so it is red for the first 20 s.
         const d = 0.001;
         const g = makeGraph({
-            nodes: [[0, 0], [-d, 0], [0, -150 / 111194.93]],
-            edges: [[1, 0], [2, 0, 50]],
+            nodes: [
+                [0, 0],
+                [-d, 0],
+                [0, -150 / 111194.93],
+            ],
+            edges: [
+                [1, 0],
+                [2, 0, 50],
+            ],
             types: { 0: 'traffic_light', 2: 'inflow_outflow' },
         });
         g.nodes[2].inflowRate = 60;
@@ -92,7 +102,14 @@ describe('IDM on a free road', () => {
     it('accelerates towards v0, never exceeds it, and reaches 95 percent within 60 s', () => {
         // 1.5 km, no light, so the car never has to stop.
         const g = withInflow(
-            makeGraph({ nodes: [[0, 0], [0, 1500 / 111194.93]], edges: [[0, 1, 50]], types: { 0: 'inflow_outflow' } }),
+            makeGraph({
+                nodes: [
+                    [0, 0],
+                    [0, 1500 / 111194.93],
+                ],
+                edges: [[0, 1, 50]],
+                types: { 0: 'inflow_outflow' },
+            }),
             60
         );
         const physics = new PhysicsEngine(new StubLights('green'));

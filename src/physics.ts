@@ -47,14 +47,19 @@ export class PhysicsEngine {
     getEdgeLength(edge: Edge): number {
         // The length is cached on the edge itself, so it is dropped with the edge and
         // never shared with another map that happens to use the same id.
-        const length = edge.lengthMetres ??= (() => {
+        const length = (edge.lengthMetres ??= (() => {
             const points = [edge.startNode, ...edge.controlPoints, edge.endNode];
             let length = 0;
             for (let i = 0; i < points.length - 1; i++) {
-                length += getDistanceInMetres(points[i].lat, points[i].lng, points[i+1].lat, points[i+1].lng);
+                length += getDistanceInMetres(
+                    points[i].lat,
+                    points[i].lng,
+                    points[i + 1].lat,
+                    points[i + 1].lng
+                );
             }
             return length;
-        })();
+        })());
         return length;
     }
 
@@ -64,14 +69,14 @@ export class PhysicsEngine {
     getVehiclePosition(vehicle: Vehicle): VehiclePosition {
         const edge = vehicle.edge;
         const points = [edge.startNode, ...edge.controlPoints, edge.endNode];
-        
+
         let remainingProgress = vehicle.progress;
-        
+
         for (let i = 0; i < points.length - 1; i++) {
             const p1 = points[i];
-            const p2 = points[i+1];
+            const p2 = points[i + 1];
             const segDist = getDistanceInMetres(p1.lat, p1.lng, p2.lat, p2.lng);
-            
+
             if (remainingProgress <= segDist) {
                 // Interpolate
                 const ratio = segDist === 0 ? 0 : remainingProgress / segDist;
@@ -79,7 +84,7 @@ export class PhysicsEngine {
                     lat: p1.lat + (p2.lat - p1.lat) * ratio,
                     lng: p1.lng + (p2.lng - p1.lng) * ratio,
                     // calculate heading
-                    heading: bearingRadians(p1.lat, p1.lng, p2.lat, p2.lng)
+                    heading: bearingRadians(p1.lat, p1.lng, p2.lat, p2.lng),
                 };
             }
             remainingProgress -= segDist;
@@ -91,7 +96,7 @@ export class PhysicsEngine {
         return {
             lat: lastP.lat,
             lng: lastP.lng,
-            heading: bearingRadians(prevP.lat, prevP.lng, lastP.lat, lastP.lng)
+            heading: bearingRadians(prevP.lat, prevP.lng, lastP.lat, lastP.lng),
         };
     }
 
@@ -106,7 +111,7 @@ export class PhysicsEngine {
     filterThroughputWindows(): void {
         const now = performance.now();
         const oneMinuteAgo = now - 60000;
-        
+
         while (this.spawnTimestamps.length > 0 && this.spawnTimestamps[0] < oneMinuteAgo) {
             this.spawnTimestamps.shift();
         }
@@ -137,9 +142,9 @@ export class PhysicsEngine {
             if (outgoingEdges.length === 0) continue;
 
             const spawnIntervalMs = (60 / node.inflowRate) * 1000;
-            
+
             let timer = this.spawnTimers.get(node.id) || 0;
-            timer += (dt * 1000);
+            timer += dt * 1000;
 
             // Every elapsed interval adds one vehicle to the node's backlog. The
             // remainder is kept, so waiting never lowers the long-run rate.
@@ -156,10 +161,12 @@ export class PhysicsEngine {
                 // Nearest vehicle to the start of the entry edge
                 let nearest: Vehicle | null = null;
                 for (const v of this.vehicles) {
-                    if (v.edge === edge && (nearest === null || v.progress < nearest.progress)) nearest = v;
+                    if (v.edge === edge && (nearest === null || v.progress < nearest.progress))
+                        nearest = v;
                 }
 
-                if (nearest === null || nearest.progress > 8) { // 8 metres clearance
+                if (nearest === null || nearest.progress > 8) {
+                    // 8 metres clearance
                     const vehicle = new Vehicle(edge);
                     // Enter at the speed limit, unless the car ahead is close: then enter no faster
                     // than a comfortable braking distance allows (so it can still stop behind it)
@@ -201,7 +208,7 @@ export class PhysicsEngine {
             const list = edgeVehicles.get(v.edge.id);
             if (!list) continue; // Cannot happen: every vehicle was grouped above.
             const vIndex = list.indexOf(v);
-            
+
             let distanceToLeader = Infinity;
             let leaderSpeed = 0;
 
@@ -219,7 +226,7 @@ export class PhysicsEngine {
             // If we are close to the intersection and there's no vehicle closer than the light
             if (distanceToIntersection < Math.min(distanceToLeader, 100)) {
                 const lightState = this.trafficLights.getState(v.edge);
-                
+
                 if (lightState === 'red' || lightState === 'amber') {
                     // Treat the red light as a stopped vehicle exactly at the intersection
                     distanceToLeader = distanceToIntersection;
@@ -234,20 +241,20 @@ export class PhysicsEngine {
         // Apply kinematics and routing
         for (let i = this.vehicles.length - 1; i >= 0; i--) {
             const v = this.vehicles[i];
-            
+
             v.speed += v.acceleration * dt;
             if (v.speed < 0) v.speed = 0; // Prevent reversing
-            
+
             v.progress += v.speed * dt;
 
             const edgeLength = this.getEdgeLength(v.edge);
-            
+
             if (v.progress >= edgeLength) {
                 // Route to next edge
                 this.routeVehicle(v);
                 if (v.markedForDespawn) {
                     const now = performance.now();
-                    this.totalJourneyTimesMs += (now - v.spawnTime);
+                    this.totalJourneyTimesMs += now - v.spawnTime;
                     this.completedJourneys++;
                     this.despawnTimestamps.push(now);
                     this.vehicles.splice(i, 1);
@@ -269,14 +276,14 @@ export class PhysicsEngine {
         const deltaV = v - leaderSpeed;
 
         // Desired dynamic gap
-        const s_star = s0 + Math.max(0, (v * T) + ((v * deltaV) / (2 * Math.sqrt(a * b))));
+        const s_star = s0 + Math.max(0, v * T + (v * deltaV) / (2 * Math.sqrt(a * b)));
 
         // Acceleration
         let accel = a * (1 - Math.pow(v / v0, 4) - Math.pow(s_star / distanceToLeader, 2));
 
         // Cap acceleration/deceleration
         if (accel < -b * 2) accel = -b * 2; // Emergency braking
-        
+
         return accel;
     }
 
@@ -293,7 +300,7 @@ export class PhysicsEngine {
 
         // Prohibit U-turns (going back to the node we just came from) unless it's the only option
         const previousNode = v.edge.startNode;
-        let validEdges = availableEdges.filter(e => e.endNode !== previousNode);
+        let validEdges = availableEdges.filter((e) => e.endNode !== previousNode);
 
         if (validEdges.length === 0) {
             validEdges = availableEdges;
@@ -301,7 +308,7 @@ export class PhysicsEngine {
 
         // Pick random edge
         const nextEdge = validEdges[Math.floor(Math.random() * validEdges.length)];
-        
+
         const overshot = v.progress - this.getEdgeLength(v.edge);
         v.edge = nextEdge;
         v.progress = overshot; // Transfer momentum to next edge
@@ -365,14 +372,14 @@ export class Vehicle {
         this.speed = 0; // m/s
         this.acceleration = 0; // m/s^2
         this.length = 4.5; // Average car length
-        
+
         // IDM Parameters
         this.v0 = edge.speedLimit / 3.6; // Convert km/h to m/s
         this.s0 = 2.0; // Minimum gap (m)
         this.T = 1.2; // Safe time headway (s)
         this.a = 1.5; // Max acceleration (m/s^2)
         this.b = 2.0; // Comfortable deceleration (m/s^2)
-        
+
         this.spawnTime = performance.now();
         this.markedForDespawn = false;
     }

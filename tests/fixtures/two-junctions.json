@@ -13,12 +13,7 @@
       "name": "Main Rd west",
       "type": "inflow_outflow",
       "inflowRate": 12,
-      "phaseTimings": [
-        15,
-        15,
-        15,
-        15
-      ]
+      "phaseTimings": [15, 15, 15, 15]
     },
     {
       "id": "node_1",
@@ -27,12 +22,7 @@
       "name": "Junction A (lights)",
       "type": "traffic_light",
       "inflowRate": 0,
-      "phaseTimings": [
-        15,
-        15,
-        15,
-        15
-      ]
+      "phaseTimings": [15, 15, 15, 15]
     },
     {
       "id": "node_2",
@@ -41,12 +31,7 @@
       "name": "Junction B (no control)",
       "type": "none",
       "inflowRate": 0,
-      "phaseTimings": [
-        15,
-        15,
-        15,
-        15
-      ]
+      "phaseTimings": [15, 15, 15, 15]
     },
     {
       "id": "node_3",
@@ -55,12 +40,7 @@
       "name": "Main Rd east",
       "type": "inflow_outflow",
       "inflowRate": 12,
-      "phaseTimings": [
-        15,
-        15,
-        15,
-        15
-      ]
+      "phaseTimings": [15, 15, 15, 15]
     },
     {
       "id": "node_4",
@@ -69,12 +49,7 @@
       "name": "A north",
       "type": "inflow_outflow",
       "inflowRate": 8,
-      "phaseTimings": [
-        15,
-        15,
-        15,
-        15
-      ]
+      "phaseTimings": [15, 15, 15, 15]
     },
     {
       "id": "node_5",
@@ -83,12 +58,7 @@
       "name": "A south",
       "type": "inflow_outflow",
       "inflowRate": 8,
-      "phaseTimings": [
-        15,
-        15,
-        15,
-        15
-      ]
+      "phaseTimings": [15, 15, 15, 15]
     },
     {
       "id": "node_6",
@@ -97,12 +67,7 @@
       "name": "B north",
       "type": "inflow_outflow",
       "inflowRate": 6,
-      "phaseTimings": [
-        15,
-        15,
-        15,
-        15
-      ]
+      "phaseTimings": [15, 15, 15, 15]
     },
     {
       "id": "node_7",
@@ -111,12 +76,7 @@
       "name": "B south",
       "type": "inflow_outflow",
       "inflowRate": 6,
-      "phaseTimings": [
-        15,
-        15,
-        15,
-        15
-      ]
+      "phaseTimings": [15, 15, 15, 15]
     }
   ],
   "edges": [

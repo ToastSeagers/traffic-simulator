@@ -2,10 +2,10 @@
     --bg-colour: #121212;
     --panel-bg: #1e1e1e;
     --text-colour: #e0e0e0;
-    --accent-colour: #4CAF50;
+    --accent-colour: #4caf50;
     --accent-hover: #45a049;
     --border-colour: #333;
-    
+
     --font-family: 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
 }
 
@@ -145,7 +145,7 @@ label {
     color: #ccc;
 }
 
-input[type="number"] {
+input[type='number'] {
     width: 100%;
     background-color: #2a2a2a;
     border: 1px solid var(--border-colour);
@@ -156,14 +156,14 @@ input[type="number"] {
     font-family: var(--font-family);
 }
 
-input[type="number"]:focus,
-input[type="text"]:focus,
+input[type='number']:focus,
+input[type='text']:focus,
 select.dropdown-input:focus {
     outline: none;
     border-color: var(--accent-colour);
 }
 
-input[type="text"],
+input[type='text'],
 select.dropdown-input {
     width: 100%;
     background-color: #2a2a2a;
@@ -296,7 +296,7 @@ select.dropdown-input {
     overflow-y: auto;
     position: relative;
     border: 1px solid var(--border-colour);
-    box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
 }
 
 .close-button {
@@ -312,7 +312,9 @@ select.dropdown-input {
     color: #fff;
 }
 
-.markdown-body h1, .markdown-body h2, .markdown-body h3 {
+.markdown-body h1,
+.markdown-body h2,
+.markdown-body h3 {
     color: var(--accent-colour);
     margin-top: 20px;
     margin-bottom: 10px;
@@ -325,7 +327,8 @@ select.dropdown-input {
     line-height: 1.5;
 }
 
-.markdown-body ul, .markdown-body ol {
+.markdown-body ul,
+.markdown-body ol {
     margin-bottom: 15px;
     padding-left: 20px;
     color: #ddd;
@@ -344,7 +347,7 @@ select.dropdown-input {
 }
 
 /* Message under a number field that was refused. */
-input[aria-invalid="true"] {
+input[aria-invalid='true'] {
     border-color: #ef5350;
 }
 .field-error {

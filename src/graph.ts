@@ -20,11 +20,16 @@ import type { Bounds, GraphJSON, LatLng, MapView, NodeType, PhaseTimings } from 
 /** Why the map changed: 'edit' for an ordinary edit, 'import' after a saved file replaced the whole map. */
 export type ChangeReason = 'edit' | 'import';
 
-const isObject = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
+const isObject = (v: unknown): v is Record<string, unknown> =>
+    v !== null && typeof v === 'object' && !Array.isArray(v);
 const isArray = (v: unknown): v is unknown[] => Array.isArray(v);
 export const isNodeType = (v: unknown): v is NodeType => NODE_TYPES.some((t) => t === v);
 const isLatLng = (p: unknown): p is LatLng =>
-    isObject(p) && Number.isFinite(p.lat) && Number.isFinite(p.lng) && typeof p.lat === 'number' && typeof p.lng === 'number';
+    isObject(p) &&
+    Number.isFinite(p.lat) &&
+    Number.isFinite(p.lng) &&
+    typeof p.lat === 'number' &&
+    typeof p.lng === 'number';
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
 /**
@@ -152,8 +157,8 @@ export class Graph {
 
     /**
      * Adds a new intersection to the network.
-     * @param lat 
-     * @param lng 
+     * @param lat
+     * @param lng
      * @returns The created node.
      */
     addNode(lat: number, lng: number): Node {
@@ -166,14 +171,14 @@ export class Graph {
 
     /**
      * Connects two nodes with a directed edge.
-     * @param startNode 
-     * @param endNode 
-     * @param speedLimit 
+     * @param startNode
+     * @param endNode
+     * @param speedLimit
      * @returns The created edge, or null if it already exists.
      */
     addEdge(startNode: Node, endNode: Node, speedLimit: number = 60): Edge | null {
         // Prevent duplicate edges in the same direction
-        if (startNode.edges.some(e => e.endNode === endNode)) {
+        if (startNode.edges.some((e) => e.endNode === endNode)) {
             return null;
         }
 
@@ -187,7 +192,7 @@ export class Graph {
 
     /**
      * Removes a node and all edges connected to it.
-     * @param node 
+     * @param node
      */
     removeNode(node: Node): void {
         const edgesToRemove: Edge[] = [];
@@ -205,7 +210,7 @@ export class Graph {
 
     /**
      * Removes an edge.
-     * @param edge 
+     * @param edge
      */
     removeEdge(edge: Edge): void {
         this._detachEdge(edge);
@@ -275,7 +280,10 @@ export class Graph {
      */
     getBounds(): Bounds | null {
         if (this.nodes.size === 0) return null;
-        let south = Infinity, west = Infinity, north = -Infinity, east = -Infinity;
+        let south = Infinity,
+            west = Infinity,
+            north = -Infinity,
+            east = -Infinity;
         for (const n of this.nodes.values()) {
             south = Math.min(south, n.lat);
             north = Math.max(north, n.lat);
@@ -293,7 +301,7 @@ export class Graph {
             nodes: [],
             edges: [],
             nodeCounter: this.nodeCounter,
-            edgeCounter: this.edgeCounter
+            edgeCounter: this.edgeCounter,
         };
 
         for (const node of this.nodes.values()) {
@@ -304,7 +312,7 @@ export class Graph {
                 name: node.name,
                 type: node.type,
                 inflowRate: node.inflowRate,
-                phaseTimings: { ...node.phaseTimings }
+                phaseTimings: { ...node.phaseTimings },
             });
         }
 
@@ -315,7 +323,7 @@ export class Graph {
                 endNodeId: edge.endNode.id,
                 speedLimit: edge.speedLimit,
                 controlPoints: [...edge.controlPoints],
-                pairedEdgeId: edge.pairedEdgeId
+                pairedEdgeId: edge.pairedEdgeId,
             });
         }
 
@@ -344,15 +352,21 @@ export class Graph {
             throw new MapFileError('This file is not valid JSON, so it cannot be a saved map.');
         }
         if (!isObject(data)) {
-            throw new MapFileError('This file is not a saved map: the top level should be an object.');
+            throw new MapFileError(
+                'This file is not a saved map: the top level should be an object.'
+            );
         }
         const rawNodes = data.nodes;
         const rawEdges = data.edges;
         if (!isArray(rawNodes) || !isArray(rawEdges)) {
-            throw new MapFileError('This file is not a saved map: it needs a list of nodes and a list of edges.');
+            throw new MapFileError(
+                'This file is not a saved map: it needs a list of nodes and a list of edges.'
+            );
         }
         if (rawNodes.length > MAX_NODES || rawEdges.length > MAX_EDGES) {
-            throw new MapFileError(`This map is too big (the limit is ${MAX_NODES} nodes and ${MAX_EDGES} roads).`);
+            throw new MapFileError(
+                `This map is too big (the limit is ${MAX_NODES} nodes and ${MAX_EDGES} roads).`
+            );
         }
         const version = data.version;
         if (version !== undefined) {
@@ -360,7 +374,9 @@ export class Graph {
                 throw new MapFileError('This file has an unreadable version number.');
             }
             if (version > MAP_FILE_VERSION) {
-                throw new MapFileError('This map was saved by a newer version of the simulator and cannot be opened here.');
+                throw new MapFileError(
+                    'This map was saved by a newer version of the simulator and cannot be opened here.'
+                );
             }
         }
 
@@ -382,9 +398,12 @@ export class Graph {
                 return;
             }
             const { lat, lng } = n;
-            if (typeof lat !== 'number' || typeof lng !== 'number'
-                || !(Number.isFinite(lat) && lat >= -90 && lat <= 90)
-                || !(Number.isFinite(lng) && lng >= -180 && lng <= 180)) {
+            if (
+                typeof lat !== 'number' ||
+                typeof lng !== 'number' ||
+                !(Number.isFinite(lat) && lat >= -90 && lat <= 90) ||
+                !(Number.isFinite(lng) && lng >= -180 && lng <= 180)
+            ) {
                 warnings.push(`Node "${id}" was skipped because its position is not valid.`);
                 return;
             }
@@ -395,20 +414,35 @@ export class Graph {
                 node.type = type;
             } else {
                 node.type = 'none';
-                if (type !== undefined) warnings.push(`Node "${id}" had an unknown type, so it was set to none.`);
+                if (type !== undefined)
+                    warnings.push(`Node "${id}" had an unknown type, so it was set to none.`);
             }
-            const rate = typeof n.inflowRate === 'number' && Number.isFinite(n.inflowRate) ? n.inflowRate : 0;
+            const rate =
+                typeof n.inflowRate === 'number' && Number.isFinite(n.inflowRate)
+                    ? n.inflowRate
+                    : 0;
             node.inflowRate = clamp(rate, LIMITS.inflowRate.min, LIMITS.inflowRate.max);
-            if (rate !== node.inflowRate) warnings.push(`Node "${id}" had an inflow rate outside 0 to 100, so it was adjusted.`);
+            if (rate !== node.inflowRate)
+                warnings.push(
+                    `Node "${id}" had an inflow rate outside 0 to 100, so it was adjusted.`
+                );
             if (n.phaseTimings !== undefined && n.phaseTimings !== null) {
                 const t = n.phaseTimings;
-                if (isArray(t) && t.every((x): x is number => typeof x === 'number' && Number.isFinite(x))) {
+                if (
+                    isArray(t) &&
+                    t.every((x): x is number => typeof x === 'number' && Number.isFinite(x))
+                ) {
                     // Version 1 (positional). Converted below, once the roads exist.
-                    legacyTimings.set(node.id, t.map((x) => clamp(x, LIMITS.phaseTime.min, LIMITS.phaseTime.max)));
+                    legacyTimings.set(
+                        node.id,
+                        t.map((x) => clamp(x, LIMITS.phaseTime.min, LIMITS.phaseTime.max))
+                    );
                 } else if (isObject(t)) {
                     rawTimings.set(node.id, t);
                 } else {
-                    warnings.push(`Node "${id}" had unreadable light timings, so the defaults were used.`);
+                    warnings.push(
+                        `Node "${id}" had unreadable light timings, so the defaults were used.`
+                    );
                 }
             }
             nodes.set(node.id, node);
@@ -427,25 +461,41 @@ export class Graph {
                 warnings.push(`Road "${id}" was skipped because its id is used twice.`);
                 return;
             }
-            const startNode = typeof e.startNodeId === 'string' ? nodes.get(e.startNodeId) : undefined;
+            const startNode =
+                typeof e.startNodeId === 'string' ? nodes.get(e.startNodeId) : undefined;
             const endNode = typeof e.endNodeId === 'string' ? nodes.get(e.endNodeId) : undefined;
             if (!startNode || !endNode) {
                 warnings.push(`Road "${id}" was skipped because one of its ends is missing.`);
                 return;
             }
             if (startNode === endNode) {
-                warnings.push(`Road "${id}" was skipped because it starts and ends at the same node.`);
+                warnings.push(
+                    `Road "${id}" was skipped because it starts and ends at the same node.`
+                );
                 return;
             }
             const pairKey = `${startNode.id}\n${endNode.id}`;
             if (seenPairs.has(pairKey)) {
-                warnings.push(`Road "${id}" was skipped because another road already joins those two nodes.`);
+                warnings.push(
+                    `Road "${id}" was skipped because another road already joins those two nodes.`
+                );
                 return;
             }
             seenPairs.add(pairKey);
-            const speed = typeof e.speedLimit === 'number' && Number.isFinite(e.speedLimit) ? e.speedLimit : 60;
-            const edge = new Edge(id, startNode, endNode, clamp(speed, LIMITS.speedLimit.min, LIMITS.speedLimit.max));
-            if (speed !== edge.speedLimit) warnings.push(`Road "${id}" had a speed limit outside 10 to 120 km/h, so it was adjusted.`);
+            const speed =
+                typeof e.speedLimit === 'number' && Number.isFinite(e.speedLimit)
+                    ? e.speedLimit
+                    : 60;
+            const edge = new Edge(
+                id,
+                startNode,
+                endNode,
+                clamp(speed, LIMITS.speedLimit.min, LIMITS.speedLimit.max)
+            );
+            if (speed !== edge.speedLimit)
+                warnings.push(
+                    `Road "${id}" had a speed limit outside 10 to 120 km/h, so it was adjusted.`
+                );
             if (e.controlPoints !== undefined) {
                 const cp = e.controlPoints;
                 if (isArray(cp) && cp.every(isLatLng)) {
@@ -463,10 +513,17 @@ export class Graph {
             const claim = pairClaims.get(edge.id);
             if (claim === undefined || claim === null) continue;
             const partner = typeof claim === 'string' ? edges.get(claim) : undefined;
-            if (partner && pairClaims.get(partner.id) === edge.id && partner.startNode === edge.endNode && partner.endNode === edge.startNode) {
+            if (
+                partner &&
+                pairClaims.get(partner.id) === edge.id &&
+                partner.startNode === edge.endNode &&
+                partner.endNode === edge.startNode
+            ) {
                 edge.pairedEdgeId = partner.id;
             } else {
-                warnings.push(`Road "${edge.id}" claimed to be one half of a two-way road, but its partner does not match, so it is now one-way.`);
+                warnings.push(
+                    `Road "${edge.id}" claimed to be one half of a two-way road, but its partner does not match, so it is now one-way.`
+                );
             }
         }
 
@@ -485,24 +542,41 @@ export class Graph {
                 // Extra entries have no phase. The old default [15,15,15,15] is not worth a warning.
                 const lost = legacy.slice(phases.length).filter((x) => x !== DEFAULT_GREEN_SECONDS);
                 if (lost.length > 0) {
-                    warnings.push(`Node "${node.id}" had ${lost.length} light timing${lost.length === 1 ? '' : 's'} that match no phase, so ${lost.length === 1 ? 'it was' : 'they were'} dropped.`);
+                    warnings.push(
+                        `Node "${node.id}" had ${lost.length} light timing${lost.length === 1 ? '' : 's'} that match no phase, so ${lost.length === 1 ? 'it was' : 'they were'} dropped.`
+                    );
                 }
             } else if (raw) {
                 for (const [edgeId, value] of Object.entries(raw)) {
                     const edge = edges.get(edgeId);
                     if (!edge || edge.endNode !== node) {
-                        warnings.push(`Node "${node.id}" had a light timing for road "${edgeId}", which does not enter it, so it was dropped.`);
+                        warnings.push(
+                            `Node "${node.id}" had a light timing for road "${edgeId}", which does not enter it, so it was dropped.`
+                        );
                     } else if (typeof value !== 'number' || !Number.isFinite(value)) {
-                        warnings.push(`Node "${node.id}" had an unreadable light timing for road "${edgeId}", so the default was used.`);
+                        warnings.push(
+                            `Node "${node.id}" had an unreadable light timing for road "${edgeId}", so the default was used.`
+                        );
                     } else {
-                        node.phaseTimings[edgeId] = clamp(value, LIMITS.phaseTime.min, LIMITS.phaseTime.max);
+                        node.phaseTimings[edgeId] = clamp(
+                            value,
+                            LIMITS.phaseTime.min,
+                            LIMITS.phaseTime.max
+                        );
                     }
                 }
             }
         }
 
-        const nextCounter = (fileValue: unknown, items: Map<string, unknown>, pattern: RegExp): number => {
-            let next = typeof fileValue === 'number' && Number.isInteger(fileValue) && fileValue > 0 ? fileValue : 0;
+        const nextCounter = (
+            fileValue: unknown,
+            items: Map<string, unknown>,
+            pattern: RegExp
+        ): number => {
+            let next =
+                typeof fileValue === 'number' && Number.isInteger(fileValue) && fileValue > 0
+                    ? fileValue
+                    : 0;
             for (const id of items.keys()) {
                 const m = pattern.exec(id);
                 if (m) next = Math.max(next, Number(m[1]) + 1);
@@ -513,9 +587,19 @@ export class Graph {
         let view: MapView | null = null;
         if (data.view !== undefined && data.view !== null) {
             const v = data.view;
-            if (isObject(v) && typeof v.lat === 'number' && typeof v.lng === 'number' && typeof v.zoom === 'number'
-                && Number.isFinite(v.lat) && Number.isFinite(v.lng) && Number.isFinite(v.zoom)
-                && v.lat >= -90 && v.lat <= 90 && v.lng >= -180 && v.lng <= 180) {
+            if (
+                isObject(v) &&
+                typeof v.lat === 'number' &&
+                typeof v.lng === 'number' &&
+                typeof v.zoom === 'number' &&
+                Number.isFinite(v.lat) &&
+                Number.isFinite(v.lng) &&
+                Number.isFinite(v.zoom) &&
+                v.lat >= -90 &&
+                v.lat <= 90 &&
+                v.lng >= -180 &&
+                v.lng <= 180
+            ) {
                 view = { lat: v.lat, lng: v.lng, zoom: clamp(v.zoom, 1, 19) };
             } else {
                 warnings.push('The saved map view was not valid, so it was ignored.');

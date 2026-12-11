@@ -1,5 +1,7 @@
 # Traffic Simulator
 
+[![CI](https://github.com/ToastSeagers/traffic-simulator/actions/workflows/ci.yml/badge.svg)](https://github.com/ToastSeagers/traffic-simulator/actions/workflows/ci.yml)
+
 A web-based 2D traffic simulator on a real map. Draw a road network over OpenStreetMap, set up junctions, run vehicles through it and read throughput, journey times and bottlenecks.
 
 Live at https://traffic.seagers.co.za. User help is in the app (Read Me / Help) and in `public/help.md`.
