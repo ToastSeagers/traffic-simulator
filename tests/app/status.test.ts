@@ -25,7 +25,7 @@ describe('messageTimeout', () => {
 describe('tool hints', () => {
     it('describe what each tool does and how to stop', () => {
         expect(TOOL_HINTS.select).toContain('Drag a node');
-        expect(TOOL_HINTS.select).toContain('Double-click');
+        expect(TOOL_HINTS.select).toContain('bend point');
         expect(TOOL_HINTS.draw).toContain('Esc stops');
     });
 });
@@ -84,15 +84,30 @@ describe('naming', () => {
 
 describe('startWarning', () => {
     it('warns when there are no roads', () => {
-        expect(startWarning({ roadCount: 0, spawnInflows: [] })).toMatch(/no roads/i);
+        expect(startWarning({ roadCount: 0, runnableTrips: 0, blockedTrips: 0 })).toMatch(
+            /no roads/i
+        );
     });
 
-    it('warns when no spawn point has an inflow above 0', () => {
-        expect(startWarning({ roadCount: 2, spawnInflows: [] })).toMatch(/No spawn points/);
-        expect(startWarning({ roadCount: 2, spawnInflows: [0, 0] })).toMatch(/No spawn points/);
+    it('warns when no trip is set', () => {
+        expect(startWarning({ roadCount: 2, runnableTrips: 0, blockedTrips: 0 })).toMatch(
+            /No cars will start/
+        );
     });
 
-    it('stays quiet when traffic can start', () => {
-        expect(startWarning({ roadCount: 2, spawnInflows: [0, 12] })).toBeNull();
+    it('says when every trip has no road to its destination', () => {
+        expect(startWarning({ roadCount: 2, runnableTrips: 0, blockedTrips: 2 })).toMatch(
+            /no road leads/
+        );
+    });
+
+    it('says when some trips cannot run, and that the rest will', () => {
+        const w = startWarning({ roadCount: 2, runnableTrips: 3, blockedTrips: 1 });
+        expect(w).toMatch(/1 trip has no road/);
+        expect(w).toMatch(/rest will run/);
+    });
+
+    it('stays quiet when all traffic can start', () => {
+        expect(startWarning({ roadCount: 2, runnableTrips: 2, blockedTrips: 0 })).toBeNull();
     });
 });

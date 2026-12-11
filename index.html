@@ -119,8 +119,9 @@
                         <button id="btn-tool-draw" aria-pressed="false">Draw Road</button>
                     </div>
                     <p id="tool-instruction">
-                        Click a node or road to edit it. Drag a node to move it. Double-click a
-                        selected road to add a curve point. Delete removes the selection.
+                        Click a node or road to edit it. Drag a node to move it. On a selected road,
+                        drag a + to add a bend point, drag a blue dot to move it, and double-click a
+                        dot to remove it. Delete removes the selection.
                     </p>
 
                     <div class="selection-info" id="selection-info">
@@ -138,15 +139,8 @@
                                 <option value="stop_sign">4-Way Stop</option>
                                 <option value="inflow_outflow">Spawn/Exit Point</option>
                             </select>
-                            <div id="node-inflow-container" class="hidden">
-                                <label for="node-inflow-rate">Inflow (veh/min):</label>
-                                <input
-                                    type="number"
-                                    id="node-inflow-rate"
-                                    min="0"
-                                    max="100"
-                                    value="0"
-                                />
+                            <div id="node-demand-container" class="hidden">
+                                <!-- Dynamic trip rows are injected here (ui/demand.ts) -->
                             </div>
                             <div id="node-phases-container" class="hidden">
                                 <!-- Dynamic phase inputs will be injected here -->
@@ -163,6 +157,9 @@
                                 <option value="two-way">Two-Way</option>
                             </select>
                             <button id="btn-update-edge">Update Road</button>
+                            <button id="btn-remove-point" type="button" disabled>
+                                Remove bend point
+                            </button>
                             <button id="btn-delete-edge" class="btn-danger">Delete Road</button>
                         </div>
                     </div>
@@ -295,6 +292,40 @@
 
             <!-- Map & Canvas Container -->
             <main id="map-container">
+                <form id="place-search" class="place-search" role="search" autocomplete="off">
+                    <div class="place-search-row">
+                        <label for="place-search-input" class="visually-hidden">
+                            Search for a place
+                        </label>
+                        <input
+                            type="search"
+                            id="place-search-input"
+                            placeholder="Search for a place"
+                            maxlength="200"
+                            enterkeyhint="search"
+                        />
+                        <button type="submit" id="place-search-button">Search</button>
+                    </div>
+                    <p
+                        id="place-search-status"
+                        class="place-search-status"
+                        role="status"
+                        hidden
+                    ></p>
+                    <ul id="place-search-results" class="place-search-results" hidden></ul>
+                    <p class="place-search-credit">
+                        Search by
+                        <a href="https://nominatim.org" target="_blank" rel="noopener">Nominatim</a
+                        >, &copy;
+                        <a
+                            href="https://www.openstreetmap.org/copyright"
+                            target="_blank"
+                            rel="noopener"
+                            >OpenStreetMap</a
+                        >
+                        contributors
+                    </p>
+                </form>
                 <div
                     id="leaflet-map"
                     tabindex="0"

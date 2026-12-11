@@ -2,6 +2,7 @@ import { Graph, Simulation } from '../sim';
 import type { ChangeReason } from '../sim';
 import { MapManager } from './map';
 import { UIManager } from './ui';
+import { SearchBox } from './ui/searchBox';
 import { Renderer } from './renderer';
 import {
     isBelowRequested,
@@ -48,6 +49,7 @@ class Engine {
             this.simulation.trafficLights
         );
         this.uiManager = new UIManager(this.graph, this.renderer, this.mapManager);
+        new SearchBox(this.mapManager);
         // A loaded map starts a fresh run: old vehicles and light timings must not carry over.
         this.uiManager.onGraphReplaced = () => {
             this.seedControl.setSeed(this.graph.run.seed);

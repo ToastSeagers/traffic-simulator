@@ -3,6 +3,12 @@ import type { Edge, Graph, Node, PhysicsEngine, TrafficLightSystem, Vehicle } fr
 import type { MapManager } from './map';
 import { SelectionModel } from './ui/selection';
 import { backingStoreSize, DrawScheduler } from './canvasSize';
+import {
+    handleAt,
+    midpointHandles,
+    nearestSegmentIndex,
+    pointToSegmentDistance,
+} from './ui/curveGeometry';
 
 /** A bend point of a road, found under the pointer. */
 export interface ControlPointHit {
@@ -14,6 +20,16 @@ interface Pixel {
     x: number;
     y: number;
 }
+
+/** A "+" handle on the selected road: dragging it adds a bend point at splice index `index`. */
+export interface MidpointHit {
+    edge: Edge;
+    index: number;
+}
+
+/** Extra reach for fingers: bend points and handles are easier to hit on a touch screen. */
+const HIT_SLOP_PX = 5;
+const COARSE_HIT_RADIUS_PX = 22;
 
 export class Renderer {
     canvas: HTMLCanvasElement;
@@ -38,6 +54,8 @@ export class Renderer {
 
     CP_RADIUS = 5;
     CP_COLOR = '#03a9f4'; // Blue
+    CP_SELECTED_RADIUS = 8;
+    HANDLE_RADIUS = 4;
 
     /** Canvas size in CSS pixels. All drawing is in these units. */
     private cssWidth = 0;
@@ -270,18 +288,59 @@ export class Renderer {
         const prevP = points[points.length - 2];
         this.drawArrowhead(prevP.x, prevP.y, lastP.x, lastP.y, this.ctx.strokeStyle);
 
-        // Draw control points if selected
+        // Draw control points and midpoint handles if selected
         if (edge === this.selection.edge) {
+            for (const h of midpointHandles(points)) this.drawHandle(h.x, h.y);
             for (let i = 1; i < points.length - 1; i++) {
+                const chosen = this.selection.bendPoint === i - 1;
                 this.ctx.beginPath();
-                this.ctx.arc(points[i].x, points[i].y, this.CP_RADIUS, 0, 2 * Math.PI);
-                this.ctx.fillStyle = this.CP_COLOR;
+                this.ctx.arc(
+                    points[i].x,
+                    points[i].y,
+                    chosen ? this.CP_SELECTED_RADIUS : this.CP_RADIUS,
+                    0,
+                    2 * Math.PI
+                );
+                this.ctx.fillStyle = chosen ? this.NODE_SELECTED_COLOR : this.CP_COLOR;
                 this.ctx.fill();
-                this.ctx.strokeStyle = '#fff';
-                this.ctx.lineWidth = 1;
+                this.ctx.strokeStyle = chosen ? '#000000' : '#fff';
+                this.ctx.lineWidth = chosen ? 2 : 1;
                 this.ctx.stroke();
             }
         }
+    }
+
+    /** A small hollow circle with a plus: drag it to add a bend point. */
+    private drawHandle(x: number, y: number): void {
+        const r = this.HANDLE_RADIUS;
+        this.ctx.beginPath();
+        this.ctx.arc(x, y, r + 2, 0, 2 * Math.PI);
+        this.ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+        this.ctx.fill();
+        this.ctx.strokeStyle = this.CP_COLOR;
+        this.ctx.lineWidth = 1.5;
+        this.ctx.stroke();
+        this.ctx.beginPath();
+        this.ctx.moveTo(x - r + 1, y);
+        this.ctx.lineTo(x + r - 1, y);
+        this.ctx.moveTo(x, y - r + 1);
+        this.ctx.lineTo(x, y + r - 1);
+        this.ctx.stroke();
+    }
+
+    /** The road's points in pixels: start node, bend points, end node. */
+    private edgePixels(edge: Edge): Pixel[] {
+        return [edge.startNode, ...edge.controlPoints, edge.endNode].map((p) =>
+            this.mapManager.latLngToPixel(p.lat, p.lng)
+        );
+    }
+
+    /** How close (pixels) the pointer must be to grab a bend point or a "+" handle. */
+    private bendHitRadius(): number {
+        const coarse =
+            typeof window.matchMedia === 'function' &&
+            window.matchMedia('(pointer: coarse)').matches;
+        return coarse ? COARSE_HIT_RADIUS_PX : this.CP_RADIUS + HIT_SLOP_PX;
     }
 
     drawHoveredEdge(edge: Edge): void {
@@ -356,17 +415,39 @@ export class Renderer {
         const edge = this.selection.edge;
         if (!edge) return null;
 
-        const targetPixel = this.mapManager.latLngToPixel(lat, lng);
-
+        const target = this.mapManager.latLngToPixel(lat, lng);
+        const radius = this.bendHitRadius();
+        const chosen = this.selection.bendPoint;
+        let best: ControlPointHit | null = null;
+        let bestDistance = Infinity;
         for (let i = 0; i < edge.controlPoints.length; i++) {
-            const cp = edge.controlPoints[i];
-            const p = this.mapManager.latLngToPixel(cp.lat, cp.lng);
-            const dist = Math.hypot(p.x - targetPixel.x, p.y - targetPixel.y);
-            if (dist <= this.CP_RADIUS + 5) {
-                return { edge, index: i };
+            const p = this.mapManager.latLngToPixel(
+                edge.controlPoints[i].lat,
+                edge.controlPoints[i].lng
+            );
+            // The selected point is drawn larger, so it is also easier to hit.
+            const reach =
+                i === chosen ? Math.max(radius, this.CP_SELECTED_RADIUS + HIT_SLOP_PX) : radius;
+            const dist = Math.hypot(p.x - target.x, p.y - target.y);
+            if (dist <= reach && dist < bestDistance) {
+                bestDistance = dist;
+                best = { edge, index: i };
             }
         }
-        return null;
+        return best;
+    }
+
+    /** The "+" handle of the selected road under the pointer, or null. */
+    findMidpointHandleAt(lat: number, lng: number): MidpointHit | null {
+        const edge = this.selection.edge;
+        if (!edge) return null;
+        const handles = midpointHandles(this.edgePixels(edge));
+        const hit = handleAt(
+            handles,
+            this.mapManager.latLngToPixel(lat, lng),
+            this.bendHitRadius()
+        );
+        return hit ? { edge, index: hit.index } : null;
     }
 
     findEdgeAt(lat: number, lng: number): Edge | null {
@@ -394,31 +475,9 @@ export class Renderer {
         return null;
     }
 
+    /** The index to splice a new bend point into edge.controlPoints: the nearest segment. */
     findBestControlPointInsertion(edge: Edge, lat: number, lng: number): number {
-        const targetPixel = this.mapManager.latLngToPixel(lat, lng);
-        const points = [edge.startNode, ...edge.controlPoints, edge.endNode];
-
-        let bestIndex = 0;
-        let minDist = Infinity;
-
-        for (let i = 0; i < points.length - 1; i++) {
-            const p1 = this.mapManager.latLngToPixel(points[i].lat, points[i].lng);
-            const p2 = this.mapManager.latLngToPixel(points[i + 1].lat, points[i + 1].lng);
-            const dist = this.pointToSegmentDistance(
-                targetPixel.x,
-                targetPixel.y,
-                p1.x,
-                p1.y,
-                p2.x,
-                p2.y
-            );
-
-            if (dist < minDist) {
-                minDist = dist;
-                bestIndex = i; // i is the index in the controlPoints array where it should be inserted
-            }
-        }
-        return bestIndex;
+        return nearestSegmentIndex(this.edgePixels(edge), this.mapManager.latLngToPixel(lat, lng));
     }
 
     pointToSegmentDistance(
@@ -429,32 +488,6 @@ export class Renderer {
         x2: number,
         y2: number
     ): number {
-        const A = x - x1;
-        const B = y - y1;
-        const C = x2 - x1;
-        const D = y2 - y1;
-
-        const dot = A * C + B * D;
-        const len_sq = C * C + D * D;
-        let param = -1;
-
-        if (len_sq != 0) param = dot / len_sq;
-
-        let xx: number, yy: number;
-
-        if (param < 0) {
-            xx = x1;
-            yy = y1;
-        } else if (param > 1) {
-            xx = x2;
-            yy = y2;
-        } else {
-            xx = x1 + param * C;
-            yy = y1 + param * D;
-        }
-
-        const dx = x - xx;
-        const dy = y - yy;
-        return Math.hypot(dx, dy);
+        return pointToSegmentDistance(x, y, x1, y1, x2, y2);
     }
 }

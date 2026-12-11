@@ -206,3 +206,33 @@ describe('GraphHistory', () => {
         expect(calls).toBe(3);
     });
 });
+
+describe('GraphHistory bend points', () => {
+    it('adding and removing a bend point on a two-way road are single undo steps', () => {
+        const graph = new Graph();
+        const a = graph.addNode(-33.98, 18.47);
+        const b = graph.addNode(-33.99, 18.48);
+        const forward = graph.addEdge(a, b);
+        const back = graph.addEdge(b, a);
+        if (!forward || !back) throw new Error('the test roads were not created');
+        graph.pairEdges(forward, back);
+        const history = new GraphHistory(graph);
+
+        forward.controlPoints.splice(0, 0, { lat: -33.985, lng: 18.47 });
+        back.controlPoints.splice(0, 0, { lat: -33.985, lng: 18.47 });
+        graph.notifyChanged();
+        expect(history.canUndo).toBe(true);
+
+        forward.controlPoints.splice(0, 1);
+        back.controlPoints.splice(0, 1);
+        graph.notifyChanged();
+
+        history.undo();
+        const [f] = [...graph.edges.values()];
+        expect(f.controlPoints).toHaveLength(1);
+        history.undo();
+        const [f2] = [...graph.edges.values()];
+        expect(f2.controlPoints).toHaveLength(0);
+        expect(history.canUndo).toBe(false);
+    });
+});

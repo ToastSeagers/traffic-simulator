@@ -23,9 +23,16 @@ export class Vehicle {
     /** Comfortable deceleration, m/s^2. */
     b: number;
 
+    /** The roads it will drive, by id, from where it entered to its destination (CORE-04). */
+    route: string[] = [];
+    /** Where on `route` the vehicle is now: `route[routeIndex]` is its current road. */
+    routeIndex = 0;
+
     /** When the vehicle entered the network, in the same milliseconds as `PhysicsEngine.update`'s `nowMs`. */
     spawnTime: number;
     markedForDespawn: boolean;
+    /** True when it was removed without arriving (its route no longer exists). */
+    abandoned = false;
 
     /**
      * What the driver decided on seeing amber (CORE-09): 'stop' or 'go', made once and kept until

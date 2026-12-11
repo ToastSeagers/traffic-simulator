@@ -7,7 +7,7 @@ export const MESSAGE_TIMEOUT_MS = 6000;
 
 /** The hint under the tool buttons for each tool. Says the whole truth about what the tool does. */
 export const TOOL_HINTS = {
-    select: 'Click a node or road to edit it. Drag a node to move it. Double-click a selected road to add a curve point. Delete removes the selection.',
+    select: 'Click a node or road to edit it. Drag a node to move it. On a selected road, drag a + to add a bend point, drag a blue dot to move it, and double-click a dot to remove it. Delete removes the selection.',
     draw: 'Click empty ground to place a node. Click a node to start a road, then click another to finish. Esc stops.',
 } as const;
 

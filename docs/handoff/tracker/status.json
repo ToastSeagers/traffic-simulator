@@ -144,15 +144,35 @@
   "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/28 (merge commit fd70633). DPR-sized canvas, draws only when needed."
  ],
  "CORE-04": [
-  "doing",
-  "Sonnet agent in its own worktree."
+  "done",
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/30. Trips (from, to, cars an hour) replace per-node inflow; map version 4 converts older files; Dijkstra on free-flow time with turn penalties; whole route per vehicle; \"Where do cars from here go?\" form. Golden updated."
  ],
  "UX-01": [
   "done",
-  "Merged (task/UX-01-13). Whole-map snapshot history (100 steps), one step per change; delete and import confirms replaced by Undo hints."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/29 (merge commit 9a1372e). Whole-map snapshot history (100 steps), one step per change; delete and import confirms replaced by Undo hints."
  ],
  "UX-13": [
   "done",
-  "Merged (task/UX-01-13). One shortcut table drives the keys and the Shortcuts dialog (? or the button); keys ignored while typing."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/29 (merge commit 9a1372e). One shortcut table drives the keys and the Shortcuts dialog (? or the button); keys ignored while typing."
+ ],
+ "UX-02": [
+  "doing",
+  "Sonnet agent in its own worktree."
+ ],
+ "UX-07": [
+  "doing",
+  "Sonnet agent in its own worktree."
+ ],
+ "UX-08": [
+  "done",
+  "Merged (task/UX-08-OSM-06). \"+\" handles on a selected road add a bend point (and drag it); double-click, Delete or the Remove bend point button removes it; two-way pairs stay mirrored; each is one undo step."
+ ],
+ "OSM-06": [
+  "done",
+  "Merged (task/UX-08-OSM-06). Place search above the map via Nominatim: on Enter or button only, 1.1 s queue, cache in memory and localStorage, attribution, stops for an hour on 403/429, sends only the typed text. Fits the map to the result."
+ ],
+ "CORE-05": [
+  "doing",
+  "Sonnet agent in its own worktree."
  ]
 }

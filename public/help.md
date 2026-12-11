@@ -12,6 +12,16 @@ Short messages (saved, deleted, a map that would not load) appear in a line unde
 
 ---
 
+## Searching for a place
+
+Type a suburb, town or street into **Search for a place** at the top left of the map and press **Enter** or the **Search** button. Pick one of the results (up to five) and the map moves there. Searching is limited to South Africa.
+
+- The search runs only when you press Enter or Search, not as you type, and it waits at least a second between searches.
+- Only the text you typed is sent, to the free Nominatim search service run by OpenStreetMap. Your map, your roads and your position are not sent. Your browser also tells the service which website the request came from, as it does for every web request.
+- Search by Nominatim, © OpenStreetMap contributors.
+- Results are remembered in your browser, so searching for the same place again sends nothing.
+- If the service refuses a request, the box says "Search is unavailable right now" and stops trying for an hour. Panning and zooming the map still work.
+
 ## Building the Road Network (Edit Mode)
 
 In **Edit Mode**, you interact directly with the map to draw your network.
@@ -28,8 +38,9 @@ In **Edit Mode**, you interact directly with the map to draw your network.
 ### Shaping Roads (Curves)
 1. Switch to the **Select** tool.
 2. Click on a road to select it. You will see blue "Control Points" appear along the road.
-3. Double-click anywhere on the selected road to add a new Control Point.
-4. Click and drag the blue Control Points to bend and shape the road around obstacles or natural curves on the map.
+3. Drag a small **+** in the middle of any part of the road to add a bend point and shape the road in one move. Clicking a **+** adds a bend point right there. Double-clicking the road also adds one.
+4. Drag a blue dot to move it. Click a dot to select it (it gets bigger and turns yellow).
+5. To remove a bend point, double-click it, or select it and press **Delete** or **Remove bend point**. On a two-way road, both directions change together. Undo (**Ctrl+Z**) puts it back.
 
 ### Modifying Properties
 Using the **Select** tool, you can click on Nodes or Roads to modify their properties in the left-hand panel.
@@ -41,7 +52,7 @@ Using the **Select** tool, you can click on Nodes or Roads to modify their prope
 **Intersection (Node) Properties:**
 - **Type:** Change the node type.
   - *None:* A basic pass-through point.
-  - *Spawn/Exit Point (Inflow/Outflow):* Sets this node as an entry/exit point for vehicles. You can configure the **Inflow Rate (veh/min)**.
+  - *Spawn/Exit Point (Inflow/Outflow):* Sets this node as a place where cars start and finish their trips. The form then asks **Where do cars from here go?** and lists every other spawn/exit point. Type how many cars an hour should drive to each one (fractions are fine, empty means none). Cars take the quickest road, work out when they start, and leave only at the place they were heading for, never at a spawn/exit point they just pass. A destination marked red has no road leading to it, so no cars start for it. Hover a row to see the road they will take.
   - *Traffic Light:* Converts the intersection into a controlled traffic light junction.
   - *4-Way Stop:* Vehicles will treat this intersection as a stop sign.
 
@@ -72,14 +83,14 @@ Once your network is built, click **Simulation Mode** in the top-left panel.
 - **Start:** Begins the vehicle simulation and activates the traffic light cycles.
 - **Pause:** Pauses the simulation while preserving the current state.
 - **Reset:** Clears all vehicles from the network and resets the traffic light cycles, allowing you to start fresh. The same run number gives the same traffic again.
-- **Run number:** The number under the speed buttons decides which random choices the traffic makes (where cars enter, which way they turn). Same number, same traffic, every time. Type another number or press Pick random to see a different run; this restarts the run. The number is saved with your map.
+- **Run number:** The number under the speed buttons decides when each car starts its trip. Same number, same traffic, every time. Type another number or press Pick random to see a different run; this restarts the run. The number is saved with your map.
 
 ### Dashboard Metrics
 While the simulation is running, the dashboard provides live data:
 - **Active Vehicles:** The total number of vehicles currently navigating the network.
 - **System Inflow:** Real-time throughput showing vehicles successfully entering the network per minute.
 - **System Outflow:** Real-time throughput showing vehicles successfully reaching their destination per minute.
-- **Avg Journey:** The average time it takes for a vehicle to complete its route from a spawn point to an exit point.
+- **Avg Journey:** The average time it takes for a vehicle to complete its trip, from when it enters the road until it reaches its destination. Time spent waiting to enter is not counted.
 - **Bottleneck:** Identifies the intersection causing the most delay, helping you target infrastructure improvements.
 
 ---

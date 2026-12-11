@@ -30,6 +30,10 @@ const ids = (phase: { edges: Edge[] }) => phase.edges.map((e) => e.id);
 const greens = (graph: Graph, node: Node) =>
     phasesOf(graph, node).map((p) => getPhaseGreenSeconds(node, p.edges));
 
+/** The warning every old file gets when its node inflow rates become trips (CORE-04). */
+const withoutDemandNote = (warnings: string[]) =>
+    warnings.filter((w) => !w.startsWith('Demand was converted'));
+
 describe('phase timings keyed by approach (BUG-08)', () => {
     it('phase timing stays with its road when another road is added', () => {
         const { graph, nodes, junction: j } = crossroads();
@@ -77,7 +81,7 @@ describe('phase timings keyed by approach (BUG-08)', () => {
         const node = must(graph.nodes.get('node_1'));
         // Old phase 0 was edge_0 alone, old phase 1 was edge_5 + edge_7.
         expect(node.phaseTimings).toEqual({ edge_0: 5, edge_5: 10, edge_7: 10 });
-        expect(warnings).toEqual([]);
+        expect(withoutDemandNote(warnings)).toEqual([]);
     });
 
     it('legacy timings on the two-junction fixture land on the right approaches, extras are cleaned up', () => {
@@ -94,7 +98,7 @@ describe('phase timings keyed by approach (BUG-08)', () => {
         expect(a.phaseTimings.edge_0).toBe(20);
         expect(a.phaseTimings.edge_3).toBe(20);
         expect(a.phaseTimings.edge_6).toBe(15);
-        expect(warnings).toEqual([]);
+        expect(withoutDemandNote(warnings)).toEqual([]);
         // A node with one incoming road only gets an entry for that road.
         expect(must(graph.nodes.get('node_0')).phaseTimings).toEqual({ edge_1: 15 });
     });
@@ -129,7 +133,7 @@ describe('phase timings keyed by approach (BUG-08)', () => {
         setPhaseGreenSeconds(a, phases[0].edges, 25);
         setPhaseGreenSeconds(a, phases[1].edges, 10);
         const json = graph.toJSON();
-        expect(JSON.parse(json).version).toBe(3);
+        expect(JSON.parse(json).version).toBe(4);
         expect(
             JSON.parse(json).nodes.find((n: { id: string }) => n.id === 'node_1').phaseTimings
         ).toEqual(a.phaseTimings);
@@ -151,7 +155,7 @@ describe('phase timings keyed by approach (BUG-08)', () => {
         };
         const { graph, warnings } = loadMap(data);
         expect(must(graph.nodes.get('node_1')).phaseTimings).toEqual({ edge_0: 30 });
-        expect(warnings).toHaveLength(3);
+        expect(withoutDemandNote(warnings)).toHaveLength(3);
     });
 
     it('the light holds each phase for its own time, and timings survive a controller rebuild', () => {
