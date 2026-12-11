@@ -263,6 +263,53 @@ export const DEFAULT_PARAMS = {
         /** An approach needs this many vehicles served before it can be named the worst. */
         bottleneckMinServed: 5,
     },
+    /**
+     * Minibus taxi and bus stops (ADV-05; design docs/design/lanes.md section 14). THE FIGURES ARE
+     * GUESSES, not measurements: the brief's starting values, to be tuned against timed real stops
+     * and counted traffic by calibration (ADV-07). Only taxis (and, for marked stops, buses) read
+     * them, so a map with neither behaves exactly as before.
+     */
+    stops: {
+        /** Chance a taxi stops at a marked taxi stop it passes (brief: 0.5). A stop may carry its own. */
+        pStopTaxi: 0.5,
+        /** Chance a bus stops at a marked bus stop: it always does (brief: 1). */
+        pStopBus: 1,
+        /** Taxi hails a kilometre driven on a taxi route, a Poisson process along the road (brief: 1.5). */
+        hailRatePerKm: 1.5,
+        /** s. Mean dwell of a hailed taxi stop, and the default for a new taxi stop (brief: 15). */
+        dwellMeanTaxi: 15,
+        /** s. Default mean dwell at a bus stop (brief: 25). */
+        dwellMeanBus: 25,
+        /** The dwell is max(dwellMin, N(mean, dwellSdFraction x mean)) seconds (brief: 5 and 0.4). */
+        dwellMin: 5,
+        dwellSdFraction: 0.4,
+        /** m. The driver decides about a marked stop when it is this near (unsourced, a few seconds at urban speed). */
+        decideDistance: 150,
+        /** m. A stop nearer the start of its road than this is not used: the vehicle is not yet wholly on the road. */
+        minFromStart: 12,
+        /** m. A stop nearer the end of its road than this is not used, so a stopped vehicle never sits in a junction mouth. */
+        minFromLine: 15,
+        /** m. A hail may stop this near the line when the taxi is about to turn left (kerb side), if `junctionMouth` is on. */
+        mouthFromLine: 4,
+        /** m. Stopped is within this of the stop, below `arrivedSpeed`. */
+        arrivedWithin: 2,
+        /** m/s. */
+        arrivedSpeed: 0.3,
+        /** m. Past the stop by more than this, the stop is given up (it was missed). */
+        overshoot: 3,
+        /** m. A hailed taxi stops this much beyond the distance it needs to brake at its comfortable rate. */
+        hailLead: 3,
+        /** m/s. A hail is only acted on above this speed (a taxi creeping in a queue is already stopping). */
+        hailMinSpeed: 2,
+        /** m. A bay stop leaves the lane this much before the distance it needs to brake at its comfortable rate. */
+        bayLead: 10,
+        /** s. How long the sideways move into and out of a bay takes (drawn only). */
+        bayMoveSeconds: 2,
+        /** Lanes. How far the bay sits from the centre of lane 0, towards the kerb (drawn only). */
+        bayOffsetLanes: 1,
+        /** m. Room a vehicle in a lane other than the kerb lane needs, per lane, to get across to the kerb for a stop. */
+        roomPerLane: 50,
+    },
     /** m/s. A vehicle slower than this counts as stopped (for the start-up reaction). */
     stoppedSpeed: 0.1,
     /** m/s squared. A stopped vehicle whose acceleration rises above this has started to move off. */

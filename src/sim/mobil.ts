@@ -26,6 +26,7 @@ import { calculateIDM } from './idm';
 import { maskHas } from './lanes';
 import { nearestLaneIn } from './laneConnections';
 import { DEFAULT_PARAMS } from './params';
+import { isDwelling } from './stops';
 import type { Vehicle } from './vehicle';
 
 /** m. The smallest gap handed to IDM (the same floor the step loop uses). */
@@ -213,8 +214,15 @@ export function evaluateLaneChange(
         if (!discretionary && target !== mandatoryLane) continue;
         // Two extra rules for chosen changes only (lanes.md section 12.7), neither in the paper.
         if (discretionary) {
-            // Not from a near standstill: queues would swap cars between lanes.
-            if (v.speed < mobil.minChangeSpeed) continue;
+            // Not from a near standstill: queues would swap cars between lanes. The exception is a
+            // taxi or bus standing in the lane ahead (ADV-05): that is a reason to go round it, and
+            // a car that has slowed to a stop behind it would otherwise be held for the whole dwell.
+            if (
+                v.speed < mobil.minChangeSpeed &&
+                !(lead.vehicle !== null && isDwelling(lead.vehicle))
+            ) {
+                continue;
+            }
             // Not straight back into the lane it just left, until it has passed who it pulled out for.
             if (target === v.returnLane && returnHeld(v, now)) continue;
         }

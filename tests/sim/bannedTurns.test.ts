@@ -125,7 +125,7 @@ describe('banned turns: save and load', () => {
             nodes: { id: string; bannedTurns?: string[][] }[];
         };
         expect(file.version).toBe(MAP_FILE_VERSION);
-        expect(MAP_FILE_VERSION).toBe(12);
+        expect(MAP_FILE_VERSION).toBe(13);
         expect(file.nodes.find((n) => n.id === c.id)?.bannedTurns).toEqual([[from.id, to.id]]);
         // A node with no bans writes no field at all.
         expect(file.nodes.filter((n) => n.bannedTurns)).toHaveLength(1);

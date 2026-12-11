@@ -5,7 +5,29 @@
 export { Simulation } from './simulation';
 export type { SimulationOptions } from './simulation';
 export { MetricsCollector, resolveWarmup, MAX_SERIES_SAMPLES } from './metrics';
-export type { SimMetrics, MetricSeries, RunConfig, ApproachMetrics, TypeMetrics } from './metrics';
+export type {
+    SimMetrics,
+    MetricSeries,
+    RunConfig,
+    ApproachMetrics,
+    StopMetrics,
+    TypeMetrics,
+} from './metrics';
+export {
+    DWELL_LIMITS,
+    MAX_STOPS_PER_ROAD,
+    STOP_KINDS,
+    clampStopPosition,
+    cloneStops,
+    defaultDwellMean,
+    defaultStopSettings,
+    isStopKind,
+    readStopList,
+    sortedStops,
+    stopRange,
+    stopsKey,
+} from './stops';
+export type { RoadStop, StopKind, StopSettings } from './stops';
 export { SimClock, DEFAULT_STEPS_PER_SECOND } from './clock';
 export { PhysicsEngine } from './physics';
 export type { PhysicsOptions } from './physics';

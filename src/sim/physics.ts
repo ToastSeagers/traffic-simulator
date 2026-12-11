@@ -14,7 +14,7 @@ import type { EdgeOccupancy, FollowingContext, LeaderResult } from './following'
 import { calculateIDM, equilibriumGap } from './idm';
 import { connectedLane, highestLaneInto, maskHas } from './lanes';
 import { LaneConnections, inWrongLane, preferredLanes, requiredLane } from './laneConnections';
-import { evaluateLaneChange } from './mobil';
+import { evaluateLaneChange, neighboursIn } from './mobil';
 import { MetricsCollector } from './metrics';
 import {
     arrivalTimeUnderLimit,
@@ -27,10 +27,19 @@ import {
 } from './junctions';
 import type { Junction, JunctionTable, Movement, ScanContext } from './junctions';
 import { DEFAULT_PARAMS } from './params';
-import { RngStreams } from './rng';
-import { RouteCache } from './routing';
+import { deriveStream, RngStreams } from './rng';
+import type { Rng } from './rng';
+import { classifyTurn, RouteCache } from './routing';
 import type { TrafficLightController, TrafficLightSystem } from './signals';
 import { accelerationUnderLimit, sampleSpeedFactor, TurnLimits } from './turns';
+import {
+    brakingDistance,
+    defaultStopSettings,
+    dwellSeconds,
+    isDwelling,
+    isTaxiRoute,
+} from './stops';
+import type { RoadStop, StopSettings, StopState } from './stops';
 import { Vehicle } from './vehicle';
 import { CAR, pickVehicleType } from './vehicleTypes';
 
@@ -58,6 +67,8 @@ export const STREAMS = {
 export interface PhysicsOptions {
     /** The run's random streams. Default: a fresh set with `DEFAULT_SEED`. */
     streams?: RngStreams;
+    /** Changes to the taxi and bus stop figures (ADV-05), for tests and experiments. Default: `DEFAULT_PARAMS.stops`. */
+    stops?: Partial<StopSettings>;
 }
 
 /** m. The smallest gap handed to IDM, so a bumper-to-bumper touch gives hard braking, not NaN. */
@@ -79,6 +90,15 @@ export class PhysicsEngine {
      * docs/design/lanes.md section 12.
      */
     changing: Vehicle[] = [];
+
+    /**
+     * The taxi and bus stop figures of this run (ADV-05, stops.ts). Changing a field takes effect
+     * for the decisions made from then on.
+     */
+    stopSettings: StopSettings = defaultStopSettings();
+
+    /** Vehicles standing in their lane at a stop right now (ADV-05): followers queue behind them. */
+    dwellingNow = 0;
 
     /** Turn lane changing off (for tests of the lane model alone). On by default. */
     laneChangesEnabled = true;
@@ -147,9 +167,10 @@ export class PhysicsEngine {
 
     constructor(
         trafficLights: TrafficLightSystem,
-        { streams = new RngStreams() }: PhysicsOptions = {}
+        { streams = new RngStreams(), stops }: PhysicsOptions = {}
     ) {
         this.trafficLights = trafficLights;
+        if (stops) Object.assign(this.stopSettings, stops);
         this.streams = streams;
         this.arrivals = new ArrivalGenerator(streams);
         this.followingContext = {
@@ -212,6 +233,14 @@ export class PhysicsEngine {
 
     private leaveEdge(v: Vehicle): void {
         if (v.laneFrom >= 0) this.endLaneChange(v);
+        if (v.stop !== null && v.stop.phase === 'dwell' && !v.stop.bay) this.dwellingNow--;
+        v.stop = null;
+        // A vehicle in a bay is in no lane list, so there is nothing to take it out of.
+        if (v.bayed) {
+            v.bayed = false;
+            v.bayT = 0;
+            return;
+        }
         const occ = this.occupancy.get(v.edge.id)?.[v.lane];
         if (occ) occupancyRemove(occ, v);
     }
@@ -283,6 +312,7 @@ export class PhysicsEngine {
         this.vehicles = [];
         this.changing.length = 0;
         this.laneChangeCount = 0;
+        this.dwellingNow = 0;
         this.occupancy.clear();
         this.entryQueues.clear();
         this.platoons.clear();
@@ -548,6 +578,8 @@ export class PhysicsEngine {
      */
     private requiredLanes(v: Vehicle): number | null {
         if (v.edge.laneCount === 1) return null;
+        // On its way to a stop at the kerb it needs the kerb lane, whatever its turn needs (ADV-05).
+        if (v.stop !== null && v.stop.phase === 'approach') return 1;
         this.hop(v);
         return v.hopRequired;
     }
@@ -609,7 +641,10 @@ export class PhysicsEngine {
         const mobil = DEFAULT_PARAMS.lanes.mobil;
         const now = this.nowMs / 1000;
         for (const v of this.vehicles) {
-            if (v.edge.laneCount < 2 || v.laneFrom >= 0 || now < v.nextLaneEval) continue;
+            if (v.edge.laneCount < 2 || v.laneFrom >= 0 || v.bayed || now < v.nextLaneEval)
+                continue;
+            // Standing at a stop it stays where it is (ADV-05).
+            if (v.stop !== null && v.stop.phase !== 'approach') continue;
             v.nextLaneEval = now + mobil.evalInterval;
             const toLine = this.getEdgeLength(v.edge) - v.progress;
             const required = this.requiredLaneOf(v);
@@ -861,6 +896,268 @@ export class PhysicsEngine {
         return a;
     }
 
+    // --- Taxi and bus stops (ADV-05; design lanes.md section 14) -------------------------------
+
+    /** This vehicle's own stream for stop decisions, hails and dwells, so no other draw moves. */
+    private stopRngOf(v: Vehicle): Rng {
+        v.stopRng ??= deriveStream(this.streams.seed, `stops:${v.id}`);
+        return v.stopRng;
+    }
+
+    /**
+     * One step of a taxi's or bus's stop logic. Decides about stops it is coming to, and while one
+     * is under way sets what the step loop needs: a stop being approached is a stationary leader
+     * (`stopGap`), a vehicle standing at a stop or waiting in a bay holds still, and one that has
+     * finished departs on IDM like any vehicle.
+     * @returns True when it has set `v.acceleration` itself (standing, or in a bay).
+     */
+    private updateStop(v: Vehicle, dt: number, now: number): boolean {
+        const { bayMoveSeconds } = DEFAULT_PARAMS.stops;
+        v.stopGap = Infinity;
+        const bayTarget = v.bayed ? 1 : 0;
+        if (v.bayT !== bayTarget) {
+            const step = dt / bayMoveSeconds;
+            v.bayT = bayTarget > v.bayT ? Math.min(1, v.bayT + step) : Math.max(0, v.bayT - step);
+        }
+        let stop = v.stop;
+        if (stop !== null && stop.edge !== v.edge) {
+            this.endStop(v); // the road was changed under it
+            stop = null;
+        }
+        if (stop === null) {
+            this.considerStops(v, dt);
+            stop = v.stop;
+            if (stop === null) return false;
+        }
+        if (stop.phase === 'approach') return this.approachStop(v, stop, now);
+        if (stop.phase === 'dwell') return this.dwellAtStop(v, stop, dt, now);
+        return this.rejoinFromBay(v);
+    }
+
+    /** Gives a stop up (missed, or no longer possible): the vehicle just drives on. */
+    private endStop(v: Vehicle): void {
+        if (v.stop !== null && v.stop.phase === 'dwell' && !v.stop.bay) this.dwellingNow--;
+        v.stop = null;
+        if (v.bayed) this.leaveBay(v);
+    }
+
+    /**
+     * Looks at the stops of the road ahead and, for a taxi, the hail. Starts an approach when the
+     * driver decides to stop. A vehicle deals with each stop once: it decides when it is within
+     * `decideDistance` of it, with a draw from its own stream for a stop that is not certain.
+     */
+    private considerStops(v: Vehicle, dt: number): void {
+        const kind = v.stopKind;
+        if (kind === null) return;
+        const cfg = DEFAULT_PARAMS.stops;
+        const edge = v.edge;
+        const list = edge.stops;
+        const length = this.getEdgeLength(edge);
+        if (list !== undefined && list.length > 0) {
+            if (v.stopCursorEdge !== edge) {
+                v.stopCursorEdge = edge;
+                v.stopCursor = 0;
+            }
+            while (v.stopCursor < list.length) {
+                const marked: RoadStop = list[v.stopCursor];
+                if (marked.s - v.progress > cfg.decideDistance) break;
+                v.stopCursor++;
+                if (marked.kind !== kind) continue;
+                // Too near the start or the junction, or too close to stop for: not used.
+                if (marked.s < cfg.minFromStart || marked.s > length - cfg.minFromLine) continue;
+                if (marked.s - v.progress < brakingDistance(v.speed, v.b)) continue;
+                const chance =
+                    marked.pStop ??
+                    (kind === 'bus' ? this.stopSettings.pStopBus : this.stopSettings.pStopTaxi);
+                if (chance <= 0) continue;
+                if (chance < 1 && this.stopRngOf(v).next() >= chance) continue;
+                if (!this.stopPossible(v, marked.s)) continue;
+                v.stop = {
+                    phase: 'approach',
+                    edge,
+                    s: marked.s,
+                    bay: marked.bay,
+                    hail: false,
+                    dwell: 0,
+                    until: 0,
+                    mean: marked.dwellMean,
+                };
+                return;
+            }
+        }
+        if (kind === 'taxi') this.hail(v, dt, length);
+    }
+
+    /**
+     * Whether a vehicle can stop for a stop `s` metres along its road, in the kerb lane. A taxi
+     * does not pull into a lane its route cannot use (brief): if its route needs a lane other than
+     * the kerb lane at the end of the road, it does not stop on this road. If it is in another
+     * lane there must be room to cross to the kerb (`roomPerLane` for each lane).
+     */
+    private stopPossible(v: Vehicle, s: number): boolean {
+        const cfg = DEFAULT_PARAMS.stops;
+        if (v.edge.laneCount === 1) return true;
+        if (v.lane > 0 && (!this.laneChangesEnabled || s - v.progress < v.lane * cfg.roomPerLane)) {
+            return false;
+        }
+        this.hop(v);
+        const required = v.hopRequired;
+        return required === null || maskHas(required, 0);
+    }
+
+    /**
+     * Hailing (brief): on a taxi route a passenger flags the taxi down as a Poisson process along the
+     * road, `hailRatePerKm` a kilometre driven. When one comes the taxi stops as soon as it can do
+     * so at its comfortable braking, in the kerb lane, and not in the last `minFromLine` metres of
+     * a road (it waits for the next road). A taxi creeping in a queue does not act on it yet.
+     */
+    private hail(v: Vehicle, dt: number, length: number): void {
+        const cfg = DEFAULT_PARAMS.stops;
+        const rate = this.stopSettings.hailRatePerKm / 1000; // per metre
+        if (rate <= 0 || !isTaxiRoute(v.edge)) return;
+        const rng = this.stopRngOf(v);
+        if (v.hailLeft < 0) v.hailLeft = rng.exponential(rate);
+        if (!v.hailPending) {
+            v.hailLeft -= v.speed * dt;
+            if (v.hailLeft > 0) return;
+            v.hailPending = true;
+        }
+        if (v.speed < cfg.hailMinSpeed) return;
+        this.hop(v);
+        const mouth =
+            this.stopSettings.junctionMouth &&
+            v.hopNext !== undefined &&
+            classifyTurn(v.edge, v.hopNext) === 'left';
+        const target =
+            v.progress + brakingDistance(v.speed, v.b) + cfg.hailLead + v.lane * cfg.roomPerLane;
+        if (target > length - (mouth ? cfg.mouthFromLine : cfg.minFromLine)) return;
+        if (!this.stopPossible(v, target)) return;
+        v.hailPending = false;
+        v.hailLeft = rng.exponential(rate);
+        v.stop = {
+            phase: 'approach',
+            edge: v.edge,
+            s: target,
+            bay: false,
+            hail: true,
+            dwell: 0,
+            until: 0,
+            mean: this.stopSettings.dwellMeanTaxi,
+        };
+    }
+
+    /**
+     * Approaching a stop: a stationary leader at the stop, `s0` beyond where its front is to rest,
+     * so IDM brakes at its own comfortable rate. It must be in the kerb lane for that; until it is
+     * it drives on, and gives the stop up if there is no longer room to brake for it. A bay stop
+     * leaves the lane (and the lane lists) where braking starts, so followers are not held up.
+     */
+    private approachStop(v: Vehicle, stop: StopState, now: number): boolean {
+        const cfg = DEFAULT_PARAMS.stops;
+        const toStop = stop.s - v.progress;
+        if (toStop < -cfg.overshoot) {
+            this.endStop(v); // missed it
+            return false;
+        }
+        const inKerbLane = v.lane === 0;
+        if (
+            inKerbLane &&
+            v.laneFrom < 0 &&
+            v.speed < cfg.arrivedSpeed &&
+            toStop <= cfg.arrivedWithin
+        ) {
+            return this.startDwell(v, stop, now);
+        }
+        const brake = brakingDistance(v.speed, v.b);
+        if (!inKerbLane) {
+            if (toStop <= brake + cfg.hailLead) this.endStop(v); // could not get across in time
+            return false;
+        }
+        if (stop.bay && !v.bayed && v.laneFrom < 0 && toStop <= brake + cfg.bayLead) {
+            this.enterBay(v);
+        }
+        const gap = Math.max(toStop, 0) + v.s0;
+        if (v.bayed) {
+            v.acceleration = calculateIDM(v, Math.max(gap, MIN_GAP), 0);
+            return true;
+        }
+        v.stopGap = gap;
+        return false;
+    }
+
+    /** It has pulled up: draw the dwell, hold still, and tell the metrics. */
+    private startDwell(v: Vehicle, stop: StopState, now: number): boolean {
+        stop.dwell = dwellSeconds(this.stopRngOf(v), stop.mean);
+        stop.until = now + stop.dwell;
+        stop.phase = 'dwell';
+        v.speed = 0;
+        v.acceleration = 0;
+        if (!stop.bay) this.dwellingNow++;
+        this.metrics.onStopStarted(now, v.stopKind ?? 'taxi', stop.hail);
+        return true;
+    }
+
+    /** Standing at the stop. When the dwell is over it departs (in the lane), or waits for a gap (in a bay). */
+    private dwellAtStop(v: Vehicle, stop: StopState, dt: number, now: number): boolean {
+        v.speed = 0;
+        v.acceleration = 0;
+        this.metrics.onDwell(dt, now);
+        if (now < stop.until) return true;
+        if (stop.bay) {
+            stop.phase = 'rejoin';
+            return this.rejoinFromBay(v);
+        }
+        this.dwellingNow--;
+        v.stop = null; // departs with IDM, as from any standstill
+        return false;
+    }
+
+    /** Dwell over in a bay: waits for a gap in the kerb lane, then joins it from standstill. */
+    private rejoinFromBay(v: Vehicle): boolean {
+        if (this.gapToRejoin(v)) {
+            this.leaveBay(v);
+            v.stop = null;
+            return false;
+        }
+        v.speed = 0;
+        v.acceleration = 0;
+        return true;
+    }
+
+    /**
+     * Whether a vehicle in a bay may pull into the kerb lane (brief): a physical gap each side
+     * (`s0` plus half its length) and the follower braking no harder than `b_safe`, as for a lane
+     * change (lanes.md section 12.1).
+     */
+    private gapToRejoin(v: Vehicle): boolean {
+        const { leader, follower } = neighboursIn(this.followingContext, v, 0);
+        const room = v.s0 + 0.5 * v.length;
+        if (leader !== null && leader.progress - leader.length - v.progress <= room) return false;
+        if (follower === null) return true;
+        const gap = v.progress - v.length - follower.progress;
+        if (gap <= follower.s0 + 0.5 * v.length) return false;
+        return calculateIDM(follower, Math.max(gap, MIN_GAP), 0) >= -v.type.mobil.bSafe;
+    }
+
+    /** Leaves the kerb lane for the bay. Not in any lane list from here, so nobody follows it. */
+    private enterBay(v: Vehicle): void {
+        const occ = this.occupancy.get(v.edge.id)?.[v.lane];
+        if (!occ) return;
+        occupancyRemove(occ, v);
+        v.bayed = true;
+    }
+
+    /** Back into the kerb lane's list, in its place by `progress`. */
+    private leaveBay(v: Vehicle): void {
+        const lists = this.occupancy.get(v.edge.id);
+        if (lists) {
+            while (lists.length <= 0) lists.push(createOccupancy());
+            occupancyInsertByProgress(lists[0], v);
+        }
+        v.lane = 0;
+        v.bayed = false;
+    }
+
     updateVehicles(dt: number, graph: Graph): void {
         const { lookAhead } = DEFAULT_PARAMS;
         this.syncedGraph ??= graph;
@@ -872,8 +1169,22 @@ export class PhysicsEngine {
 
         // Calculate accelerations
         for (const v of this.vehicles) {
+            // A taxi or bus approaching, standing at or leaving a stop (ADV-05). Most vehicles have
+            // no stop kind and skip it. It returns true when it has set the acceleration itself.
+            if (v.stopKind !== null && this.updateStop(v, dt, clockSeconds)) continue;
+
             // The leader: the vehicle ahead on this road, or the nearest on the roads after it
             const leader = findLeader(v, this.followingContext, lookAhead);
+            // Delay a stopped taxi or bus causes (ADV-05): this vehicle is stopped with one ahead of
+            // it, or with another vehicle that is itself held by one. Observed only.
+            if (this.dwellingNow > 0 || v.blamed) {
+                const ahead = leader.vehicle;
+                v.blamed =
+                    v.speed < DEFAULT_PARAMS.metrics.stopSpeed &&
+                    ahead !== null &&
+                    (isDwelling(ahead) || ahead.blamed);
+                if (v.blamed) this.metrics.onStopDelay(dt, clockSeconds);
+            }
             let distanceToLeader = leader.gap;
             let leaderSpeed = leader.speed;
 
@@ -930,6 +1241,12 @@ export class PhysicsEngine {
             const yieldAt = this.giveWayDistance(v, distanceToIntersection, !mustStop);
             if (yieldAt !== null && yieldAt < distanceToLeader) {
                 distanceToLeader = yieldAt;
+                leaderSpeed = 0;
+            }
+
+            // The stop it is approaching is a stationary leader (ADV-05).
+            if (v.stopGap < distanceToLeader) {
+                distanceToLeader = v.stopGap;
                 leaderSpeed = 0;
             }
 
@@ -1017,6 +1334,7 @@ export class PhysicsEngine {
         v.committed = false;
         v.passCap = Infinity;
         v.seeking = false;
+        v.stopGap = Infinity;
         // The front crossed the line a little before the end of this step.
         const now = this.nowMs / 1000;
         this.metrics.onCrossed(

@@ -61,6 +61,14 @@ import type { VehicleType, VehicleTypeId } from './vehicleTypes';
  * completed, and the mean delay over the approach crossings of that type (the delay above, so a
  * truck held to 80 km/h is not delayed by its own cap). Types that have not appeared are left out.
  *
+ * Taxi and bus stops (ADV-05). Only after the warm-up, and only once a taxi or bus has pulled up at
+ * a stop (a run with none has no `stops` figure at all, so its numbers are exactly as before). Stops
+ * made: each time one pulls up (a taxi's hail counts as a stop; `hailed` says how many). Time
+ * stopped: the vehicle-seconds taxis and buses spent standing at stops, in the lane or in a bay.
+ * Delay caused: the vehicle-seconds that other vehicles spent stopped (below 0.3 m/s) with a taxi or
+ * bus standing in their lane ahead of them, or with another vehicle that was itself held that way
+ * ahead of them (a queue behind it). A bay stop causes none, because nobody is behind it.
+ *
  * Bottleneck (the "worst approach"). The approach with the highest mean delay in the window,
  * among approaches that served at least 5 vehicles. None before that.
  */
@@ -155,11 +163,30 @@ export interface SimMetrics {
     gridlocked: boolean;
     gridlockedAt: number | null;
     approaches: ApproachMetrics[];
+    /**
+     * Taxi and bus stops (ADV-05). Left out altogether until a taxi or bus has stopped, so a map
+     * without them has exactly the figures it had before (the bench digest hashes this object).
+     */
+    stops?: StopMetrics;
     /** One entry for each vehicle type that has appeared in the run, in the order of the type table. */
     byType: TypeMetrics[];
     exits: { nodeId: string; name: string; completed: number; perHour: number | null }[];
     waitingByNode: { nodeId: string; name: string; waiting: number }[];
     bottleneck: { edgeId: string; nodeId: string; label: string; meanDelay: number } | null;
+}
+
+/** The taxi and bus stop figures after the warm-up (ADV-05). */
+export interface StopMetrics {
+    /** Times a taxi or bus pulled up at a stop. */
+    made: number;
+    /** Of those, taxis stopping for a hail rather than at a marked stop. */
+    hailed: number;
+    /** Of those, buses. */
+    byBus: number;
+    /** s. Vehicle-seconds taxis and buses spent standing at stops. */
+    dwellSeconds: number;
+    /** s. Vehicle-seconds other vehicles spent stopped behind a stopped taxi or bus. */
+    delayCausedSeconds: number;
 }
 
 /** One entry per sim second, as arrays (cheap to post). Keeps the latest `MAX_SERIES_SAMPLES`. */
@@ -247,6 +274,12 @@ export class MetricsCollector {
     private travelNetSum = 0;
     private stopsSum = 0;
     private laneChangesSum = 0;
+    private stopsMade = 0;
+    private stopsHailed = 0;
+    private stopsByBus = 0;
+    private stopDwell = 0;
+    private stopDelay = 0;
+    private stopSeen = false;
     private distance = 0;
     private vehicleSeconds = 0;
     private delaySum = 0;
@@ -283,6 +316,9 @@ export class MetricsCollector {
         this.generated = this.entered = this.completed = 0;
         this.wGenerated = this.wEntered = this.wCompleted = 0;
         this.travelSum = this.travelNetSum = this.stopsSum = this.laneChangesSum = 0;
+        this.stopsMade = this.stopsHailed = this.stopsByBus = 0;
+        this.stopDwell = this.stopDelay = 0;
+        this.stopSeen = false;
         this.distance = this.vehicleSeconds = 0;
         this.delaySum = this.served = 0;
         this.exitCounts.clear();
@@ -393,6 +429,25 @@ export class MetricsCollector {
             sums.served++;
         }
         v.edgeEnteredAt = t;
+    }
+
+    /** A taxi or bus pulled up at a stop at time `t` (ADV-05). */
+    onStopStarted(t: number, kind: 'taxi' | 'bus', hailed: boolean): void {
+        this.stopSeen = true;
+        if (!this.measuring(t)) return;
+        this.stopsMade++;
+        if (hailed) this.stopsHailed++;
+        if (kind === 'bus') this.stopsByBus++;
+    }
+
+    /** A taxi or bus stood at a stop for a step of `dt` seconds. */
+    onDwell(dt: number, t: number): void {
+        if (this.measuring(t)) this.stopDwell += dt;
+    }
+
+    /** A vehicle stood stopped behind a stopped taxi or bus for a step of `dt` seconds. */
+    onStopDelay(dt: number, t: number): void {
+        if (this.measuring(t)) this.stopDelay += dt;
     }
 
     /** The vehicle arrived at its destination, `destinationId`. */
@@ -625,6 +680,17 @@ export class MetricsCollector {
             gridlocked: this.gridlockedAt !== null,
             gridlockedAt: this.gridlockedAt,
             approaches,
+            ...(this.stopSeen
+                ? {
+                      stops: {
+                          made: this.stopsMade,
+                          hailed: this.stopsHailed,
+                          byBus: this.stopsByBus,
+                          dwellSeconds: this.stopDwell,
+                          delayCausedSeconds: this.stopDelay,
+                      },
+                  }
+                : {}),
             byType: VEHICLE_TYPES.flatMap((type, i) => {
                 const sums = this.typeSums[i];
                 if (!sums.appeared) return [];

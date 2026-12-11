@@ -4,6 +4,7 @@
  */
 
 import type { LaneArrow } from './lanes';
+import type { RoadStop } from './stops';
 import type { VehicleMix } from './vehicleTypes';
 
 /** A position on the ground, in degrees. */
@@ -186,6 +187,8 @@ export interface EdgeJSON {
      * for the others); absent means all default. A one-lane road writes none.
      */
     laneArrows?: (LaneArrow[] | null)[];
+    /** Added in version 13 (ADV-05): the taxi and bus stops on this road, in order along it. Absent means none. */
+    stops?: RoadStop[];
     speedSource?: 'tag' | 'default';
     osmWayIds?: number[];
     /** Added with OSM-04: a stop or give way sign at the end of this road. */
@@ -290,6 +293,12 @@ export interface ScenarioOverrides {
      * and when nothing differs, so their override hashes do not change.
      */
     arrows?: Record<string, (LaneArrow[] | null)[]>;
+    /**
+     * Per road id: the whole list of taxi and bus stops (ADV-05) that replaces the base road's, an
+     * empty list meaning "no stops". Absent in older files and when nothing differs, so their
+     * override hashes do not change.
+     */
+    stops?: Record<string, RoadStop[]>;
     /** Road ids that are closed (the road is taken out of the network). */
     closed: string[];
     /** Trips that differ from the base: a new rate, a new trip, or 0 to take the base's trip out. */

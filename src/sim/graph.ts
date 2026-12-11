@@ -15,9 +15,10 @@
  * runs fixed-time and uncoordinated, as it did. Version 12 added the optional turn arrows of a lane
  * (ADV-03, `laneArrows`) and the optional `lanes` of a signal plan movement. A file without them
  * uses the default arrows (lane 0 left or through, the top lane through or right) and every
- * movement acts on every lane.
+ * movement acts on every lane. Version 13 added the optional taxi and bus stops of a road (ADV-05,
+ * `stops`); an older file has none.
  */
-export const MAP_FILE_VERSION = 12;
+export const MAP_FILE_VERSION = 13;
 /** The credit every map with imported roads carries (ODbL needs it). */
 export const OSM_ATTRIBUTION = '\u00a9 OpenStreetMap contributors';
 export const OSM_LICENSE = 'ODbL 1.0';
@@ -37,13 +38,15 @@ export class MapFileError extends Error {
 }
 
 import { LIMITS } from './validate';
-import { controlSegmentOfPath, edgePath, nearestPointOnPath } from './geometry';
+import { cachedEdgeLength, controlSegmentOfPath, edgePath, nearestPointOnPath } from './geometry';
 import { groupEdgesIntoPhases, DEFAULT_GREEN_SECONDS } from './phaseGroups';
 import { clonePlan, readSignalPlan, renamedRoads, withoutRoads } from './signalPlan';
 import { cloneGroup, readCoordination } from './coordinationFile';
 import { cloneBans, readBannedTurns, renamedBans, withoutBansOn } from './bannedTurns';
 import { DEFAULT_SEED, isValidSeed } from './rng';
 import { normaliseMix } from './vehicleTypes';
+import { cloneStops, readStopList } from './stops';
+import type { RoadStop } from './stops';
 import { clampLaneCount, isLaneArrow, MAX_LANES, sortedArrows, trimArrows } from './lanes';
 import type { LaneArrow } from './lanes';
 import { cloneTrip, isValidRate, migrateInflowRates, pairKey } from './demand';
@@ -188,6 +191,11 @@ export class Edge {
      * one-lane road. See laneConnections.ts.
      */
     laneArrows?: (LaneArrow[] | null)[];
+    /**
+     * Taxi and bus stops on this road (ADV-05), in order along it. Absent means none. Each
+     * direction of a two-way road has its own. See stops.ts.
+     */
+    stops?: RoadStop[];
     /** 'tag' when the speed came from OpenStreetMap, 'default' when it was guessed. */
     speedSource?: 'tag' | 'default';
     osmWayIds?: number[];
@@ -441,6 +449,15 @@ export class Graph {
         copyOsmFields(edge, second);
         // The sign is at the far end of the old road, so only the second half keeps it.
         if (edge.endControl !== undefined) second.endControl = edge.endControl;
+        // Taxi and bus stops stay where they were on the ground: the ones before the new junction
+        // go with the first half, the rest with the second, measured from its start (ADV-05).
+        if (edge.stops !== undefined && edge.stops.length > 0) {
+            const cut = cachedEdgeLength(first);
+            const before = edge.stops.filter((x) => x.s < cut);
+            const after = edge.stops.filter((x) => x.s >= cut).map((x) => ({ ...x, s: x.s - cut }));
+            if (before.length > 0) first.stops = before.map((x) => ({ ...x }));
+            if (after.length > 0) second.stops = after;
+        }
 
         const green = edge.endNode.phaseTimings?.[edge.id];
         // A signal plan names roads, so the halves take the old road's place in it.
@@ -605,6 +622,8 @@ export class Graph {
             if (edge.laneCount > 1) out.laneCount = edge.laneCount;
             const arrows = edge.laneCount > 1 ? trimArrows(edge.laneArrows ?? []) : null;
             if (arrows) out.laneArrows = arrows.map((a) => (a === null ? null : [...a]));
+            if (edge.stops !== undefined && edge.stops.length > 0)
+                out.stops = cloneStops(edge.stops);
             if (edge.name !== undefined) out.name = edge.name;
             if (edge.highway !== undefined) out.highway = edge.highway;
             if (edge.lanes !== undefined) out.lanes = edge.lanes;
@@ -829,6 +848,7 @@ export class Graph {
             }
             readLaneCount(e, edge, warnings);
             readLaneArrows(e, edge, warnings);
+            readStops(e, edge, warnings);
             readOsmEdgeFields(e, edge, warnings);
             pairClaims.set(edge.id, e.pairedEdgeId);
             startNode.edges.push(edge);
@@ -1128,6 +1148,21 @@ function readLaneArrows(raw: Record<string, unknown>, edge: Edge, warnings: stri
     }
     const trimmed = trimArrows(read);
     if (trimmed && edge.laneCount > 1) edge.laneArrows = trimmed;
+}
+
+/**
+ * Reads a road's taxi and bus stops (ADV-05, version 13). Absent: none. A stop that cannot be read
+ * is dropped, with one warning for the road.
+ */
+function readStops(raw: Record<string, unknown>, edge: Edge, warnings: string[]): void {
+    if (raw.stops === undefined || raw.stops === null) return;
+    const { stops, dropped } = readStopList(raw.stops);
+    if (dropped > 0) {
+        warnings.push(
+            `Road "${edge.id}" had ${dropped === 1 ? 'a stop' : `${dropped} stops`} that could not be read, so ${dropped === 1 ? 'it was' : 'they were'} dropped.`
+        );
+    }
+    if (stops.length > 0) edge.stops = stops;
 }
 
 /** Reads the optional OpenStreetMap fields of one road in a file. A bad field is dropped with a warning. */

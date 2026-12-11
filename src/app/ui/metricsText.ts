@@ -110,6 +110,27 @@ function laneChangeRow(perVehicle: number | null | undefined): [string, string][
         : [['Lane changes per car', perVehicle.toFixed(2)]];
 }
 
+/**
+ * Taxi and bus stops (ADV-05): how many, how long they stood, and the delay they caused. Only on a
+ * run where a taxi or bus stopped, so every other run lists exactly what it did.
+ */
+function stopRows(stops: SimMetrics['stops']): [string, string][] {
+    if (stops === undefined) return [];
+    const hails = stops.hailed > 0 ? `, ${stops.hailed} of them hails` : '';
+    const perStop =
+        stops.made > 0
+            ? `, ${formatJourney(stops.delayCausedSeconds / stops.made)} for each stop`
+            : '';
+    return [
+        ['Taxi and bus stops', `${stops.made}${hails}`],
+        ['Time taxis and buses stood at stops', formatJourney(stops.dwellSeconds)],
+        [
+            'Delay caused by stopped taxis and buses',
+            `${formatJourney(stops.delayCausedSeconds)} in all${perStop}`,
+        ],
+    ];
+}
+
 /** The Fast run list: the same figures plus the run's counts. */
 export function resultRows(metrics: SimMetrics): [string, string][] {
     const rows = dashboardRows(metrics);
@@ -123,6 +144,7 @@ export function resultRows(metrics: SimMetrics): [string, string][] {
         ['Queues, now and longest', rows.queues],
         ['Stops per car', rows.stops],
         ...laneChangeRow(w.laneChangesPerVehicle),
+        ...stopRows(metrics.stops),
         ['Throughput', rows.throughput],
         ['Journey time, with waiting to enter', formatJourney(w.meanTravelTime)],
         ['Journey time, on the roads', formatJourney(w.meanTravelTimeInNetwork)],
