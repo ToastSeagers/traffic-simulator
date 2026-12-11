@@ -14,6 +14,7 @@ This page lists the changes you can see in the Traffic Simulator, newest first. 
 
 ## 11 December 2026
 
+- **Queues clear from lights at a realistic rate.** A queue at a green light now leaves about one car every 2 seconds instead of 2.6, roads take more cars an hour, and side roads find gaps more easily, so busy junctions show lower delays than before.
 - **Charts over time.** Open Charts under the Dashboard to see cars on the map, queues and mean delay as the run goes, or Charts for this run after a Fast run. Each graph has a key and a table of its numbers.
 - **Import roads from OpenStreetMap.** In Edit Mode, open Import roads from OpenStreetMap, zoom the map to the area you want (under 4 km²) and press Import roads in view. It brings in the roads of that view as a new map, with names, one-way streets, lanes and speed limits where OpenStreetMap has them, and replaces your current map (Undo brings it back). Cars start only once you add trips on a boundary point. Roads with a guessed speed limit are marked so you can check them. Map files now say version 6, and older files still open.
 - **Better figures.** The Dashboard now shows mean delay at junctions, the worst approach by delay, queues, stops per car, throughput and a gridlock warning, and it ignores the first 5 minutes of a live run (the warm-up, while the roads fill up). Fast run leaves its warm-up out too. The Help text says exactly what each figure means.

@@ -52,21 +52,33 @@ describe('right turners on a green', () => {
         const watched = [...right.conflictKinds.keys()].filter(
             (id) => (junction.byId.get(id)?.rank ?? 9) < right.rank
         );
-        // Every time a vehicle crosses the line of a movement, and which.
-        const crossings: { time: number; movementId: string; vehicleId: number }[] = [];
+        // Every time a vehicle crosses the line of a movement, and which. `departure` is when it
+        // last left a standstill, if within 3 s before crossing, else the crossing time: the
+        // critical gap is counted from the stop line, so a car that rested s0 short of it needs
+        // about 1.6 s more to reach the line (CORE-16).
+        const crossings: {
+            time: number;
+            departure: number;
+            movementId: string;
+            vehicleId: number;
+        }[] = [];
         const lastEdge = new Map<number, string>();
+        const stoppedAt = new Map<number, number>();
         for (let i = 0; i < 3600 * 10; i++) {
             sim.step();
             for (const v of sim.physics.vehicles) {
                 const was = lastEdge.get(v.id);
                 if (was !== undefined && was !== v.edge.id) {
+                    const stopped = stoppedAt.get(v.id) ?? -Infinity;
                     crossings.push({
                         time: sim.clock.now,
+                        departure: sim.clock.now - stopped < 3 ? stopped : sim.clock.now,
                         movementId: `${was}>${v.edge.id}`,
                         vehicleId: v.id,
                     });
                 }
                 lastEdge.set(v.id, v.edge.id);
+                if (v.speed < 0.1) stoppedAt.set(v.id, sim.clock.now);
             }
         }
         const turns = crossings.filter((c) => c.movementId === right.id);
@@ -80,7 +92,7 @@ describe('right turners on a green', () => {
                 .filter((c) => watched.includes(c.movementId) && c.time >= turn.time - 1e-9)
                 .reduce((least, c) => Math.min(least, c.time), Infinity);
             // 0.2 s for the step size, as the design allows.
-            expect(next - turn.time).toBeGreaterThanOrEqual(required - 0.2);
+            expect(next - turn.departure).toBeGreaterThanOrEqual(required - 0.2 - 1e-6);
         }
     });
 
