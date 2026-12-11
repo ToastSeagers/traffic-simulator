@@ -67,6 +67,11 @@ export {
 } from './signals';
 export type { PhaseGroup } from './signals';
 export {
+    DEFAULT_ACTUATED,
+    DEFAULT_DETECTORS,
+    actuatedOf,
+    detectorsOf,
+    isActuated,
     DEFAULT_AMBER_SECONDS,
     DEFAULT_ALL_RED_SECONDS,
     MAX_PHASES,
@@ -92,6 +97,28 @@ export {
 } from './signalPlan';
 export type { ClashSource, MovementEdges, PlanProblem } from './signalPlan';
 export { allowTurn, banTurn, bansKey, isTurnBanned } from './bannedTurns';
+export {
+    applyGroup,
+    createGroupAlong,
+    cycleHint,
+    groupProblems,
+    lightsAlong,
+    memberPlan,
+    memberPositions,
+    memberTravelSeconds,
+    newGroupId,
+    phaseStartSeconds,
+    referencePhaseFor,
+    roadLength,
+    routeEdges,
+    suggestOffsets,
+    withOffsets,
+} from './coordination';
+export type { CycleHint, OffsetSuggestion } from './coordination';
+export { MAX_GROUPS, cloneGroup, wrapSeconds } from './coordinationFile';
+export { DETECTOR_LENGTH, laneOccupied } from './detectors';
+export { traceCorridor } from './timeSpace';
+export type { CorridorTrace, TraceBar, TraceLight, TraceVehicle } from './timeSpace';
 export { buildJunctions } from './junctions';
 export { findRoute, RouteCache, classifyTurn } from './routing';
 export type { Route, TurnKind } from './routing';
@@ -142,6 +169,12 @@ export type {
     OsmSource,
     PhaseTimings,
     PlanMovement,
+    ActuatedPhase,
+    CoordinationGroup,
+    CoordinationMember,
+    DetectorSpec,
+    Recall,
+    SignalMode,
     SignalPhase,
     SignalPlan,
     NodeJSON,

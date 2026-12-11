@@ -4,7 +4,14 @@ import type { Edge, Node } from './graph';
 import { getCardinalDirection, getPhaseGreenSeconds, groupEdgesIntoPhases } from './phaseGroups';
 import { classifyTurn } from './routing';
 import type { TurnKind } from './routing';
-import type { PlanMovement, SignalPhase, SignalPlan } from './types';
+import type {
+    ActuatedPhase,
+    DetectorSpec,
+    PlanMovement,
+    Recall,
+    SignalPhase,
+    SignalPlan,
+} from './types';
 import { LIMITS } from './validate';
 
 /**
@@ -17,6 +24,30 @@ import { LIMITS } from './validate';
 
 export const DEFAULT_AMBER_SECONDS = 3;
 export const DEFAULT_ALL_RED_SECONDS = 2;
+/** What an actuated phase does when nothing else is set (ADV-06). */
+export const DEFAULT_ACTUATED: Readonly<ActuatedPhase> = {
+    minGreen: 7,
+    maxGreen: 40,
+    extension: 3,
+    recall: 'none',
+};
+/** Where an actuated plan's detectors sit when nothing else is set: at the line and 40 m back (ADV-06). */
+export const DEFAULT_DETECTORS: Readonly<DetectorSpec> = { stopLine: 2, advance: 40 };
+const RECALLS: readonly Recall[] = ['none', 'min', 'max'];
+
+/** The actuated settings of a phase, with defaults filled in. Never longer a minimum than a maximum. */
+export function actuatedOf(phase: SignalPhase): ActuatedPhase {
+    const a = { ...DEFAULT_ACTUATED, ...phase.actuated };
+    return { ...a, maxGreen: Math.max(a.maxGreen, a.minGreen) };
+}
+
+/** Where the plan's detectors sit, with defaults filled in. */
+export function detectorsOf(plan: SignalPlan): DetectorSpec {
+    return { ...DEFAULT_DETECTORS, ...plan.detectors };
+}
+
+export const isActuated = (plan: SignalPlan): boolean => plan.mode === 'actuated';
+
 /** The most phases one plan may have. */
 export const MAX_PHASES = 12;
 const MAX_NAME_CHARS = 40;
@@ -222,41 +253,92 @@ export function readSignalPlan(raw: unknown, roads: PlanRoads, notes: string[]):
             seen.add(movementKey(movement));
             movements.push(movement);
         }
-        phases.push({
+        const phase: SignalPhase = {
             id,
             name,
             movements,
             green: time(item.green, LIMITS.phaseTime, 15),
             amber: time(item.amber, LIMITS.amberTime, DEFAULT_AMBER_SECONDS),
             allRed: time(item.allRed, LIMITS.allRedTime, DEFAULT_ALL_RED_SECONDS),
-        });
+        };
+        if (item.actuated !== undefined) {
+            const a = readActuated(item.actuated, time);
+            if (a) phase.actuated = a;
+        }
+        phases.push(phase);
     }
     if (droppedPhases > 0) notes.push(`${droppedPhases} phases could not be used`);
     if (droppedMovements > 0)
         notes.push(`${droppedMovements} movements used roads that are not there`);
     if (repairedTimes > 0) notes.push(`${repairedTimes} times were missing or outside their range`);
     if (phases.length === 0) return null;
-    return { offset, phases };
+    const plan: SignalPlan = { offset, phases };
+    if (raw.mode !== undefined) {
+        if (raw.mode === 'actuated') plan.mode = 'actuated';
+        else if (raw.mode !== 'fixed')
+            notes.push('the signal mode could not be read, so it runs fixed');
+    }
+    if (raw.detectors !== undefined) {
+        if (isObject(raw.detectors)) {
+            const d = raw.detectors;
+            plan.detectors = {
+                stopLine: time(d.stopLine, LIMITS.stopLineDetector, DEFAULT_DETECTORS.stopLine),
+                advance: time(d.advance, LIMITS.advanceDetector, DEFAULT_DETECTORS.advance),
+            };
+        } else notes.push('the detector positions could not be read');
+    }
+    return plan;
+}
+
+/** Reads one phase's actuated settings: bad values are repaired to the defaults (counted by `time`). */
+function readActuated(
+    raw: unknown,
+    time: (v: unknown, limits: { min: number; max: number }, fallback: number) => number
+): ActuatedPhase | null {
+    if (!isObject(raw)) return null;
+    const minGreen = time(raw.minGreen, LIMITS.minGreen, DEFAULT_ACTUATED.minGreen);
+    const maxGreen = Math.max(
+        minGreen,
+        time(raw.maxGreen, LIMITS.maxGreen, DEFAULT_ACTUATED.maxGreen)
+    );
+    const extension = time(raw.extension, LIMITS.extension, DEFAULT_ACTUATED.extension);
+    const recall = RECALLS.find((r) => r === raw.recall) ?? 'none';
+    return { minGreen, maxGreen, extension, recall };
 }
 
 /** A copy of a plan that shares nothing with it. */
 export function clonePlan(plan: SignalPlan): SignalPlan {
-    return {
+    const out: SignalPlan = {
         offset: plan.offset,
-        phases: plan.phases.map((p) => ({
-            id: p.id,
-            name: p.name,
-            movements: p.movements.map((m) => ({ inEdgeId: m.inEdgeId, outEdgeId: m.outEdgeId })),
-            green: p.green,
-            amber: p.amber,
-            allRed: p.allRed,
-        })),
+        phases: plan.phases.map((p) => {
+            const copy: SignalPhase = {
+                id: p.id,
+                name: p.name,
+                movements: p.movements.map((m) => ({
+                    inEdgeId: m.inEdgeId,
+                    outEdgeId: m.outEdgeId,
+                })),
+                green: p.green,
+                amber: p.amber,
+                allRed: p.allRed,
+            };
+            if (p.actuated) copy.actuated = { ...p.actuated };
+            return copy;
+        }),
     };
+    if (plan.mode) out.mode = plan.mode;
+    if (plan.detectors) out.detectors = { ...plan.detectors };
+    return out;
 }
 
 /** A string that is the same for two plans that mean the same thing (field order does not matter). */
 export function planKey(plan: SignalPlan | null | undefined): string {
     if (!plan) return 'none';
+    // A fixed plan with no actuated settings keeps the key it had before ADV-06.
+    const extra =
+        plan.mode !== undefined ||
+        plan.detectors !== undefined ||
+        plan.phases.some((p) => p.actuated !== undefined);
     return JSON.stringify([
         plan.offset,
         plan.phases.map((p) => [
@@ -266,7 +348,16 @@ export function planKey(plan: SignalPlan | null | undefined): string {
             p.amber,
             p.allRed,
             p.movements.map(movementKey),
+            ...(p.actuated
+                ? [
+                      p.actuated.minGreen,
+                      p.actuated.maxGreen,
+                      p.actuated.extension,
+                      p.actuated.recall,
+                  ]
+                : []),
         ]),
+        ...(extra ? [plan.mode ?? 'fixed', plan.detectors ?? null] : []),
     ]);
 }
 

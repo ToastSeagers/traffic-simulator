@@ -65,6 +65,13 @@ export class Simulation {
     step(): void {
         const { clock } = this;
         clock.advance();
+        // Actuated lights (ADV-06) read their detectors from where the traffic is now. Fixed-time
+        // lights skip this, so a map without actuated lights runs exactly as before.
+        if (this.trafficLights.hasActuated) {
+            this.trafficLights.sense(this.physics.occupancy, (edge) =>
+                this.physics.getEdgeLength(edge)
+            );
+        }
         this.trafficLights.update(clock.dtMs);
         this.physics.update(clock.dtMs, this.graph, clock.nowMs);
     }
