@@ -60,6 +60,14 @@ Using the **Select** tool, you can click on Nodes or Roads to modify their prope
   - *Traffic Light:* Converts the intersection into a controlled traffic light junction.
   - *4-Way Stop:* Every car stops at the line for a second, then cars take turns: the one that stopped first goes first, and if two stopped together the one on the right goes first. Cars whose paths do not cross can go together.
 
+### Vehicle mix: cars, taxis, buses and trucks
+
+Every trip is all cars until you say otherwise. Under the rate of each trip in **Where do cars from here go?** there is a folded **Vehicle mix**. Open it and type the percentage of minibus taxis, buses, articulated buses, light trucks and heavy trucks. Cars are the rest, so the total is always 100%. If the others add up to more than 100% the box is marked and nothing is saved. **Cape Town typical (a guess)** fills in about 80% cars, 12% taxis, 1% buses, 4% light trucks and 3% heavy trucks: it is an estimate, not a count, so replace it with your own numbers if you have them. **All cars** clears it. The boxes are greyed out until the trip has a rate.
+
+Each kind of vehicle has its own length, width and way of driving: taxis follow closely, brake hard and drive a little over the limit, buses and trucks accelerate slowly, keep a longer gap and never go faster than 70 or 80 km/h, and a heavy truck is 22 m long, so it takes longer to clear a junction. Every driver, whatever the vehicle, also has a preferred speed of their own. The figures for each kind are starting values from the literature and judgement, not measurements of local traffic.
+
+On the map each kind is drawn to scale in its own colour, and a key in the top right corner names them once the run has more than cars. The Dashboard and the Fast run results show finished vehicles, journey time and delay for each kind, and the CSV file has matching rows. The mix is saved with the map, and in a scenario a changed mix counts as a change to that trip. Older maps open as all cars.
+
 ### Banned turns
 Some turns are not allowed in real life, such as no right turn from a road into a busy street. A **banned turn** tells the simulator that no car may make that turn at a junction, so cars find another way round.
 

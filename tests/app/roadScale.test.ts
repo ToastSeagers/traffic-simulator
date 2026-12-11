@@ -27,6 +27,10 @@ describe('carSizePx', () => {
         expect(size.length).toBeCloseTo(18);
         expect(size.width).toBeCloseTo(7.2);
     });
+    it('uses the width of the vehicle: a 2.55 m bus is wider than a car', () => {
+        expect(carSizePx(12, 4, 2.55)).toEqual({ length: 48, width: 10.2 });
+        expect(carSizePx(12, 4, 2.55).width).toBeGreaterThan(carSizePx(4.5, 4).width);
+    });
     it('never goes below 5 by 3 pixels', () => {
         expect(carSizePx(4.5, 0.1)).toEqual({ length: 5, width: 3 });
     });

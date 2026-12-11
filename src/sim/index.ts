@@ -5,11 +5,25 @@
 export { Simulation } from './simulation';
 export type { SimulationOptions } from './simulation';
 export { MetricsCollector, resolveWarmup, MAX_SERIES_SAMPLES } from './metrics';
-export type { SimMetrics, MetricSeries, RunConfig, ApproachMetrics } from './metrics';
+export type { SimMetrics, MetricSeries, RunConfig, ApproachMetrics, TypeMetrics } from './metrics';
 export { SimClock, DEFAULT_STEPS_PER_SECOND } from './clock';
 export { PhysicsEngine } from './physics';
 export type { PhysicsOptions } from './physics';
 export { Vehicle } from './vehicle';
+export {
+    CAPE_TOWN_TYPICAL_MIX,
+    CAR,
+    VEHICLE_TYPES,
+    VEHICLE_TYPE_IDS,
+    desiredSpeed,
+    isAllCars,
+    isVehicleTypeId,
+    normaliseMix,
+    pickVehicleType,
+    sameMix,
+    vehicleType,
+} from './vehicleTypes';
+export type { MobilParams, VehicleMix, VehicleType, VehicleTypeId } from './vehicleTypes';
 export {
     createRng,
     deriveStream,

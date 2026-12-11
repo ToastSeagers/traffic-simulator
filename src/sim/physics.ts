@@ -23,6 +23,7 @@ import { RouteCache } from './routing';
 import type { TrafficLightController, TrafficLightSystem } from './signals';
 import { accelerationUnderLimit, sampleSpeedFactor, TurnLimits } from './turns';
 import { Vehicle } from './vehicle';
+import { CAR, pickVehicleType } from './vehicleTypes';
 
 /**
  * Names of the random streams (rng.ts). The names are part of the contract: renaming one changes
@@ -34,6 +35,12 @@ export const STREAMS = {
     demand: demandStream,
     /** Each driver's desired-speed factor (CORE-14), per origin and destination pair like `demand`. */
     driver: (from: string, to: string): string => `driver:${from}>${to}`,
+    /**
+     * What type each vehicle of a trip is (ADV-04), per origin and destination pair. Its own
+     * stream, so a mix never moves the arrivals or the drivers' speed factors. Nothing is drawn
+     * from it for a trip with no mix.
+     */
+    vehicleType: (from: string, to: string): string => `vehicleType:${from}>${to}`,
     /** Reserved for choosing between equal routes at random. Nothing draws from it yet: ties break by road order. */
     routing: 'routing',
 } as const;
@@ -259,7 +266,10 @@ export class PhysicsEngine {
             const route = routes.get(od.from, od.to);
             const first = route ? graph.edges.get(route.edgeIds[0]) : undefined;
             if (!route || !first) continue; // cannot happen for a usable trip
-            const vehicle = new Vehicle(first, this.nowMs);
+            const type = od.mix
+                ? pickVehicleType(od.mix, this.streams.get(STREAMS.vehicleType(od.from, od.to)))
+                : CAR;
+            const vehicle = new Vehicle(first, this.nowMs, type);
             vehicle.route = route.edgeIds;
             vehicle.setSpeedFactor(
                 sampleSpeedFactor(this.streams.get(STREAMS.driver(od.from, od.to)))
@@ -271,7 +281,7 @@ export class PhysicsEngine {
             }
             queue.push(vehicle);
             this.generatedCount++;
-            this.metrics.onGenerated(this.nowMs / 1000);
+            this.metrics.onGenerated(this.nowMs / 1000, type);
         }
 
         // At most one vehicle per entry road per step, and only if there is room.
@@ -752,7 +762,7 @@ export class PhysicsEngine {
         v.edge = nextEdge;
         v.routeIndex++;
         v.progress = overshot; // Transfer momentum to next edge
-        v.v0 = (nextEdge.speedLimit / 3.6) * v.speedFactor;
+        v.v0 = v.desiredSpeedOn(nextEdge);
         this.enterEdge(v);
         return true;
     }

@@ -1,5 +1,6 @@
 import { Graph } from './graph';
 import { DEFAULT_PARAMS } from './params';
+import { VEHICLE_TYPES } from './vehicleTypes';
 import { DEFAULT_STEPS_PER_SECOND } from './clock';
 import { parseScenarios } from './scenario';
 import type { GraphJSON } from './types';
@@ -204,7 +205,8 @@ export function buildProvenance(input: ProvenanceInput): Provenance {
     const parsed = parseScenarios(record.scenarios, record.activeScenario, baseFile).scenarios;
     const mapHash = hashOf(mapCore(baseFile));
     const params = JSON.parse(JSON.stringify(DEFAULT_PARAMS)) as unknown;
-    const physicsHash = hashOf(params);
+    // The vehicle table (ADV-04) is physics too, so it is part of the hash, not of `params`.
+    const physicsHash = hashOf({ params, vehicleTypes: VEHICLE_TYPES });
     const stepsPerSecond = DEFAULT_STEPS_PER_SECOND;
     const scenarios: ProvenanceScenario[] = input.scenarios.map((s) => {
         if (s.id === null) return { id: null, name: s.name, overridesHash: null };

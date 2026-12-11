@@ -530,6 +530,20 @@
                             <span>Avg journey:</span>
                             <span id="metric-journey">None yet</span>
                         </div>
+                        <div id="metric-types" class="metric-types" hidden>
+                            <h4>By vehicle type</h4>
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Type</th>
+                                        <th scope="col">Finished</th>
+                                        <th scope="col">Journey</th>
+                                        <th scope="col">Delay</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="metric-types-body"></tbody>
+                            </table>
+                        </div>
                         <details id="live-charts" class="live-charts">
                             <summary>Charts</summary>
                             <div id="live-charts-body"></div>
@@ -622,6 +636,12 @@
                 </p>
                 <!-- Canvas is placed perfectly on top of the Leaflet map and does not catch pointer events by default unless needed -->
                 <canvas id="simulation-canvas"></canvas>
+                <ul
+                    id="vehicle-legend"
+                    class="vehicle-legend"
+                    aria-label="Vehicle types"
+                    hidden
+                ></ul>
             </main>
         </div>
 

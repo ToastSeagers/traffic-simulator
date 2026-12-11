@@ -16,6 +16,7 @@ import {
     comparisonSummaryRows,
 } from '../../src/app/export/comparisonExport';
 import { comparisonReport, runReport } from '../../src/app/export/reportData';
+import { resultRows } from '../../src/app/ui/metricsText';
 import { must } from '../sim/helpers';
 
 const fixture = readFileSync(new URL('../fixtures/two-junctions.json', import.meta.url), 'utf8');
@@ -99,6 +100,45 @@ describe('Fast run CSV on the two-junction map', () => {
         for (const r of rows) expect(r).toHaveLength(5);
         const delay = rows.find((r) => r[2] === 'mean_delay_s' && r[3] === null);
         expect(delay?.[4]).toBe(single.metrics.window.meanDelay);
+    });
+
+    it('adds rows by vehicle type only when the map has more than cars (ADV-04)', () => {
+        // An all-cars run is exactly what it was.
+        expect(
+            runFigureRows(single, 'Base map').some((r) => String(r[2]).endsWith('_by_type_s'))
+        ).toBe(false);
+        const graph = new Graph();
+        graph.fromJSON(fixture);
+        graph.setDemand([
+            {
+                from: 'node_0',
+                to: 'node_3',
+                vehPerHour: 400,
+                mix: { car: 0.5, taxi: 0.3, heavyTruck: 0.2 },
+            },
+        ]);
+        const mixed = runSimulation({
+            projectText: graph.toJSON(),
+            scenarioId: null,
+            seed: 1,
+            warmupSeconds: 60,
+            durationSeconds: 600,
+        });
+        const rows = runFigureRows(mixed, 'Base map');
+        const types = rows.filter((r) => r[2] === 'finished_by_type_cars');
+        expect(types.map((r) => r[3])).toEqual(['Car', 'Minibus taxi', 'Heavy truck']);
+        for (const r of types) expect(r[4] as number).toBeGreaterThan(0);
+        for (const name of ['made_by_type_cars', 'mean_journey_by_type_s', 'mean_delay_by_type_s'])
+            expect(rows.filter((r) => r[2] === name)).toHaveLength(3);
+        // Every old row is still there with the same five columns.
+        for (const r of rows) expect(r).toHaveLength(5);
+        const plain = runFigureRows(single, 'Base map').map((r) => r[2]);
+        const names = new Set(rows.map((r) => r[2]));
+        for (const name of plain) expect(names.has(name)).toBe(true);
+        // The same breakdown reaches the results list.
+        const labels = resultRows(mixed.metrics).map((r) => r[0]);
+        expect(labels).toEqual(expect.arrayContaining(['Car', 'Minibus taxi', 'Heavy truck']));
+        expect(resultRows(single.metrics).map((r) => r[0])).not.toContain('Car');
     });
 
     it('has the minute-by-minute series in simulated seconds', () => {

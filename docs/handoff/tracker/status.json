@@ -273,6 +273,10 @@
  ],
  "UX-15": [
   "done",
-  "Merged (task/UX-15-smooth-curves). Roads with bend points follow one smooth path (centripetal Catmull-Rom, sampled every 2.5 m) for drawing, arrowheads, two-way offset, picking, vehicle positions, road length and bend speeds. Straight roads are bit-identical. A guard scaled to the leg lengths stops loops: a segment that strays more than 20% of the shortest leg, or overshoots a corner by more than 10%, is retried tighter, then drawn straight. Golden regenerated in its own commit (counts unchanged). Browser: an 11 degree bend on 280 m legs rounds off and cars follow it; 10 min, 0 overlaps."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/56. Roads with bend points follow one smooth path (centripetal Catmull-Rom, sampled every 2.5 m) for drawing, arrowheads, two-way offset, picking, vehicle positions, road length and bend speeds. Straight roads are bit-identical. A guard scaled to the leg lengths stops loops: a segment that strays more than 20% of the shortest leg, or overshoots a corner by more than 10%, is retried tighter, then drawn straight. Golden regenerated in its own commit (counts unchanged). Browser: an 11 degree bend on 280 m legs rounds off and cars follow it; 10 min, 0 overlaps."
+ ],
+ "ADV-04": [
+  "done",
+  "Merged (task/ADV-04-vehicle-mix). Six vehicle types (car, minibus taxi, bus, articulated bus, light truck, heavy truck) in src/sim/vehicleTypes.ts; each trip can carry a mix (map version 9), drawn from its own random stream so arrivals do not move; vehicles drawn to size and colour with a legend; per-type figures in results, the dashboard and CSV. Car figures kept at the old values (golden unchanged); the brief's car T 1.4 and a 1.4, and all non-car figures, are for ADV-07 to check. Browser: Cape Town typical mix on Main Rd west trips gave taxis, buses and trucks in the expected shares; a 22 m truck queues and draws correctly."
  ]
 }

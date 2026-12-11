@@ -1,5 +1,7 @@
 import type { Edge } from './graph';
 import type { CurveLimit } from './turns';
+import { CAR, desiredSpeed } from './vehicleTypes';
+import type { VehicleType } from './vehicleTypes';
 
 export class Vehicle {
     /**
@@ -14,11 +16,18 @@ export class Vehicle {
     speed: number;
     /** m/s^2 */
     acceleration: number;
-    /** Average car length, in metres. */
+    /** What kind of vehicle it is (ADV-04). Sets its size and the driving figures below at creation. */
+    readonly type: VehicleType;
+    /** Length in metres, bumper to bumper. Every gap is measured with the leader's own length. */
     length: number;
+    /** Width in metres. Drawn, not used by the physics. */
+    width: number;
 
     // IDM parameters
-    /** Desired speed, m/s: the limit of the current road times `speedFactor`. */
+    /**
+     * Desired speed, m/s: the limit of the current road times the type's factor and `speedFactor`,
+     * never above the type's own cap (`desiredSpeed`).
+     */
     v0: number;
     /** This driver's desired speed as a fraction of the limit (CORE-14). 1 unless set. */
     speedFactor = 1;
@@ -101,10 +110,15 @@ export class Vehicle {
     /** Sets the driver's desired-speed factor and the desired speed on the current road. */
     setSpeedFactor(factor: number): void {
         this.speedFactor = factor;
-        this.v0 = (this.edge.speedLimit / 3.6) * factor;
+        this.v0 = desiredSpeed(this.type, this.edge.speedLimit, factor);
     }
 
-    constructor(edge: Edge, spawnTimeMs: number) {
+    /** Works out the desired speed on `edge` (called when the vehicle takes a new road). */
+    desiredSpeedOn(edge: Edge): number {
+        return desiredSpeed(this.type, edge.speedLimit, this.speedFactor);
+    }
+
+    constructor(edge: Edge, spawnTimeMs: number, type: VehicleType = CAR) {
         this.generatedAt = spawnTimeMs / 1000;
         this.enteredAt = spawnTimeMs / 1000;
         this.edgeEnteredAt = spawnTimeMs / 1000;
@@ -112,14 +126,16 @@ export class Vehicle {
         this.progress = 0; // Metres
         this.speed = 0; // m/s
         this.acceleration = 0; // m/s^2
-        this.length = 4.5; // Average car length
+        this.type = type;
+        this.length = type.length;
+        this.width = type.width;
 
-        // IDM Parameters
-        this.v0 = edge.speedLimit / 3.6; // Convert km/h to m/s
-        this.s0 = 2.0; // Minimum gap (m)
-        this.T = 1.2; // Safe time headway (s)
-        this.a = 1.5; // Max acceleration (m/s^2)
-        this.b = 2.0; // Comfortable deceleration (m/s^2)
+        // IDM Parameters, from the type (the car is the old fixed set: 2 m, 1.2 s, 1.5 and 2.0)
+        this.v0 = desiredSpeed(type, edge.speedLimit, 1); // km/h to m/s
+        this.s0 = type.s0; // Minimum gap (m)
+        this.T = type.T; // Safe time headway (s)
+        this.a = type.a; // Max acceleration (m/s^2)
+        this.b = type.b; // Comfortable deceleration (m/s^2)
 
         this.spawnTime = spawnTimeMs;
         this.markedForDespawn = false;

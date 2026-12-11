@@ -26,7 +26,7 @@ export function runFacts(
 
 const UNITS =
     '_s is seconds, _cars is a number of cars, _veh_per_h is cars an hour, _kmh is kilometres an hour, ' +
-    'stops_per_car is stops for each car. Figures cover the time after the warm-up unless the name says "end".';
+    'stops_per_car is stops for each car. Rows ending _by_type give the figure for one kind of vehicle (car, minibus taxi, bus and so on), named in the approach_or_exit column, and only appear when the map has more than cars. Figures cover the time after the warm-up unless the name says "end".';
 
 /** The rows of the figures file: scenario, run, metric, approach_or_exit, value. */
 export function runFigureRows(result: RunResult, scenarioName: string): CsvValue[][] {
@@ -64,6 +64,16 @@ export function runFigureRows(result: RunResult, scenarioName: string): CsvValue
         rows.push(row('cars_served', a.label, a.served));
     }
     for (const e of m.exits) rows.push(row('arriving_veh_per_h', e.name, e.perHour));
+    // By vehicle type (ADV-04): only for a run that had more than cars, so an all-cars file is
+    // exactly what it was. The type's plain name goes in the approach_or_exit column.
+    if (m.byType.some((t) => t.id !== 'car')) {
+        for (const t of m.byType) {
+            rows.push(row('made_by_type_cars', t.label, t.generated));
+            rows.push(row('finished_by_type_cars', t.label, t.completed));
+            rows.push(row('mean_journey_by_type_s', t.label, t.meanTravelTime));
+            rows.push(row('mean_delay_by_type_s', t.label, t.meanDelay));
+        }
+    }
     return rows;
 }
 
