@@ -78,7 +78,14 @@ The `exit-full` rule and the `red` check on later roads are unchanged, applied t
 
 ### 5.3 Merging where lanes drop
 
-Where two or more lanes of a road lead into one lane of the next road (`nOut < nIn`), their front vehicles would otherwise both follow the same last vehicle and arrive together. The **zip rule**: the front vehicle of such a lane also looks at the vehicles in the other lanes of its road that lead into the same lane of the same next road, and takes as leader the nearest one that is ahead of it (larger `progress`; equal `progress` goes to the lower lane, so the order is total and two vehicles never wait for each other). The gap is measured as if they were in one lane. So the merging lanes leave one by one in order of position, which is what a zip merge is. Two vehicles exactly side by side resolve with one braking hard for a moment (IDM's emergency cap, 9 m/s squared); ADV-02 replaces this with real lane changes before the drop. On a one-lane road there are no other lanes, so the rule never runs.
+Where two or more lanes of a road lead into one lane of the next road (`nOut < nIn`), their front vehicles would otherwise both follow the same last vehicle and arrive together. The **zip rule** (`zipLeader` in `following.ts`): every vehicle in such a lane, within `lookAhead` of the line, also looks at the vehicles in the other lanes of its road that lead into the same lane of the same next road, and follows the nearest one that is ahead of it if that is closer than its own leader (larger `progress`; equal `progress` goes to the lower lane, so the order is total and two vehicles never wait for each other). The gap is measured as if they were in one lane. So the merging lanes leave one by one in order of position, which is what a zip merge is.
+
+Two refinements, found while building it:
+
+- **Every vehicle, not only the front one.** With the front vehicle alone, vehicles arriving in lane 0 never saw the front vehicle of lane 1 waiting beside them, so lane 1 was pushed back by each of them and starved. With every vehicle zipping, a queue at a drop forms staggered, one lane's spacing apart in zip order.
+- **A merge zone.** The other lane's gap counts in full only within `DEFAULT_PARAMS.lanes.zipZone` (30 m, unsourced) of the line; further back it is taken as longer by the extra distance. Without it, two vehicles side by side 150 m out would have one brake at the emergency cap. With it, the follower falls in behind gently over the approach. This is a physics value, so it is in `DEFAULT_PARAMS` and the provenance physics hash changes once with this task (no result on a one-lane map does).
+
+Measured: two queued lanes dropping to one after a light carry 22 vehicles in 60 s of green against 28 for a single lane, because the two queues start side by side; ADV-02 replaces the rule with real lane changes before the drop and ADV-03 with lanes that end. On a one-lane road there are no other lanes, so the rule never runs.
 
 ### 5.4 Signals and banned turns
 
@@ -107,7 +114,7 @@ IDM, the start-up reaction, the amber decision, the turn and curve speeds and th
 
 `MAP_FILE_VERSION` becomes **10**. `toJSON` writes `laneCount` only on a road with more than one lane, so a one-lane map's file is unchanged apart from the version. `fromJSON` reads a whole number from 1 to 4; a number outside that is clamped with a warning, anything else is dropped with a warning (the road gets one lane). Files of version 9 and older have no `laneCount` and load as one lane everywhere, **including imported maps that carry OSM `lanes`**. A split road (`splitEdge`, OSM-07's merge) keeps the lane count on both halves (`copyOsmFields` copies it). `pairEdges` does not copy it: each direction has its own count.
 
-The provenance (EXP-08) hashes the saved map, so the lane counts are in the map hash with no extra work. No physics value is added to `DEFAULT_PARAMS`, so the physics hash does not change.
+The provenance (EXP-08) hashes the saved map, so the lane counts are in the map hash with no extra work. The zip zone (section 5.3) is in `DEFAULT_PARAMS`, so the physics hash changes once; the figures of a one-lane map do not.
 
 ### 8.2 OpenStreetMap import
 
@@ -145,8 +152,8 @@ Design-driven, in `tests/sim/lanes.test.ts` and next to the code they cover:
 2. Per-lane leader search never returns a vehicle in another lane (and a stopped vehicle in lane 0 does not block lane 1).
 3. The lane offset is to the left of the heading on a north-heading road (lane 0 furthest left), for two-way and one-way roads.
 4. Lane connections: clamp on a drop, the choice on a gain, the zip order on a drop.
-5. A two-lane approach to a light discharges about twice the one-lane rate (within 25%), with the saturation flow source in a comment (SARTSM and HCM, as CORE-13's tests).
-6. Free flow: a two-lane road carries about twice the flow of one lane.
+5. A two-lane approach to a light discharges about twice the one-lane rate (within 25%), with the saturation flow source in a comment (SARTSM and HCM, as CORE-13's tests). Measured: 28 vehicles in 60 s for one lane, 56 for two, 84 for three.
+6. Free flow: a two-lane road carries about twice the flow of one lane. Measured: 1,773 and 3,528 veh/h.
 7. Save and load of lane counts, bad values, and a version 9 file with OSM `lanes` loading as one lane.
 8. Import of `lanes`, `lanes:forward` and `lanes:backward` into `laneCount`, capped at 4; the Kenilworth fixture still imports.
 9. Scenarios: a lane override is diffed, applied, listed, sanitised and dropped with a closed road.
