@@ -64,11 +64,11 @@ describe('front matter', () => {
 describe('banners from status', () => {
     const base = { title: 'T', applies_to: '0.5', needs: [] as string[] };
 
-    it('says a planned page is a plan', () => {
+    it('says a planned page is not written yet', () => {
         const banners = bannersFor('05-x.md', { ...base, status: 'planned' }, '0.5.0');
         expect(banners[0]).toMatchObject({ kind: 'planned' });
         expect(banners[0]!.html).toContain(
-            'This page is a plan. The simulator cannot do this yet.'
+            'This page is not written yet. The outline shows what it will cover.'
         );
     });
 
@@ -81,21 +81,13 @@ describe('banners from status', () => {
         expect(banner!.html).toContain('say which update they wait for');
     });
 
-    it('lists the tasks a page waits for, but only when it is not ready', () => {
-        const planned = bannersFor(
+    it('never shows task ids to readers', () => {
+        const banners = bannersFor(
             '05-x.md',
             { ...base, status: 'planned', needs: ['EXP-06'] },
             '0.5.0'
         );
-        expect(
-            planned.some((b) => b.kind === 'needs' && b.html.includes('<code>EXP-06</code>'))
-        ).toBe(true);
-        const ready = bannersFor(
-            '05-x.md',
-            { ...base, status: 'ready', needs: ['EXP-06'] },
-            '0.5.0'
-        );
-        expect(ready.some((b) => b.kind === 'needs')).toBe(false);
+        expect(banners.map((b) => b.html).join('')).not.toContain('EXP-06');
     });
 
     it('links to What the numbers mean on number pages, not on the page itself or the glossary', () => {

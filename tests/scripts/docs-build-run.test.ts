@@ -40,7 +40,11 @@ describe('buildDocs', () => {
         const run = readFileSync(join(out, '05-run.html'), 'utf8');
         expect(run).toContain('id="step-one"');
         expect(run).toContain('href="index.html#start-here"');
-        expect(run).toContain('This page is a plan.');
+        expect(run).toContain('This page is not written yet.');
+        expect(run).toMatch(/assets\/docs\.css\?v=[0-9a-f]{8}"/);
+        expect(run).toMatch(/data-index="search-index\.json\?v=[0-9a-f]{8}"/);
+        expect(run).not.toContain('&larr;');
+        expect(run).toContain('Previous: Start');
         expect(existsSync(join(out, 'STYLE.html'))).toBe(false);
         expect(JSON.parse(readFileSync(join(out, 'search-index.json'), 'utf8'))).toHaveLength(2);
         // The unknown heading is only a warning.

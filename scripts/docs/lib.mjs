@@ -266,11 +266,10 @@ export function showsNumbers(file, data) {
  */
 export function bannersFor(file, data, appVersion) {
     const banners = [];
-    const needs = Array.isArray(data.needs) ? data.needs.filter((id) => id !== '') : [];
     if (data.status === 'planned') {
         banners.push({
             kind: 'planned',
-            html: '<strong>Planned.</strong> This page is a plan. The simulator cannot do this yet.',
+            html: 'This page is not written yet. The outline shows what it will cover.',
         });
     } else if (data.status === 'partial') {
         banners.push({
@@ -278,12 +277,6 @@ export function bannersFor(file, data, appVersion) {
             html:
                 '<strong>Partly planned.</strong> Part of this page describes features that are not built yet. ' +
                 'Those parts are marked <strong>Planned</strong> and say which update they wait for.',
-        });
-    }
-    if (data.status !== 'ready' && needs.length > 0) {
-        banners.push({
-            kind: 'needs',
-            html: `Waiting for: ${needs.map((id) => `<code>${escapeHtml(id)}</code>`).join(', ')}.`,
         });
     }
     if (

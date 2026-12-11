@@ -229,11 +229,9 @@ a:hover {
 
 .nav-group {
     margin: 1rem 0 0.25rem;
-    color: var(--muted);
-    font-size: 0.8rem;
+    color: var(--accent);
+    font-size: 0.95rem;
     font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
 }
 
 .contents ul {
@@ -263,10 +261,9 @@ a:hover {
 
 .contents li .tag {
     margin-left: 0.4em;
-    font-size: 0.7rem;
+    font-size: 0.8rem;
+    font-weight: 400;
     color: var(--muted);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
 }
 
 main {
@@ -302,14 +299,6 @@ article {
 }
 
 /* Page header and banners --------------------------------------------------------------- */
-
-.kicker {
-    margin: 0;
-    color: var(--muted);
-    font-size: 0.85rem;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-}
 
 h1,
 h2,

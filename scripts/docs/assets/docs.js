@@ -11,7 +11,7 @@
 
     function load() {
         if (index) return Promise.resolve(index);
-        return fetch('search-index.json')
+        return fetch(form.getAttribute('data-index') || 'search-index.json')
             .then(function (r) {
                 return r.json();
             })

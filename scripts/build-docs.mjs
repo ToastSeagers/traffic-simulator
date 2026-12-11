@@ -24,6 +24,7 @@ import {
     watch,
     writeFileSync,
 } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -31,7 +32,6 @@ import { remark } from 'remark';
 import remarkGfm from 'remark-gfm';
 import remarkHtml from 'remark-html';
 import {
-    GROUPS,
     LANDSCAPE_PAGES,
     SlugCounter,
     bannersFor,
@@ -147,24 +147,25 @@ async function renderMarkdown(body, state) {
         .replace(/<\/table>/g, '</table></div>');
 }
 
-function pageHtml({ page, order, index, groups, bodyHtml, appVersion }) {
+function pageHtml({ page, order, index, groups, bodyHtml, appVersion, hashes }) {
     const { data, title, headings } = page;
-    const group = GROUPS.find((g) => g.id === page.group);
     const banners = bannersFor(page.file, data, appVersion)
         .map((b) => `<div class="banner banner-${b.kind}" role="note">${b.html}</div>`)
         .join('\n');
-    const audience =
-        Array.isArray(data.audience) && data.audience.length > 0
-            ? `For: ${data.audience.map(escapeHtml).join(', ')}`
-            : '';
+    const minutes = /^(\d+)/.exec(String(data.time ?? ''));
     const meta = [
-        `Written for version ${escapeHtml(data.applies_to)}`,
-        data.last_verified ? `Last checked ${escapeHtml(formatDate(data.last_verified))}` : '',
-        data.time ? escapeHtml(data.time) : '',
-        audience,
+        `Written for version ${escapeHtml(data.applies_to)}${
+            data.last_verified ? `, last checked ${escapeHtml(formatDate(data.last_verified))}` : ''
+        }.`,
+        minutes ? `A ${minutes[1]} minute read.` : '',
     ]
         .filter(Boolean)
-        .join(' &middot; ');
+        .join(' ');
+    // Task ids mean nothing to readers, so they go in a comment only.
+    const waits =
+        Array.isArray(data.needs) && data.needs.length > 0
+            ? `<!-- waits for: ${data.needs.join(', ').replace(/--/g, '')} -->`
+            : '';
     const nav = groups
         .map(
             (g) =>
@@ -172,7 +173,7 @@ function pageHtml({ page, order, index, groups, bodyHtml, appVersion }) {
                     .map((p) => {
                         const current = p.file === page.file ? ' aria-current="page"' : '';
                         const planned =
-                            p.status === 'planned' ? '<span class="tag">plan</span>' : '';
+                            p.status === 'planned' ? '<span class="tag">outline only</span>' : '';
                         return `<li><a href="${htmlName(p.file)}"${current}>${escapeHtml(p.title)}${planned}</a></li>`;
                     })
                     .join('\n')}\n</ul>`
@@ -191,9 +192,9 @@ function pageHtml({ page, order, index, groups, bodyHtml, appVersion }) {
         prev || next
             ? `<nav class="pager" aria-label="Previous and next page">${
                   prev
-                      ? `<a class="prev" href="${htmlName(prev.file)}" rel="prev">&larr; ${escapeHtml(prev.title)}</a>`
+                      ? `<a class="prev" href="${htmlName(prev.file)}" rel="prev">Previous: ${escapeHtml(prev.title)}</a>`
                       : ''
-              }${next ? `<a class="next" href="${htmlName(next.file)}" rel="next">${escapeHtml(next.title)} &rarr;</a>` : ''}</nav>`
+              }${next ? `<a class="next" href="${htmlName(next.file)}" rel="next">Next: ${escapeHtml(next.title)}</a>` : ''}</nav>`
             : '';
     const print =
         data.print === 'landscape' || (data.print !== 'portrait' && LANDSCAPE_PAGES.has(page.file))
@@ -206,14 +207,14 @@ function pageHtml({ page, order, index, groups, bodyHtml, appVersion }) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark light">
 <title>${escapeHtml(title)} | Traffic Simulator guide</title>
-<link rel="stylesheet" href="assets/docs.css">${print}
-<script src="assets/docs.js" defer></script>
+<link rel="stylesheet" href="assets/docs.css?v=${hashes.css}">${print}
+<script src="assets/docs.js?v=${hashes.js}" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to the page</a>
 <header class="site-header">
 <a class="brand" href="index.html">Traffic Simulator <span>guide</span></a>
-<form class="search" role="search" hidden>
+<form class="search" role="search" data-index="search-index.json?v=${hashes.index}" hidden>
 <label for="guide-search" class="visually-hidden">Search the guide</label>
 <input id="guide-search" type="search" placeholder="Search the guide" autocomplete="off" aria-controls="guide-results">
 <ul id="guide-results" class="search-results" hidden></ul>
@@ -230,9 +231,9 @@ ${nav}
 <main id="main" tabindex="-1">
 <article>
 <header>
-<p class="kicker">${escapeHtml(group ? group.title : '')}</p>
 <h1>${escapeHtml(title)}</h1>
 <p class="meta">${meta}</p>
+${waits}
 ${banners}
 </header>
 ${onPage}
@@ -305,6 +306,14 @@ export async function buildDocs({ srcDir = SRC_DIR, outDir = OUT_DIR } = {}) {
     rmSync(outDir, { recursive: true, force: true });
     mkdirSync(join(outDir, 'assets'), { recursive: true });
     const groups = groupPages(pages);
+    // A short content hash in each asset URL, so a changed file is never served from a stale cache.
+    const searchIndex = JSON.stringify(buildSearchIndex(pages));
+    const hashOf = (content) => createHash('sha256').update(content).digest('hex').slice(0, 8);
+    const hashes = {
+        css: hashOf(readFileSync(join(ASSETS_DIR, 'docs.css'))),
+        js: hashOf(readFileSync(join(ASSETS_DIR, 'docs.js'))),
+        index: hashOf(searchIndex),
+    };
     for (let i = 0; i < pages.length; i++) {
         const page = pages[i];
         const html = pageHtml({
@@ -314,12 +323,13 @@ export async function buildDocs({ srcDir = SRC_DIR, outDir = OUT_DIR } = {}) {
             groups,
             bodyHtml: page.bodyHtml,
             appVersion,
+            hashes,
         });
         writeFileSync(join(outDir, htmlName(page.file)), html);
     }
     for (const name of ['docs.css', 'docs.js'])
         cpSync(join(ASSETS_DIR, name), join(outDir, 'assets', name));
-    writeFileSync(join(outDir, 'search-index.json'), JSON.stringify(buildSearchIndex(pages)));
+    writeFileSync(join(outDir, 'search-index.json'), searchIndex);
     for (const folder of ['img', 'examples']) {
         if (existsSync(join(srcDir, folder)))
             cpSync(join(srcDir, folder), join(outDir, folder), { recursive: true });
