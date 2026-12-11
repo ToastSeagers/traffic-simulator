@@ -329,6 +329,10 @@
  ],
  "UX-14": [
   "done",
-  "Merged (task/UX-14-leave-warning). Decided 12 Dec 2026 (docs/decisions.md): warn only when work would really be lost. The browser asks before leaving only if the map has changes since the last export, import, example or Start fresh AND autosave is not working; an \"Unsaved changes\" marker shows by Export Map in that case. Browser: with autosave working no marker and no prompt after an edit; with autosave broken (storage throwing) marker and prompt; after Export both cleared; next edit brings them back."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/70. Decided 12 Dec 2026 (docs/decisions.md): warn only when work would really be lost. The browser asks before leaving only if the map has changes since the last export, import, example or Start fresh AND autosave is not working; an \"Unsaved changes\" marker shows by Export Map in that case. Browser: with autosave working no marker and no prompt after an edit; with autosave broken (storage throwing) marker and prompt; after Export both cleared; next edit brings them back."
+ ],
+ "BUG-16": [
+  "done",
+  "Merged (task/BUG-16-kenilworth-demand). Added 12 Dec 2026 from docs/decisions.md. The featured Kenilworth example is a one-light T-junction whose trips asked for 7,200 veh/h against greens of 5 and 10 s in a 25 s cycle (Y 3.0, waiting to enter grew by about 500 every 5 minutes). Trips scaled evenly to 10% (Y 0.30): seeds 1 to 8 run without gridlock, mean delay 19 to 25 s, longest queue 5 to 14. The greens stay because the regression test ties the file to the golden map. Its description no longer claims several lights; help points to the OpenStreetMap import for the real network."
  ]
 }
