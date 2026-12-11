@@ -21,6 +21,13 @@
     "featured": true
   },
   {
+    "file": "corridor.json",
+    "title": "Corridor with three lights",
+    "description": "A main road with three traffic lights 300 m apart, each crossed by a side road. Traffic runs both ways on the main road.",
+    "teaches": "How lights that share a cycle and start at the right moments make a green wave. Make a group under Green waves and press Suggest offsets.",
+    "featured": false
+  },
+  {
     "file": "loop.json",
     "title": "Loop (not yet a roundabout)",
     "description": "Four one-way roads in a ring with a spawn and exit point on each arm. Cars joining the ring give way to cars already on it, but it has no roundabout rules of its own, so treat it as a loop and not a real roundabout.",

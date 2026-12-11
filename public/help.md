@@ -116,6 +116,28 @@ When you set a Node's type to **Traffic Light**, the simulator groups the incomi
 7. A movement that is in no phase never gets green, and cars that need it wait forever. A road you draw into a junction that already has your own plan has no green until you add its movements. The panel warns about both, and about two movements in one phase that cross each other with nobody giving way (cars would drive through each other). **Use automatic plan** throws your plan away.
 8. Your changes save as soon as you leave a box or press a button. There is no Update button. If you type a number that is too big or too small, it is moved to the nearest allowed value and a message says so. Plans are saved in the map file and, inside a scenario, belong to that scenario only, so you can compare a plan with and without an arrow.
 
+### Lights that react to traffic (actuated)
+
+Under **How this light runs**, choose **Actuated (detectors)** instead of **Fixed time**. The light then watches the road with detectors, like the loops cut into a real road: one at the stop line and one further back (set under **Detectors**, by default 2 m and 40 m back, in every lane). Each phase has:
+
+- **Minimum green:** always served, even if nobody is there.
+- **Extension:** the green ends once no car has crossed a detector for this many seconds, but only if cars are waiting on another road (a "gap out").
+- **Maximum green:** the longest the green runs once another road is waiting (a "max out").
+- **Recall:** **None** skips the phase when nobody is waiting. **Minimum** always brings it round, for at least its minimum. **Maximum** always brings it round and runs it to its maximum.
+
+A road nobody is waiting on is skipped, and with nobody waiting anywhere the green stays where it is. Amber and all red work as before. An actuated light ignores the start offset and does not keep a group's cycle. Switching back to **Fixed time** brings back the greens you had.
+
+### Green waves: lights that work together
+
+The **Green waves** box in the panel (near Signal timings) sets up lights along one road so that a bunch of cars leaving one light meets green at the next.
+
+1. Pick where the road **starts** and **ends** and press **Make a group along this route**. The traffic lights on the shortest route between them join the group. They now share one **cycle** and all start together. The box shows Webster's cycle for the busiest light as a hint only: it ignores the other lights, so use it as a starting point.
+2. Press **Suggest offsets** for the direction you care about. Each light starts its main-road green later than the one before by the travel time between them (distance over the speed limit, repeated every cycle). The box says how wide the **green band** is, in seconds. If the cars in your map drive slower than the limit, lower **Speed (% of limit)** a little and try again. You can also type a start time for any light, or pick which of its phases runs along the road.
+3. **Time-space diagram** draws the road down the side and time along the bottom. Each light is a bar of green, amber and red, and each car is a line: a line that runs straight through the green bars is a car that did not have to stop, and a flat bit is a car waiting. Dashed lines show where a car that left the first light as its green began would be at the speed limit.
+4. To see whether it helped, make a scenario with the offsets you want to test and use **Compare scenarios**: **Stops per car** is one of the measures.
+
+Changes save as soon as you make them and are one step for Undo. A group is saved in the map file. In a scenario the lights' plans are saved with the scenario but the group itself is not, so make and delete groups on the Base map. The same offsets give traffic going the other way whatever band they happen to leave, so a wave for one direction can be poor for the other.
+
 *Visual Indicator:* In simulation mode, the intersection node will display coloured wedges pointing towards each incoming road, indicating whether that specific approach currently has a green, amber, or red light.
 
 ---
@@ -234,11 +256,12 @@ The roads are fetched from the OpenStreetMap **Overpass** service, which is free
 - OpenStreetMap may be wrong or out of date. Check the speed limits and one-way streets that matter to your results, and fix mistakes on openstreetmap.org so everyone benefits.
 
 ### Example maps
-The **Example maps** list under Export and Import has five maps to open and try. Pick one and press **Load**; the map moves to it and a line says what it is good for. Loading is one step, so **Undo** brings your old map back.
+The **Example maps** list under Export and Import has six maps to open and try. Pick one and press **Load**; the map moves to it and a line says what it is good for. Loading is one step, so **Undo** brings your old map back.
 
 - **Kenilworth, Murray Road:** the real roads and lights around Murray Road in Cape Town.
 - **One crossing with a light:** a four-way crossing with one light and a spawn and exit point on each arm.
 - **T-junction with a light:** a main road, a side road and a light, to see how long the side road waits.
+- **Corridor with three lights:** a main road with three lights 300 m apart, each crossed by a side road, for trying green waves (see Green waves below).
 - **Loop** and **Merge:** a ring of one-way roads and two roads becoming one. Cars on a side road give way to the main road, and at the merge the car from the minor road waits for a gap, but there are no roundabout rules yet, so the loop is not a real roundabout.
 
 The **Welcome** button (next to Shortcuts) shows the welcome again. It opens by itself only on your first visit to this browser.

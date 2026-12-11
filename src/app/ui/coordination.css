@@ -1,0 +1,162 @@
+/* The Green waves box and the time-space diagram (ADV-06). Colours come from index.css variables. */
+
+.coordination-body {
+    display: grid;
+    gap: 8px;
+}
+
+.coordination-body label {
+    display: block;
+    margin-bottom: 2px;
+    font-size: 0.8rem;
+    color: #ccc;
+}
+
+.coordination-body select,
+.coordination-body input[type='text'],
+.coordination-body input[type='number'] {
+    width: 100%;
+}
+
+.coordination-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.coordination-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.coordination-actions button {
+    min-width: 0;
+}
+
+.coordination-note {
+    margin: 0;
+    font-size: 0.8rem;
+    line-height: 1.45;
+    color: #ccc;
+}
+
+.coordination-result {
+    margin: 0;
+    padding: 6px 8px;
+    border-left: 3px solid var(--accent-colour);
+    font-size: 0.85rem;
+    line-height: 1.45;
+}
+
+.coordination-problems {
+    margin: 0;
+    padding: 6px 8px 6px 24px;
+    border-left: 3px solid var(--warn-colour);
+    font-size: 0.8rem;
+    line-height: 1.45;
+}
+
+.coordination-members {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8rem;
+}
+
+.coordination-members th {
+    padding: 2px 4px 4px 0;
+    text-align: left;
+    font-weight: 600;
+    color: #ccc;
+}
+
+.coordination-members td {
+    padding: 2px 4px 2px 0;
+    vertical-align: middle;
+}
+
+.coordination-members input[type='number'] {
+    width: 4.5rem;
+}
+
+/* The diagram */
+
+.timespace-dialog {
+    max-width: 1100px;
+}
+
+.timespace-summary {
+    margin: 0 0 10px;
+    font-size: 0.9rem;
+    line-height: 1.5;
+}
+
+.timespace-canvas {
+    display: block;
+    width: 100%;
+    height: 480px;
+    border: 1px solid var(--border-colour);
+    border-radius: 4px;
+    background: var(--panel-bg);
+}
+
+.timespace-key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    margin: 10px 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.8rem;
+}
+
+.timespace-key li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.key-swatch {
+    display: inline-block;
+    width: 18px;
+    height: 8px;
+    border-radius: 2px;
+}
+
+.key-swatch.is-green {
+    background: var(--accent-colour);
+}
+
+.key-swatch.is-amber {
+    background: var(--warn-colour);
+}
+
+.key-swatch.is-red {
+    background: var(--danger-fill);
+}
+
+.key-swatch.is-car {
+    height: 2px;
+    background: var(--chart-1);
+}
+
+.key-swatch.is-wave {
+    height: 0;
+    border-top: 2px dashed var(--accent-colour);
+    border-radius: 0;
+}
+
+@media (max-width: 700px) {
+    .coordination-pair {
+        grid-template-columns: 1fr;
+    }
+
+    .timespace-canvas {
+        height: 360px;
+    }
+}
+
+/* Actuated settings in the light's own panel */
+.plan-mode select {
+    width: 100%;
+}

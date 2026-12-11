@@ -1,0 +1,551 @@
+{
+  "version": 6,
+  "nodes": [
+    {
+      "id": "node_0",
+      "lat": -34.0012,
+      "lng": 18.469949,
+      "name": "Main road west",
+      "type": "inflow_outflow",
+      "phaseTimings": {}
+    },
+    {
+      "id": "node_1",
+      "lat": -34.0012,
+      "lng": 18.486203,
+      "name": "Main road east",
+      "type": "inflow_outflow",
+      "phaseTimings": {}
+    },
+    {
+      "id": "node_2",
+      "lat": -34.0012,
+      "lng": 18.474825,
+      "name": "Light 1",
+      "type": "traffic_light",
+      "phaseTimings": {}
+    },
+    {
+      "id": "node_3",
+      "lat": -34.0012,
+      "lng": 18.478076,
+      "name": "Light 2",
+      "type": "traffic_light",
+      "phaseTimings": {}
+    },
+    {
+      "id": "node_4",
+      "lat": -34.0012,
+      "lng": 18.481327,
+      "name": "Light 3",
+      "type": "traffic_light",
+      "phaseTimings": {}
+    },
+    {
+      "id": "node_5",
+      "lat": -34.002547,
+      "lng": 18.474825,
+      "name": "Side road 1 south",
+      "type": "inflow_outflow",
+      "phaseTimings": {}
+    },
+    {
+      "id": "node_6",
+      "lat": -33.999853,
+      "lng": 18.474825,
+      "name": "Side road 1 north",
+      "type": "inflow_outflow",
+      "phaseTimings": {}
+    },
+    {
+      "id": "node_7",
+      "lat": -34.002547,
+      "lng": 18.478076,
+      "name": "Side road 2 south",
+      "type": "inflow_outflow",
+      "phaseTimings": {}
+    },
+    {
+      "id": "node_8",
+      "lat": -33.999853,
+      "lng": 18.478076,
+      "name": "Side road 2 north",
+      "type": "inflow_outflow",
+      "phaseTimings": {}
+    },
+    {
+      "id": "node_9",
+      "lat": -34.002547,
+      "lng": 18.481327,
+      "name": "Side road 3 south",
+      "type": "inflow_outflow",
+      "phaseTimings": {}
+    },
+    {
+      "id": "node_10",
+      "lat": -33.999853,
+      "lng": 18.481327,
+      "name": "Side road 3 north",
+      "type": "inflow_outflow",
+      "phaseTimings": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge_0",
+      "startNodeId": "node_0",
+      "endNodeId": "node_2",
+      "speedLimit": 50,
+      "controlPoints": [],
+      "pairedEdgeId": "edge_1"
+    },
+    {
+      "id": "edge_1",
+      "startNodeId": "node_2",
+      "endNodeId": "node_0",
+      "speedLimit": 50,
+      "controlPoints": [],
+      "pairedEdgeId": "edge_0"
+    },
+    {
+      "id": "edge_2",
+      "startNodeId": "node_2",
+      "endNodeId": "node_3",
+      "speedLimit": 50,
+      "controlPoints": [],
+      "pairedEdgeId": "edge_3"
+    },
+    {
+      "id": "edge_3",
+      "startNodeId": "node_3",
+      "endNodeId": "node_2",
+      "speedLimit": 50,
+      "controlPoints": [],
+      "pairedEdgeId": "edge_2"
+    },
+    {
+      "id": "edge_4",
+      "startNodeId": "node_3",
+      "endNodeId": "node_4",
+      "speedLimit": 50,
+      "controlPoints": [],
+      "pairedEdgeId": "edge_5"
+    },
+    {
+      "id": "edge_5",
+      "startNodeId": "node_4",
+      "endNodeId": "node_3",
+      "speedLimit": 50,
+      "controlPoints": [],
+      "pairedEdgeId": "edge_4"
+    },
+    {
+      "id": "edge_6",
+      "startNodeId": "node_4",
+      "endNodeId": "node_1",
+      "speedLimit": 50,
+      "controlPoints": [],
+      "pairedEdgeId": "edge_7"
+    },
+    {
+      "id": "edge_7",
+      "startNodeId": "node_1",
+      "endNodeId": "node_4",
+      "speedLimit": 50,
+      "controlPoints": [],
+      "pairedEdgeId": "edge_6"
+    },
+    {
+      "id": "edge_8",
+      "startNodeId": "node_5",
+      "endNodeId": "node_2",
+      "speedLimit": 50,
+      "controlPoints": [],
+      "pairedEdgeId": "edge_9"
+    },
+    {
+      "id": "edge_9",
+      "startNodeId": "node_2",
+      "endNodeId": "node_5",
+      "speedLimit": 50,
+      "controlPoints": [],
+      "pairedEdgeId": "edge_8"
+    },
+    {
+      "id": "edge_10",
+      "startNodeId": "node_2",
+      "endNodeId": "node_6",
+      "speedLimit": 50,
+      "controlPoints": [],
+      "pairedEdgeId": "edge_11"
+    },
+    {
+      "id": "edge_11",
+      "startNodeId": "node_6",
+      "endNodeId": "node_2",
+      "speedLimit": 50,
+      "controlPoints": [],
+      "pairedEdgeId": "edge_10"
+    },
+    {
+      "id": "edge_12",
+      "startNodeId": "node_7",
+      "endNodeId": "node_3",
+      "speedLimit": 50,
+      "controlPoints": [],
+      "pairedEdgeId": "edge_13"
+    },
+    {
+      "id": "edge_13",
+      "startNodeId": "node_3",
+      "endNodeId": "node_7",
+      "speedLimit": 50,
+      "controlPoints": [],
+      "pairedEdgeId": "edge_12"
+    },
+    {
+      "id": "edge_14",
+      "startNodeId": "node_3",
+      "endNodeId": "node_8",
+      "speedLimit": 50,
+      "controlPoints": [],
+      "pairedEdgeId": "edge_15"
+    },
+    {
+      "id": "edge_15",
+      "startNodeId": "node_8",
+      "endNodeId": "node_3",
+      "speedLimit": 50,
+      "controlPoints": [],
+      "pairedEdgeId": "edge_14"
+    },
+    {
+      "id": "edge_16",
+      "startNodeId": "node_9",
+      "endNodeId": "node_4",
+      "speedLimit": 50,
+      "controlPoints": [],
+      "pairedEdgeId": "edge_17"
+    },
+    {
+      "id": "edge_17",
+      "startNodeId": "node_4",
+      "endNodeId": "node_9",
+      "speedLimit": 50,
+      "controlPoints": [],
+      "pairedEdgeId": "edge_16"
+    },
+    {
+      "id": "edge_18",
+      "startNodeId": "node_4",
+      "endNodeId": "node_10",
+      "speedLimit": 50,
+      "controlPoints": [],
+      "pairedEdgeId": "edge_19"
+    },
+    {
+      "id": "edge_19",
+      "startNodeId": "node_10",
+      "endNodeId": "node_4",
+      "speedLimit": 50,
+      "controlPoints": [],
+      "pairedEdgeId": "edge_18"
+    }
+  ],
+  "nodeCounter": 11,
+  "edgeCounter": 20,
+  "run": {
+    "seed": 1
+  },
+  "demand": [
+    {
+      "from": "node_0",
+      "to": "node_1",
+      "vehPerHour": 77.14285714285714
+    },
+    {
+      "from": "node_0",
+      "to": "node_5",
+      "vehPerHour": 77.14285714285714
+    },
+    {
+      "from": "node_0",
+      "to": "node_6",
+      "vehPerHour": 77.14285714285714
+    },
+    {
+      "from": "node_0",
+      "to": "node_7",
+      "vehPerHour": 77.14285714285714
+    },
+    {
+      "from": "node_0",
+      "to": "node_8",
+      "vehPerHour": 77.14285714285714
+    },
+    {
+      "from": "node_0",
+      "to": "node_9",
+      "vehPerHour": 77.14285714285714
+    },
+    {
+      "from": "node_0",
+      "to": "node_10",
+      "vehPerHour": 77.14285714285714
+    },
+    {
+      "from": "node_1",
+      "to": "node_0",
+      "vehPerHour": 77.14285714285714
+    },
+    {
+      "from": "node_1",
+      "to": "node_5",
+      "vehPerHour": 77.14285714285714
+    },
+    {
+      "from": "node_1",
+      "to": "node_6",
+      "vehPerHour": 77.14285714285714
+    },
+    {
+      "from": "node_1",
+      "to": "node_7",
+      "vehPerHour": 77.14285714285714
+    },
+    {
+      "from": "node_1",
+      "to": "node_8",
+      "vehPerHour": 77.14285714285714
+    },
+    {
+      "from": "node_1",
+      "to": "node_9",
+      "vehPerHour": 77.14285714285714
+    },
+    {
+      "from": "node_1",
+      "to": "node_10",
+      "vehPerHour": 77.14285714285714
+    },
+    {
+      "from": "node_5",
+      "to": "node_0",
+      "vehPerHour": 12.857142857142858
+    },
+    {
+      "from": "node_5",
+      "to": "node_1",
+      "vehPerHour": 12.857142857142858
+    },
+    {
+      "from": "node_5",
+      "to": "node_6",
+      "vehPerHour": 12.857142857142858
+    },
+    {
+      "from": "node_5",
+      "to": "node_7",
+      "vehPerHour": 12.857142857142858
+    },
+    {
+      "from": "node_5",
+      "to": "node_8",
+      "vehPerHour": 12.857142857142858
+    },
+    {
+      "from": "node_5",
+      "to": "node_9",
+      "vehPerHour": 12.857142857142858
+    },
+    {
+      "from": "node_5",
+      "to": "node_10",
+      "vehPerHour": 12.857142857142858
+    },
+    {
+      "from": "node_6",
+      "to": "node_0",
+      "vehPerHour": 12.857142857142858
+    },
+    {
+      "from": "node_6",
+      "to": "node_1",
+      "vehPerHour": 12.857142857142858
+    },
+    {
+      "from": "node_6",
+      "to": "node_5",
+      "vehPerHour": 12.857142857142858
+    },
+    {
+      "from": "node_6",
+      "to": "node_7",
+      "vehPerHour": 12.857142857142858
+    },
+    {
+      "from": "node_6",
+      "to": "node_8",
+      "vehPerHour": 12.857142857142858
+    },
+    {
+      "from": "node_6",
+      "to": "node_9",
+      "vehPerHour": 12.857142857142858
+    },
+    {
+      "from": "node_6",
+      "to": "node_10",
+      "vehPerHour": 12.857142857142858
+    },
+    {
+      "from": "node_7",
+      "to": "node_0",
+      "vehPerHour": 12.857142857142858
+    },
+    {
+      "from": "node_7",
+      "to": "node_1",
+      "vehPerHour": 12.857142857142858
+    },
+    {
+      "from": "node_7",
+      "to": "node_5",
+      "vehPerHour": 12.857142857142858
+    },
+    {
+      "from": "node_7",
+      "to": "node_6",
+      "vehPerHour": 12.857142857142858
+    },
+    {
+      "from": "node_7",
+      "to": "node_8",
+      "vehPerHour": 12.857142857142858
+    },
+    {
+      "from": "node_7",
+      "to": "node_9",
+      "vehPerHour": 12.857142857142858
+    },
+    {
+      "from": "node_7",
+      "to": "node_10",
+      "vehPerHour": 12.857142857142858
+    },
+    {
+      "from": "node_8",
+      "to": "node_0",
+      "vehPerHour": 12.857142857142858
+    },
+    {
+      "from": "node_8",
+      "to": "node_1",
+      "vehPerHour": 12.857142857142858
+    },
+    {
+      "from": "node_8",
+      "to": "node_5",
+      "vehPerHour": 12.857142857142858
+    },
+    {
+      "from": "node_8",
+      "to": "node_6",
+      "vehPerHour": 12.857142857142858
+    },
+    {
+      "from": "node_8",
+      "to": "node_7",
+      "vehPerHour": 12.857142857142858
+    },
+    {
+      "from": "node_8",
+      "to": "node_9",
+      "vehPerHour": 12.857142857142858
+    },
+    {
+      "from": "node_8",
+      "to": "node_10",
+      "vehPerHour": 12.857142857142858
+    },
+    {
+      "from": "node_9",
+      "to": "node_0",
+      "vehPerHour": 12.857142857142858
+    },
+    {
+      "from": "node_9",
+      "to": "node_1",
+      "vehPerHour": 12.857142857142858
+    },
+    {
+      "from": "node_9",
+      "to": "node_5",
+      "vehPerHour": 12.857142857142858
+    },
+    {
+      "from": "node_9",
+      "to": "node_6",
+      "vehPerHour": 12.857142857142858
+    },
+    {
+      "from": "node_9",
+      "to": "node_7",
+      "vehPerHour": 12.857142857142858
+    },
+    {
+      "from": "node_9",
+      "to": "node_8",
+      "vehPerHour": 12.857142857142858
+    },
+    {
+      "from": "node_9",
+      "to": "node_10",
+      "vehPerHour": 12.857142857142858
+    },
+    {
+      "from": "node_10",
+      "to": "node_0",
+      "vehPerHour": 12.857142857142858
+    },
+    {
+      "from": "node_10",
+      "to": "node_1",
+      "vehPerHour": 12.857142857142858
+    },
+    {
+      "from": "node_10",
+      "to": "node_5",
+      "vehPerHour": 12.857142857142858
+    },
+    {
+      "from": "node_10",
+      "to": "node_6",
+      "vehPerHour": 12.857142857142858
+    },
+    {
+      "from": "node_10",
+      "to": "node_7",
+      "vehPerHour": 12.857142857142858
+    },
+    {
+      "from": "node_10",
+      "to": "node_8",
+      "vehPerHour": 12.857142857142858
+    },
+    {
+      "from": "node_10",
+      "to": "node_9",
+      "vehPerHour": 12.857142857142858
+    }
+  ],
+  "view": {
+    "lat": -34.0012,
+    "lng": 18.4732,
+    "zoom": 17
+  },
+  "meta": {
+    "title": "Corridor with three lights",
+    "description": "A main road with three traffic lights 300 m apart, each crossed by a side road. Traffic runs both ways on the main road."
+  }
+}

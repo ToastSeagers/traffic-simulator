@@ -204,7 +204,7 @@ describe('coordinated: suggested offsets', () => {
         applyGroup(graph, group);
         const wave = meanStops(graph);
         // Five seeds, 15 minutes each, 600 veh/h each way on the main road. With the offsets at
-        // zero the mean is about 2.4 stops a vehicle, and about 1.7 with the suggested offsets.
+        // zero the mean is about 2.4 stops a vehicle, and about 1.8 with the suggested offsets.
         expect(zero).toBeGreaterThan(1.8);
         expect(wave).toBeLessThan(zero * 0.85);
     });

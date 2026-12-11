@@ -8,6 +8,7 @@ import { ScenarioPanel } from './ui/scenarioPanel';
 import { FastRunPanel } from './ui/fastRun';
 import { ComparePanel } from './ui/comparePanel';
 import { OptimisePanel } from './ui/optimisePanel';
+import { CoordinationPanel } from './ui/coordinationPanel';
 import { ImportRoadsPanel } from './ui/importRoads';
 import { describeWarnings, exportMap, importMap } from './io/mapFile';
 import type { MapManager } from './map';
@@ -107,6 +108,7 @@ export class UIManager {
         new FastRunPanel(this.scenarios, graph);
         new ComparePanel(this.scenarios, graph);
         new OptimisePanel(this.scenarios, graph, (message) => this.afterScenarioSwitch(message));
+        new CoordinationPanel(this.scenarios, graph, this.renderer);
         new MapNameField();
         new ImportRoadsPanel({
             getBounds: () => mapManager.getVisibleBounds(),

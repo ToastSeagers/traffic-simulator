@@ -204,7 +204,32 @@ function merge() {
     });
 }
 
+/** A main road with three lights 300 m apart, each crossed by a side road: for green waves (ADV-06). */
+function corridor() {
+    const m = new MapBuilder();
+    const west = m.node('Main road west', -300, 0, 'inflow_outflow', 9);
+    const east = m.node('Main road east', 1200, 0, 'inflow_outflow', 9);
+    const lights = [0, 300, 600].map((x, i) =>
+        m.node(`Light ${i + 1}`, x + 150, 0, 'traffic_light')
+    );
+    const chain = [west, ...lights, east];
+    for (let i = 0; i + 1 < chain.length; i++) m.twoWay(chain[i], chain[i + 1], 50);
+    lights.forEach((light, i) => {
+        const x = 150 + i * 300;
+        const south = m.node(`Side road ${i + 1} south`, x, -150, 'inflow_outflow', 1.5);
+        const north = m.node(`Side road ${i + 1} north`, x, 150, 'inflow_outflow', 1.5);
+        m.twoWay(south, light, 50);
+        m.twoWay(light, north, 50);
+    });
+    return m.toFile({
+        title: 'Corridor with three lights',
+        description:
+            'A main road with three traffic lights 300 m apart, each crossed by a side road. Traffic runs both ways on the main road.',
+    });
+}
+
 const maps = {
+    corridor: corridor(),
     'single-light': singleLight(),
     't-junction': tJunction(),
     loop: loop(),
@@ -240,6 +265,14 @@ const index = [
         teaches:
             'How the side road waits while the main road has green, and what that does to journey times.',
         featured: true,
+    },
+    {
+        file: 'corridor.json',
+        title: maps.corridor.meta.title,
+        description: maps.corridor.meta.description,
+        teaches:
+            'How lights that share a cycle and start at the right moments make a green wave. Make a group under Green waves and press Suggest offsets.',
+        featured: false,
     },
     {
         file: 'loop.json',
