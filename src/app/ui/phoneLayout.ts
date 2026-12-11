@@ -11,7 +11,12 @@ export class PhoneLayout {
     /** Called when the lock changes, with the new value. UIManager drops half-made gestures. */
     onLockChange: (locked: boolean) => void = () => {};
 
+    /** Called with the pixels of map the sheet covers (0 off a phone) when it changes. */
+    onSheetChange: (coveredPx: number) => void = () => {};
+
     private readonly app = byId('app');
+    private readonly panel = byId('ui-panel');
+    private coveredNow = 0;
     private readonly toggle = byId<HTMLButtonElement>('btn-sheet-toggle');
     private readonly body = byId('ui-panel-body');
     private readonly gate = byId('edit-gate');
@@ -35,7 +40,14 @@ export class PhoneLayout {
                 window.matchMedia(query).addEventListener('change', () => this.update());
             }
         }
+        // The sheet is a share of the screen height, so turning the phone changes it.
+        window.addEventListener('resize', () => this.update());
         this.update();
+    }
+
+    /** Pixels of the map's bottom the sheet covers: 0 off a phone. */
+    get coveredPx(): number {
+        return this.coveredNow;
     }
 
     /** True while drawing and dragging are switched off. */
@@ -61,6 +73,13 @@ export class PhoneLayout {
         else delete this.app.dataset.sheet;
         this.toggle.setAttribute('aria-expanded', String(!collapsed));
         this.toggle.textContent = sheetToggleLabel(!collapsed);
+
+        // Read after the attributes above, so the height is the one the screen now shows.
+        const covered = phone ? this.panel.offsetHeight : 0;
+        if (covered !== this.coveredNow) {
+            this.coveredNow = covered;
+            this.onSheetChange(covered);
+        }
 
         this.app.classList.toggle('phone-locked', locked);
         this.gate.hidden = !locked;

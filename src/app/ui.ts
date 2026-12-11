@@ -135,6 +135,10 @@ export class UIManager {
         const phone = new PhoneLayout();
         phone.onLockChange = (locked) => this.setLocked(locked);
         this.setLocked(phone.locked);
+        // Views are framed in the part of the map above the sheet. The first call also moves the
+        // starting view there; later ones leave the map where it is.
+        mapManager.setCoveredBottom(phone.coveredPx, true);
+        phone.onSheetChange = (px) => mapManager.setCoveredBottom(px);
         graph.onChange(() => this.updateEmptyState());
         // Imported roads carry OpenStreetMap's licence: show the credit on the map while they are there.
         graph.onChange(() => mapManager.setRoadCredit(graph.sources.length > 0));
