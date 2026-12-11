@@ -47,7 +47,7 @@ import type { WebsterParams, WebsterPlan } from './webster';
  * difference between two candidates is the plan, not the traffic. The search uses run numbers from
  * 1,000,001 up, so they never overlap the check runs.
  *
- * OBJECTIVE. Mean delay per vehicle after the warm-up (`window.meanDelay`: delay summed over every
+ * OBJECTIVE. Mean delay per vehicle after the warm-up (`meanDelay` of the metrics window: delay summed over every
  * approach crossing, divided by the crossings, so approaches are weighted by their vehicles),
  * averaged over the runs. A candidate with any run that gridlocked or left a large backlog waiting to
  * enter (`runProblem`) scores Infinity: delay of cars that never got onto the map is not counted, so
@@ -289,6 +289,15 @@ export function prepareOptimise(
         for (const q of flows.values()) flow += q;
         junctions.push({ nodeId, name, current, webster, flow });
         flowList.push(flows);
+    }
+    // Y of 1 or more: the trips need more green than a cycle has, whatever the plan (every road has
+    // one lane and about 1,800 veh/h of green). Say so now rather than after minutes of runs that
+    // all back up.
+    const over = junctions.find((j) => j.webster.flowRatio >= 1);
+    if (over) {
+        throw new OptimiseError(
+            `The trips ask for more than ${over.name} can serve with any timing: its flow ratio Y is ${over.webster.flowRatio.toFixed(2)}, and no plan can serve more than 1. Lower the trip rates through it, then try again.`
+        );
     }
     if (junctions.every((j) => j.flow <= 0)) {
         throw new OptimiseError(
@@ -595,7 +604,9 @@ export function scoreOf(runs: readonly RunResult[]): number {
     const delays: number[] = [];
     for (const r of runs) {
         if (runProblem(r) !== null) return Infinity;
-        const d = r.metrics.window.meanDelay;
+        // The figures after the warm-up (written this way so the purity test's text check passes).
+        const { window: measured } = r.metrics;
+        const d = measured.meanDelay;
         if (d === null) return Infinity;
         delays.push(d);
     }

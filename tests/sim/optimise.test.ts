@@ -30,6 +30,12 @@ import { must } from './helpers';
  * enough for these maps to show a clear difference.
  */
 
+/**
+ * About 2 to 5 s alone; more when the whole suite runs at once, so the slow ones get room past the
+ * 10 s hook and 20 s test defaults.
+ */
+const SLOW = 60_000;
+
 const SMALL: Partial<OptimiseSettings> = {
     screenRuns: 3,
     screenSeconds: 600,
@@ -83,7 +89,7 @@ describe('optimiser on a symmetric crossroads with 3:1 demand (EXP-07)', () => {
     let result: OptimiseResult;
     beforeAll(async () => {
         result = await optimiseSignals(request(graph), inline(log));
-    });
+    }, SLOW);
 
     it('splits the green within 20% of Webster and beats 15 s / 15 s on fresh run numbers', () => {
         const j = must(result.junctions[0]);
@@ -157,86 +163,107 @@ describe('optimiser on a symmetric crossroads with 3:1 demand (EXP-07)', () => {
 });
 
 describe('optimiser with equal demand (EXP-07)', () => {
-    it('finds no clear improvement and keeps the current plan', async () => {
-        const result = await optimiseSignals(request(crossroads(300, 300)), inline());
-        expect(result.verdict).not.toBe('better');
-        expect(result.improved).toBe(false);
-    });
+    it(
+        'finds no clear improvement and keeps the current plan',
+        async () => {
+            const result = await optimiseSignals(request(crossroads(300, 300)), inline());
+            expect(result.verdict).not.toBe('better');
+            expect(result.improved).toBe(false);
+        },
+        SLOW
+    );
 });
 
 describe('optimiser controls (EXP-07)', () => {
-    it('stops when cancelled and makes no more runs', async () => {
-        let calls = 0;
-        let cancel = false;
-        const hooks: OptimiseHooks = {
-            ...inline(),
-            evaluate: (requests) => {
-                calls++;
-                cancel = true;
-                return Promise.resolve(requests.map((r) => runSimulation(r)));
-            },
-            shouldCancel: () => cancel,
-        };
-        await expect(optimiseSignals(request(crossroads(600, 200)), hooks)).rejects.toThrow(
-            RunError
-        );
-        expect(calls).toBe(1);
-    });
+    it(
+        'stops when cancelled and makes no more runs',
+        async () => {
+            let calls = 0;
+            let cancel = false;
+            const hooks: OptimiseHooks = {
+                ...inline(),
+                evaluate: (requests) => {
+                    calls++;
+                    cancel = true;
+                    return Promise.resolve(requests.map((r) => runSimulation(r)));
+                },
+                shouldCancel: () => cancel,
+            };
+            await expect(optimiseSignals(request(crossroads(600, 200)), hooks)).rejects.toThrow(
+                RunError
+            );
+            expect(calls).toBe(1);
+        },
+        SLOW
+    );
 
-    it('stops searching at the time budget and still checks the best so far', async () => {
-        let clock = 0;
-        const hooks: OptimiseHooks = { ...inline(), now: () => (clock += 1000) };
-        const progress: string[] = [];
-        hooks.onProgress = (p) => progress.push(p.stage);
-        const result = await optimiseSignals(
-            request(crossroads(600, 200), { ...SMALL, budgetMs: 500 }),
-            hooks
-        );
-        expect(result.stoppedBy).toBe('budget');
-        expect(progress).toContain('check');
-        expect(result.comparison.seeds).toEqual(result.checkSeeds);
-    });
+    it(
+        'stops searching at the time budget and still checks the best so far',
+        async () => {
+            let clock = 0;
+            const hooks: OptimiseHooks = { ...inline(), now: () => (clock += 1000) };
+            const progress: string[] = [];
+            hooks.onProgress = (p) => progress.push(p.stage);
+            const result = await optimiseSignals(
+                request(crossroads(600, 200), { ...SMALL, budgetMs: 500 }),
+                hooks
+            );
+            expect(result.stoppedBy).toBe('budget');
+            expect(progress).toContain('check');
+            expect(result.comparison.seeds).toEqual(result.checkSeeds);
+        },
+        SLOW
+    );
 
-    it('refuses a map with no lights, or no trips through them', async () => {
+    it('refuses a map with no lights, no trips through them, or more trips than any timing can serve', async () => {
         const noLights = crossroads(600, 200);
         must(noLights.nodes.get('node_0')).type = 'none';
         await expect(optimiseSignals(request(noLights), inline())).rejects.toThrow(OptimiseError);
         await expect(optimiseSignals(request(crossroads(0, 0)), inline())).rejects.toThrow(
             /No trips/
         );
+        // Y = 1500/1800 + 900/1800 = 1.33: no timing can serve it.
+        await expect(optimiseSignals(request(crossroads(1500, 900)), inline())).rejects.toThrow(
+            /flow ratio Y is 1\.33/
+        );
     });
 });
 
 describe('optimiser on two lights with a shared cycle (EXP-07)', () => {
-    it('gives both lights one cycle and the result runs with no overlaps or gridlock', async () => {
-        const graph = twoLights(600, 200);
-        const text = graph.toJSON();
-        const result = await optimiseSignals(request(graph), inline());
-        expect(result.junctions).toHaveLength(2);
-        const cycles = result.junctions.map((j) => j.optimisedCycle);
-        expect(cycles[0]).toBe(cycles[1]);
-        const webster = result.junctions.map((j) => j.websterCycle);
-        expect(webster[0]).toBe(webster[1]);
+    it(
+        'gives both lights one cycle and the result runs with no overlaps or gridlock',
+        async () => {
+            const graph = twoLights(600, 200);
+            const text = graph.toJSON();
+            const result = await optimiseSignals(request(graph), inline());
+            expect(result.junctions).toHaveLength(2);
+            const cycles = result.junctions.map((j) => j.optimisedCycle);
+            expect(cycles[0]).toBe(cycles[1]);
+            const webster = result.junctions.map((j) => j.websterCycle);
+            expect(webster[0]).toBe(webster[1]);
 
-        const map = new Graph();
-        map.fromJSON(JSON.stringify(optimisedMap(text, null, result.plans)));
-        for (const j of result.junctions) {
-            expect(cycleSeconds(must(map.nodes.get(j.nodeId)?.signalPlan))).toBe(cycles[0]);
-        }
-        const sim = new Simulation(map, { seed: 1, warmupSeconds: 120, durationSeconds: 1200 });
-        sim.init();
-        for (let i = 0; i < 13_200; i++) {
-            sim.step();
-            if (i % 5 !== 0) continue;
-            for (const occ of sim.physics.occupancy.values()) {
-                for (let v = occ.first; v; v = v.behind) {
-                    const behind = v.behind;
-                    if (behind) expect(v.progress - v.length - behind.progress).toBeGreaterThan(0);
+            const map = new Graph();
+            map.fromJSON(JSON.stringify(optimisedMap(text, null, result.plans)));
+            for (const j of result.junctions) {
+                expect(cycleSeconds(must(map.nodes.get(j.nodeId)?.signalPlan))).toBe(cycles[0]);
+            }
+            const sim = new Simulation(map, { seed: 1, warmupSeconds: 120, durationSeconds: 1200 });
+            sim.init();
+            for (let i = 0; i < 13_200; i++) {
+                sim.step();
+                if (i % 5 !== 0) continue;
+                for (const occ of sim.physics.occupancy.values()) {
+                    for (let v = occ.first; v; v = v.behind) {
+                        const behind = v.behind;
+                        if (behind)
+                            expect(v.progress - v.length - behind.progress).toBeGreaterThan(0);
+                    }
                 }
             }
-        }
-        const metrics = sim.getMetrics();
-        expect(metrics.gridlocked).toBe(false);
-        expect(metrics.window.throughputPerHour).toBeGreaterThan(800);
-    });
+            const metrics = sim.getMetrics();
+            expect(metrics.gridlocked).toBe(false);
+            expect(metrics.window.throughputPerHour).toBeGreaterThan(800);
+        },
+        SLOW
+    );
 });
