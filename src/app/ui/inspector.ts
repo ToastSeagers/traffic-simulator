@@ -202,6 +202,9 @@ export class Inspector {
         // A two-way road has the same limit both ways.
         const paired = edge.pairedEdgeId ? this.graph.edges.get(edge.pairedEdgeId) : undefined;
         if (paired) paired.speedLimit = read.value;
+        // The value no longer comes from OpenStreetMap (an imported road keeps its other details).
+        delete edge.speedSource;
+        if (paired) delete paired.speedSource;
         this.commit('speed limit', read.note ? [read.note] : []);
     }
 

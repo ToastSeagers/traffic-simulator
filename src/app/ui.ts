@@ -5,6 +5,7 @@ import { HISTORY_LIMIT, GraphHistory } from './history';
 import { ScenarioController } from './scenarios';
 import { ScenarioPanel } from './ui/scenarioPanel';
 import { FastRunPanel } from './ui/fastRun';
+import { ImportRoadsPanel } from './ui/importRoads';
 import { describeWarnings, exportMap, importMap } from './io/mapFile';
 import type { MapManager } from './map';
 import type { Renderer } from './renderer';
@@ -101,6 +102,19 @@ export class UIManager {
         this.inspector.scenarioName = () => this.scenarios.active?.name ?? null;
         new ScenarioPanel(this.scenarios, (message) => this.afterScenarioSwitch(message));
         new FastRunPanel(this.scenarios, graph);
+        new ImportRoadsPanel({
+            getBounds: () => mapManager.getVisibleBounds(),
+            onViewChanged: (fn) => mapManager.map.on('moveend', fn),
+            hasContent: () => graph.nodes.size > 0 || this.scenarios.scenarios.length > 0,
+            hasScenarios: () => this.scenarios.scenarios.length > 0,
+            // The view stays where it is: the box that was imported is the box on screen.
+            apply: (text) =>
+                this.loadMapText(text, {
+                    view: mapManager.getView(),
+                    animate: false,
+                    message: null,
+                }),
+        });
 
         this.initEventListeners();
         graph.onChange(() => this.updateEmptyState());

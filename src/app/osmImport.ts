@@ -1,0 +1,105 @@
+/**
+ * Import roads from OpenStreetMap (OSM-02), app side, no DOM: size check, fetch, convert and the
+ * words for the summary. The network is injected so tests never reach it. The conversion itself is
+ * in src/osm/ and the panel is in ui/importRoads.ts.
+ */
+import { Graph } from '../sim';
+import type { Bounds } from '../sim';
+import { DEFAULT_CLASSES, OsmImportError, checkBox, importOverpass, roundBox } from '../osm';
+import type { BoxCheck, ImportSummary } from '../osm';
+import { fetchOverpass } from '../osm/overpass';
+import type { FetchOptions, FetchResult } from '../osm/overpass';
+
+export const TRIPS_HINT =
+    'Add trips under "Where do cars from here go?" on a boundary point to start traffic.';
+
+/** Fetches the roads for a box. The default is the real service; tests pass a fake. */
+export type FetchRoads = (
+    bounds: Bounds,
+    classes: typeof DEFAULT_CLASSES,
+    opts: FetchOptions
+) => Promise<FetchResult>;
+
+export interface PreparedImport {
+    /** The new project as map file text (a base map, no scenarios). */
+    text: string;
+    summary: ImportSummary;
+    fromCache: boolean;
+    fetchedAt: string;
+    /** Anything the map loader repaired when the text was checked. Should be empty. */
+    loadWarnings: string[];
+}
+
+/** The size check for what is on screen now (the box is rounded outwards first, as the query will be). */
+export function checkView(view: Bounds): BoxCheck {
+    return checkBox(roundBox(view));
+}
+
+/**
+ * Fetches and converts the roads in a box. Throws OsmImportError for a box that is too big,
+ * OverpassError for a network problem (its message is safe to show), or OsmImportError for a
+ * reply that cannot be used. The live map is not touched: the caller applies `text`.
+ */
+export async function prepareImport(
+    view: Bounds,
+    options: { signal?: AbortSignal; fetchRoads?: FetchRoads; fetchOptions?: FetchOptions } = {}
+): Promise<PreparedImport> {
+    const box = roundBox(view);
+    const check = checkBox(box);
+    if (!check.ok) throw new OsmImportError(check.message);
+    const fetchRoads: FetchRoads = options.fetchRoads ?? fetchOverpass;
+    const fetched = await fetchRoads(box, DEFAULT_CLASSES, {
+        ...options.fetchOptions,
+        signal: options.signal,
+    });
+    if (options.signal?.aborted) throw new OsmImportError('Import cancelled.');
+    const { graph, summary } = importOverpass(fetched.json, {
+        box,
+        classes: [...DEFAULT_CLASSES],
+        area: 'urban',
+        source: {
+            endpoint: fetched.endpoint,
+            osmTimestamp: fetched.osmTimestamp,
+            fetchedAt: fetched.fetchedAt,
+        },
+    });
+    const text = graph.toJSON();
+    // The same checks a map file gets: an import must always make a loadable file.
+    const { warnings } = new Graph().fromJSON(text);
+    return {
+        text,
+        summary,
+        fromCache: fetched.fromCache,
+        fetchedAt: fetched.fetchedAt,
+        loadWarnings: warnings,
+    };
+}
+
+const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
+
+/** The summary in plain words, one line each: what came in, what was left out, and what to do next. */
+export function describeImport(summary: ImportSummary): string[] {
+    const lines: string[] = [];
+    const roads = summary.twoWayRoads + summary.oneWayEdges;
+    lines.push(
+        `${plural(roads, 'road', 'roads')}, ${plural(summary.junctions, 'junction', 'junctions')} and ${plural(summary.boundaryNodes, 'boundary point', 'boundary points')} imported.`
+    );
+    const skipped = summary.ways.skipped;
+    const left: string[] = [];
+    if (skipped.private > 0) left.push(plural(skipped.private, 'private road', 'private roads'));
+    if (skipped.noAccess > 0) left.push(`${skipped.noAccess} closed to cars`);
+    if (skipped.busOnly > 0) left.push(`${skipped.busOnly} for buses only`);
+    if (left.length > 0) lines.push(`Left out: ${left.join(', ')}.`);
+    lines.push(TRIPS_HINT);
+    return lines;
+}
+
+/** The line under the size check: how big the view is, and whether it can be imported. */
+export function sizeLine(view: Bounds): { text: string; kind: 'ok' | 'warning' | 'error' } {
+    const check = checkView(view);
+    if (!check.ok) return { text: check.message, kind: 'error' };
+    const size = `This view covers ${check.areaKm2.toFixed(1)} km\u00b2.`;
+    return check.warn
+        ? { text: `${size} ${check.message}`, kind: 'warning' }
+        : { text: size, kind: 'ok' };
+}

@@ -1,5 +1,12 @@
-/** Current version of the saved map file format. Version 5 added scenarios (EXP-01), which Graph itself ignores: see scenario.ts and src/app/scenarios.ts. */
-export const MAP_FILE_VERSION = 5;
+/**
+ * Current version of the saved map file format. Version 5 added scenarios (EXP-01), which Graph itself
+ * ignores: see scenario.ts and src/app/scenarios.ts. Version 6 added the optional OpenStreetMap fields
+ * (road names, classes, lanes, way ids, and the attribution, licence and sources of an import, OSM-02).
+ */
+export const MAP_FILE_VERSION = 6;
+/** The credit every map with imported roads carries (ODbL needs it). */
+export const OSM_ATTRIBUTION = '\u00a9 OpenStreetMap contributors';
+export const OSM_LICENSE = 'ODbL 1.0';
 const MAX_FILE_CHARS = 5 * 1024 * 1024;
 const MAX_NODES = 5000;
 const MAX_EDGES = 20000;
@@ -20,13 +27,18 @@ import { nearestPointOnPath } from './geometry';
 import { groupEdgesIntoPhases, DEFAULT_GREEN_SECONDS } from './signals';
 import { DEFAULT_SEED, isValidSeed } from './rng';
 import { isValidRate, migrateInflowRates, pairKey } from './demand';
+import { HIGHWAY_CLASSES } from './types';
 import type {
     Bounds,
     DemandEntry,
+    EdgeJSON,
     GraphJSON,
+    HighwayClass,
     LatLng,
     MapView,
     NodeType,
+    NodeJSON,
+    OsmSource,
     PhaseTimings,
     RunSettings,
 } from './types';
@@ -45,6 +57,31 @@ const isLatLng = (p: unknown): p is LatLng =>
     typeof p.lat === 'number' &&
     typeof p.lng === 'number';
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
+const isHighwayClass = (v: unknown): v is HighwayClass => HIGHWAY_CLASSES.some((c) => c === v);
+const isPositiveInt = (v: unknown): v is number =>
+    typeof v === 'number' && Number.isInteger(v) && v > 0;
+const isIdList = (v: unknown): v is number[] =>
+    isArray(v) && v.length > 0 && v.every(isPositiveInt);
+const isBounds = (v: unknown): v is Bounds =>
+    isObject(v) &&
+    [v.south, v.west, v.north, v.east].every((x) => typeof x === 'number' && Number.isFinite(x));
+
+/** Reads one entry of the file's `sources`, or null when it is not usable. */
+function readSource(v: unknown): OsmSource | null {
+    if (!isObject(v) || v.kind !== 'overpass' || typeof v.endpoint !== 'string') return null;
+    if (typeof v.fetchedAt !== 'string' || !isBounds(v.box) || !isArray(v.classes)) return null;
+    if (v.osmTimestamp !== null && typeof v.osmTimestamp !== 'string') return null;
+    if (!v.classes.every(isHighwayClass)) return null;
+    const { south, west, north, east } = v.box;
+    return {
+        kind: 'overpass',
+        endpoint: v.endpoint,
+        osmTimestamp: v.osmTimestamp,
+        fetchedAt: v.fetchedAt,
+        box: { south, west, north, east },
+        classes: [...v.classes],
+    };
+}
 
 /**
  * Represents an intersection in the road network.
@@ -56,6 +93,8 @@ export class Node {
     name: string;
     type: NodeType;
     phaseTimings: PhaseTimings;
+    /** OpenStreetMap node ids this junction came from (imports only), sorted. */
+    osmIds?: number[];
     /** Outgoing edges. */
     edges: Edge[];
 
@@ -93,6 +132,15 @@ export class Edge {
     pairedEdgeId: string | null;
     /** Cached road length in metres; PhysicsEngine fills it in. null means recompute. */
     lengthMetres: number | null;
+    /** Set by an OpenStreetMap import (OSM-02). The simulation ignores them; the file keeps them. */
+    name?: string;
+    highway?: HighwayClass;
+    /** Lanes in this direction only, 1 to 6. Absent means unknown. */
+    lanes?: number;
+    turnLanes?: string;
+    /** 'tag' when the speed came from OpenStreetMap, 'default' when it was guessed. */
+    speedSource?: 'tag' | 'default';
+    osmWayIds?: number[];
 
     /**
      * @param id Unique identifier for the edge.
@@ -111,6 +159,16 @@ export class Edge {
     }
 }
 
+/** Gives `to` the OpenStreetMap details of `from` (a split road keeps them on both parts). */
+export function copyOsmFields(from: Edge, to: Edge): void {
+    if (from.name !== undefined) to.name = from.name;
+    if (from.highway !== undefined) to.highway = from.highway;
+    if (from.lanes !== undefined) to.lanes = from.lanes;
+    if (from.turnLanes !== undefined) to.turnLanes = from.turnLanes;
+    if (from.speedSource !== undefined) to.speedSource = from.speedSource;
+    if (from.osmWayIds !== undefined) to.osmWayIds = [...from.osmWayIds];
+}
+
 /**
  * Directed Graph representing the entire road network.
  */
@@ -125,6 +183,8 @@ export class Graph {
     run: RunSettings = { seed: DEFAULT_SEED };
     /** Trips: where cars start and where they go (CORE-04). `Graph` carries them; the sim reads them. */
     demand: DemandEntry[] = [];
+    /** Where imported roads came from, oldest first (OSM-02). Empty for a hand-drawn map. */
+    sources: OsmSource[] = [];
     /** Goes up by one at every change to the map, so caches (routes) know when to start again. */
     revision = 0;
     changeCallbacks: Array<(reason: ChangeReason) => void> = [];
@@ -315,6 +375,8 @@ export class Graph {
         first.controlPoints = copy(edge.controlPoints.slice(0, index));
         const second = new Edge(`edge_${this.edgeCounter++}`, node, edge.endNode, edge.speedLimit);
         second.controlPoints = copy(edge.controlPoints.slice(index));
+        copyOsmFields(edge, first);
+        copyOsmFields(edge, second);
 
         const green = edge.endNode.phaseTimings?.[edge.id];
         const place = edge.startNode.edges.indexOf(edge);
@@ -401,29 +463,52 @@ export class Graph {
         };
 
         for (const node of this.nodes.values()) {
-            data.nodes.push({
+            const out: NodeJSON = {
                 id: node.id,
                 lat: node.lat,
                 lng: node.lng,
                 name: node.name,
                 type: node.type,
                 phaseTimings: { ...node.phaseTimings },
-            });
+            };
+            if (node.osmIds && node.osmIds.length > 0) out.osmIds = [...node.osmIds];
+            data.nodes.push(out);
         }
 
         for (const edge of this.edges.values()) {
-            data.edges.push({
+            const out: EdgeJSON = {
                 id: edge.id,
                 startNodeId: edge.startNode.id,
                 endNodeId: edge.endNode.id,
                 speedLimit: edge.speedLimit,
                 controlPoints: [...edge.controlPoints],
                 pairedEdgeId: edge.pairedEdgeId,
-            });
+            };
+            if (edge.name !== undefined) out.name = edge.name;
+            if (edge.highway !== undefined) out.highway = edge.highway;
+            if (edge.lanes !== undefined) out.lanes = edge.lanes;
+            if (edge.turnLanes !== undefined) out.turnLanes = edge.turnLanes;
+            if (edge.speedSource !== undefined) out.speedSource = edge.speedSource;
+            if (edge.osmWayIds && edge.osmWayIds.length > 0) out.osmWayIds = [...edge.osmWayIds];
+            data.edges.push(out);
         }
 
         if (this.view) {
             data.view = { lat: this.view.lat, lng: this.view.lng, zoom: this.view.zoom };
+        }
+
+        // Imported roads always travel with their credit and licence (ODbL).
+        if (this.sources.length > 0) {
+            data.attribution = OSM_ATTRIBUTION;
+            data.license = OSM_LICENSE;
+            data.sources = this.sources.map((s) => ({
+                kind: s.kind,
+                endpoint: s.endpoint,
+                osmTimestamp: s.osmTimestamp,
+                fetchedAt: s.fetchedAt,
+                box: { ...s.box },
+                classes: [...s.classes],
+            }));
         }
 
         return JSON.stringify(data, null, 2);
@@ -513,6 +598,13 @@ export class Graph {
                 node.type = 'none';
                 if (type !== undefined)
                     warnings.push(`Node "${id}" had an unknown type, so it was set to none.`);
+            }
+            if (n.osmIds !== undefined) {
+                if (isIdList(n.osmIds)) node.osmIds = [...n.osmIds].sort((a, b) => a - b);
+                else
+                    warnings.push(
+                        `Node "${id}" had unreadable OpenStreetMap ids, so they were dropped.`
+                    );
             }
             if (oldInflowFile && n.inflowRate !== undefined) {
                 // Version 3 and older: a rate per node. Kept aside and turned into trips below.
@@ -605,6 +697,7 @@ export class Graph {
                     warnings.push(`Road "${id}" had unreadable bend points, so they were dropped.`);
                 }
             }
+            readOsmEdgeFields(e, edge, warnings);
             pairClaims.set(edge.id, e.pairedEdgeId);
             startNode.edges.push(edge);
             edges.set(edge.id, edge);
@@ -758,7 +851,23 @@ export class Graph {
             }
         }
 
+        // Where imported roads came from. With a valid list, the credit and licence are always the
+        // standard ones, whatever the file says, so editing the file cannot strip them.
+        const sources: OsmSource[] = [];
+        if (data.sources !== undefined && data.sources !== null) {
+            if (isArray(data.sources)) {
+                data.sources.forEach((raw, i) => {
+                    const source = readSource(raw);
+                    if (source) sources.push(source);
+                    else warnings.push(`Road source ${i + 1} was not valid, so it was dropped.`);
+                });
+            } else {
+                warnings.push('The saved road sources were not a list, so they were ignored.');
+            }
+        }
+
         // Every check has passed: swap everything in at once.
+        this.sources = sources;
         this.nodes = nodes;
         this.edges = edges;
         this.nodeCounter = nextCounter(data.nodeCounter, nodes, /^node_(\d+)$/);
@@ -768,5 +877,38 @@ export class Graph {
         this.demand = demand;
         this.notifyChanged('import');
         return { warnings };
+    }
+}
+
+/** Reads the optional OpenStreetMap fields of one road in a file. A bad field is dropped with a warning. */
+function readOsmEdgeFields(raw: Record<string, unknown>, edge: Edge, warnings: string[]): void {
+    const drop = (what: string): void => {
+        warnings.push(`Road "${edge.id}" had an unreadable ${what}, so it was dropped.`);
+    };
+    if (raw.name !== undefined) {
+        if (typeof raw.name === 'string') edge.name = raw.name;
+        else drop('name');
+    }
+    if (raw.highway !== undefined) {
+        if (isHighwayClass(raw.highway)) edge.highway = raw.highway;
+        else drop('road class');
+    }
+    if (raw.lanes !== undefined) {
+        if (typeof raw.lanes === 'number' && Number.isInteger(raw.lanes) && raw.lanes > 0) {
+            edge.lanes = clamp(raw.lanes, 1, 6);
+        } else drop('lane count');
+    }
+    if (raw.turnLanes !== undefined) {
+        if (typeof raw.turnLanes === 'string') edge.turnLanes = raw.turnLanes;
+        else drop('turn lanes');
+    }
+    if (raw.speedSource !== undefined) {
+        if (raw.speedSource === 'tag' || raw.speedSource === 'default') {
+            edge.speedSource = raw.speedSource;
+        } else drop('speed source');
+    }
+    if (raw.osmWayIds !== undefined) {
+        if (isIdList(raw.osmWayIds)) edge.osmWayIds = [...raw.osmWayIds];
+        else drop('list of OpenStreetMap way ids');
     }
 }
