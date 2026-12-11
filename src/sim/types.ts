@@ -89,7 +89,38 @@ export interface SignalPhase {
     amber: number;
     /** Seconds with every road red after the amber, 0 to 10. */
     allRed: number;
+    /**
+     * Added in version 11 (ADV-06): how this phase runs when the plan is actuated. Absent means
+     * the defaults (`DEFAULT_ACTUATED`). A fixed plan ignores it.
+     */
+    actuated?: ActuatedPhase;
 }
+
+/** Whether a phase is held for traffic that is still arriving: none (only when called), min or max (always called). */
+export type Recall = 'none' | 'min' | 'max';
+
+/** What an actuated phase does (ADV-06). All times are seconds. */
+export interface ActuatedPhase {
+    /** Green that is always served once the phase starts, 3 to 60. */
+    minGreen: number;
+    /** The longest green once another phase is waiting, 5 to 120. Never below `minGreen`. */
+    maxGreen: number;
+    /** How long a gap in traffic may last before the green ends ("gap out"), 1 to 10. */
+    extension: number;
+    /** `none`: skipped when nobody is waiting. `min`: always comes round, for at least the minimum. `max`: always comes round and runs to the maximum. */
+    recall: Recall;
+}
+
+/** Where the detectors of an actuated plan sit, in metres before the stop line (ADV-06). */
+export interface DetectorSpec {
+    /** The detector at the stop line, 1 to 20. */
+    stopLine: number;
+    /** The detector further back that sees traffic arriving, 10 to 100. */
+    advance: number;
+}
+
+/** Fixed time (the phases run their greens, CORE-10) or actuated (detectors set the greens, ADV-06). */
+export type SignalMode = 'fixed' | 'actuated';
 
 /**
  * The plan a traffic light runs (CORE-10): the phases in the order they run, and an offset, the
@@ -99,6 +130,10 @@ export interface SignalPhase {
 export interface SignalPlan {
     offset: number;
     phases: SignalPhase[];
+    /** Added in version 11 (ADV-06). Absent means fixed. */
+    mode?: SignalMode;
+    /** Added in version 11 (ADV-06). Absent means the default detector positions. */
+    detectors?: DetectorSpec;
 }
 
 /** One node in a saved map file. (Version 3 and older also had `inflowRate`, vehicles per minute; it became trips in version 4.) */
@@ -184,6 +219,31 @@ export interface GraphJSON {
     attribution?: string;
     license?: string;
     sources?: OsmSource[];
+    /** Added in version 11 (ADV-06). Groups of lights that share a cycle. Older files have none. */
+    coordination?: CoordinationGroup[];
+}
+
+/** One light in a coordination group: when its reference phase turns green on the group's clock. */
+export interface CoordinationMember {
+    nodeId: string;
+    /** Seconds after the start of the group's cycle at which the reference phase starts its green. */
+    offset: number;
+    /** The phase (by id) that runs along the corridor. */
+    referencePhaseId: string;
+}
+
+/**
+ * A corridor of lights that run on one cycle (ADV-06). `route` is the roads the corridor follows,
+ * in order; `members` are its lights in that order. The group is the plan for the editor: what the
+ * simulation runs is each member's own fixed plan, which applying the group writes.
+ */
+export interface CoordinationGroup {
+    id: string;
+    name: string;
+    /** Seconds, 20 to 180. */
+    cycle: number;
+    members: CoordinationMember[];
+    route: string[];
 }
 
 /**

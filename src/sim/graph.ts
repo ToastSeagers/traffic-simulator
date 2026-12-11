@@ -9,9 +9,12 @@
  * added the optional vehicle mix of a trip (ADV-04): shares of cars, taxis, buses and trucks. A trip
  * without one is all cars, so older files behave as they did. Version 10 added the optional lane count of a
  * road (ADV-01, `laneCount`, 1 to 4). A road without one has one lane, so older files (even imported ones
- * that carry OpenStreetMap's `lanes`) run as one lane everywhere, as they did.
+ * that carry OpenStreetMap's `lanes`) run as one lane everywhere, as they did. Version 11 added actuated
+ * signals and coordination groups (ADV-06): a plan may carry `mode: 'actuated'`, detector positions
+ * and per-phase `actuated` settings, and the map may carry `coordination` groups. A file without them
+ * runs fixed-time and uncoordinated, as it did.
  */
-export const MAP_FILE_VERSION = 10;
+export const MAP_FILE_VERSION = 11;
 /** The credit every map with imported roads carries (ODbL needs it). */
 export const OSM_ATTRIBUTION = '\u00a9 OpenStreetMap contributors';
 export const OSM_LICENSE = 'ODbL 1.0';
@@ -34,6 +37,7 @@ import { LIMITS } from './validate';
 import { controlSegmentOfPath, edgePath, nearestPointOnPath } from './geometry';
 import { groupEdgesIntoPhases, DEFAULT_GREEN_SECONDS } from './phaseGroups';
 import { clonePlan, readSignalPlan, renamedRoads, withoutRoads } from './signalPlan';
+import { cloneGroup, readCoordination } from './coordinationFile';
 import { cloneBans, readBannedTurns, renamedBans, withoutBansOn } from './bannedTurns';
 import { DEFAULT_SEED, isValidSeed } from './rng';
 import { normaliseMix } from './vehicleTypes';
@@ -43,6 +47,7 @@ import { HIGHWAY_CLASSES } from './types';
 import type {
     BannedTurn,
     Bounds,
+    CoordinationGroup,
     DemandEntry,
     EdgeJSON,
     EndControl,
@@ -223,6 +228,8 @@ export class Graph {
     run: RunSettings = { seed: DEFAULT_SEED };
     /** Trips: where cars start and where they go (CORE-04). `Graph` carries them; the sim reads them. */
     demand: DemandEntry[] = [];
+    /** Groups of lights that run on one cycle (ADV-06). The editor writes the plans; `Graph` carries the groups. */
+    coordination: CoordinationGroup[] = [];
     /** Where imported roads came from, oldest first (OSM-02). Empty for a hand-drawn map. */
     sources: OsmSource[] = [];
     /** Goes up by one at every change to the map, so caches (routes) know when to start again. */
@@ -329,6 +336,9 @@ export class Graph {
             this._detachEdge(edge);
         }
         this.nodes.delete(node.id);
+        this.coordination = this.coordination
+            .map((g) => ({ ...g, members: g.members.filter((m) => m.nodeId !== node.id) }))
+            .filter((g) => g.members.length >= 2);
         this.demand = this.demand.filter((d) => d.from !== node.id && d.to !== node.id);
         this.notifyChanged();
     }
@@ -447,6 +457,15 @@ export class Graph {
                 new Map([[edge.id, second.id]])
             );
         }
+        // A coordination group follows both halves where it followed the old road.
+        this.coordination = this.coordination.map((g) =>
+            g.route.includes(edge.id)
+                ? {
+                      ...g,
+                      route: g.route.flatMap((r) => (r === edge.id ? [first.id, second.id] : [r])),
+                  }
+                : g
+        );
         const place = edge.startNode.edges.indexOf(edge);
         this._detachEdge(edge);
         // The first half takes the old road's place in the start node's list, so phases keep their order.
@@ -482,6 +501,8 @@ export class Graph {
                 else delete n.bannedTurns;
             }
         }
+        // A coordination group cannot follow a road that is gone.
+        this.coordination = this.coordination.filter((g) => !g.route.includes(edge.id));
         const index = edge.startNode.edges.indexOf(edge);
         if (index > -1) {
             edge.startNode.edges.splice(index, 1);
@@ -576,6 +597,8 @@ export class Graph {
             if (edge.endControl !== undefined) out.endControl = edge.endControl;
             data.edges.push(out);
         }
+
+        if (this.coordination.length > 0) data.coordination = this.coordination.map(cloneGroup);
 
         if (this.view) {
             data.view = { lat: this.view.lat, lng: this.view.lng, zoom: this.view.zoom };
@@ -1015,7 +1038,14 @@ export class Graph {
             }
         }
 
+        // Coordination groups (version 11): keep the ones whose roads and lights are still there.
+        const coordination =
+            data.coordination === undefined || data.coordination === null
+                ? []
+                : readCoordination(data.coordination, nodes, edges, warnings);
+
         // Every check has passed: swap everything in at once.
+        this.coordination = coordination;
         this.sources = sources;
         this.nodes = nodes;
         this.edges = edges;

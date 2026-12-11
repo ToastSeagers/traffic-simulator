@@ -8,10 +8,10 @@ const read = (name: string): string => readFileSync(new URL(name, dir), 'utf8');
 const mapFiles = readdirSync(dir).filter((f) => f.endsWith('.json') && f !== 'index.json');
 
 describe('example maps', () => {
-    it('has the five maps and they are all in the index', () => {
+    it('has the six maps and they are all in the index', () => {
         const index = parseExampleIndex(JSON.parse(read('index.json')));
         expect(index.map((e) => e.file).sort()).toEqual(mapFiles.sort());
-        expect(mapFiles).toHaveLength(5);
+        expect(mapFiles).toHaveLength(6);
         expect(index.filter((e) => e.featured).length).toBeGreaterThanOrEqual(2);
         for (const e of index) {
             expect(e.description.length, e.file).toBeGreaterThan(10);

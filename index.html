@@ -257,6 +257,12 @@
                         </div>
                         <p class="optimise-caveat" id="optimise-caveat"></p>
                     </div>
+                    <div class="optimise-run coordination-run" id="coordination-run">
+                        <h2 class="compare-title">Green waves</h2>
+                        <p id="coordination-hint" class="compare-hint"></p>
+                        <div id="coordination-body" class="coordination-body"></div>
+                        <p id="coordination-message" class="fast-message" role="status"></p>
+                    </div>
                     <div class="export-name" id="export-name-box">
                         <label for="export-map-name" class="example-label">
                             Map name for downloads and reports
@@ -790,6 +796,40 @@
                     </button>
                 </div>
                 <div id="optimise-comparison" class="compare-results"></div>
+            </div>
+        </dialog>
+
+        <!-- Time-space diagram of a coordination group (ADV-06): drawn by src/app/ui/timeSpaceView.ts -->
+        <dialog
+            id="timespace-modal"
+            class="help-dialog compare-dialog timespace-dialog"
+            aria-labelledby="timespace-title"
+        >
+            <div class="modal-content">
+                <h2 id="timespace-title" class="modal-title">Time-space diagram</h2>
+                <button
+                    type="button"
+                    id="btn-timespace-close"
+                    class="close-button"
+                    aria-label="Close the diagram"
+                >
+                    &times;
+                </button>
+                <p id="timespace-summary" class="timespace-summary"></p>
+                <canvas
+                    id="timespace-canvas"
+                    class="timespace-canvas"
+                    role="img"
+                    aria-label="Time-space diagram"
+                ></canvas>
+                <ul class="timespace-key" aria-label="Key">
+                    <li><span class="key-swatch is-green"></span>Green</li>
+                    <li><span class="key-swatch is-amber"></span>Amber</li>
+                    <li><span class="key-swatch is-red"></span>Red</li>
+                    <li><span class="key-swatch is-car"></span>Vehicle path</li>
+                    <li><span class="key-swatch is-wave"></span>Green wave at the speed limit</li>
+                </ul>
+                <p id="timespace-note" class="optimise-caveat"></p>
             </div>
         </dialog>
 

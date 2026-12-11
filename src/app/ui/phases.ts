@@ -1,14 +1,17 @@
 import {
     LIMITS,
     MAX_PHASES,
+    actuatedOf,
     addMovement,
     addPhase,
     buildJunctions,
     clonePlan,
     cycleSeconds,
     describeMovement,
+    detectorsOf,
     effectivePlan,
     incomingEdgesOf,
+    isActuated,
     moveMovement,
     movePhase,
     planProblems,
@@ -63,6 +66,43 @@ function numberField(
     return wrap;
 }
 
+/** The choice between fixed time and actuated (ADV-06). */
+function modeField(actuated: boolean): HTMLElement {
+    const wrap = el('div', 'plan-field plan-mode');
+    const l = el('label', undefined, 'How this light runs');
+    l.htmlFor = 'plan-mode';
+    const select = el('select', 'plan-select');
+    select.id = 'plan-mode';
+    select.dataset.action = 'set-mode';
+    select.append(
+        new Option('Fixed time', 'fixed'),
+        new Option('Actuated (detectors)', 'actuated')
+    );
+    select.value = actuated ? 'actuated' : 'fixed';
+    wrap.append(l, select);
+    return wrap;
+}
+
+function recallField(id: string, value: string, phaseId: string): HTMLElement {
+    const wrap = el('div', 'plan-field');
+    const l = el('label', undefined, 'Recall');
+    l.htmlFor = id;
+    const select = el('select', 'plan-select');
+    select.id = id;
+    select.dataset.action = 'set-recall';
+    select.title =
+        'None: skipped when nobody is waiting. Minimum: always comes round, for at least its minimum. Maximum: always comes round and runs to its maximum.';
+    select.dataset.phase = phaseId;
+    select.append(
+        new Option('None', 'none'),
+        new Option('Minimum', 'min'),
+        new Option('Maximum', 'max')
+    );
+    select.value = value;
+    wrap.append(l, select);
+    return wrap;
+}
+
 function button(text: string, action: string, phaseId: string, label: string): HTMLButtonElement {
     const b = el('button', 'plan-btn', text);
     b.type = 'button';
@@ -105,14 +145,28 @@ export function renderPhaseInputs(
     const plan = effectivePlan(node, incoming);
     const stored = node.signalPlan !== undefined && samePlan(plan, node.signalPlan);
 
+    const actuated = isActuated(plan);
     container.append(el('h4', 'plan-title', 'Light phases'));
+    const group = graph.coordination.find((g) => g.members.some((m) => m.nodeId === node.id));
+    if (group) {
+        container.append(
+            el(
+                'p',
+                'plan-intro',
+                `This light is in the group "${group.name}", which sets its cycle and when it starts. Change that under Green waves.`
+            )
+        );
+    }
+    container.append(modeField(actuated));
     container.append(
         el(
             'p',
             'plan-intro',
-            stored
-                ? `A cycle takes ${cycleSeconds(plan)} s. Phases run in the order shown.`
-                : `Set automatically from the roads. A cycle takes ${cycleSeconds(plan)} s. Change anything to make it your own plan.`
+            actuated
+                ? 'Detectors in the road set the green. A phase runs at least its minimum, then ends when no car has crossed a detector for the extension, or at its maximum if cars are waiting on another road. A road nobody is waiting on is skipped.'
+                : stored
+                  ? `A cycle takes ${cycleSeconds(plan)} s. Phases run in the order shown.`
+                  : `Set automatically from the roads. A cycle takes ${cycleSeconds(plan)} s. Change anything to make it your own plan.`
         )
     );
 
@@ -139,15 +193,48 @@ export function renderPhaseInputs(
         head.append(name, earlier, later, remove);
 
         const times = el('div', 'plan-times');
+        if (actuated) {
+            const a = actuatedOf(phase);
+            times.append(
+                numberField(
+                    `plan-min-${i}`,
+                    'Minimum green (s)',
+                    a.minGreen,
+                    LIMITS.minGreen,
+                    'minGreen',
+                    phase.id
+                ),
+                numberField(
+                    `plan-max-${i}`,
+                    'Maximum green (s)',
+                    a.maxGreen,
+                    LIMITS.maxGreen,
+                    'maxGreen',
+                    phase.id
+                ),
+                numberField(
+                    `plan-ext-${i}`,
+                    'Extension (s)',
+                    a.extension,
+                    LIMITS.extension,
+                    'extension',
+                    phase.id
+                ),
+                recallField(`plan-recall-${i}`, a.recall, phase.id)
+            );
+        } else {
+            times.append(
+                numberField(
+                    `plan-green-${i}`,
+                    'Green (s)',
+                    phase.green,
+                    LIMITS.phaseTime,
+                    'green',
+                    phase.id
+                )
+            );
+        }
         times.append(
-            numberField(
-                `plan-green-${i}`,
-                'Green (s)',
-                phase.green,
-                LIMITS.phaseTime,
-                'green',
-                phase.id
-            ),
             numberField(
                 `plan-amber-${i}`,
                 'Amber (s)',
@@ -251,16 +338,41 @@ export function renderPhaseInputs(
     optimise.dataset.node = node.id;
     container.append(optimise);
 
-    const offset = numberField(
-        'plan-offset',
-        'Starts this far into the cycle (s)',
-        plan.offset,
-        LIMITS.signalOffset,
-        'offset',
-        null
-    );
-    offset.classList.add('plan-offset');
-    container.append(offset);
+    if (actuated) {
+        const d = detectorsOf(plan);
+        container.append(el('h4', 'plan-title', 'Detectors'));
+        const row = el('div', 'plan-times');
+        row.append(
+            numberField(
+                'plan-det-stop',
+                'At the stop line (m back)',
+                d.stopLine,
+                LIMITS.stopLineDetector,
+                'detStop',
+                null
+            ),
+            numberField(
+                'plan-det-advance',
+                'In advance (m back)',
+                d.advance,
+                LIMITS.advanceDetector,
+                'detAdvance',
+                null
+            )
+        );
+        container.append(row);
+    } else {
+        const offset = numberField(
+            'plan-offset',
+            'Starts this far into the cycle (s)',
+            plan.offset,
+            LIMITS.signalOffset,
+            'offset',
+            null
+        );
+        offset.classList.add('plan-offset');
+        container.append(offset);
+    }
 
     // What looks wrong with the plan, in plain words.
     const junction = buildJunctions(graph).junctions.get(node.id) ?? null;
@@ -298,6 +410,20 @@ export function editPlan(node: Node, graph: Graph, target: HTMLElement): PlanEdi
     const plan = working(node, graph);
     const notes: string[] = [];
 
+    if (action === 'set-mode' && target instanceof HTMLSelectElement) {
+        const wanted = target.value === 'actuated' ? 'actuated' : undefined;
+        if (plan.mode === wanted) return null;
+        if (wanted) plan.mode = wanted;
+        else delete plan.mode;
+        return { plan, what: wanted ? 'actuated light' : 'fixed-time light', notes };
+    }
+    if (action === 'set-recall' && target instanceof HTMLSelectElement) {
+        const phase = plan.phases.find((p) => p.id === phaseId);
+        const recall = target.value === 'min' || target.value === 'max' ? target.value : 'none';
+        if (!phase || actuatedOf(phase).recall === recall) return null;
+        phase.actuated = { ...actuatedOf(phase), recall };
+        return { plan, what: 'recall', notes };
+    }
     if (action === 'reset') return { plan: null, what: 'automatic light plan', notes };
     if (action === 'add-phase') {
         const phase = addPhase(plan);
@@ -342,6 +468,57 @@ export function editPlan(node: Node, graph: Graph, target: HTMLElement): PlanEdi
         }
         phase.name = name;
         return { plan, what: 'phase name', notes };
+    }
+    if (
+        target instanceof HTMLInputElement &&
+        (field === 'minGreen' ||
+            field === 'maxGreen' ||
+            field === 'extension' ||
+            field === 'detStop' ||
+            field === 'detAdvance')
+    ) {
+        const limits = {
+            minGreen: LIMITS.minGreen,
+            maxGreen: LIMITS.maxGreen,
+            extension: LIMITS.extension,
+            detStop: LIMITS.stopLineDetector,
+            detAdvance: LIMITS.advanceDetector,
+        }[field];
+        const label = {
+            minGreen: 'Minimum green',
+            maxGreen: 'Maximum green',
+            extension: 'Extension',
+            detStop: 'Stop line detector',
+            detAdvance: 'Advance detector',
+        }[field];
+        const read = readSnapped(target, {
+            label,
+            ...limits,
+            unit: field.startsWith('det') ? 'metres' : 'seconds',
+        });
+        if (read === null) return null;
+        if (read.note) notes.push(read.note);
+        if (field === 'detStop' || field === 'detAdvance') {
+            const d = detectorsOf(plan);
+            const key = field === 'detStop' ? 'stopLine' : 'advance';
+            if (d[key] === read.value) return null;
+            plan.detectors = { ...d, [key]: read.value };
+            return { plan, what: 'detector position', notes };
+        }
+        const phase = plan.phases.find((p) => p.id === phaseId);
+        if (!phase) return null;
+        const a = actuatedOf(phase);
+        if (a[field] === read.value) return null;
+        a[field] = read.value;
+        if (a.maxGreen < a.minGreen) {
+            if (field === 'minGreen') a.maxGreen = a.minGreen;
+            else a.minGreen = a.maxGreen;
+            notes.push(
+                'The maximum green cannot be shorter than the minimum, so the other was moved.'
+            );
+        }
+        phase.actuated = a;
+        return { plan, what: 'actuated times', notes };
     }
     if (target instanceof HTMLInputElement && field) {
         const limits =

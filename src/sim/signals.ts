@@ -1,7 +1,17 @@
 import type { Edge, Graph, Node } from './graph';
-import { autoPlan, incomingEdgesOf, ownPlan } from './signalPlan';
+import { approachOccupied, createApproachDetectors, senseApproach } from './detectors';
+import type { ApproachDetectors } from './detectors';
+import type { EdgeOccupancy } from './following';
+import {
+    actuatedOf,
+    autoPlan,
+    detectorsOf,
+    incomingEdgesOf,
+    isActuated,
+    ownPlan,
+} from './signalPlan';
 import { groupEdgesIntoPhases } from './phaseGroups';
-import type { LightState, SignalPlan } from './types';
+import type { LightState, SignalPhase, SignalPlan } from './types';
 
 export {
     DEFAULT_GREEN_SECONDS,
@@ -42,6 +52,25 @@ export class TrafficLightSystem {
     update(deltaTimeMs: number): void {
         for (const controller of this.controllers.values()) {
             controller.update(deltaTimeMs);
+        }
+    }
+
+    /** True when at least one light is actuated (ADV-06), so the detectors need reading each step. */
+    get hasActuated(): boolean {
+        for (const c of this.controllers.values()) if (c.actuated) return true;
+        return false;
+    }
+
+    /**
+     * Reads the detectors of every actuated light from the lane lists (ADV-06). Call before
+     * `update` each step. It does nothing for a fixed-time light.
+     */
+    sense(
+        occupancy: ReadonlyMap<string, readonly EdgeOccupancy[]>,
+        edgeLength: (edge: Edge) => number
+    ): void {
+        for (const controller of this.controllers.values()) {
+            if (controller.actuated) controller.sense(occupancy, edgeLength);
         }
     }
 
@@ -132,6 +161,24 @@ export class TrafficLightController {
     /** How many times this light has gone from green to amber (CORE-08 uses it to notice a green ending). */
     amberCount = 0;
 
+    // Actuated running (ADV-06). All unused for a fixed-time plan.
+    /** True when the plan is actuated: detectors, not the clock, end each green. */
+    readonly actuated: boolean;
+    /** The detectors of each road that comes in, by road id. */
+    detectors: Map<string, ApproachDetectors> = new Map();
+    /** Per phase (same order as `steps`): a vehicle is on a detector of one of its roads now. */
+    private occupiedNow: boolean[] = [];
+    /** Per phase: a vehicle was seen while the phase was not green and the phase has not run since. */
+    private called: boolean[] = [];
+    /** Ms since the current green started. */
+    private greenMs = 0;
+    /** Ms since a detector on the current phase's roads was last occupied. */
+    private gapMs = 0;
+    /** Ms for which some other phase has been waiting during this green (the max-green clock). */
+    private waitMs = 0;
+    private readonly stopLineMetres: number;
+    private readonly advanceMetres: number;
+
     constructor(node: Node, incomingEdges: Edge[]) {
         this.node = node;
         this.incomingEdges = incomingEdges;
@@ -148,12 +195,21 @@ export class TrafficLightController {
         }
         this.phases = this.steps.map((s) => s.edges);
         this.currentPhaseIndex = 0;
+        this.actuated = isActuated(this.plan) && this.steps.length > 0;
+        const spec = detectorsOf(this.plan);
+        this.stopLineMetres = spec.stopLine;
+        this.advanceMetres = spec.advance;
+        if (this.actuated) {
+            for (const e of incomingEdges) this.detectors.set(e.id, createApproachDetectors(e));
+            this.occupiedNow = this.steps.map(() => false);
+            this.called = this.steps.map(() => false);
+        }
 
         this.state = 'green';
         this.timer = this.getGreenTimeForCurrentPhase();
         // The offset: seconds of the cycle that have already gone by at the start of the run.
         const cycleMs = this.steps.reduce((sum, s) => sum + s.greenMs + s.amberMs + s.allRedMs, 0);
-        if (this.plan.offset > 0 && cycleMs > 0) {
+        if (this.plan.offset > 0 && cycleMs > 0 && !this.actuated) {
             this.fastForward((this.plan.offset * 1000) % cycleMs);
         }
     }
@@ -175,11 +231,86 @@ export class TrafficLightController {
     update(deltaTimeMs: number): void {
         if (this.steps.length === 0) return;
 
+        if (this.actuated && this.state === 'green') {
+            this.updateActuatedGreen(deltaTimeMs);
+            return;
+        }
+
         this.timer -= deltaTimeMs;
 
         if (this.timer <= 0) {
             this.transitionState();
         }
+    }
+
+    /** Reads the detectors of this light's roads (ADV-06). */
+    sense(
+        occupancy: ReadonlyMap<string, readonly EdgeOccupancy[]>,
+        edgeLength: (edge: Edge) => number
+    ): void {
+        this.steps.forEach((step, i) => {
+            let occupied = false;
+            for (const edge of step.edges) {
+                const d = this.detectors.get(edge.id);
+                if (!d) continue;
+                senseApproach(
+                    d,
+                    occupancy.get(edge.id),
+                    edgeLength(edge),
+                    this.stopLineMetres,
+                    this.advanceMetres
+                );
+                if (approachOccupied(d)) occupied = true;
+            }
+            this.occupiedNow[i] = occupied;
+            // A road sensed under two phases would be read twice, which is harmless.
+            if (occupied && !(this.state === 'green' && i === this.currentPhaseIndex)) {
+                this.called[i] = true;
+            }
+        });
+        // A road with no phase that has green still has detectors; read them for the picture.
+        for (const [id, d] of this.detectors) {
+            if (this.steps.some((s) => s.edges.some((e) => e.id === id))) continue;
+            const edge = d.edge;
+            senseApproach(
+                d,
+                occupancy.get(id),
+                edgeLength(edge),
+                this.stopLineMetres,
+                this.advanceMetres
+            );
+        }
+    }
+
+    /** Does phase `i` want green: a vehicle is waiting or has been seen, or its recall says so. */
+    private hasCall(i: number): boolean {
+        const recall = actuatedOf(this.plan.phases[i] as SignalPhase).recall;
+        return recall !== 'none' || (this.called[i] ?? false) || (this.occupiedNow[i] ?? false);
+    }
+
+    /**
+     * One step of an actuated green. The minimum green is always served. After it, the green ends
+     * when another phase is waiting and either a gap of `extension` seconds has gone by with no
+     * vehicle on the detectors ("gap out") or the maximum green has run ("max out"). With nobody
+     * waiting the green stays where it is. The gap and max clocks only run in that state.
+     */
+    private updateActuatedGreen(deltaTimeMs: number): void {
+        const i = this.currentPhaseIndex;
+        const settings = actuatedOf(this.plan.phases[i] as SignalPhase);
+        this.greenMs += deltaTimeMs;
+        if (this.occupiedNow[i]) this.gapMs = 0;
+        else this.gapMs += deltaTimeMs;
+        let othersWaiting = false;
+        for (let j = 0; j < this.steps.length; j++) {
+            if (j !== i && this.hasCall(j)) othersWaiting = true;
+        }
+        if (othersWaiting) this.waitMs += deltaTimeMs;
+        else this.waitMs = 0;
+
+        if (this.greenMs < settings.minGreen * 1000 || !othersWaiting) return;
+        const gappedOut = settings.recall !== 'max' && this.gapMs >= settings.extension * 1000;
+        const maxedOut = this.waitMs >= settings.maxGreen * 1000;
+        if (gappedOut || maxedOut) this.transitionState();
     }
 
     /** Runs the state machine on by `ms` without a step: how the offset is applied. */
@@ -214,7 +345,23 @@ export class TrafficLightController {
 
     private startNextPhase(): void {
         this.state = 'green';
-        this.currentPhaseIndex = (this.currentPhaseIndex + 1) % this.steps.length;
+        let next = (this.currentPhaseIndex + 1) % this.steps.length;
+        if (this.actuated) {
+            // Skip the phases nobody is waiting for: take the first one in running order that
+            // has a call. With none, the next one in order simply runs.
+            for (let k = 0; k < this.steps.length; k++) {
+                const j = (this.currentPhaseIndex + 1 + k) % this.steps.length;
+                if (this.hasCall(j)) {
+                    next = j;
+                    break;
+                }
+            }
+            this.called[next] = false;
+            this.greenMs = 0;
+            this.gapMs = 0;
+            this.waitMs = 0;
+        }
+        this.currentPhaseIndex = next;
         this.timer = this.getGreenTimeForCurrentPhase();
     }
 

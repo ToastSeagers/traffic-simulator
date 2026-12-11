@@ -196,7 +196,11 @@ export class Inspector {
         if (edit === null) {
             if (target instanceof HTMLInputElement && target.getAttribute('aria-invalid')) {
                 showMessage('Not saved. Fix the highlighted field.', 'error');
-            } else if (target instanceof HTMLSelectElement) {
+            } else if (
+                target instanceof HTMLSelectElement &&
+                (target.dataset.action === 'add-movement' ||
+                    target.dataset.action === 'move-movement')
+            ) {
                 target.value = '';
             }
             return;
