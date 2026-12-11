@@ -14,6 +14,8 @@ This page lists the changes you can see in the Traffic Simulator, newest first. 
 
 ## 11 December 2026
 
+- **Save your results and print a report.** After a Fast run, and in the comparison results window, you can now download the figures as CSV files for Excel or Google Sheets (with the map, scenarios, run numbers, warm-up, length and simulator version written at the top) and press Print report for a clean black-on-white report, which you can save as a PDF from the print window. A new Map name for downloads and reports box in the panel sets the name used in file names and at the top of the report.
+
 - **Kinder to the free road service, and the credit is clearer.** Importing roads now says "Roads © OpenStreetMap contributors (ODbL)" in the corner of the map while imported roads are on it, gives up on a server that does not answer within 30 seconds, says when the service is slow, and waits a few seconds between requests (about 30 seconds after both servers fail). The Help text has a new section, Where the roads come from.
 - **Imported roads are tidier.** When you import roads from OpenStreetMap, short dead ends, pieces of road that do not connect to the rest, and bends that barely bend are now left out, and two junctions less than 20 m apart become one, so you see fewer circles and the map is easier to edit. Roads with a different speed limit, lane count, name or one-way direction are never joined.
 - **Compare scenarios.** The new Compare scenarios box runs the Base map and the scenarios you tick on the same traffic, 3 to 50 times each, and says whether each figure is better, worse or no clear difference, with a 95% range, leaving out runs that gridlock or end with a large backlog.

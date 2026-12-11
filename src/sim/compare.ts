@@ -41,6 +41,10 @@ interface MeasureDef {
     key: string;
     group: MeasureGroup;
     label: string;
+    /** The name used in exported files, with the unit in it: `mean_delay_s` (EXP-05). */
+    metric: string;
+    /** The approach or exit this measure belongs to, null for a whole-map measure. */
+    item: string | null;
     unit: MeasureUnit;
     direction: Direction;
     /** A percentage is shown only when the baseline mean is at least this big. */
@@ -55,6 +59,8 @@ const OVERALL: MeasureDef[] = [
     {
         key: 'delay',
         group: 'overall',
+        metric: 'mean_delay_s',
+        item: null,
         label: 'Mean delay at junctions',
         unit: 'seconds',
         direction: 'lower',
@@ -64,6 +70,8 @@ const OVERALL: MeasureDef[] = [
     {
         key: 'journey',
         group: 'overall',
+        metric: 'mean_journey_s',
+        item: null,
         label: 'Journey time, with waiting to enter',
         unit: 'seconds',
         direction: 'lower',
@@ -73,6 +81,8 @@ const OVERALL: MeasureDef[] = [
     {
         key: 'stops',
         group: 'overall',
+        metric: 'stops_per_car',
+        item: null,
         label: 'Stops per car',
         unit: 'stops',
         direction: 'lower',
@@ -82,6 +92,8 @@ const OVERALL: MeasureDef[] = [
     {
         key: 'throughput',
         group: 'overall',
+        metric: 'throughput_veh_per_h',
+        item: null,
         label: 'Cars finishing their trip',
         unit: 'perHour',
         direction: 'higher',
@@ -91,6 +103,8 @@ const OVERALL: MeasureDef[] = [
     {
         key: 'queue',
         group: 'overall',
+        metric: 'longest_queue_cars',
+        item: null,
         label: 'Longest queue on any approach',
         unit: 'cars',
         direction: 'lower',
@@ -101,6 +115,8 @@ const OVERALL: MeasureDef[] = [
     {
         key: 'unfinished',
         group: 'overall',
+        metric: 'unfinished_cars',
+        item: null,
         label: 'Cars not finished at the end',
         unit: 'cars',
         direction: 'lower',
@@ -124,6 +140,8 @@ export interface CompareInput {
 /** One scenario's figures for a measure. */
 export interface Cell {
     name: string;
+    /** One value per seed, in seed order: null where the run was left out or gave no number (EXP-05). */
+    values: (number | null)[];
     /** Over the runs that were not left out. Null when none gave a number. */
     summary: Summary | null;
     /** Runs left out of this scenario's average. */
@@ -141,6 +159,10 @@ export interface ComparisonRow {
     key: string;
     group: MeasureGroup;
     label: string;
+    /** The measure's name in exported files, with its unit: `mean_delay_s` (EXP-05). */
+    metric: string;
+    /** The approach or exit it belongs to, or null for a whole-map measure (EXP-05). */
+    item: string | null;
     unit: MeasureUnit;
     direction: Direction;
     baseline: Cell;
@@ -205,6 +227,8 @@ function dynamicMeasures(all: ScenarioRuns[]): MeasureDef[] {
         defs.push({
             key: `approach-delay:${edgeId}`,
             group: 'approach',
+            metric: 'mean_delay_s',
+            item: label,
             label: `${label}: mean delay`,
             unit: 'seconds',
             direction: 'lower',
@@ -214,6 +238,8 @@ function dynamicMeasures(all: ScenarioRuns[]): MeasureDef[] {
         defs.push({
             key: `approach-queue:${edgeId}`,
             group: 'approach',
+            metric: 'mean_queue_cars',
+            item: label,
             label: `${label}: mean queue`,
             unit: 'cars',
             direction: 'lower',
@@ -225,6 +251,8 @@ function dynamicMeasures(all: ScenarioRuns[]): MeasureDef[] {
         defs.push({
             key: `exit:${nodeId}`,
             group: 'exit',
+            metric: 'arriving_veh_per_h',
+            item: name,
             label: `${name}: cars arriving`,
             unit: 'perHour',
             direction: 'higher',
@@ -268,10 +296,13 @@ export function compareRuns(input: CompareInput): Comparison {
             key: def.key,
             group: def.group,
             label: def.label,
+            metric: def.metric,
+            item: def.item,
             unit: def.unit,
             direction: def.direction,
             baseline: {
                 name: input.baseline.name,
+                values: base,
                 summary: summarise(numbers(base)),
                 excluded: baseExcluded,
             },
@@ -281,6 +312,7 @@ export function compareRuns(input: CompareInput): Comparison {
                 const skipped = excludedCount(k + 1);
                 return {
                     name: p.name,
+                    values,
                     summary: summarise(numbers(values)),
                     excluded: skipped,
                     diff,

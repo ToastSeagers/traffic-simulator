@@ -119,6 +119,17 @@ With few runs the ranges are wide, so a real but small change often shows as "No
 
 **Runs that are left out.** A run is left out of every average, and listed in a warning, when it **gridlocked** (no car crossed a junction or finished for 5 minutes) or ended with a **large backlog**: at least 10 cars, and more than a quarter of all the cars that started, still waiting to enter the map. That means the roads could not carry the traffic you asked for, so the figures describe a jammed map, not a steady one. Look at the trips and the lights, or lower the rates, before trusting a comparison. The results are simulated: the trips and rates are your inputs, not measurements.
 
+### Saving results and printing a report
+When a result is on screen you can keep it.
+
+- **After a Fast run:** **Download figures (CSV)** saves the figures (overall, per approach and per exit), **Download minute by minute (CSV)** saves one reading a minute of cars, queue and delay, and **Print report** makes a report.
+- **In the comparison results window:** **Download summary (CSV)** saves the mean, spread, 95% range, difference and verdict of every figure for every scenario, **Download every run (CSV)** saves one row for every scenario, run number and figure, and **Print report** makes a report.
+- **Map name for downloads and reports** (in the panel, under Compare scenarios) is the name used in the file names and at the top of the report. The map file has no name of its own, so type one. It is remembered in this browser only.
+
+**The CSV files** open in Excel, Google Sheets and similar programs, one value to a cell. The first few lines start with `#` and say which map and scenarios, which run numbers, the warm-up, the length and the simulator version and commit the numbers came from, and when the file was made. Under them is the header row. Numbers use a dot as the decimal point and no thousands separator, and the unit is in the name, for example `mean_delay_s` (seconds) or `throughput_veh_per_h` (cars an hour). If you read a file with Python, use `pandas.read_csv(path, comment='#')` to skip the `#` lines. A run that was left out of a comparison has an empty value and `left_out` 1.
+
+**The report** opens your browser's print window with a plain black-on-white report: the map, the scenarios and what they change, the run numbers, warm-up and length, the figures (with the verdicts for a comparison), the charts for a Fast run, and a note on what the numbers mean. Choose **Save as PDF** as the printer to make a PDF. The report is simulated, not measured, and says so.
+
 ### Dashboard Metrics
 The dashboard updates four times a second while the simulation runs. It first says **Warming up**: the first 5 minutes (simulated time) of a run, while the empty roads fill with traffic, are left out of every average so the start does not flatter the figures. In a Fast run the warm-up is the one you set. After that the line says how long the figures cover.
 
