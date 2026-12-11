@@ -278,7 +278,7 @@ Any task that changes how something looks or is laid out (editor, panels, dashbo
 
 Any change a user can see, or that changes what a number means, must update `docs/user/` in the same pull request: the reference page, the guide page, `docs/user/whats-new.md`, the page's `applies_to` and `last_verified`, its `_sources.json` entry, and any `<!-- verified: ... -->` comment whose line changed. If a limit is fixed, update the limits page and its `status`. If you add a feature that is not documented yet, add the page or mark it `planned`. Use plain words, South African English and no em-dashes. If nothing user-visible changed, say so in the pull request. `.github/pull_request_template.md` has the checklist.
 
-`docs/user/` is not set up yet (DOC-01, the documentation plan, waits on Toast's decision), so `whats-new.md` is the only page for now. The in-app Help text in `public/help.md` is updated in the same branch.
+`docs/user/` holds the guide (DOC-01 set up the plan and skeleton). Where it lives and why is in `docs/user/about-these-docs.md` and `docs/decisions.md`. **Read `docs/user/STYLE.md` before writing or editing any page**: it has the writing rules, front matter, banners and verification comments. Most pages are still stubs with `status: planned`; `whats-new.md` and `about-these-docs.md` are complete. The in-app Help text in `public/help.md` is updated in the same branch.
 
 ## Git and secrets
 
