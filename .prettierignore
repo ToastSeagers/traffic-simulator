@@ -1,0 +1,10 @@
+dist
+coverage
+node_modules
+package-lock.json
+docs/review
+docs/handoff
+public
+.claude
+sim-harness.html
+tests/fixtures/overpass-*.json
