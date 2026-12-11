@@ -8,3 +8,4 @@ public
 .claude
 sim-harness.html
 tests/fixtures/overpass-*.json
+*.md
