@@ -197,15 +197,15 @@
  ],
  "EXP-02": [
   "done",
-  "Merged (task/EXP-02-worker). Fast run box: runs the open scenario in a Web Worker without drawing (about 1,400 to 3,300 times real time on the two-junction map), with progress and Cancel; results match a normal run with the same run number. runSeeds() runs several seeds in parallel for later tasks."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/39. Fast run box: runs the open scenario in a Web Worker without drawing (about 1,400 to 3,300 times real time on the two-junction map), with progress and Cancel; results match a normal run with the same run number. runSeeds() runs several seeds in parallel for later tasks."
  ],
  "CORE-07": [
-  "doing",
-  "Started 11 Dec 2026."
+  "done",
+  "Merged (task/CORE-07-08). Stop signs work as all-way stops: full stop and a 1 s hold, then first stopped goes first, ties to the car on the right; non-crossing movements go together."
  ],
  "CORE-08": [
-  "doing",
-  "Started 11 Dec 2026."
+  "done",
+  "Merged (task/CORE-07-08). Right turns on green wait for a 4.1 s gap in oncoming traffic; up to 2 waiting right turners finish the turn on amber. Golden at 120 s: 88 vehicles, 28 completed."
  ],
  "CORE-13": [
   "doing",

@@ -57,7 +57,7 @@ Using the **Select** tool, you can click on Nodes or Roads to modify their prope
   - *None:* A basic pass-through point.
   - *Spawn/Exit Point (Inflow/Outflow):* Sets this node as a place where cars start and finish their trips. The form then asks **Where do cars from here go?** and lists every other spawn/exit point. Type how many cars an hour should drive to each one (fractions are fine, empty means none). Cars take the quickest road, work out when they start, and leave only at the place they were heading for, never at a spawn/exit point they just pass. A destination marked red has no road leading to it, so no cars start for it. Hover a row to see the road they will take.
   - *Traffic Light:* Converts the intersection into a controlled traffic light junction.
-  - *4-Way Stop:* Vehicles will treat this intersection as a stop sign.
+  - *4-Way Stop:* Every car stops at the line for a second, then cars take turns: the one that stopped first goes first, and if two stopped together the one on the right goes first. Cars whose paths do not cross can go together.
 
 ### Scenarios: trying a change without losing today's map
 A scenario is a copy of your map with a few changes, so you can ask "what if this light stayed green longer?" and still have the original. The **Scenario** box sits under the mode buttons. It starts on **Base map**, which is your map as drawn.
