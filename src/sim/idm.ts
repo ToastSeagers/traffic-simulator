@@ -26,7 +26,11 @@ export function calculateIDM(
     const s_star = s0 + Math.max(0, v * T + (v * deltaV) / (2 * Math.sqrt(a * b)));
 
     // Acceleration
-    let accel = a * (1 - Math.pow(v / v0, 4) - Math.pow(s_star / distanceToLeader, 2));
+    // `r * r` is exactly `Math.pow(r, 2)` (V8 returns the product), and much faster. The fourth
+    // power stays `Math.pow`: `(x * x) * (x * x)` differs from it in the last bit about half the
+    // time, and any change in the last bit changes seeded results.
+    const ratio = s_star / distanceToLeader;
+    let accel = a * (1 - Math.pow(v / v0, 4) - ratio * ratio);
 
     // Cap deceleration at emergency braking
     const maxDecel = DEFAULT_PARAMS.vehicle.maxDecel;
