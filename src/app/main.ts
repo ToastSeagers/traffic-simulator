@@ -15,7 +15,7 @@ import type { LoopLimits, LoopState, Speed } from './loop';
 import { SpeedControl } from './speedControl';
 import { SeedControl } from './seedControl';
 import { needsRedraw } from './canvasSize';
-import { renderDashboard } from './dashboard';
+import { DashboardTimer, renderDashboard } from './dashboard';
 import { byId } from './dom';
 import { startSession } from './startup';
 
@@ -28,6 +28,7 @@ class Engine {
     isRunning: boolean;
     lastTime: number;
     speed: Speed = 1;
+    readonly dashboardTimer = new DashboardTimer();
     speedControl: SpeedControl;
     seedControl: SeedControl;
     loopState: LoopState = { accumulator: 0 };
@@ -141,6 +142,7 @@ class Engine {
         this.loopState.accumulator = 0;
         this.speedControl.showAchieved(null, false);
         this.simulation.reset(this.graph.run.seed); // the same number repeats the same traffic
+        this.dashboardTimer.due(performance.now(), true);
         this.updateDashboard();
         this.renderer.requestDraw();
     }
@@ -175,7 +177,7 @@ class Engine {
             this.speedMeter.record(ran * this.loopLimits.dt, realDelta);
             const achieved = this.speedMeter.value;
             this.speedControl.showAchieved(achieved, isBelowRequested(achieved, this.speed));
-            this.updateDashboard();
+            if (this.dashboardTimer.due(timestamp)) this.updateDashboard();
         } else {
             planFrame(this.loopState, realDelta, this.speed, this.loopLimits, false);
         }

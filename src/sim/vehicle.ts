@@ -54,12 +54,37 @@ export class Vehicle {
      * its line (CORE-06): from then on it is never refused. Cleared when it takes the next road.
      */
     committed = false;
+    /**
+     * At an all-way stop (CORE-07): sim seconds when the vehicle began to hold at the line (speed
+     * under 0.3 m/s, within 1 m of it), or null when it is not holding.
+     */
+    stopHoldStart: number | null = null;
+    /**
+     * At a signal (CORE-08): sim seconds until which this vehicle may clear the junction on amber
+     * and all-red, a right turner that was waiting at the line when the green ended. 0 for none.
+     */
+    clearingUntil = 0;
     /** True while stopped and holding; the next time it wants to move off it waits for its reaction. */
     holding = false;
     /** Steps left before a stopped vehicle that has begun to move off may actually accelerate. */
     reactionStepsLeft = 0;
 
+    // Bookkeeping for the metrics (metrics.ts). It is only ever read there: it never changes how a car drives.
+    /** Sim seconds when the trip was made (joined its entry queue). */
+    generatedAt: number;
+    /** Sim seconds when it came onto the roads. */
+    enteredAt: number;
+    /** Sim seconds when its front came onto its current road. */
+    edgeEnteredAt: number;
+    /** Stops so far (see the definition in metrics.ts). */
+    stops = 0;
+    /** True once it has reached 1.4 m/s since its last stop. */
+    hasMoved = false;
+
     constructor(edge: Edge, spawnTimeMs: number) {
+        this.generatedAt = spawnTimeMs / 1000;
+        this.enteredAt = spawnTimeMs / 1000;
+        this.edgeEnteredAt = spawnTimeMs / 1000;
         this.edge = edge;
         this.progress = 0; // Metres
         this.speed = 0; // m/s

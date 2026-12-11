@@ -1,0 +1,561 @@
+import { edgeEndHeading } from './geometry';
+import type { Edge, Graph } from './graph';
+import { DEFAULT_PARAMS } from './params';
+import { getCardinalDirection } from './signals';
+import type { Vehicle } from './vehicle';
+
+/*
+ * Metrics (CORE-11; design sim-core.md section 16).
+ *
+ * The collector only observes. The physics calls its hooks (a vehicle was generated, entered,
+ * crossed a stop line, completed) and `Simulation.step` calls `afterStep`. Nothing here changes
+ * how a car drives, so a run's car positions are the same with or without it.
+ *
+ * Time is the sim clock only (seconds). Pausing is the app not stepping, so nothing moves.
+ *
+ * THE DEFINITIONS (the Help text repeats them, keep the two in step):
+ *
+ * Warm-up. The first `warmupSeconds` of a run fill the roads with traffic and are left out of
+ * every average. `warmupSeconds` is the run's own setting, or 10% of the run length up to 300 s,
+ * or 300 s when the run length is not known (live running). The measuring window is
+ * [warmupSeconds, now]. Totals since the start are kept separately, for the conservation check.
+ *
+ * Approach. A road that ends at a traffic light, a stop sign, or a junction where traffic
+ * conflicts. Its stop line is the end of the road.
+ *
+ * Delay (per vehicle, per approach). The extra time a vehicle takes to reach the stop line over
+ * what it would take at its desired speed with nobody in the way:
+ *     delay = max(0, (tCross - tEnterRoad) - roadLength / min(v0, speedLimit))
+ * where tEnterRoad is when its front entered the road (its entry time on a first road), tCross
+ * when its front crossed the stop line, and v0 its desired speed. It counts only vehicles that
+ * cross after the warm-up. Waiting to enter the map is not delay (it is shown separately). Slowing for
+ * a turn is not removed from the free-flow time yet (CORE-14), so a turning approach shows a few
+ * seconds even when empty. Mean delay is the mean over all vehicles served.
+ *
+ * Queue (per approach). Every 1 s of sim time, the number of vehicles on the road that are slower
+ * than 1.4 m/s (5 km/h) and within 7 m of the vehicle ahead, or of the stop line if they are first.
+ * Reported as the mean and the largest of those counts after the warm-up. These thresholds are this
+ * project's own, not a standard.
+ *
+ * Stops per vehicle. A stop is counted when a vehicle's speed falls below 0.3 m/s after it was
+ * at least 1.4 m/s since its last stop (entering at speed 0 is not a stop). The mean over
+ * vehicles that complete their trip after the warm-up.
+ *
+ * Travel time. For vehicles that complete in the window: completedAt - generatedAt (includes
+ * waiting to enter) and completedAt - enteredAt (on the roads only). Means.
+ *
+ * Throughput. Vehicles completing in the window, times 3600 / window seconds, in total and per
+ * exit (the destination).
+ *
+ * Mean speed. Distance driven by all vehicles in the window divided by the vehicle-seconds they
+ * spent on the roads in the window (the space-mean speed).
+ *
+ * Gridlock. Set when for 300 s of sim time there are vehicles on the roads and none has crossed
+ * any node or completed its trip. It stays set for the rest of the run and the averages are
+ * still reported.
+ *
+ * Bottleneck (the "worst approach"). The approach with the highest mean delay in the window,
+ * among approaches that served at least 5 vehicles. None before that.
+ */
+
+/** The run's own settings: how long to warm up, and how long the run is (when known). */
+export interface RunConfig {
+    warmupSeconds?: number;
+    durationSeconds?: number;
+}
+
+/** Warm-up length in seconds (see the definition above). */
+export function resolveWarmup(run: RunConfig): number {
+    const { warmupFraction, warmupMax } = DEFAULT_PARAMS.metrics;
+    if (run.warmupSeconds !== undefined) return run.warmupSeconds;
+    if (run.durationSeconds !== undefined && run.durationSeconds > 0) {
+        return Math.min(warmupFraction * run.durationSeconds, warmupMax);
+    }
+    return warmupMax;
+}
+
+export interface ApproachMetrics {
+    edgeId: string;
+    nodeId: string;
+    /** For example "Murray Road, from North-West". */
+    label: string;
+    /** Vehicles that crossed the stop line after the warm-up. */
+    served: number;
+    /** s */
+    meanDelay: number | null;
+    meanQueue: number | null;
+    maxQueue: number;
+}
+
+/** What the dashboard and the Fast run show. Plain numbers and text only: it crosses the worker boundary. */
+export interface SimMetrics {
+    /** Simulated seconds since the start of the run. */
+    t: number;
+    warmupSeconds: number;
+    /** True once the warm-up is over. */
+    measuring: boolean;
+    /** Since the start, warm-up included. */
+    totals: {
+        generated: number;
+        entered: number;
+        completed: number;
+        inNetwork: number;
+        waitingToEnter: number;
+    };
+    /** After the warm-up only. */
+    window: {
+        seconds: number;
+        generated: number;
+        entered: number;
+        completed: number;
+        /** s, completedAt - generatedAt. */
+        meanTravelTime: number | null;
+        /** s, completedAt - enteredAt. */
+        meanTravelTimeInNetwork: number | null;
+        stopsPerVehicle: number | null;
+        /** m/s */
+        meanSpeed: number | null;
+        /** s, mean delay over every vehicle served at every approach. */
+        meanDelay: number | null;
+        /** Vehicles per hour completing their trip. */
+        throughputPerHour: number | null;
+    };
+    /** Vehicles on the roads plus waiting to enter. */
+    unfinished: number;
+    /** Vehicles in a queue now, over all approaches. */
+    queueNow: number;
+    gridlocked: boolean;
+    gridlockedAt: number | null;
+    approaches: ApproachMetrics[];
+    exits: { nodeId: string; name: string; completed: number; perHour: number | null }[];
+    waitingByNode: { nodeId: string; name: string; waiting: number }[];
+    bottleneck: { edgeId: string; nodeId: string; label: string; meanDelay: number } | null;
+}
+
+/** One entry per sim second, as arrays (cheap to post). Keeps the latest `MAX_SERIES_SAMPLES`. */
+export interface MetricSeries {
+    t: number[];
+    inNetwork: number[];
+    waitingToEnter: number[];
+    /** Vehicles that completed in that second. */
+    completed: number[];
+    /** m/s over the vehicles present in that second. */
+    meanSpeed: (number | null)[];
+    /** Approach road id to its queue count each second. */
+    queue: Record<string, number[]>;
+}
+
+export const MAX_SERIES_SAMPLES = 3600;
+
+/** What `getMetrics` needs to know that the collector does not keep itself. */
+export interface MetricsView {
+    /** Sim seconds. */
+    t: number;
+    graph: Graph;
+    inNetwork: number;
+    /** Entry road id to the vehicles waiting there. */
+    entryQueues: ReadonlyMap<string, readonly unknown[]>;
+}
+
+interface Approach {
+    edge: Edge;
+    label: string;
+    served: number;
+    delaySum: number;
+    queueSum: number;
+    queueSamples: number;
+    queueMax: number;
+    /** Queue at the latest sample, whether or not it was after the warm-up. */
+    queueNow: number;
+}
+
+const { queueSpeed, queueGap, stopSpeed, restartSpeed, gridlockSeconds, bottleneckMinServed } =
+    DEFAULT_PARAMS.metrics;
+
+export class MetricsCollector {
+    private run: RunConfig;
+    private warmup: number;
+
+    private approaches: Map<string, Approach> = new Map();
+    private syncedGraph: Graph | null = null;
+    private syncedRevision = -1;
+    private syncedJunctions: ReadonlyMap<string, unknown> | null = null;
+
+    // Totals since the start
+    private generated = 0;
+    private entered = 0;
+    private completed = 0;
+    // The window
+    private wGenerated = 0;
+    private wEntered = 0;
+    private wCompleted = 0;
+    private travelSum = 0;
+    private travelNetSum = 0;
+    private stopsSum = 0;
+    private distance = 0;
+    private vehicleSeconds = 0;
+    private delaySum = 0;
+    private served = 0;
+    private exitCounts: Map<string, number> = new Map();
+
+    private lastProgressAt = 0;
+    private gridlockedAt: number | null = null;
+
+    private series: MetricSeries = emptySeries();
+    private lastSampleSecond = 0;
+    private completedThisSecond = 0;
+
+    constructor(run: RunConfig = {}) {
+        this.run = { ...run };
+        this.warmup = resolveWarmup(this.run);
+    }
+
+    /** Sets the run's warm-up and length. Call before the run starts (or after `reset`). */
+    setRun(run: RunConfig): void {
+        this.run = { ...run };
+        this.warmup = resolveWarmup(this.run);
+    }
+
+    /** Forgets everything measured, keeping the run settings. */
+    reset(): void {
+        this.approaches.clear();
+        this.syncedGraph = null;
+        this.syncedRevision = -1;
+        this.syncedJunctions = null;
+        this.generated = this.entered = this.completed = 0;
+        this.wGenerated = this.wEntered = this.wCompleted = 0;
+        this.travelSum = this.travelNetSum = this.stopsSum = 0;
+        this.distance = this.vehicleSeconds = 0;
+        this.delaySum = this.served = 0;
+        this.exitCounts.clear();
+        this.lastProgressAt = 0;
+        this.gridlockedAt = null;
+        this.series = emptySeries();
+        this.lastSampleSecond = 0;
+        this.completedThisSecond = 0;
+    }
+
+    get warmupSeconds(): number {
+        return this.warmup;
+    }
+
+    /**
+     * Finds the approaches of the map. Cheap when nothing changed. An approach is a road that ends
+     * at a traffic light, a stop sign, or a junction in the conflict table.
+     */
+    sync(graph: Graph, junctions: ReadonlyMap<string, unknown>): void {
+        if (
+            this.syncedGraph === graph &&
+            this.syncedRevision === graph.revision &&
+            this.syncedJunctions === junctions
+        ) {
+            return;
+        }
+        this.syncedGraph = graph;
+        this.syncedRevision = graph.revision;
+        this.syncedJunctions = junctions;
+        const next: Map<string, Approach> = new Map();
+        for (const edge of graph.edges.values()) {
+            const node = edge.endNode;
+            const isApproach =
+                node.type === 'traffic_light' ||
+                node.type === 'stop_sign' ||
+                junctions.has(node.id);
+            if (!isApproach) continue;
+            const kept = this.approaches.get(edge.id);
+            if (kept && kept.edge === edge) {
+                next.set(edge.id, kept);
+                continue;
+            }
+            // The arm lies behind the direction of travel.
+            const armDegrees = (((edgeEndHeading(edge) + Math.PI) * 180) / Math.PI + 360) % 360;
+            next.set(edge.id, {
+                edge,
+                label: `${node.name}, from ${getCardinalDirection(armDegrees)}`,
+                served: 0,
+                delaySum: 0,
+                queueSum: 0,
+                queueSamples: 0,
+                queueMax: 0,
+                queueNow: 0,
+            });
+        }
+        this.approaches = next;
+    }
+
+    private measuring(t: number): boolean {
+        return t >= this.warmup;
+    }
+
+    // --- Hooks, called by the physics -------------------------------------------------------
+
+    /** A trip was made and joined its entry queue. */
+    onGenerated(t: number): void {
+        this.generated++;
+        if (this.measuring(t)) this.wGenerated++;
+    }
+
+    /** A vehicle came onto the roads. */
+    onEntered(v: Vehicle, t: number): void {
+        v.enteredAt = t;
+        v.edgeEnteredAt = t;
+        this.entered++;
+        if (this.measuring(t)) this.wEntered++;
+    }
+
+    /**
+     * The vehicle's front crossed the end of `edge` (the stop line of an approach) at time `t`
+     * and is about to be on the next road.
+     */
+    onCrossed(v: Vehicle, edge: Edge, edgeLength: number, t: number): void {
+        this.lastProgressAt = t;
+        const approach = this.approaches.get(edge.id);
+        if (approach && this.measuring(t)) {
+            const freeSeconds = edgeLength / Math.min(v.v0, edge.speedLimit / 3.6);
+            const delay = Math.max(0, t - v.edgeEnteredAt - freeSeconds);
+            approach.served++;
+            approach.delaySum += delay;
+            this.served++;
+            this.delaySum += delay;
+        }
+        v.edgeEnteredAt = t;
+    }
+
+    /** The vehicle arrived at its destination, `destinationId`. */
+    onCompleted(v: Vehicle, destinationId: string, t: number): void {
+        this.lastProgressAt = t;
+        this.completed++;
+        this.completedThisSecond++;
+        if (!this.measuring(t)) return;
+        this.wCompleted++;
+        this.travelSum += t - v.generatedAt;
+        this.travelNetSum += t - v.enteredAt;
+        this.stopsSum += v.stops;
+        this.exitCounts.set(destinationId, (this.exitCounts.get(destinationId) ?? 0) + 1);
+    }
+
+    // --- Once per step ----------------------------------------------------------------------
+
+    /**
+     * Called after the traffic has moved. Counts stops, distance and time, takes the 1 s sample
+     * and checks for gridlock.
+     * @param t Sim seconds after this step.
+     * @param dt Length of the step in seconds.
+     * @param nowMs Sim clock milliseconds after this step.
+     */
+    afterStep(
+        t: number,
+        dt: number,
+        nowMs: number,
+        vehicles: readonly Vehicle[],
+        edgeLength: (edge: Edge) => number,
+        waitingToEnter: number
+    ): void {
+        const measuring = this.measuring(t);
+        for (const v of vehicles) {
+            if (v.speed >= restartSpeed) v.hasMoved = true;
+            else if (v.speed < stopSpeed && v.hasMoved) {
+                v.stops++;
+                v.hasMoved = false;
+            }
+            if (measuring) {
+                this.distance += v.speed * dt;
+                this.vehicleSeconds += dt;
+            }
+        }
+
+        if (vehicles.length === 0) this.lastProgressAt = t;
+        else if (this.gridlockedAt === null && t - this.lastProgressAt >= gridlockSeconds) {
+            this.gridlockedAt = t;
+        }
+
+        const second = Math.floor(nowMs / 1000 + 1e-9);
+        if (second > this.lastSampleSecond) {
+            this.lastSampleSecond = second;
+            this.sample(second, measuring, vehicles, edgeLength, waitingToEnter);
+        }
+    }
+
+    private sample(
+        second: number,
+        measuring: boolean,
+        vehicles: readonly Vehicle[],
+        edgeLength: (edge: Edge) => number,
+        waitingToEnter: number
+    ): void {
+        for (const a of this.approaches.values()) a.queueNow = 0;
+        let speedSum = 0;
+        for (const v of vehicles) {
+            speedSum += v.speed;
+            if (v.speed >= queueSpeed) continue;
+            const approach = this.approaches.get(v.edge.id);
+            if (!approach) continue;
+            const gap =
+                v.ahead !== null
+                    ? v.ahead.progress - v.ahead.length - v.progress
+                    : edgeLength(v.edge) - v.progress;
+            if (gap <= queueGap) approach.queueNow++;
+        }
+        for (const a of this.approaches.values()) {
+            if (measuring) {
+                a.queueSum += a.queueNow;
+                a.queueSamples++;
+                if (a.queueNow > a.queueMax) a.queueMax = a.queueNow;
+            }
+        }
+
+        const s = this.series;
+        const length = s.t.length;
+        s.t.push(second);
+        s.inNetwork.push(vehicles.length);
+        s.waitingToEnter.push(waitingToEnter);
+        s.completed.push(this.completedThisSecond);
+        s.meanSpeed.push(vehicles.length > 0 ? speedSum / vehicles.length : null);
+        this.completedThisSecond = 0;
+        for (const [id, a] of this.approaches) {
+            let column = s.queue[id];
+            if (!column) {
+                column = new Array<number>(length).fill(0);
+                s.queue[id] = column;
+            }
+            column.push(a.queueNow);
+        }
+        for (const id of Object.keys(s.queue)) {
+            const column = s.queue[id];
+            if (column && column.length === length) column.push(0); // road no longer an approach
+        }
+        if (s.t.length > 2 * MAX_SERIES_SAMPLES) this.trimSeries();
+    }
+
+    private trimSeries(): void {
+        const s = this.series;
+        const cut = s.t.length - MAX_SERIES_SAMPLES;
+        s.t.splice(0, cut);
+        s.inNetwork.splice(0, cut);
+        s.waitingToEnter.splice(0, cut);
+        s.completed.splice(0, cut);
+        s.meanSpeed.splice(0, cut);
+        for (const column of Object.values(s.queue)) column.splice(0, cut);
+    }
+
+    // --- Reading ----------------------------------------------------------------------------
+
+    /** A copy of the one-second series (the latest `MAX_SERIES_SAMPLES` seconds at most). */
+    getSeries(): MetricSeries {
+        const s = this.series;
+        const from = Math.max(0, s.t.length - MAX_SERIES_SAMPLES);
+        return {
+            t: s.t.slice(from),
+            inNetwork: s.inNetwork.slice(from),
+            waitingToEnter: s.waitingToEnter.slice(from),
+            completed: s.completed.slice(from),
+            meanSpeed: s.meanSpeed.slice(from),
+            queue: Object.fromEntries(
+                Object.entries(s.queue).map(([id, column]) => [id, column.slice(from)])
+            ),
+        };
+    }
+
+    /** The figures now. A plain object: no Maps, no class instances, no NaN. */
+    getMetrics(view: MetricsView): SimMetrics {
+        const { t, graph } = view;
+        const windowSeconds = Math.max(0, t - this.warmup);
+        const perHour = (count: number): number | null =>
+            windowSeconds > 0 ? (count * 3600) / windowSeconds : null;
+        const mean = (sum: number, count: number): number | null =>
+            count > 0 ? sum / count : null;
+
+        let waitingToEnter = 0;
+        const waitingByNode = new Map<string, number>();
+        for (const [edgeId, queue] of view.entryQueues) {
+            waitingToEnter += queue.length;
+            const edge = graph.edges.get(edgeId);
+            if (edge && queue.length > 0) {
+                waitingByNode.set(
+                    edge.startNode.id,
+                    (waitingByNode.get(edge.startNode.id) ?? 0) + queue.length
+                );
+            }
+        }
+
+        const approaches: ApproachMetrics[] = [];
+        let queueNow = 0;
+        let worst: ApproachMetrics | null = null;
+        for (const [edgeId, a] of this.approaches) {
+            const entry: ApproachMetrics = {
+                edgeId,
+                nodeId: a.edge.endNode.id,
+                label: a.label,
+                served: a.served,
+                meanDelay: mean(a.delaySum, a.served),
+                meanQueue: mean(a.queueSum, a.queueSamples),
+                maxQueue: a.queueMax,
+            };
+            approaches.push(entry);
+            queueNow += a.queueNow;
+            if (
+                entry.meanDelay !== null &&
+                a.served >= bottleneckMinServed &&
+                (worst === null || entry.meanDelay > (worst.meanDelay ?? 0))
+            ) {
+                worst = entry;
+            }
+        }
+
+        const exits = [...graph.nodes.values()]
+            .filter((n) => n.type === 'inflow_outflow')
+            .map((n) => {
+                const completed = this.exitCounts.get(n.id) ?? 0;
+                return { nodeId: n.id, name: n.name, completed, perHour: perHour(completed) };
+            });
+
+        return {
+            t,
+            warmupSeconds: this.warmup,
+            measuring: this.measuring(t),
+            totals: {
+                generated: this.generated,
+                entered: this.entered,
+                completed: this.completed,
+                inNetwork: view.inNetwork,
+                waitingToEnter,
+            },
+            window: {
+                seconds: windowSeconds,
+                generated: this.wGenerated,
+                entered: this.wEntered,
+                completed: this.wCompleted,
+                meanTravelTime: mean(this.travelSum, this.wCompleted),
+                meanTravelTimeInNetwork: mean(this.travelNetSum, this.wCompleted),
+                stopsPerVehicle: mean(this.stopsSum, this.wCompleted),
+                meanSpeed: mean(this.distance, this.vehicleSeconds),
+                meanDelay: mean(this.delaySum, this.served),
+                throughputPerHour: perHour(this.wCompleted),
+            },
+            unfinished: view.inNetwork + waitingToEnter,
+            queueNow,
+            gridlocked: this.gridlockedAt !== null,
+            gridlockedAt: this.gridlockedAt,
+            approaches,
+            exits,
+            waitingByNode: [...waitingByNode].map(([nodeId, waiting]) => ({
+                nodeId,
+                name: graph.nodes.get(nodeId)?.name ?? nodeId,
+                waiting,
+            })),
+            bottleneck:
+                worst !== null && worst.meanDelay !== null
+                    ? {
+                          edgeId: worst.edgeId,
+                          nodeId: worst.nodeId,
+                          label: worst.label,
+                          meanDelay: worst.meanDelay,
+                      }
+                    : null,
+        };
+    }
+}
+
+function emptySeries(): MetricSeries {
+    return { t: [], inNetwork: [], waitingToEnter: [], completed: [], meanSpeed: [], queue: {} };
+}

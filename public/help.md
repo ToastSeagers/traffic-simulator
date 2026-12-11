@@ -57,7 +57,7 @@ Using the **Select** tool, you can click on Nodes or Roads to modify their prope
   - *None:* A basic pass-through point.
   - *Spawn/Exit Point (Inflow/Outflow):* Sets this node as a place where cars start and finish their trips. The form then asks **Where do cars from here go?** and lists every other spawn/exit point. Type how many cars an hour should drive to each one (fractions are fine, empty means none). Cars take the quickest road, work out when they start, and leave only at the place they were heading for, never at a spawn/exit point they just pass. A destination marked red has no road leading to it, so no cars start for it. Hover a row to see the road they will take.
   - *Traffic Light:* Converts the intersection into a controlled traffic light junction.
-  - *4-Way Stop:* Vehicles will treat this intersection as a stop sign.
+  - *4-Way Stop:* Every car stops at the line for a second, then cars take turns: the one that stopped first goes first, and if two stopped together the one on the right goes first. Cars whose paths do not cross can go together.
 
 ### Scenarios: trying a change without losing today's map
 A scenario is a copy of your map with a few changes, so you can ask "what if this light stayed green longer?" and still have the original. The **Scenario** box sits under the mode buttons. It starts on **Base map**, which is your map as drawn.
@@ -100,15 +100,21 @@ Once your network is built, click **Simulation Mode** in the top-left panel.
 - **Run number:** The number under the speed buttons decides when each car starts its trip. Same number, same traffic, every time. Type another number or press Pick random to see a different run; this restarts the run. The number is saved with your map.
 
 ### Fast run: numbers without watching
-The **Fast run** box under Scenario runs the open map (the Base map or a scenario) without drawing it, so an hour of traffic takes seconds. Set the **Warm-up** and **Run length** in minutes (a scenario remembers its own), then press **Run now (fast)**. A bar shows the progress and **Cancel** stops it. The run uses the run number shown under the speed buttons, and the same number always gives the same figures as watching that run to the same moment. The page stays usable while it runs. When it finishes you see how long it simulated, how fast, and the main figures for the whole run, warm-up included. Changing the map or a scenario clears the result, because it no longer matches.
+The **Fast run** box under Scenario runs the open map (the Base map or a scenario) without drawing it, so an hour of traffic takes seconds. Set the **Warm-up** and **Run length** in minutes (a scenario remembers its own), then press **Run now (fast)**. A bar shows the progress and **Cancel** stops it. The run uses the run number shown under the speed buttons, and the same number always gives the same figures as watching that run to the same moment. The page stays usable while it runs. When it finishes you see how long it simulated, how fast, and the main figures for the run, with the warm-up left out. Changing the map or a scenario clears the result, because it no longer matches.
 
 ### Dashboard Metrics
-While the simulation is running, the dashboard provides live data:
-- **Active Vehicles:** The total number of vehicles currently navigating the network.
-- **System Inflow:** Real-time throughput showing vehicles successfully entering the network per minute.
-- **System Outflow:** Real-time throughput showing vehicles successfully reaching their destination per minute.
-- **Avg Journey:** The average time it takes for a vehicle to complete its trip, from when it enters the road until it reaches its destination. Time spent waiting to enter is not counted.
-- **Bottleneck:** Identifies the intersection causing the most delay, helping you target infrastructure improvements.
+The dashboard updates four times a second while the simulation runs. It first says **Warming up**: the first 5 minutes (simulated time) of a run, while the empty roads fill with traffic, are left out of every average so the start does not flatter the figures. In a Fast run the warm-up is the one you set. After that the line says how long the figures cover.
+
+- **Cars on the map** and **Waiting to enter:** cars on the roads now, and cars whose trip has started but whose entry road is full. Both are counts right now, not averages.
+- **Mean delay:** the extra time a car takes to reach the stop line at a junction, compared with driving that road at its own desired speed with nobody in the way. For each car that crosses the line of a road that ends at a traffic light, a stop sign or a junction, delay is the time from entering that road to crossing the line, minus the time the free drive would take (never below zero). The mean is over every such crossing. Time waiting to enter the map is not delay. Slowing for a turn is not taken out yet, so a turning road shows a few seconds even when empty.
+- **Worst approach:** the road into a junction with the highest mean delay, with that delay in brackets. It needs at least 5 cars to have crossed. The name is the junction and the direction the road comes from.
+- **Queues:** once a second the simulator counts the cars on each approach that are slower than 5 km/h and within 7 m of the car ahead (or of the stop line, for the first car). "Now" is the total over all approaches; "longest" is the biggest count any one approach reached. These limits are this simulator's own choice, not a standard.
+- **Stops per car:** a stop is when a car drops below 1 km/h after having been above 5 km/h since its last stop. Starting from standstill on entering is not a stop. The mean is over cars that finished their trip.
+- **Throughput:** cars finishing their trip per hour (the count after the warm-up, scaled to an hour). The Fast run list gives it for the whole map; the figures per exit are in the data.
+- **Avg journey:** for cars that finished, the time from when the trip started (including waiting to enter) to arriving. The Fast run list also gives the time on the roads only.
+- **Gridlock:** a red warning appears if for 5 minutes cars were on the roads and none crossed a junction or finished. It stays up for the rest of the run, and the averages are still shown.
+
+Pausing changes none of these figures, because they run on simulated time only. The same run number gives the same figures every time.
 
 ---
 

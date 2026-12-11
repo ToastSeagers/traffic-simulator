@@ -55,7 +55,7 @@ describe('Simulation clock', () => {
         sim.reset();
         expect(sim.clock.now).toBe(0);
         expect(sim.physics.nowMs).toBe(0);
-        expect(sim.getMetrics().inflowPerMin).toBe(0);
+        expect(sim.getMetrics().totals.entered).toBe(0);
     });
 
     it('the one-minute windows move only when the clock does (frozen while paused)', () => {
@@ -65,8 +65,8 @@ describe('Simulation clock', () => {
         const before = sim.getMetrics();
         // Paused: the app calls nothing, so nothing can change. A long real-time wait is nothing.
         expect(sim.getMetrics()).toEqual(before);
-        sim.runFor(100); // the window slides on sim time alone
-        expect(sim.physics.spawnTimestamps.every((t) => t >= sim.clock.nowMs - 60000)).toBe(true);
+        sim.runFor(100); // the figures move on sim time alone
+        expect(sim.getMetrics().t).toBe(120);
     });
 });
 

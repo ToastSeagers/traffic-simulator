@@ -33,7 +33,7 @@ const request = (text: string, scenarioId: string | null, seed: number): RunRequ
 /** What the app would do on the main thread: open the map, build a Simulation, step it. */
 function mainThread(graph: Graph, controller: ScenarioController, id: string | null, seed: number) {
     controller.select(id);
-    const sim = new Simulation(graph, { seed });
+    const sim = new Simulation(graph, { seed, warmupSeconds: 20, durationSeconds: 100 });
     sim.init();
     sim.runFor(120);
     return sim.getMetrics();

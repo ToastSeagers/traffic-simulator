@@ -27,18 +27,18 @@ describe('src/sim runs without a DOM', () => {
         const metrics = sim.getMetrics();
 
         expect(sim.physics.vehicles.length).toBeGreaterThan(0);
-        expect(metrics.vehicles).toBe(sim.physics.vehicles.length);
-        expect(metrics.inflowPerMin).toBeGreaterThan(0);
+        expect(metrics.totals.inNetwork).toBe(sim.physics.vehicles.length);
+        expect(metrics.totals.entered).toBeGreaterThan(0);
         for (const value of [
-            metrics.vehicles,
-            metrics.inflowPerMin,
-            metrics.outflowPerMin,
-            metrics.avgJourneySeconds,
-            metrics.waitingToEnter,
+            metrics.t,
+            metrics.totals.generated,
+            metrics.totals.completed,
+            metrics.totals.waitingToEnter,
+            metrics.queueNow,
         ]) {
             expect(Number.isFinite(value)).toBe(true);
         }
-        expect(typeof metrics.bottleneck).toBe('string');
+        expect(metrics.measuring).toBe(false); // still inside the default 300 s warm-up
     });
 
     it('gives the same result for the same seed', () => {
@@ -50,6 +50,9 @@ describe('src/sim runs without a DOM', () => {
     it('reset clears the traffic', () => {
         const sim = runKenilworth(20261210, 30);
         sim.reset();
-        expect(sim.getMetrics()).toMatchObject({ vehicles: 0, inflowPerMin: 0, outflowPerMin: 0 });
+        expect(sim.getMetrics()).toMatchObject({
+            t: 0,
+            totals: { entered: 0, inNetwork: 0, completed: 0 },
+        });
     });
 });

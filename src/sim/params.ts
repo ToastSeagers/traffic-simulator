@@ -58,6 +58,26 @@ export const DEFAULT_PARAMS = {
         minorRight: { criticalGap: 7.1, followUp: 3.5 },
         uturn: { criticalGap: 7.1, followUp: 3.5 },
     },
+    /**
+     * All-way stop (CORE-07). Stop completion is the design's (sim-core.md section 14): below
+     * 0.3 m/s within 1 m of the line, held for 1 s. The tie window and the rest are unsourced.
+     */
+    stopSign: {
+        /** m/s. Slower than this counts as stopped. */
+        stopSpeed: 0.3,
+        /** m. A stopped vehicle this close to the line has stopped at it. */
+        stopWithin: 1,
+        /** s. A vehicle holds this long at the line before it may go. */
+        holdTime: 1,
+        /** s. Stops that complete within this of each other are a tie (right-hand rule, then id). */
+        tieWindow: 1,
+        /**
+         * m. Where a vehicle's front comes to rest short of the line. IDM rests `s0` (2 m) behind
+         * a stopped obstacle, which is more than `stopWithin`, so the obstacle is placed this much
+         * short of the line instead. Unsourced.
+         */
+        stopTarget: 0.5,
+    },
     vehicle: {
         /**
          * m/s squared. The hardest a vehicle can brake. Normal driving never asks for more than
@@ -87,6 +107,17 @@ export const DEFAULT_PARAMS = {
         startReactionTime: 0.3,
         /** m. A car that can stop only if it ends closer than this to the line counts as unable. Unsourced. */
         restMargin: 0.75,
+        /**
+         * Right turns on a permissive green (CORE-08, design section 15). When a green ends, up to
+         * this many right turners at the head of the queue may clear the junction on amber and
+         * all-red, as long as nothing oncoming has chosen to go. SARTSM Vol 3 s6.13.5: 1 to 3 right
+         * turns per cycle, 2 for an average junction.
+         */
+        clearingPerCycle: 2,
+        /** m/s. A right turner must be slower than this at the start of amber to clear. */
+        clearingSpeed: 3,
+        /** s. A clearing right turner that has not cleared in this long loses its permission. */
+        clearingTimeout: 10,
     },
     /**
      * Route choice (CORE-04). Penalties in seconds added to a route's cost at each turn, so that
@@ -105,6 +136,28 @@ export const DEFAULT_PARAMS = {
     demand: {
         /** Vehicles per hour, per origin and destination pair. */
         maxVehPerHour: 10000,
+    },
+    /**
+     * Metrics (CORE-11; design sim-core.md section 16). The queue and stop thresholds are this
+     * project's own definitions, not standards. The warm-up and gridlock values are the brief's.
+     */
+    metrics: {
+        /** m/s. On an approach, slower than this and close to the vehicle ahead is "in a queue". */
+        queueSpeed: 1.4,
+        /** m. Closer than this to the vehicle ahead (or to the stop line) is "close". */
+        queueGap: 7,
+        /** m/s. A vehicle below this speed has stopped. */
+        stopSpeed: 0.3,
+        /** m/s. A vehicle must have reached this speed since its last stop for the next one to count. */
+        restartSpeed: 1.4,
+        /** The warm-up is this fraction of the run length, up to `warmupMax`. */
+        warmupFraction: 0.1,
+        /** s. The longest default warm-up, and the warm-up when the run length is not known. */
+        warmupMax: 300,
+        /** s. No vehicle crossing any node or completing for this long, with vehicles about, is gridlock. */
+        gridlockSeconds: 300,
+        /** An approach needs this many vehicles served before it can be named the worst. */
+        bottleneckMinServed: 5,
     },
     /** m/s. A vehicle slower than this counts as stopped (for the start-up reaction). */
     stoppedSpeed: 0.1,
