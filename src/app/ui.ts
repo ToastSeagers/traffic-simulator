@@ -11,6 +11,8 @@ import { byId } from './dom';
 import type { MapManager } from './map';
 import type { ControlPointHit, Renderer } from './renderer';
 import type { SelectionModel } from './ui/selection';
+import { HelpDialog } from './ui/help';
+import { describeWarnings, exportMap, importMap } from './io/mapFile';
 
 export class UIManager {
     graph: Graph;
@@ -60,10 +62,7 @@ export class UIManager {
     inputEdgeDirection: HTMLSelectElement;
     btnUpdateEdge: HTMLButtonElement;
     btnDeleteEdge: HTMLButtonElement;
-    btnReadme: HTMLButtonElement;
-    readmeModal: HTMLElement;
-    btnCloseModal: HTMLElement;
-    readmeContent: HTMLElement;
+    help: HelpDialog;
 
     constructor(graph: Graph, renderer: Renderer, mapManager: MapManager) {
         this.graph = graph;
@@ -106,11 +105,7 @@ export class UIManager {
         this.btnUpdateEdge = byId<HTMLButtonElement>('btn-update-edge');
         this.btnDeleteEdge = byId<HTMLButtonElement>('btn-delete-edge');
 
-        // Readme Modal
-        this.btnReadme = byId<HTMLButtonElement>('btn-readme');
-        this.readmeModal = byId('readme-modal');
-        this.btnCloseModal = byId('btn-close-modal');
-        this.readmeContent = byId('readme-content');
+        this.help = new HelpDialog();
 
         this.initEventListeners();
         this.initMapEvents();
@@ -126,18 +121,13 @@ export class UIManager {
         this.btnToolDraw.addEventListener('click', () => this.setEditSubMode('draw'));
 
         // Save / Load
-        this.btnExport.addEventListener('click', () => this.exportMap());
+        this.btnExport.addEventListener('click', () =>
+            exportMap(this.graph, this.mapManager.getView())
+        );
         this.btnImportTrigger.addEventListener('click', () => this.fileImport.click());
-        this.fileImport.addEventListener('change', () => this.importMap());
-
-        // Readme Modal
-        this.btnReadme.addEventListener('click', () => this.openReadme());
-        this.btnCloseModal.addEventListener('click', () => this.closeReadme());
-        this.readmeModal.addEventListener('click', (e) => {
-            if (e.target === this.readmeModal) {
-                this.closeReadme();
-            }
-        });
+        this.fileImport.addEventListener('change', () =>
+            importMap(this.fileImport, this.graph, { onLoaded: (w) => this.afterImport(w) })
+        );
 
         // A message under a field goes away as soon as the user edits that field.
         document.addEventListener('input', (e) => {
@@ -172,7 +162,7 @@ export class UIManager {
                 e.target.closest('input, select, textarea, button, [contenteditable]')
             )
                 return;
-            if (!this.readmeModal.classList.contains('hidden')) return;
+            if (this.help.isOpen) return;
 
             if (e.key === 'Delete' || e.key === 'Backspace') {
                 if (this.deleteSelection() && e.key === 'Backspace') {
@@ -332,6 +322,16 @@ export class UIManager {
         }
         this.renderer.draw();
         return true;
+    }
+
+    /** A map file has replaced the graph: start a fresh run, drop the selection, show its view. */
+    afterImport(warnings: string[]): void {
+        this.onGraphReplaced();
+        this.clearSelection();
+        this.mapManager.showView(this.graph.view, this.graph.getBounds());
+        this.renderer.draw();
+        const message = describeWarnings(warnings);
+        if (message) this.updateSelectionUI(message);
     }
 
     /** Ends a node or bend-point drag, however it ended. Safe to call when nothing is being dragged. */
@@ -697,94 +697,5 @@ export class UIManager {
             });
             this.renderer.draw();
         }
-    }
-
-    exportMap(): void {
-        this.graph.view = this.mapManager.getView();
-        const json = this.graph.toJSON();
-        const blob = new Blob([json], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'traffic_map.json';
-        a.click();
-        URL.revokeObjectURL(url);
-    }
-
-    importMap(): void {
-        const file = this.fileImport.files?.[0];
-        if (!file) return;
-
-        if (
-            this.graph.nodes.size > 0 &&
-            !confirm('Replace the current map with the imported file?')
-        ) {
-            this.fileImport.value = '';
-            return;
-        }
-
-        const reader = new FileReader();
-        reader.onload = () => {
-            try {
-                const text = reader.result;
-                if (typeof text !== 'string')
-                    throw new Error('the file could not be read as text.');
-                const { warnings } = this.graph.fromJSON(text);
-                this.onGraphReplaced();
-                this.clearSelection();
-                this.mapManager.showView(this.graph.view, this.graph.getBounds());
-                this.renderer.draw();
-                if (warnings.length > 0) {
-                    const shown = warnings.slice(0, 3).join(' ');
-                    const more = warnings.length > 3 ? ` and ${warnings.length - 3} more` : '';
-                    const count =
-                        warnings.length === 1 ? '1 warning' : `${warnings.length} warnings`;
-                    this.updateSelectionUI(`Loaded with ${count}: ${shown}${more}`);
-                }
-            } catch (err) {
-                alert('Failed to load map: ' + (err instanceof Error ? err.message : String(err)));
-            } finally {
-                // Reset file input so the same file can be chosen again
-                this.fileImport.value = '';
-            }
-        };
-        reader.onerror = () => {
-            alert('Failed to load map: the file could not be read.');
-            this.fileImport.value = '';
-        };
-        reader.readAsText(file);
-    }
-
-    openReadme(): void {
-        this.readmeModal.classList.remove('hidden');
-        fetch('./help.md')
-            .then((res) => res.text())
-            .then((text) => {
-                const html = text
-                    .replace(/^### (.*$)/gim, '<h3>$1</h3>')
-                    .replace(/^## (.*$)/gim, '<h2>$1</h2>')
-                    .replace(/^# (.*$)/gim, '<h1>$1</h1>')
-                    .replace(/^- (.*$)/gim, '<ul><li>$1</li></ul>')
-                    .replace(/<\/ul>\r?\n<ul>/gim, '')
-                    .replace(/^\d+\. (.*$)/gim, '<ol><li>$1</li></ol>')
-                    .replace(/<\/ol>\r?\n<ol>/gim, '')
-                    .replace(/\*\*(.*?)\*\*/gim, '<strong>$1</strong>')
-                    .replace(/\*(.*?)\*/gim, '<em>$1</em>')
-                    .replace(/`(.*?)`/gim, '<code>$1</code>')
-                    .replace(
-                        /\[([^\]]+)\]\((https?:\/\/[^)]+)\)/gim,
-                        '<a href="$2" target="_blank" rel="noopener">$1</a>'
-                    )
-                    .replace(/^---/gim, '<hr>')
-                    .replace(/\n\n/gim, '<p></p>');
-                this.readmeContent.innerHTML = html;
-            })
-            .catch(() => {
-                this.readmeContent.innerHTML = '<p>Error loading help.md</p>';
-            });
-    }
-
-    closeReadme(): void {
-        this.readmeModal.classList.add('hidden');
     }
 }
