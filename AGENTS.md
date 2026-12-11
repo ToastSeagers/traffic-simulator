@@ -1,68 +1,131 @@
-# Traffic Simulator Project Guidelines
+# AGENTS.md: Traffic Simulator
 
-## Role
-You are an expert Simulation Engineer and Front-End Developer. Your goal is to build a high-performance, web-based traffic simulator.
+<!-- Keep this file accurate. Update it in the same commit that moves files, adds scripts or changes behaviour (see DOC-12). -->
 
-## Tech Stack
-- Vanilla JavaScript (ES6+ Modules)
-- HTML5 Canvas API (for high-performance 2D rendering)
-- Leaflet.js (for OpenStreetMap tile integration)
-- CSS3 (Clean, modern, responsive UI)
-- No heavy frameworks (e.g., React, Angular) unless explicitly requested, to keep the physics loop unencumbered.
+## Overview
 
-## Code Architecture & Rules
-1. **Separation of Concerns:** Strictly separate logic.
-   - `engine.js`: The central simulation loop (requestAnimationFrame).
-   - `physics.js`: Kinematics, Intelligent Driver Model (IDM) calculations, and collision detection.
-   - `renderer.js`: HTML5 Canvas drawing instructions only.
-   - `map.js`: Leaflet map initialisation and coordinate translation.
-   - `ui.js`: DOM manipulation and event listeners for the control panels.
-2. **Performance:** The simulation loop must run independently of the frame rate. Pre-calculate complex math where possible. Do not instantiate new objects inside the rendering loop (use object pooling for vehicles if the count exceeds 1000).
-3. **Data Structures:** Represent the road network as a Directed Graph. Nodes are intersections; Edges are road segments.
+A browser-based 2D traffic simulator on a real map. You draw a road network over OpenStreetMap, set up junctions (traffic lights, spawn and exit points), run vehicles through it and read throughput, journey times and bottlenecks. The purpose is to test local infrastructure changes (for example the junctions near Murray Road, Kenilworth, Cape Town) and back a proposal with numbers. Accuracy of vehicle reaction and queue clearance is what matters most.
 
-## Language & Formatting
-- Always use South African/British English spelling in both code comments and UI copy (e.g., synchronise, colour, behaviour, centre).
-- Use metric units exclusively (km/h for speed, metres for distance).
-- Keep functions small and modular. Add clear JSDoc comments explaining the inputs and outputs of complex physics equations.
+Live at https://traffic.seagers.co.za. Owner: Toast Seagers, who directs the work. GitHub: `ToastSeagers/traffic-simulator`, branch `main`.
 
-## Project Context
-This tool is intended to test infrastructure changes and present data-backed proposals. For instance, testing flow rates, visualising congestion patterns around local intersections (like those near Murray Road), and optimising light synchronisation to improve throughput. Accuracy in the vehicle reaction delay is paramount for realistic queue clearance times.
+## Where the plan lives
 
----
+- `docs/handoff/00-README.md`: **start here.** Ground rules for every agent, the list of briefs and the suggested order. Each brief (`01-*.md` to `10-*.md`) holds tasks with IDs (REPO, OPS, BUG, CORE, UX, EXP, OSM, ADV, DOC, WEB), each with "Done when", size, suggested model and dependencies.
+- `docs/handoff/tracker/`: the task tracker source (`tasks.json`, `status.json`). Do not edit it unless your task says so.
+- `docs/review/`: the review notes behind the briefs. The briefs win where they differ.
+- Do one task per session, on a branch named `task/<ID>-short-name`. Never commit to `main` directly. Ask Toast before pushing, merging, deploying or deleting anything.
 
-## Current Project Status
+## Tech stack
 
-### What Has Been Achieved
-- **Core Architecture:** The ES6 module skeleton is fully established (`engine.js`, `graph.js`, `map.js`, `physics.js`, `renderer.js`, `ui.js`, `trafficLights.js`).
-- **Map & Canvas Integration:** Leaflet.js is integrated for OpenStreetMap base layers. HTML5 Canvas is overlaid on top, perfectly synchronising lat/lng graph coordinates to screen space during panning and zooming.
-- **Graph Network Editor:** A fully functional "Edit Mode" allows users to visually draw and modify the road network. Features include adding nodes (intersections), connecting edges (roads), adjusting curve control points, and setting roads as one-way or two-way.
-- **Node & Edge Configuration:** Users can set speed limits on roads and configure node types (e.g., `inflow_outflow` or `traffic_light`).
-- **Dynamic Traffic Lights:** Implemented an intelligent system that groups incoming intersection roads into opposing phases based on cardinal direction geometry (using `Math.atan2`). The UI dynamically presents the correct number of phase timing inputs and provides canvas highlight feedback when hovering over them.
-- **Serialization:** The entire graph can be exported to and imported from JSON, allowing users to save and load road network configurations.
-- **Simulation Loop:** The `requestAnimationFrame` loop is separated from physics updates, and dashboard metrics (active vehicles, real-time system inflow/outflow, average journey time, bottlenecks) are wired up to the DOM.
+| Layer | Technology |
+|---|---|
+| Language | Vanilla JavaScript, ES modules (TypeScript is planned: REPO-05) |
+| Rendering | HTML5 Canvas drawn over a Leaflet 1.9.4 map (OpenStreetMap tiles) |
+| Build | Vite 8 (`vite.config.js`) |
+| Tests | Vitest 5, `node` environment |
+| Hosting | 1-grid shared hosting, static files |
 
-### How It Was Achieved
-- **Vanilla JavaScript & Canvas:** Adhered to the tech stack restrictions, avoiding heavy frameworks to ensure the simulation loop remains extremely performant.
-- **Custom Event Handling:** Handled complex UI state switching between Edit and Sim modes. Map dragging and zooming are carefully disabled or intercepted when users are actively moving nodes or drawing roads.
-- **Modular Data Structures:** Built a robust `Graph`, `Node`, and `Edge` class system that cleanly separates physical attributes (like lat/lng and speed limits) from visual rendering.
+No UI framework, no backend. Keep it that way unless a task says otherwise.
 
-### What Still Needs To Be Done
-- **Vehicle Physics (IDM):** Fully flesh out the `PhysicsEngine` using the Intelligent Driver Model (IDM) for realistic acceleration, deceleration, and following distances.
-- **Intersection Logic & Yielding:** Vehicles must respect the dynamic traffic light states (stopping at red/amber, accelerating on green). Implement right-of-way yielding for stop signs and unprotected turns.
-- **Pathfinding / Routing:** Implement a routing algorithm (like Dijkstra's or A*) so that vehicles spawned at an `inflow` node can navigate the directed graph towards an `outflow` destination.
-- **Object Pooling:** Implement a vehicle object pool to reuse memory and avoid garbage collection stutters when the simulation scales to thousands of vehicles.
-- **Lane Mechanics:** Extend the edge model to support multiple lanes, lane-changing logic, and turn-specific lanes at intersections.
-- **Advanced Metrics:** Improve the collection of traffic flow data to accurately identify bottlenecks, measure queue clearance times at intersections, and track lane-specific density.
+## Commands
 
----
+Run from the repo root. Needs Node.js 22.12 or newer.
 
-## Development Commands
+| Command | What it does |
+|---|---|
+| `npm install` | Install dependencies |
+| `npm run dev` | Vite dev server with hot reload |
+| `npm run build` | Production build into `dist/` |
+| `npm run preview` | Serve the built `dist/` locally |
+| `npm test` | Run Vitest once (`vitest run`) |
+| `npm run test:watch` | Vitest in watch mode |
+| `typecheck`, `lint`, `format` | Not added yet (REPO-05, REPO-07) |
+| `deploy:dry`, `deploy` | Not added yet (OPS-02) |
 
-All commands are run from the project root. Requires Node.js and npm.
+Only the commands marked as existing are real: do not claim others run.
 
-1. **Install dependencies:** `npm install`
-2. **Run locally (dev server with hot reload):** `npm run dev`
-3. **Build for production (outputs to `dist/`):** `npm run build`
-4. **Preview the production build locally:** `npm run preview`
+## Project structure
 
-> **Note:** Static files like `README.md` are served from the `public/` folder — Vite copies its contents into `dist/` during the build step.
+```
+index.html, index.css     the page and its styles
+src/                      the simulator (plain JS modules)
+  engine.js               app start and the requestAnimationFrame loop; needs a DOM
+  ui.js                   DOM, panels and event listeners; needs a DOM
+  map.js                  Leaflet setup and lat/lng to screen conversion
+  renderer.js             Canvas drawing only
+  graph.js                Graph, Node, Edge; JSON save and load; MapFileError
+  physics.js              IDM car-following, spawning, entry queues, routing choice, metrics
+  trafficLights.js        signal controllers and phase grouping
+public/                   copied as is into the build (includes help.md)
+examples/                 sample maps to import (kenilworth-murray-road.json)
+tests/                    Vitest tests; fixtures/ holds small maps; __snapshots__/ holds the golden snapshot
+docs/handoff/, docs/review/   the plan (see above)
+```
+
+REPO-05 (TypeScript) and REPO-09 (split the simulation from the UI into `src/sim/`) will move these files. Update this map in the same commit that moves them.
+
+## Architecture rules
+
+1. **Separation of concerns by module** (table above). Canvas code stays in `renderer.js`, DOM code in `ui.js` and `engine.js`, maths in `physics.js` and `trafficLights.js`.
+2. **Target: the simulation runs independently of the frame rate.** Today the loop passes the raw frame time to the physics (no fixed step, no limit), so results depend on how fast the browser draws. CORE-02 adds a fixed time step and BUG-09 a stopgap limit. Do not add new code that depends on the frame time.
+3. **No new objects in the render loop.** Pre-calculate complex maths. Use object pooling for vehicles if counts pass about 1000 (not done yet).
+4. **The road network is a directed graph.** Nodes are intersections, edges are road segments. A two-way road is two edges linked by `pairedEdgeId`.
+5. **Target: the simulation core is free of the DOM.** Once REPO-09 lands, nothing in `src/sim/` touches `document`, Leaflet, `performance.now()` or bare `Math.random()`. Time comes from the sim clock, randomness from the seeded generator. Today `physics.js` still uses `performance.now()` and `Math.random()`: do not add more.
+
+## Data model and JSON format
+
+A saved map is JSON written by `Graph.toJSON()` and read by `Graph.fromJSON()`:
+
+- `version` (currently `1`), `nodes`, `edges`, `nodeCounter`, `edgeCounter`, and an optional `view` (`lat`, `lng`, `zoom`, the saved map view; `Graph` only carries it, the UI reads and writes it).
+- Node: `id`, `lat`, `lng`, `name`, `type`, `inflowRate` (vehicles per minute, 0 to 100), `phaseTimings` (seconds per phase, default `[15,15,15,15]`).
+- Node `type` is one of `none`, `traffic_light`, `stop_sign`, `inflow_outflow`.
+- Edge: `id`, `startNodeId`, `endNodeId`, `speedLimit` (km/h), `controlPoints` (bend points), `pairedEdgeId`.
+- `fromJSON` validates everything first and only then replaces the map. A bad file throws `MapFileError` (message safe to show to the user) and leaves the current map untouched. Problems it can repair are returned as warnings.
+- **Saved maps keep loading.** Never break an existing map file. If the format changes, bump `version` and convert older files on load.
+
+## What the simulation does today (and does not)
+
+- Vehicles follow the Intelligent Driver Model (IDM) in `physics.js`. Traffic lights run phases with amber and an all-red gap. Phases are grouped from approach geometry.
+- `inflow_outflow` nodes spawn vehicles at their rate; a blocked entry puts the vehicle in an entry queue ("Waiting to enter" on the dashboard) instead of stacking cars.
+- Vehicles pick a **random** outgoing edge at each junction. There is no routing or trip planning yet (tracked in brief 04).
+- `stop_sign` is stored and drawn but **never read** by the physics: a 4-way stop does nothing. Junctions have no conflict handling (cars can drive through each other).
+- Metrics use wall-clock time, and runs are not repeatable (no seed). Treat the numbers as indicative only until brief 04 lands.
+- Other gaps (lanes, advanced metrics, pooling) live in the task briefs and `docs/handoff/tracker/tasks.json`, not here. Do not describe them as working.
+
+## Testing: the safety net
+
+- Run `npm test` and `npm run build` before every commit. Both must pass.
+- Write or update a test with every behaviour change. A simulation change needs a test that shows the behaviour, not just that the code runs.
+- `tests/golden.test.js` pins the whole simulation against `tests/__snapshots__/golden.test.js.snap`. **The golden snapshot only changes in a commit whose message says `golden: <why>`.** Refactors (REPO-05, REPO-09) must keep it green without editing it.
+- Known wrong behaviour is pinned with clearly marked tests, and fixed behaviour is waiting as `it.todo`. A BUG task flips them.
+- `src/engine.js` and `src/ui.js` need a DOM, so Vitest does not import them (the environment is `node`). Test logic by keeping it out of those files.
+- Vitest config key names change between majors: check https://vitest.dev/guide/ before editing the `test` block.
+
+## Coding conventions
+
+- **South African English** in code comments and anything a user reads (colour, behaviour, synchronise, centre, metres).
+- **No em-dashes** in docs, comments or UI copy. Use commas, colons or brackets.
+- **Metric units only**: km/h, metres, seconds.
+- **South Africa drives on the left.** Right turns cross oncoming traffic, two-way roads draw on the left, slower traffic keeps left.
+- Small, modular functions. JSDoc on physics formulas: say what the inputs and outputs are and their units.
+- Brand imagery is a toast as in "cheers" (clinking champagne glasses), never bread.
+- LF line endings.
+
+## UI and design work
+
+Any task that changes how something looks or is laid out (editor, panels, dashboard, charts, help pages, icons, share images) **starts by invoking the `frontend-design:frontend-design` skill** (ground rule 12 in `docs/handoff/00-README.md`). Write the short design plan first. Until UX-11 sets a visual direction, keep to the current look and make no theme-wide changes. Docs move with the code: a user-visible change updates `public/help.md` in the same branch.
+
+## Git and secrets
+
+- Commit as the repo-local git identity. **Do not change git config.**
+- **Never commit `.env*` files** (`.env.local` will hold deploy credentials). `.env.example` is the only one that may be tracked.
+- Never push, merge or force anything without Toast's say-so.
+- Commit messages end with the `Co-Authored-By` line for the model that did the work.
+
+## Deployment
+
+The site is uploaded by hand to 1-grid today. OPS tasks will add `npm run deploy` (and `deploy:dry`). Once that exists, deploy only through it, never by dragging files. **Never deploy without the owner's go-ahead.**
+
+## Known issues
+
+Fixes are tracked as BUG tasks in `docs/handoff/03-bugs-and-safety.md`. Check the tracker before "fixing" something that is already planned. When you notice a new problem, report it as a suggested task rather than fixing it inside an unrelated branch.
