@@ -5,7 +5,7 @@ import type { VehiclePosition } from './geometry';
 import type { Edge, Graph } from './graph';
 import { createOccupancy, findLeader, occupancyInsertAtStart, occupancyRemove } from './following';
 import type { EdgeOccupancy, FollowingContext } from './following';
-import { calculateIDM, equilibriumSpeedForGap } from './idm';
+import { calculateIDM, equilibriumGap } from './idm';
 import { MetricsCollector } from './metrics';
 import {
     arrivalTime,
@@ -277,11 +277,18 @@ export class PhysicsEngine {
             // The vehicle nearest the start of the entry road
             const last = this.occupancy.get(edge.id)?.last ?? null;
             const gap = last === null ? Infinity : last.progress - last.length;
-            if (gap >= vehicle.s0) {
-                // Enter at the speed that suits the gap, and no faster than lets it stop behind the leader.
+            // Released once there is room for it to enter at a sensible speed (CORE-16): the
+            // leader's speed, but no more than `entrySpeedFraction` of the limit. That gap is the
+            // equilibrium gap for that speed, so a fed lane carries its capacity; a stopped or
+            // creeping leader needs only `s0`. It enters at that speed, and no faster than lets
+            // it stop behind the leader.
+            const entrySpeed =
+                last === null
+                    ? vehicle.v0
+                    : Math.min(vehicle.v0 * DEFAULT_PARAMS.vehicle.entrySpeedFraction, last.speed);
+            if (gap >= Math.max(vehicle.s0, equilibriumGap(entrySpeed, vehicle))) {
                 vehicle.speed = Math.min(
-                    vehicle.v0,
-                    equilibriumSpeedForGap(gap, vehicle),
+                    entrySpeed,
                     last === null
                         ? Infinity
                         : Math.sqrt(last.speed ** 2 + 2 * vehicle.b * Math.max(0, gap - vehicle.s0))

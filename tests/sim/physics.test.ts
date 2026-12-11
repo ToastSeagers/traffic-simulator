@@ -339,10 +339,12 @@ describe('lane capacity', () => {
 describe('entering the network', () => {
     // Expected: a lane fed above capacity carries its capacity, 1,500 to 2,000 veh/h (design
     // sim-core.md section 9: the entry rule "lets a lane reach its real capacity", about 1,850).
-    // MEASURED: about 1,130 veh/h. A vehicle is released as soon as the car ahead is s0 (2 m)
-    // clear, and enters at the equilibrium speed for that gap, which is zero, so every entry is a
-    // standing start behind the previous car (6.5 m at a = 1.5 takes about 3 s).
-    it.fails('a road fed at 3,000 veh/h delivers 1,500 to 2,000 veh/h (measured 1,130)', () => {
+    // CORE-13 measured about 1,130 veh/h: a vehicle was released as soon as the car ahead was s0
+    // (2 m) clear and entered at the equilibrium speed for that gap, which is zero, so every entry
+    // was a standing start behind the previous car. CORE-16 releases it once the gap is the
+    // equilibrium gap for the leader's speed (at most 0.8 of the limit) and enters it at that
+    // speed: 1,692 veh/h (seed 4, 10 minutes after 5).
+    it('a road fed at 3,000 veh/h delivers 1,500 to 2,000 veh/h', () => {
         const g = makeGraph({
             nodes: [
                 [0, 0],
