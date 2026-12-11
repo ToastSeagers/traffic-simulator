@@ -18,7 +18,7 @@ Type a suburb, town or street into **Search for a place** at the top left of the
 
 - The search runs only when you press Enter or Search, not as you type, and it waits at least a second between searches.
 - Only the text you typed is sent, to the free Nominatim search service run by OpenStreetMap. Your map, your roads and your position are not sent. Your browser also tells the service which website the request came from, as it does for every web request.
-- Search by Nominatim, © OpenStreetMap contributors.
+- Search by Nominatim, Â© OpenStreetMap contributors.
 - Results are remembered in your browser, so searching for the same place again sends nothing.
 - If the service refuses a request, the box says "Search is unavailable right now" and stops trying for an hour. Panning and zooming the map still work.
 
@@ -50,7 +50,7 @@ Using the **Select** tool, you can click on Nodes or Roads to modify their prope
 
 **Road (Edge) Properties:**
 - **Speed Limit:** Set the maximum speed limit (in km/h).
-- **Direction:** Toggle between **One-Way** and **Two-Way**. Setting it to two-way will automatically create a reverse road mirroring your curve control points.
+- **Direction:** Toggle between **One-Way** and **Two-Way**. Setting it to two-way will automatically create a reverse road mirroring your curve control points. A two-way road is drawn as two lines side by side, one for each direction, with cars on the left of their own direction. Click either line to select the road; both light up. Cars are drawn to scale, so zoom in to see them at their real length.
 
 **Intersection (Node) Properties:**
 - **Type:** Change the node type.
@@ -121,7 +121,7 @@ The **Example maps** list under Export and Import has five maps to open and try.
 - **Kenilworth, Murray Road:** the real roads and lights around Murray Road in Cape Town.
 - **One crossing with a light:** a four-way crossing with one light and a spawn and exit point on each arm.
 - **T-junction with a light:** a main road, a side road and a light, to see how long the side road waits.
-- **Loop** and **Merge:** a ring of one-way roads and two roads becoming one. Vehicles do not give way yet, so these are a loop and a merge, not a real roundabout or give-way junction.
+- **Loop** and **Merge:** a ring of one-way roads and two roads becoming one. Cars on a side road give way to the main road, and at the merge the car from the minor road waits for a gap, but there are no roundabout rules yet, so the loop is not a real roundabout.
 
 The **Welcome** button (next to Shortcuts) shows the welcome again. It opens by itself only on your first visit to this browser.
 

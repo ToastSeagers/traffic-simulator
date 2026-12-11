@@ -258,6 +258,6 @@
   },
   "meta": {
     "title": "Loop (not yet a roundabout)",
-    "description": "Four one-way roads in a ring with a spawn and exit point on each arm. There are no give-way rules yet, so this is a loop and not a real roundabout."
+    "description": "Four one-way roads in a ring with a spawn and exit point on each arm. Cars joining the ring give way to cars already on it, but it has no roundabout rules of its own, so treat it as a loop and not a real roundabout."
   }
 }

@@ -93,7 +93,7 @@
     "zoom": 17
   },
   "meta": {
-    "title": "Merge (not yet with give-way)",
-    "description": "Two one-way roads joining into one. Vehicles queue without overlapping, but neither road gives way to the other yet."
+    "title": "Merge",
+    "description": "Two one-way roads joining into one. The north road is the main road: cars from the south road wait for a gap in its traffic before they join."
   }
 }
