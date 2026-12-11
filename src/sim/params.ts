@@ -58,6 +58,26 @@ export const DEFAULT_PARAMS = {
         minorRight: { criticalGap: 7.1, followUp: 3.5 },
         uturn: { criticalGap: 7.1, followUp: 3.5 },
     },
+    /**
+     * All-way stop (CORE-07). Stop completion is the design's (sim-core.md section 14): below
+     * 0.3 m/s within 1 m of the line, held for 1 s. The tie window and the rest are unsourced.
+     */
+    stopSign: {
+        /** m/s. Slower than this counts as stopped. */
+        stopSpeed: 0.3,
+        /** m. A stopped vehicle this close to the line has stopped at it. */
+        stopWithin: 1,
+        /** s. A vehicle holds this long at the line before it may go. */
+        holdTime: 1,
+        /** s. Stops that complete within this of each other are a tie (right-hand rule, then id). */
+        tieWindow: 1,
+        /**
+         * m. Where a vehicle's front comes to rest short of the line. IDM rests `s0` (2 m) behind
+         * a stopped obstacle, which is more than `stopWithin`, so the obstacle is placed this much
+         * short of the line instead. Unsourced.
+         */
+        stopTarget: 0.5,
+    },
     vehicle: {
         /**
          * m/s squared. The hardest a vehicle can brake. Normal driving never asks for more than

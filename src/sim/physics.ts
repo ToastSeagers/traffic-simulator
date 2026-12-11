@@ -6,8 +6,16 @@ import type { Edge, Graph, Node } from './graph';
 import { createOccupancy, findLeader, occupancyInsertAtStart, occupancyRemove } from './following';
 import type { EdgeOccupancy, FollowingContext } from './following';
 import { calculateIDM, equilibriumSpeedForGap } from './idm';
-import { arrivalTime, buildJunctions, canEnter, EMPTY_TABLE, gatherConflicting } from './junctions';
-import type { JunctionTable, ScanContext } from './junctions';
+import {
+    arrivalTime,
+    buildJunctions,
+    canEnter,
+    canGoAllWayStop,
+    EMPTY_TABLE,
+    gatherAllWayStop,
+    gatherConflicting,
+} from './junctions';
+import type { Junction, JunctionTable, Movement, ScanContext } from './junctions';
 import { DEFAULT_PARAMS } from './params';
 import { RngStreams } from './rng';
 import { RouteCache } from './routing';
@@ -348,14 +356,17 @@ export class PhysicsEngine {
     }
 
     /**
-     * Giving way (CORE-06). A front vehicle that is close enough to the end of its road to need
-     * an answer asks `canEnter` for its movement at a junction with no signal. If the answer is
-     * no, the stop line is a stopped obstacle for it, as a red light would be, and it creeps up
-     * on IDM. If the answer is yes and it could no longer stop, it commits and is never refused
-     * at this junction again. Vehicles behind the front one follow it and do not ask.
+     * Giving way (CORE-06, CORE-07). A front vehicle that is close enough to the end of
+     * its road to need an answer asks `canEnter` for its movement. If the answer is no, the stop
+     * line is a stopped obstacle for it, as a red light would be, and it creeps up on IDM. If the
+     * answer is yes and it could no longer stop, it commits and is never refused at this junction
+     * again. Vehicles behind the front one follow it and do not ask.
+     *
+     * - No signal: the rules of the main road (CORE-06).
+     * - All-way stop: it must stop at the line first and then take its turn (CORE-07).
      * @param v The vehicle.
      * @param distanceToLine Metres from its front bumper to the end of its road.
-     * @returns The distance to stop at, or null when it need not stop.
+     * @returns The gap to treat as a stopped obstacle, or null when it need not stop.
      */
     private giveWayDistance(v: Vehicle, distanceToLine: number): number | null {
         if (v.committed || v.ahead !== null) return null;
@@ -363,11 +374,14 @@ export class PhysicsEngine {
         if (nextId === undefined) return null;
         const movement = this.junctions.lookup.get(v.edge.id)?.get(nextId);
         if (!movement) return null;
+        const junction = this.junctions.junctions.get(movement.nodeId);
+        if (!junction) return null;
+        if (junction.control === 'allWayStop') {
+            return this.allWayStopDistance(v, distanceToLine, movement, junction);
+        }
         const { decisionMargin, commitDistance } = DEFAULT_PARAMS.junction;
         const stopping = (v.speed * v.speed) / (2 * v.b);
         if (distanceToLine > stopping + decisionMargin) return null;
-        const junction = this.junctions.junctions.get(movement.nodeId);
-        if (!junction) return null;
 
         // Time to the line, at best; a stopped driver also takes the start-up reaction time.
         const { startReactionTime } = DEFAULT_PARAMS.signal;
@@ -391,6 +405,41 @@ export class PhysicsEngine {
         );
         if (!verdict.allowed) return distanceToLine;
         if (stopping > distanceToLine || distanceToLine <= commitDistance) v.committed = true;
+        return null;
+    }
+
+    /**
+     * All-way stop (CORE-07). The front vehicle treats the line as a stopped obstacle until it has
+     * stopped there, held for `holdTime` and `canGoAllWayStop` says it is its turn. Then it commits.
+     * IDM rests `s0` behind an obstacle, so the obstacle is put `s0 - stopTarget` beyond the line
+     * and the vehicle rests `stopTarget` short of it, inside the 1 m the stop rule asks for.
+     */
+    private allWayStopDistance(
+        v: Vehicle,
+        distanceToLine: number,
+        movement: Movement,
+        junction: Junction
+    ): number | null {
+        const rule = DEFAULT_PARAMS.stopSign;
+        if (distanceToLine > DEFAULT_PARAMS.lookAhead) return null;
+        const now = this.nowMs / 1000;
+        const obstacle = distanceToLine + Math.max(0, v.s0 - rule.stopTarget);
+        if (v.speed < rule.stopSpeed && distanceToLine <= rule.stopWithin) {
+            v.stopHoldStart ??= now;
+        } else {
+            v.stopHoldStart = null;
+        }
+        if (v.stopHoldStart === null || now - v.stopHoldStart < rule.holdTime - 1e-6) {
+            return obstacle;
+        }
+        const verdict = canGoAllWayStop(
+            movement,
+            { id: v.id, holdStart: v.stopHoldStart },
+            gatherAllWayStop(v, junction, this.scanContext),
+            junction.byId
+        );
+        if (!verdict.allowed) return obstacle;
+        v.committed = true; // it is within 1 m of the line and stopped: it goes
         return null;
     }
 
@@ -430,7 +479,7 @@ export class PhysicsEngine {
                 }
             }
 
-            // Give way at a junction with no signal
+            // Give way at a junction with no signal, or stop at an all-way stop
             const yieldAt = this.giveWayDistance(v, distanceToIntersection);
             if (yieldAt !== null && yieldAt < distanceToLeader) {
                 distanceToLeader = yieldAt;
@@ -485,6 +534,7 @@ export class PhysicsEngine {
      * @returns True when it moved onto the next road (so the caller can check for another hop).
      */
     routeVehicle(v: Vehicle, graph: Graph): boolean {
+        v.stopHoldStart = null;
         v.amberDecision = null; // a decision belongs to one line; the next junction decides afresh
         const nextId = v.route[v.routeIndex + 1];
         if (nextId === undefined) {

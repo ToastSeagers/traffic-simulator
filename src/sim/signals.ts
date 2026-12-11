@@ -46,7 +46,7 @@ export class TrafficLightSystem {
      */
     getState(edge: Edge): LightState {
         if (!edge.endNode || edge.endNode.type !== 'traffic_light') {
-            return 'green'; // No traffic light, free to go (handling stop signs separately later)
+            return 'green'; // No traffic light, free to go (a stop sign is handled in junctions.ts, CORE-07)
         }
         const controller = this.controllers.get(edge.endNode.id);
         if (controller) {

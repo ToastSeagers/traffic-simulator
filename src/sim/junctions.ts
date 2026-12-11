@@ -83,6 +83,8 @@ export interface Movement {
     /** s. Zero for the classes that do not give way. */
     criticalGap: number;
     followUp: number;
+    /** rad: direction from the node towards the road the movement arrives on (for the right-hand tie-break). */
+    inAngle: number;
     /** Every movement it conflicts with, and how. Empty when it meets nothing. */
     conflicts: { movementId: string; kind: ConflictKind }[];
     /** The same list as a lookup. */
@@ -98,8 +100,17 @@ export interface Feeder {
     hops: number;
 }
 
+/**
+ * How a junction is controlled. `priority`: no sign or light, a main road gives priority (CORE-06).
+ * `allWayStop`: a `stop_sign` node, every road stops and takes turns (CORE-07). `signal`: a
+ * `traffic_light` node: the light decides who goes, and a right turn on green still gives way to
+ * the oncoming traffic that has green too (CORE-08).
+ */
+export type JunctionControl = 'priority' | 'allWayStop' | 'signal';
+
 export interface Junction {
     nodeId: string;
+    control: JunctionControl;
     movements: Movement[];
     byId: Map<string, Movement>;
     /** Where to look for vehicles heading for a movement, by movement id. */
@@ -321,10 +332,16 @@ function buildJunction(
     node: Node,
     incoming: Edge[],
     all: Map<string, Edge[]>,
-    params: JunctionParams
+    params: JunctionParams,
+    control: JunctionControl
 ): Junction | null {
     const arms = buildArms(node, incoming);
-    const majorArms = chooseMajorArms([...arms.values()]);
+    // With a light or a stop sign no road is the main road: every road is ranked alike, so a right
+    // turn (rank 2) gives way to oncoming through and left-turning traffic (rank 1) and nothing else.
+    const majorArms =
+        control === 'priority'
+            ? chooseMajorArms([...arms.values()])
+            : new Set([...arms.values()].map((a) => a.key));
     const deadEnd = node.edges.length === 1;
 
     const movements: Movement[] = [];
@@ -354,6 +371,7 @@ function buildJunction(
                 major,
                 cls,
                 rank: CLASS_RANK[cls],
+                inAngle: inArm.angle,
                 criticalGap: 0,
                 followUp: 0,
                 conflicts: [],
@@ -377,7 +395,8 @@ function buildJunction(
             }
         }
     }
-    if (movements.every((m) => m.conflicts.length === 0)) return null;
+    // An all-way stop makes everyone stop even where nothing conflicts.
+    if (control !== 'allWayStop' && movements.every((m) => m.conflicts.length === 0)) return null;
 
     // A minor movement that only merges (it crosses nothing of higher priority) is a merge.
     const preliminary = new Map(movements.map((m) => [m.id, m.rank]));
@@ -402,13 +421,13 @@ function buildJunction(
     for (const m of movements) {
         if (m.conflicts.length > 0) feeders.set(m.id, buildFeeders(m, all, params));
     }
-    return { nodeId: node.id, movements, byId, feeders };
+    return { nodeId: node.id, control, movements, byId, feeders };
 }
 
 /**
- * Builds the junction table for a map: every node that has no signal and where two or more
- * roads come in and some movements conflict. (Nodes with a traffic light keep the signal logic;
- * all-way stop is CORE-07.) Cheap enough to rebuild whenever `graph.revision` changes.
+ * Builds the junction table for a map: every node where two or more roads come in and some
+ * movements conflict (CORE-06), and every `stop_sign` node (CORE-07, even with one road in). Cheap enough to rebuild whenever
+ * `graph.revision` changes.
  */
 export function buildJunctions(
     graph: Graph,
@@ -418,10 +437,11 @@ export function buildJunctions(
     const junctions = new Map<string, Junction>();
     const lookup = new Map<string, Map<string, Movement>>();
     for (const node of graph.nodes.values()) {
-        if (node.type === 'traffic_light') continue;
+        if (node.type === 'traffic_light') continue; // CORE-08
         const incoming = all.get(node.id) ?? [];
-        if (incoming.length < 2) continue;
-        const junction = buildJunction(node, incoming, all, params);
+        const control: JunctionControl = node.type === 'stop_sign' ? 'allWayStop' : 'priority';
+        if (incoming.length < (control === 'allWayStop' ? 1 : 2)) continue;
+        const junction = buildJunction(node, incoming, all, params, control);
         if (!junction) continue;
         junctions.set(node.id, junction);
         for (const m of junction.movements) {
@@ -591,6 +611,177 @@ export function gatherConflicting(
                 }
                 if (stopped) break;
             }
+        }
+    }
+    return found;
+}
+
+// ---------------------------------------------------------------------------------------------
+// All-way stop (CORE-07)
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * Who goes first at an all-way stop (design section 14, item 6).
+ *
+ * Every vehicle stops at the line (speed under `stopSpeed`, within `stopWithin` metres) and holds
+ * for `holdTime` seconds. Its stop is complete at `holdStart + holdTime`. Among vehicles on
+ * conflicting movements, the one whose stop completed first goes first. Two completions less
+ * than `tieWindow` apart are a tie, and the tie goes to the vehicle on the right of the other
+ * (the arm anticlockwise of yours by less than 180 degrees), then, for opposite arms, to the lower
+ * vehicle id.
+ *
+ * Sources and what could not be checked: Ekurhuleni and Polokwane traffic departments say the
+ * first vehicle to stop goes first, and vehicles leave in the order they arrived. For a true tie,
+ * Regulation 301 of the National Road Traffic Regulations, 2000 (right of way at certain road
+ * junctions) is reported to make a driver give way to traffic approaching from the right. The
+ * regulation text itself could not be read, and informal sources disagree, so "give way to the
+ * right" is a convention here, kept in this one function. Because the rule can go round in a circle
+ * (four vehicles each with a vehicle on their right), a circle is broken by letting the lowest
+ * vehicle id go.
+ */
+
+/** A vehicle at the line of an all-way stop, or just past it. */
+export interface StopVehicle {
+    id: number;
+    movementId: string;
+    /** Sim seconds when it began holding at the line, or null when it has not stopped there. */
+    holdStart: number | null;
+    /** True when it is committed to go or has crossed the line and its rear has not yet cleared. */
+    inZone: boolean;
+}
+
+export interface StopRules {
+    /** s, how long a stopped vehicle holds. */
+    holdTime: number;
+    /** s, completions this close together are a tie. */
+    tieWindow: number;
+    /** m, how far into an exit road the rear must be to have cleared the junction. */
+    clearDistance: number;
+}
+
+export const DEFAULT_STOP_RULES: StopRules = {
+    holdTime: DEFAULT_PARAMS.stopSign.holdTime,
+    tieWindow: DEFAULT_PARAMS.stopSign.tieWindow,
+    clearDistance: DEFAULT_PARAMS.junction.clearDistance,
+};
+
+export type StopVerdict =
+    { allowed: true } | { allowed: false; reason: 'occupied' | 'order'; by: number };
+
+/** The shortest signed turn from angle `a` to angle `b`, in (-PI, PI]. */
+function angleBetween(a: number, b: number): number {
+    return wrapPi(b - a);
+}
+
+/**
+ * May a vehicle that has finished its stop go now? Pure.
+ * @param movement The movement it wants.
+ * @param self The asking vehicle: its id and when it began holding (sim seconds).
+ * @param others Vehicles at the junction (see `gatherAllWayStop`).
+ * @param byId The junction's movements.
+ */
+export function canGoAllWayStop(
+    movement: Movement,
+    self: { id: number; holdStart: number },
+    others: readonly StopVehicle[],
+    byId: ReadonlyMap<string, Movement>,
+    rules: StopRules = DEFAULT_STOP_RULES
+): StopVerdict {
+    // 1. Nobody on a conflicting movement may be in the junction (a merge counts too here).
+    for (const o of others) {
+        if (o.inZone && movement.conflictKinds.has(o.movementId)) {
+            return { allowed: false, reason: 'occupied', by: o.id };
+        }
+    }
+
+    // 2. Order among the vehicles holding at their lines.
+    interface Candidate {
+        id: number;
+        movement: Movement;
+        t: number;
+    }
+    const me: Candidate = { id: self.id, movement, t: self.holdStart + rules.holdTime };
+    const list: Candidate[] = [me];
+    for (const o of others) {
+        const m = byId.get(o.movementId);
+        if (o.inZone || o.holdStart === null || m === undefined) continue;
+        list.push({ id: o.id, movement: m, t: o.holdStart + rules.holdTime });
+    }
+    const EPS = 1e-6;
+    const yieldsTo = (p: Candidate, q: Candidate): boolean => {
+        if (p === q || !p.movement.conflictKinds.has(q.movement.id)) return false;
+        const dt = q.t - p.t;
+        if (dt < -rules.tieWindow - EPS) return true; // q stopped clearly earlier
+        if (dt > rules.tieWindow + EPS) return false;
+        const d = angleBetween(p.movement.inAngle, q.movement.inAngle);
+        if (d > 1e-3 && d < Math.PI - 1e-3) return true; // q is on p's right
+        if (d < -1e-3 && d > -Math.PI + 1e-3) return false; // p is on q's right
+        return q.id < p.id; // opposite arms: the lower id
+    };
+    const waitsFor = list.map((p) => list.map((q) => yieldsTo(p, q)));
+    const reach = (from: number): Set<number> => {
+        const seen = new Set<number>();
+        const todo = [from];
+        while (todo.length > 0) {
+            const i = todo.pop() as number;
+            for (let j = 0; j < list.length; j++) {
+                if (waitsFor[i][j] && !seen.has(j)) {
+                    seen.add(j);
+                    todo.push(j);
+                }
+            }
+        }
+        return seen;
+    };
+    const mine = reach(0);
+    if (mine.size === 0) return { allowed: true };
+    const first = [...mine].find((j) => waitsFor[0][j]) ?? 0;
+    // Waiting in a circle: only the lowest id of the circle goes, and only if everyone it waits
+    // for is in the circle (nobody outside it has a better claim).
+    const inCircle = mine.has(0) && [...mine].every((j) => j === 0 || reach(j).has(0));
+    if (inCircle && [...mine].every((j) => list[j].id >= me.id)) return { allowed: true };
+    return { allowed: false, reason: 'order', by: list[first].id };
+}
+
+/**
+ * The vehicles at an all-way stop that matter to `self`: the front vehicle of each road in (when
+ * it is holding at the line or committed to go) and every vehicle still in the junction.
+ * @param self The asking vehicle (never returned).
+ */
+export function gatherAllWayStop(
+    self: Vehicle,
+    junction: Junction,
+    ctx: ScanContext,
+    clearDistance: number = DEFAULT_STOP_RULES.clearDistance
+): StopVehicle[] {
+    const found: StopVehicle[] = [];
+    const seen = new Set<string>();
+    for (const m of junction.movements) {
+        for (
+            let w: Vehicle | null = ctx.occupancy(m.outEdge)?.last ?? null;
+            w !== null && w.progress - w.length < clearDistance;
+            w = w.ahead
+        ) {
+            if (w !== self && w.routeIndex >= 1 && w.route[w.routeIndex - 1] === m.inEdge.id) {
+                found.push({ id: w.id, movementId: m.id, holdStart: null, inZone: true });
+            }
+        }
+        if (seen.has(m.inEdge.id)) continue;
+        seen.add(m.inEdge.id);
+        const front = ctx.occupancy(m.inEdge)?.first ?? null;
+        if (front === null || front === self) continue;
+        const next = front.route[front.routeIndex + 1];
+        const taken = next === undefined ? undefined : junction.byId.get(`${m.inEdge.id}>${next}`);
+        if (taken === undefined) continue;
+        if (front.committed) {
+            found.push({ id: front.id, movementId: taken.id, holdStart: null, inZone: true });
+        } else if (front.stopHoldStart !== null) {
+            found.push({
+                id: front.id,
+                movementId: taken.id,
+                holdStart: front.stopHoldStart,
+                inZone: false,
+            });
         }
     }
     return found;
