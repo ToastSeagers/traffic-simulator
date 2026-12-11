@@ -369,6 +369,10 @@
  ],
  "DOC-03": [
   "doing",
-  "Merged (task/DOC-03-reference). Pages 06 (every control, grouped by panel, with shortcuts and gotchas), 07 (every number the app shows, with status chips) and 08 (the version-14 map and project file, field by field) are written and merged. A test checks every id in index.html is documented in 06 or 07, and another loads page 08's example through the loader. Still to do under DOC-03: pages 12 (lanes and turn arrows), 13 (vehicle types and stops) and 15 (actuated lights and green waves)."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/77. Pages 06 (every control, grouped by panel, with shortcuts and gotchas), 07 (every number the app shows, with status chips) and 08 (the version-14 map and project file, field by field) are written and merged. A test checks every id in index.html is documented in 06 or 07, and another loads page 08's example through the loader. Still to do under DOC-03: pages 12 (lanes and turn arrows), 13 (vehicle types and stops) and 15 (actuated lights and green waves)."
+ ],
+ "DOC-04": [
+  "done",
+  "Merged (task/DOC-04-how-it-works). Pages 09 (how the simulation works, in plain words with a \"for the curious\" part per topic), 10 (limits and known issues: what it must not be used for, model limits, open issues, fixed in recent versions) and 11 (what the numbers mean) written from src/sim on main, every behavioural sentence with a verified comment. Real experiment numbers from the two-junction fixture: run-to-run spread, how many runs are needed (10 runs: plus or minus 9 s at half demand), run length, warm-up, and paired comparisons (3 runs could not tell a 40% demand rise apart; 10 could)."
  ]
 }
