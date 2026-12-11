@@ -85,6 +85,12 @@ describe('resolveShortcut', () => {
         expect(resolveShortcut(key('z', { ctrlKey: true }), sim)).toBeNull();
     });
 
+    it('Enter finishes a road in Edit Mode, not on a button', () => {
+        expect(resolveShortcut(key('Enter'), edit)?.id).toBe('finish-road');
+        expect(resolveShortcut(key('Enter'), sim)).toBeNull();
+        expect(resolveShortcut(key('Enter'), { ...edit, focus: 'button' })).toBeNull();
+    });
+
     it('undo and redo use Ctrl or Cmd', () => {
         expect(resolveShortcut(key('z', { ctrlKey: true }), edit)?.id).toBe('undo');
         expect(resolveShortcut(key('z', { metaKey: true }), edit)?.id).toBe('undo');

@@ -34,7 +34,7 @@ export { findRoute, RouteCache, classifyTurn } from './routing';
 export type { Route, TurnKind } from './routing';
 export { checkDemand, validateDemand, isValidRate, ArrivalGenerator } from './demand';
 export type { DemandProblem, DemandProblemReason } from './demand';
-export { getDistanceInMetres, bearingRadians } from './geometry';
+export { getDistanceInMetres, bearingRadians, nearestPointOnPath } from './geometry';
 export type { VehiclePosition } from './geometry';
 export { LIMITS, validateNumber } from './validate';
 export type { NumberLimits, NumberRules, NumberResult } from './validate';

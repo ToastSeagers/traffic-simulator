@@ -58,7 +58,14 @@ export class UIManager {
     ) {
         this.selection = renderer.selection;
         this.inspector = new Inspector(graph, renderer, this.selection);
-        this.mapInput = new MapInput(graph, renderer, mapManager, this.selection, this.state);
+        this.mapInput = new MapInput(
+            graph,
+            renderer,
+            mapManager,
+            this.selection,
+            this.state,
+            (edit) => this.history.amendLastStep(edit)
+        );
         this.help = new HelpDialog();
         this.shortcuts = new ShortcutsDialog();
         this.history = new GraphHistory(graph);
@@ -196,6 +203,11 @@ export class UIManager {
                 break;
             case 'deselect':
                 this.mapInput.dismiss();
+                break;
+            case 'finish-road':
+                if (this.state.editSubMode === 'draw' && this.mapInput.finishRoad()) {
+                    showMessage('Road finished. Click to start another.');
+                }
                 break;
             case 'export':
                 this.exportMap();

@@ -34,6 +34,9 @@ In **Edit Mode**, you interact directly with the map to draw your network.
 1. While in the **Draw Road** tool, click on an existing Node to start drawing a road.
 2. Click on a second Node to connect them. This creates a directed road segment (Edge) between the two nodes.
 3. *Note: By default, drawing a road creates a one-way street. You can change this to two-way in the selection properties.*
+4. A dashed line follows your pointer from the start of the road. A ring shows what a click would do: on a junction it joins that junction (it never places a second one on top of it), on empty ground it places a new junction.
+5. **Side roads:** click on an existing road (it lights up) and the road is split there by a new junction, then carry on drawing from it. Both directions of a two-way road are split, and the speed limit and bends stay on the right halves. The split and the first side road are one undo step.
+6. **Finish a road:** double-click, press **Enter** or press **Esc**. The next click starts a new road.
 
 ### Shaping Roads (Curves)
 1. Switch to the **Select** tool.
@@ -130,6 +133,7 @@ Press **?** (or the **Shortcuts** button) for this list in a window of its own. 
 - **Space:** Start or pause the run (Simulation Mode).
 - **Ctrl+Z:** Undo. **Ctrl+Shift+Z** or **Ctrl+Y:** Redo (Edit Mode).
 - **Delete** or **Backspace:** Delete the selected node or road (Edit Mode).
+- **Enter:** Finish the road you are drawing (a double-click does too).
 - **Esc:** Clear the selection and stop drawing a road.
 - **Ctrl+S:** Export the map. **Ctrl+O:** Import a map.
 - **Arrow keys, + and -:** Move and zoom the map, once you have clicked it.

@@ -236,3 +236,39 @@ describe('GraphHistory bend points', () => {
         expect(history.canUndo).toBe(false);
     });
 });
+
+describe('GraphHistory amendLastStep (split then side road)', () => {
+    it('folds the edit into the latest step, so one undo takes back both', () => {
+        const graph = new Graph();
+        const a = graph.addNode(-34, 18.5);
+        const b = graph.addNode(-34, 18.51);
+        const road = graph.addEdge(a, b);
+        if (!road) throw new Error('road expected');
+        const history = new GraphHistory(graph);
+        const nodesBefore = graph.nodes.size;
+
+        const split = graph.splitEdge(road, -34, 18.505); // one step
+        history.amendLastStep(() => {
+            graph.batch(() => {
+                const side = graph.addNode(-34.001, 18.505);
+                graph.addEdge(split, side);
+            });
+        });
+        expect(graph.nodes.size).toBe(nodesBefore + 2);
+
+        expect(history.undo()).toBe(true);
+        expect(graph.nodes.size).toBe(nodesBefore);
+        expect(graph.edges.size).toBe(1);
+        // Both edits were one step, so the history is back at its start.
+        expect(history.canUndo).toBe(false);
+    });
+
+    it('does not fold later edits', () => {
+        const graph = new Graph();
+        const history = new GraphHistory(graph);
+        history.amendLastStep(() => graph.addNode(0, 0));
+        graph.addNode(1, 1);
+        history.undo();
+        expect(graph.nodes.size).toBe(1);
+    });
+});
