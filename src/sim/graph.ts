@@ -2,8 +2,11 @@
  * Current version of the saved map file format. Version 5 added scenarios (EXP-01), which Graph itself
  * ignores: see scenario.ts and src/app/scenarios.ts. Version 6 added the optional OpenStreetMap fields
  * (road names, classes, lanes, way ids, and the attribution, licence and sources of an import, OSM-02).
+ * Version 7 added the optional signal plan of a traffic light node (CORE-10): phases of movements with
+ * their own green, amber and all-red times. A version 6 file has none and its lights run the automatic
+ * plan, which behaves as they always did.
  */
-export const MAP_FILE_VERSION = 6;
+export const MAP_FILE_VERSION = 7;
 /** The credit every map with imported roads carries (ODbL needs it). */
 export const OSM_ATTRIBUTION = '\u00a9 OpenStreetMap contributors';
 export const OSM_LICENSE = 'ODbL 1.0';
@@ -24,7 +27,8 @@ export class MapFileError extends Error {
 
 import { LIMITS } from './validate';
 import { nearestPointOnPath } from './geometry';
-import { groupEdgesIntoPhases, DEFAULT_GREEN_SECONDS } from './signals';
+import { groupEdgesIntoPhases, DEFAULT_GREEN_SECONDS } from './phaseGroups';
+import { clonePlan, readSignalPlan, renamedRoads, withoutRoads } from './signalPlan';
 import { DEFAULT_SEED, isValidSeed } from './rng';
 import { isValidRate, migrateInflowRates, pairKey } from './demand';
 import { HIGHWAY_CLASSES } from './types';
@@ -42,6 +46,7 @@ import type {
     OsmSource,
     PhaseTimings,
     RunSettings,
+    SignalPlan,
 } from './types';
 
 /** Why the map changed: 'edit' for an ordinary edit, 'import' after a saved file replaced the whole map. */
@@ -94,6 +99,12 @@ export class Node {
     name: string;
     type: NodeType;
     phaseTimings: PhaseTimings;
+    /**
+     * The junction's own signal plan (CORE-10), set the first time someone edits it. Absent means
+     * the automatic plan, built from where the roads point and `phaseTimings`. Once set it names
+     * movements by road id, so roads added later get no green until they are placed in a phase.
+     */
+    signalPlan?: SignalPlan;
     /** OpenStreetMap node ids this junction came from (imports only), sorted. */
     osmIds?: number[];
     /** Outgoing edges. */
@@ -384,6 +395,19 @@ export class Graph {
         if (edge.endControl !== undefined) second.endControl = edge.endControl;
 
         const green = edge.endNode.phaseTimings?.[edge.id];
+        // A signal plan names roads, so the halves take the old road's place in it.
+        if (edge.endNode.signalPlan) {
+            edge.endNode.signalPlan = renamedRoads(
+                edge.endNode.signalPlan,
+                new Map([[edge.id, second.id]])
+            );
+        }
+        if (edge.startNode.signalPlan) {
+            edge.startNode.signalPlan = renamedRoads(
+                edge.startNode.signalPlan,
+                new Map([[edge.id, first.id]])
+            );
+        }
         const place = edge.startNode.edges.indexOf(edge);
         this._detachEdge(edge);
         // The first half takes the old road's place in the start node's list, so phases keep their order.
@@ -409,6 +433,10 @@ export class Graph {
         // Its green time goes with it (timings are keyed by incoming road).
         delete edge.endNode.phaseTimings?.[edge.id];
         delete edge.startNode.phaseTimings?.[edge.id];
+        // ...and so do its movements in a signal plan.
+        for (const n of [edge.endNode, edge.startNode]) {
+            if (n.signalPlan) n.signalPlan = withoutRoads(n.signalPlan, new Set([edge.id]));
+        }
         const index = edge.startNode.edges.indexOf(edge);
         if (index > -1) {
             edge.startNode.edges.splice(index, 1);
@@ -476,6 +504,7 @@ export class Graph {
                 type: node.type,
                 phaseTimings: { ...node.phaseTimings },
             };
+            if (node.signalPlan) out.signalPlan = clonePlan(node.signalPlan);
             if (node.osmIds && node.osmIds.length > 0) out.osmIds = [...node.osmIds];
             data.nodes.push(out);
         }
@@ -573,6 +602,7 @@ export class Graph {
         const edges = new Map<string, Edge>();
         const legacyTimings = new Map<string, number[]>(); // node id -> positional array (version 1)
         const rawTimings = new Map<string, Record<string, unknown>>(); // node id -> { edgeId: seconds } as read from the file
+        const rawPlans = new Map<string, unknown>(); // node id -> signal plan as read from the file (version 7)
 
         rawNodes.forEach((n, i) => {
             const label = `Node ${i + 1}`;
@@ -644,6 +674,8 @@ export class Graph {
                     );
                 }
             }
+            if (n.signalPlan !== undefined && n.signalPlan !== null)
+                rawPlans.set(node.id, n.signalPlan);
             nodes.set(node.id, node);
         });
 
@@ -765,6 +797,29 @@ export class Graph {
                         );
                     }
                 }
+            }
+        }
+
+        // Signal plans (version 7): keep what names real roads, repair the rest, say what was changed.
+        for (const [nodeId, rawPlan] of rawPlans) {
+            const node = nodes.get(nodeId);
+            if (!node) continue;
+            const notes: string[] = [];
+            const plan = readSignalPlan(
+                rawPlan,
+                {
+                    inEdgeIds: new Set(
+                        [...edges.values()].filter((e) => e.endNode === node).map((e) => e.id)
+                    ),
+                    outEdgeIds: new Set(node.edges.map((e) => e.id)),
+                },
+                notes
+            );
+            if (plan) node.signalPlan = plan;
+            if (notes.length > 0) {
+                warnings.push(
+                    `Node "${nodeId}": ${notes.join(', ')}.${plan ? ' The rest of its signal plan was kept.' : ' Its lights use the automatic plan instead.'}`
+                );
             }
         }
 

@@ -1,11 +1,11 @@
-import { getPhaseGreenSeconds, isNodeType, LIMITS, setPhaseGreenSeconds } from '../../sim';
+import { isNodeType, LIMITS } from '../../sim';
 import type { DemandEntry, Edge, Graph, Node } from '../../sim';
 import { byId } from '../dom';
 import { readDemandInputs, renderDemandRows, withNodeTrips } from './demand';
 import type { Renderer } from '../renderer';
 import { clearFieldErrors, readSnapped } from './fields';
 import { describeNode, describeRoad, nodeName } from './names';
-import { readPhaseInputs, renderPhaseInputs } from './phases';
+import { editPlan, renderPhaseInputs } from './phases';
 import type { SelectionModel } from './selection';
 import { shortcutText } from './shortcuts';
 import { onMac } from './shortcutsDialog';
@@ -49,6 +49,10 @@ export class Inspector {
             this.nodeControls.addEventListener(type, (e) => this.onNodeFieldChange(e.target));
             this.edgeControls.addEventListener(type, (e) => this.onEdgeFieldChange(e.target));
         }
+        // The plan editor has buttons as well as fields, so it also listens for clicks.
+        this.phasesBox.addEventListener('click', (e) => {
+            if (e.target instanceof HTMLButtonElement) this.applyPhases(e.target);
+        });
         byId('btn-delete-node').addEventListener('click', () => this.deleteSelection());
         byId('btn-delete-edge').addEventListener('click', () => this.deleteSelection());
     }
@@ -115,7 +119,8 @@ export class Inspector {
         if (target === this.nodeName) this.applyName(this.selection.node);
         else if (target === this.nodeType) this.applyType(this.selection.node);
         else if (this.demandBox.contains(target)) this.applyDemand(this.selection.node);
-        else if (this.phasesBox.contains(target)) this.applyPhases(this.selection.node);
+        else if (this.phasesBox.contains(target) && !(target instanceof HTMLButtonElement))
+            this.applyPhases(target);
     }
 
     private applyName(node: Node): void {
@@ -158,22 +163,23 @@ export class Inspector {
         this.commit('trips', trips.notes);
     }
 
-    private applyPhases(node: Node): void {
-        if (node.type !== 'traffic_light') return;
-        const phases = readPhaseInputs(this.phasesBox, this.graph);
-        if (!phases.valid) {
-            showMessage('Not saved. Fix the highlighted field.', 'error');
+    /** One control of the light plan editor changed or was clicked (CORE-10). */
+    private applyPhases(target: HTMLElement): void {
+        const node = this.selection.node;
+        if (!node || node.type !== 'traffic_light' || !this.phasesBox.contains(target)) return;
+        const edit = editPlan(node, this.graph, target);
+        if (edit === null) {
+            if (target instanceof HTMLInputElement && target.getAttribute('aria-invalid')) {
+                showMessage('Not saved. Fix the highlighted field.', 'error');
+            } else if (target instanceof HTMLSelectElement) {
+                target.value = '';
+            }
             return;
         }
-        const changed = phases.changes.filter(
-            ([edges, seconds]) => getPhaseGreenSeconds(node, edges) !== seconds
-        );
-        if (changed.length === 0) {
-            if (phases.notes.length > 0) showMessage(phases.notes.join(' '));
-            return;
-        }
-        for (const [edges, seconds] of changed) setPhaseGreenSeconds(node, edges, seconds);
-        this.commit('green times', phases.notes);
+        node.signalPlan = edit.plan ?? undefined;
+        this.commit(edit.what, edit.notes);
+        // The blocks were built from the old plan: build them again from the new one.
+        renderPhaseInputs(this.phasesBox, node, this.graph, this.renderer);
     }
 
     /** Sends a finished edit in the road form to the right apply method. */
