@@ -181,7 +181,7 @@
  ],
  "CORE-06": [
   "done",
-  "Merged (task/CORE-06-give-way). Give way at junctions without lights: movements ranked automatically (speed limit, then straightness), conflicts from geometry (merge, cross, opposing), gap acceptance with HCM critical gaps; no deadlock rule for opposing minor queues. Main-road choice by the user is left for later. Golden unchanged."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/37. Give way at junctions without lights: movements ranked automatically (speed limit, then straightness), conflicts from geometry (merge, cross, opposing), gap acceptance with HCM critical gaps; no deadlock rule for opposing minor queues. Main-road choice by the user is left for later. Golden unchanged."
  ],
  "UX-17": [
   "done",
@@ -192,7 +192,7 @@
   "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/36. Cars drawn to scale (minimum 5 by 3 px); two-way roads drawn as two lines with traffic on the left; each line selectable; hit tests follow the drawn line. Also fixed a Latin-1 byte in help.md and added a UTF-8 test."
  ],
  "EXP-01": [
-  "doing",
-  "Sonnet agent in its own worktree."
+  "done",
+  "Merged (task/EXP-01-scenarios). Map file version 5 holds a base map plus scenarios that override light timings, speed limits, trips and closed roads; scenario picker with New, Duplicate, Rename, Delete and a change list; other edits are refused in a scenario; undo and autosave cover scenarios."
  ]
 }

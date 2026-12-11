@@ -76,6 +76,18 @@ export class History {
 const SNAPSHOT_SEED = 1;
 
 /**
+ * How a GraphHistory takes a snapshot and puts one back. The default works on the Graph alone; the
+ * app passes one that covers the whole project (the base map and its scenarios, EXP-01), so a
+ * scenario created, renamed, deleted or switched is an undo step like any other edit.
+ */
+export interface SnapshotAdapter {
+    /** The state as text. The run number and map view must not be part of it. */
+    snapshot(): string;
+    /** Puts a snapshot back. Must keep the current run number and map view, and throw on a bad one. */
+    restore(text: string): void;
+}
+
+/**
  * Undo and redo for a Graph. It listens to `graph.onChange`, which fires once per finished user
  * action (a drag fires it on release, `graph.batch` groups several edits), and keeps a snapshot of
  * the map after each. Restoring goes through `graph.fromJSON`, so a snapshot is always checked
@@ -89,11 +101,17 @@ export class GraphHistory {
     private readonly history: History;
     private restoring = false;
     private amending = false;
+    private readonly adapter: SnapshotAdapter;
 
     constructor(
         private readonly graph: Graph,
-        limit: number = HISTORY_LIMIT
+        limit: number = HISTORY_LIMIT,
+        adapter?: SnapshotAdapter
     ) {
+        this.adapter = adapter ?? {
+            snapshot: () => this.graphSnapshot(),
+            restore: (text) => this.graphRestore(text),
+        };
         this.history = new History(limit);
         this.history.reset(this.snapshot());
         graph.onChange(() => {
@@ -137,23 +155,40 @@ export class GraphHistory {
         return this.apply(this.history.redo());
     }
 
+    /**
+     * Records the state now as a step, for a change that did not touch the graph (a scenario
+     * renamed or deleted). Equal to the current state means nothing is added.
+     */
+    record(): void {
+        if (this.restoring) return;
+        if (this.history.commit(this.snapshot())) this.onUpdate();
+    }
+
     private apply(json: string | null): boolean {
         if (json === null) return false;
-        const { seed } = this.graph.run;
-        const { view } = this.graph;
         this.restoring = true;
         try {
-            this.graph.fromJSON(json);
+            this.adapter.restore(json);
         } finally {
             this.restoring = false;
         }
-        this.graph.run.seed = seed;
-        this.graph.view = view;
         this.onUpdate();
         return true;
     }
 
     private snapshot(): string {
+        return this.adapter.snapshot();
+    }
+
+    private graphRestore(json: string): void {
+        const { seed } = this.graph.run;
+        const { view } = this.graph;
+        this.graph.fromJSON(json);
+        this.graph.run.seed = seed;
+        this.graph.view = view;
+    }
+
+    private graphSnapshot(): string {
         const { seed } = this.graph.run;
         const { view } = this.graph;
         this.graph.run.seed = SNAPSHOT_SEED;

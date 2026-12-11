@@ -27,7 +27,10 @@ export function startSession(graph: Graph, ui: UIManager, mapManager: MapManager
                 'Autosave is off in this browser, so your map will not be kept if you close the page. Use Export Map to save it.'
             ),
         load: (text, view) => ui.loadMapText(text, { view, animate: false, message: null }),
+        save: () => ui.scenarios.toProjectText(),
     });
+    // Renaming or deleting a scenario changes no road, so the graph does not announce it.
+    ui.scenarios.subscribe(() => autosave.changed());
     mapManager.map.on('moveend zoomend', () => autosave.viewChanged());
     window.addEventListener('pagehide', () => autosave.flush());
 

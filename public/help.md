@@ -59,8 +59,19 @@ Using the **Select** tool, you can click on Nodes or Roads to modify their prope
   - *Traffic Light:* Converts the intersection into a controlled traffic light junction.
   - *4-Way Stop:* Vehicles will treat this intersection as a stop sign.
 
+### Scenarios: trying a change without losing today's map
+A scenario is a copy of your map with a few changes, so you can ask "what if this light stayed green longer?" and still have the original. The **Scenario** box sits under the mode buttons. It starts on **Base map**, which is your map as drawn.
+
+- **New** makes a scenario with no changes yet and opens it. **Duplicate** copies the open scenario. **Rename** and **Delete** do what they say. Delete does not ask: **Undo** brings the scenario back.
+- **Where your edits go.** With the Base map open, every edit changes the map itself, as before, and every scenario shows it. With a scenario open, these edits are saved in that scenario only: green times of a traffic light, the speed limit of a road, the trips from a spawn/exit point, and closing a road (select it and press **Close Road**, or Delete). The list under the box says what the scenario changes in plain words, and a closed road has a **Reopen** button.
+- **What a scenario cannot do.** Adding, moving or deleting junctions, drawing roads and changing a junction's type are changes to the map. In a scenario they are refused with a message and nothing changes. Switch to the Base map to make them.
+- If you remove a road or junction from the Base map that a scenario had changed, that change is dropped and a message says so. **Undo** brings it back.
+- Opening another scenario restarts the run. The run number stays the same.
+- **Undo** covers scenarios too, including creating, renaming, deleting and switching, so after you switch scenario Undo can take you back to the one you came from.
+- Export Map and autosave keep every scenario, and which one was open. Older map files open as the Base map with no scenarios.
+
 ### Undoing mistakes
-Made a mistake? Press **Undo** at the top of the Edit Tools (or **Ctrl+Z**, **Cmd+Z** on a Mac). **Redo** (or **Ctrl+Shift+Z**, or **Ctrl+Y**) puts it back. Each step is one finished action: placing a node, drawing a road, one whole drag of a node or bend point, changing a field in the Selection panel, deleting, or importing a map. Deleting and importing no longer ask first, because you can undo them. Undo remembers your last 100 steps, until you close or refresh the page. It does not change the run number or the map view, and it restarts the run, because the map changed.
+Made a mistake? Press **Undo** at the top of the Edit Tools (or **Ctrl+Z**, **Cmd+Z** on a Mac). **Redo** (or **Ctrl+Shift+Z**, or **Ctrl+Y**) puts it back. Each step is one finished action: placing a node, creating, renaming, deleting or switching a scenario, drawing a road, one whole drag of a node or bend point, changing a field in the Selection panel, deleting, or importing a map. Deleting and importing no longer ask first, because you can undo them. Undo remembers your last 100 steps, until you close or refresh the page. It does not change the run number or the map view, and it restarts the run, because the map changed.
 
 ---
 

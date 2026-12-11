@@ -1,10 +1,7 @@
-import type { Graph, MapView } from '../../sim';
 import { showMessage } from '../ui/status';
 
-/** Saves the map as traffic_map.json (the browser's download). Stores the current view in it. */
-export function exportMap(graph: Graph, view: MapView): void {
-    graph.view = view;
-    const json = graph.toJSON();
+/** Saves the project text (the map and its scenarios) as traffic_map.json, the browser's download. */
+export function exportMap(json: string): void {
     const blob = new Blob([json], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -25,7 +22,11 @@ export interface ImportHooks {
  * step, so Undo brings the old map back. A bad file leaves the current map untouched and shows
  * the loader's message. The input is emptied afterwards so the same file can be chosen again.
  */
-export function importMap(input: HTMLInputElement, graph: Graph, hooks: ImportHooks): void {
+export function importMap(
+    input: HTMLInputElement,
+    load: (text: string) => string[],
+    hooks: ImportHooks
+): void {
     const file = input.files?.[0];
     if (!file) return;
 
@@ -34,7 +35,7 @@ export function importMap(input: HTMLInputElement, graph: Graph, hooks: ImportHo
         try {
             const text = reader.result;
             if (typeof text !== 'string') throw new Error('The file could not be read as text.');
-            const { warnings } = graph.fromJSON(text);
+            const warnings = load(text);
             hooks.onLoaded(warnings);
         } catch (err) {
             showMessage(

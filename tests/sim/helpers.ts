@@ -87,3 +87,36 @@ export const yJunction = () => junction([0, 120, 240]);
 export function addTrip(graph: Graph, from: string, to: string, vehPerHour: number): void {
     graph.setDemand([...graph.demand, { from, to, vehPerHour }]);
 }
+
+/** Three spawn points round a light: roads in both directions, two of them paired. */
+export function junctionGraph(): Graph {
+    const { graph, nodes, edges } = makeGraph({
+        nodes: [
+            [-0.001, 0],
+            [0, 0],
+            [0.001, 0],
+            [0, -0.001],
+        ],
+        edges: [
+            [0, 1, 50],
+            [1, 0, 50],
+            [1, 2, 60],
+            [2, 1, 60],
+            [3, 1, 40],
+        ],
+        types: {
+            0: 'inflow_outflow',
+            1: 'traffic_light',
+            2: 'inflow_outflow',
+            3: 'inflow_outflow',
+        },
+    });
+    graph.pairEdges(must(edges[0]), must(edges[1]));
+    must(nodes[1]).phaseTimings = { edge_0: 15, edge_3: 15, edge_4: 15 };
+    must(nodes[0]).name = 'West';
+    graph.setDemand([
+        { from: 'node_0', to: 'node_2', vehPerHour: 600 },
+        { from: 'node_3', to: 'node_2', vehPerHour: 300 },
+    ]);
+    return graph;
+}

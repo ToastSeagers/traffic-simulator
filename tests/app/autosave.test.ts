@@ -11,6 +11,8 @@ import {
     parseEntry,
 } from '../../src/app/autosave';
 import type { Scheduler, StorageLike } from '../../src/app/autosave';
+import { ScenarioController } from '../../src/app/scenarios';
+import { must } from '../sim/helpers';
 
 /** A timer you move by hand. */
 class FakeClock {
@@ -305,5 +307,47 @@ describe('describeSavedAt', () => {
     it('gives a readable date, or the raw text when it is not a date', () => {
         expect(describeSavedAt('2026-12-11T10:00:00Z', 'en-ZA')).toContain('2026');
         expect(describeSavedAt('garbage')).toBe('garbage');
+    });
+});
+
+describe('autosave with scenarios', () => {
+    it('keeps the scenarios and the open one, and brings them back', () => {
+        const storage = new FakeStorage();
+        const graph = drawnGraph();
+        const scenarios = new ScenarioController(graph);
+        const clock = new FakeClock();
+        const autosave = new Autosave(graph, () => VIEW, {
+            storage,
+            schedule: clock.schedule,
+            save: () => scenarios.toProjectText(),
+            load: (text) => {
+                scenarios.loadProjectText(text);
+            },
+        });
+        scenarios.subscribe(() => autosave.changed());
+
+        scenarios.create('Proposal');
+        scenarios.create('Closed road');
+        graph.removeEdge(must(graph.edges.get('edge_0')));
+        scenarios.rename(must(scenarios.scenarios[0]).id, 'Longer greens');
+        clock.advance(SAVE_DELAY_MS);
+
+        const other = drawnGraph();
+        const restoredScenarios = new ScenarioController(other);
+        const restored = new Autosave(other, () => VIEW, {
+            storage,
+            schedule: new FakeClock().schedule,
+            load: (text) => {
+                restoredScenarios.loadProjectText(text);
+            },
+        });
+        expect(restored.restore().kind).toBe('restored');
+        expect(restoredScenarios.scenarios.map((s) => s.name)).toEqual([
+            'Longer greens',
+            'Closed road',
+        ]);
+        expect(restoredScenarios.active?.name).toBe('Closed road');
+        expect(restoredScenarios.active?.overrides.closed).toEqual(['edge_0']);
+        expect(other.edges.size).toBe(0);
     });
 });

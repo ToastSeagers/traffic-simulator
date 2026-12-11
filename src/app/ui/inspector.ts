@@ -23,6 +23,9 @@ function sameTrips(a: readonly DemandEntry[], b: readonly DemandEntry[]): boolea
  * deleting the selection, because the Delete buttons live in these forms.
  */
 export class Inspector {
+    /** The name of the open scenario, or null on the Base map. Deleting a road then closes it. */
+    scenarioName: () => string | null = () => null;
+
     private readonly details = byId('selection-details');
     private readonly nodeControls = byId('node-controls');
     private readonly nodeName = byId<HTMLInputElement>('node-name');
@@ -242,11 +245,14 @@ export class Inspector {
         if (!node && !edge) return false;
 
         // Say what went before the delete, so a reset notice from the engine is not overwritten.
+        const scenario = this.scenarioName();
         const what = node
             ? `${nodeName(node)} deleted.`
-            : edge?.pairedEdgeId
-              ? 'Two-way road deleted.'
-              : 'Road deleted.';
+            : scenario !== null
+              ? `${edge?.pairedEdgeId ? 'Two-way road' : 'Road'} closed in "${scenario}". Reopen it from the list under Scenario.`
+              : edge?.pairedEdgeId
+                ? 'Two-way road deleted.'
+                : 'Road deleted.';
         showMessage(`${what} Undo (${shortcutText('undo', onMac())}).`);
         // Clear the selection first: the engine may report a reset in the status area.
         this.selection.clear();

@@ -147,6 +147,11 @@ export interface AutosaveOptions {
      * default, `graph.fromJSON`, does). The app passes one that also resets the run and moves the map.
      */
     load?: (mapText: string, view: MapView | null) => void;
+    /**
+     * Writes the text to store (the map and its scenarios). It is called with the graph's view
+     * cleared, and must not write one. The default is `graph.toJSON`.
+     */
+    save?: () => string;
 }
 
 /** A map with no nodes is not worth restoring. */
@@ -160,6 +165,7 @@ export class Autosave {
     private readonly now: () => Date;
     private readonly onProblem: () => void;
     private readonly loader: (mapText: string, view: MapView | null) => void;
+    private readonly serialise: () => string;
     private readonly mapSaver: Debounce;
     private readonly viewSaver: Debounce;
     private problemReported = false;
@@ -186,6 +192,7 @@ export class Autosave {
                 graph.fromJSON(text);
                 if (view) graph.view = view;
             });
+        this.serialise = options.save ?? (() => graph.toJSON());
         const schedule = options.schedule ?? realScheduler;
         this.mapSaver = new Debounce(() => this.saveMap(), SAVE_DELAY_MS, schedule);
         this.viewSaver = new Debounce(() => this.saveView(), VIEW_SAVE_DELAY_MS, schedule);
@@ -195,6 +202,12 @@ export class Autosave {
             if (this.replacing) return;
             this.mapSaver.trigger();
         });
+    }
+
+    /** Call when something to save changed without the graph changing (a scenario was renamed). */
+    changed(): void {
+        if (this.replacing) return;
+        this.mapSaver.trigger();
     }
 
     /** Call when the map was panned or zoomed. Saves the view only (and only when there is something saved). */
@@ -306,7 +319,7 @@ export class Autosave {
         this.graph.view = null;
         let map: string;
         try {
-            map = this.graph.toJSON();
+            map = this.serialise();
         } finally {
             this.graph.view = saved;
         }

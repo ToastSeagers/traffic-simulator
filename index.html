@@ -71,6 +71,34 @@
                         </button>
                         <button id="btn-sim-mode" aria-pressed="false">Simulation Mode</button>
                     </div>
+                    <div class="scenarios" id="scenarios">
+                        <label for="scenario-select" class="example-label">Scenario</label>
+                        <select id="scenario-select" class="dropdown-input">
+                            <option value="">Base map</option>
+                        </select>
+                        <div class="scenario-actions" role="group" aria-label="Manage scenarios">
+                            <button id="btn-scenario-new" type="button">New</button>
+                            <button id="btn-scenario-duplicate" type="button" disabled>
+                                Duplicate
+                            </button>
+                            <button id="btn-scenario-rename" type="button" disabled>Rename</button>
+                            <button id="btn-scenario-delete" type="button" disabled>Delete</button>
+                        </div>
+                        <form id="scenario-name-form" class="scenario-name-form" hidden>
+                            <label for="scenario-name" class="visually-hidden">Scenario name</label>
+                            <div class="example-row">
+                                <input type="text" id="scenario-name" maxlength="60" />
+                                <button type="submit">Save</button>
+                                <button type="button" id="btn-scenario-cancel">Cancel</button>
+                            </div>
+                            <p id="scenario-name-error" class="scenario-error" role="alert"></p>
+                        </form>
+                        <p id="scenario-hint" class="scenario-hint"></p>
+                        <details id="scenario-changes" class="scenario-changes" open hidden>
+                            <summary id="scenario-changes-summary">No changes yet</summary>
+                            <ul id="scenario-changes-list"></ul>
+                        </details>
+                    </div>
                     <div class="file-actions">
                         <button id="btn-export">Export Map</button>
                         <button id="btn-import-trigger">Import Map</button>
