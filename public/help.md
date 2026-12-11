@@ -12,6 +12,16 @@ Short messages (saved, deleted, a map that would not load) appear in a line unde
 
 ---
 
+## Searching for a place
+
+Type a suburb, town or street into **Search for a place** at the top left of the map and press **Enter** or the **Search** button. Pick one of the results (up to five) and the map moves there. Searching is limited to South Africa.
+
+- The search runs only when you press Enter or Search, not as you type, and it waits at least a second between searches.
+- Only the text you typed is sent, to the free Nominatim search service run by OpenStreetMap. Your map, your roads and your position are not sent. Your browser also tells the service which website the request came from, as it does for every web request.
+- Search by Nominatim, © OpenStreetMap contributors.
+- Results are remembered in your browser, so searching for the same place again sends nothing.
+- If the service refuses a request, the box says "Search is unavailable right now" and stops trying for an hour. Panning and zooming the map still work.
+
 ## Building the Road Network (Edit Mode)
 
 In **Edit Mode**, you interact directly with the map to draw your network.
@@ -28,8 +38,9 @@ In **Edit Mode**, you interact directly with the map to draw your network.
 ### Shaping Roads (Curves)
 1. Switch to the **Select** tool.
 2. Click on a road to select it. You will see blue "Control Points" appear along the road.
-3. Double-click anywhere on the selected road to add a new Control Point.
-4. Click and drag the blue Control Points to bend and shape the road around obstacles or natural curves on the map.
+3. Drag a small **+** in the middle of any part of the road to add a bend point and shape the road in one move. Clicking a **+** adds a bend point right there. Double-clicking the road also adds one.
+4. Drag a blue dot to move it. Click a dot to select it (it gets bigger and turns yellow).
+5. To remove a bend point, double-click it, or select it and press **Delete** or **Remove bend point**. On a two-way road, both directions change together. Undo (**Ctrl+Z**) puts it back.
 
 ### Modifying Properties
 Using the **Select** tool, you can click on Nodes or Roads to modify their properties in the left-hand panel.
@@ -89,6 +100,24 @@ While the simulation is running, the dashboard provides live data:
 You do not need to rebuild your network every time!
 - **Export Map:** Downloads your current road network (including nodes, road curves, speed limits, and traffic light timings) as a `traffic_map.json` file.
 - **Import Map:** Loads a previously exported `.json` file, instantly restoring your network configuration.
+
+### Example maps
+The **Example maps** list under Export and Import has five maps to open and try. Pick one and press **Load**; the map moves to it and a line says what it is good for. Loading is one step, so **Undo** brings your old map back.
+
+- **Kenilworth, Murray Road:** the real roads and lights around Murray Road in Cape Town.
+- **One crossing with a light:** a four-way crossing with one light and a spawn and exit point on each arm.
+- **T-junction with a light:** a main road, a side road and a light, to see how long the side road waits.
+- **Loop** and **Merge:** a ring of one-way roads and two roads becoming one. Vehicles do not give way yet, so these are a loop and a merge, not a real roundabout or give-way junction.
+
+The **Welcome** button (next to Shortcuts) shows the welcome again. It opens by itself only on your first visit to this browser.
+
+### Autosave
+As you work, the simulator keeps your map and the part of the map you are looking at in this browser, half a second after each change. Refresh the page or come back later and it says **Restored your map from** and the date, and your map is back. Press **Start fresh** in that notice to clear it. Undo brings the old map back.
+
+- **It is not a backup.** The browser can clear its storage (a "clear browsing data", a private window, a full disk), so use **Export Map** for anything you want to keep.
+- The saved map belongs to this browser on this computer, and to this web address. Another browser, or the same page on another address, has its own.
+- If you open the page in two tabs and change the map in one, the other says **This map was changed in another tab**. It waits for you: **Reload it** shows the other tab's map, **Keep this one** keeps yours. Nothing is replaced until you choose.
+- If the browser will not let the page save, a notice says **Autosave is off in this browser**. Everything else still works.
 
 ---
 

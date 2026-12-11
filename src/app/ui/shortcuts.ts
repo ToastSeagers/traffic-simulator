@@ -115,7 +115,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
     },
     {
         id: 'delete',
-        label: 'Delete the selected node or road',
+        label: 'Delete the selected node, road or bend point',
         group: 'Edit',
         mode: 'edit',
         combos: ['delete', 'backspace'],

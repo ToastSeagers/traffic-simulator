@@ -1,0 +1,37 @@
+[
+  {
+    "file": "kenilworth.json",
+    "title": "Kenilworth, Murray Road",
+    "description": "The real roads and traffic lights around Murray Road in Kenilworth, Cape Town.",
+    "teaches": "A real network with several lights, to see how queues build up and clear.",
+    "featured": true
+  },
+  {
+    "file": "single-light.json",
+    "title": "One crossing with a light",
+    "description": "A four-way crossing with one traffic light and a spawn and exit point on each arm.",
+    "teaches": "How one traffic light splits time between roads, and how the queues grow.",
+    "featured": true
+  },
+  {
+    "file": "t-junction.json",
+    "title": "T-junction with a light",
+    "description": "A main road with a side road joining it from one side, and a light at the join.",
+    "teaches": "How the side road waits while the main road has green, and what that does to journey times.",
+    "featured": true
+  },
+  {
+    "file": "loop.json",
+    "title": "Loop (not yet a roundabout)",
+    "description": "Four one-way roads in a ring with a spawn and exit point on each arm. There are no give-way rules yet, so this is a loop and not a real roundabout.",
+    "teaches": "How traffic flows round a ring of one-way roads.",
+    "featured": false
+  },
+  {
+    "file": "merge.json",
+    "title": "Merge (not yet with give-way)",
+    "description": "Two one-way roads joining into one. Vehicles overlap at the merge until give-way rules arrive.",
+    "teaches": "What happens where two lanes of traffic become one.",
+    "featured": false
+  }
+]

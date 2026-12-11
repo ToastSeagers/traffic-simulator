@@ -1,0 +1,187 @@
+{
+  "version": 4,
+  "nodes": [
+    {
+      "id": "node_0",
+      "lat": -34.0012,
+      "lng": 18.4732,
+      "name": "Crossing (lights)",
+      "type": "traffic_light",
+      "phaseTimings": {}
+    },
+    {
+      "id": "node_1",
+      "lat": -33.999853,
+      "lng": 18.4732,
+      "name": "North arm",
+      "type": "inflow_outflow",
+      "phaseTimings": {}
+    },
+    {
+      "id": "node_2",
+      "lat": -34.0012,
+      "lng": 18.474825,
+      "name": "East arm",
+      "type": "inflow_outflow",
+      "phaseTimings": {}
+    },
+    {
+      "id": "node_3",
+      "lat": -34.002547,
+      "lng": 18.4732,
+      "name": "South arm",
+      "type": "inflow_outflow",
+      "phaseTimings": {}
+    },
+    {
+      "id": "node_4",
+      "lat": -34.0012,
+      "lng": 18.471575,
+      "name": "West arm",
+      "type": "inflow_outflow",
+      "phaseTimings": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge_0",
+      "startNodeId": "node_1",
+      "endNodeId": "node_0",
+      "speedLimit": 60,
+      "controlPoints": [],
+      "pairedEdgeId": "edge_1"
+    },
+    {
+      "id": "edge_1",
+      "startNodeId": "node_0",
+      "endNodeId": "node_1",
+      "speedLimit": 60,
+      "controlPoints": [],
+      "pairedEdgeId": "edge_0"
+    },
+    {
+      "id": "edge_2",
+      "startNodeId": "node_2",
+      "endNodeId": "node_0",
+      "speedLimit": 60,
+      "controlPoints": [],
+      "pairedEdgeId": "edge_3"
+    },
+    {
+      "id": "edge_3",
+      "startNodeId": "node_0",
+      "endNodeId": "node_2",
+      "speedLimit": 60,
+      "controlPoints": [],
+      "pairedEdgeId": "edge_2"
+    },
+    {
+      "id": "edge_4",
+      "startNodeId": "node_3",
+      "endNodeId": "node_0",
+      "speedLimit": 60,
+      "controlPoints": [],
+      "pairedEdgeId": "edge_5"
+    },
+    {
+      "id": "edge_5",
+      "startNodeId": "node_0",
+      "endNodeId": "node_3",
+      "speedLimit": 60,
+      "controlPoints": [],
+      "pairedEdgeId": "edge_4"
+    },
+    {
+      "id": "edge_6",
+      "startNodeId": "node_4",
+      "endNodeId": "node_0",
+      "speedLimit": 60,
+      "controlPoints": [],
+      "pairedEdgeId": "edge_7"
+    },
+    {
+      "id": "edge_7",
+      "startNodeId": "node_0",
+      "endNodeId": "node_4",
+      "speedLimit": 60,
+      "controlPoints": [],
+      "pairedEdgeId": "edge_6"
+    }
+  ],
+  "nodeCounter": 5,
+  "edgeCounter": 8,
+  "run": {
+    "seed": 1
+  },
+  "demand": [
+    {
+      "from": "node_1",
+      "to": "node_2",
+      "vehPerHour": 400
+    },
+    {
+      "from": "node_1",
+      "to": "node_3",
+      "vehPerHour": 400
+    },
+    {
+      "from": "node_1",
+      "to": "node_4",
+      "vehPerHour": 400
+    },
+    {
+      "from": "node_2",
+      "to": "node_1",
+      "vehPerHour": 400
+    },
+    {
+      "from": "node_2",
+      "to": "node_3",
+      "vehPerHour": 400
+    },
+    {
+      "from": "node_2",
+      "to": "node_4",
+      "vehPerHour": 400
+    },
+    {
+      "from": "node_3",
+      "to": "node_1",
+      "vehPerHour": 400
+    },
+    {
+      "from": "node_3",
+      "to": "node_2",
+      "vehPerHour": 400
+    },
+    {
+      "from": "node_3",
+      "to": "node_4",
+      "vehPerHour": 400
+    },
+    {
+      "from": "node_4",
+      "to": "node_1",
+      "vehPerHour": 400
+    },
+    {
+      "from": "node_4",
+      "to": "node_2",
+      "vehPerHour": 400
+    },
+    {
+      "from": "node_4",
+      "to": "node_3",
+      "vehPerHour": 400
+    }
+  ],
+  "view": {
+    "lat": -34.0012,
+    "lng": 18.4732,
+    "zoom": 17
+  },
+  "meta": {
+    "title": "One crossing with a light",
+    "description": "A four-way crossing with one traffic light and a spawn and exit point on each arm."
+  }
+}

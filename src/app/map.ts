@@ -137,9 +137,12 @@ export class MapManager {
      * Does nothing when neither is available.
      * @param view
      * @param bounds
+     * @param animate False jumps straight there (used when the page opens).
      */
-    showView(view: MapView | null, bounds: Bounds | null): void {
-        if (view) {
+    showView(view: MapView | null, bounds: Bounds | null, animate = true): void {
+        if (view && !animate) {
+            this.map.setView([view.lat, view.lng], view.zoom, { animate: false });
+        } else if (view) {
             this.map.flyTo([view.lat, view.lng], view.zoom);
         } else if (bounds) {
             this.map.flyToBounds(
@@ -150,6 +153,11 @@ export class MapManager {
                 { padding: [40, 40], maxZoom: 18 }
             );
         }
+    }
+
+    /** Moves the map to show an area (Leaflet bounds: [[south, west], [north, east]]). */
+    fitBounds(bounds: [[number, number], [number, number]]): void {
+        this.map.fitBounds(bounds, { padding: [40, 40], maxZoom: 18 });
     }
 
     /** Tells Leaflet its container changed size. */

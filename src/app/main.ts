@@ -2,6 +2,7 @@ import { Graph, Simulation } from '../sim';
 import type { ChangeReason } from '../sim';
 import { MapManager } from './map';
 import { UIManager } from './ui';
+import { SearchBox } from './ui/searchBox';
 import { Renderer } from './renderer';
 import {
     isBelowRequested,
@@ -16,6 +17,7 @@ import { SeedControl } from './seedControl';
 import { needsRedraw } from './canvasSize';
 import { renderDashboard } from './dashboard';
 import { byId } from './dom';
+import { startSession } from './startup';
 
 class Engine {
     graph: Graph;
@@ -47,6 +49,7 @@ class Engine {
             this.simulation.trafficLights
         );
         this.uiManager = new UIManager(this.graph, this.renderer, this.mapManager);
+        new SearchBox(this.mapManager);
         // A loaded map starts a fresh run: old vehicles and light timings must not carry over.
         this.uiManager.onGraphReplaced = () => {
             this.seedControl.setSeed(this.graph.run.seed);
@@ -88,6 +91,9 @@ class Engine {
             this.reset();
         });
         this.seedControl.setSeed(this.graph.run.seed);
+
+        // Bring back the autosaved map, offer the examples and the welcome (UX-02, UX-07).
+        startSession(this.graph, this.uiManager, this.mapManager);
 
         // Start the frame loop. It steps the simulation and draws only while running.
         requestAnimationFrame((t) => this.loop(t));
