@@ -177,14 +177,14 @@
  ],
  "UX-16": [
   "done",
-  "Merged (task/UX-16-live-apply). Node and road fields apply on change or leaving the field (one undo step each, snapping with a message); Update buttons removed; collapsible Map contents list with arrow keys, Enter and pan-to. Ctrl+Z now works on dropdowns."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/34. Node and road fields apply on change or leaving the field (one undo step each, snapping with a message); Update buttons removed; collapsible Map contents list with arrow keys, Enter and pan-to. Ctrl+Z now works on dropdowns."
  ],
  "CORE-06": [
   "doing",
   "Sonnet agent in its own worktree."
  ],
  "UX-17": [
-  "doing",
-  "Sonnet agent in its own worktree."
+  "done",
+  "Merged (task/UX-17-draw-tool). Dashed preview line, snapping to nodes, 12 px gap with hints, clicking a road splits it (both directions, timings carried) and continues drawing; Enter or double-click finishes; split plus side road is one undo step."
  ]
 }
