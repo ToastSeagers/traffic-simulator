@@ -241,6 +241,10 @@
  ],
  "OSM-04": [
   "done",
-  "Merged (task/OSM-04-signals). Signals on a junction, or within 40 m before one, make it a traffic light; mid-block and dead-end signals are ignored; lights within 30 m merge (dual carriageways); stop and give way signs mark the road (endControl), and all-stop junctions become 4-way stops. Kenilworth: 6 lights, 4 all-way stops. Default timings, with a warning to check them."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/48. Signals on a junction, or within 40 m before one, make it a traffic light; mid-block and dead-end signals are ignored; lights within 30 m merge (dual carriageways); stop and give way signs mark the road (endControl), and all-stop junctions become 4-way stops. Kenilworth: 6 lights, 4 all-way stops. Default timings, with a warning to check them."
+ ],
+ "EXP-05": [
+  "done",
+  "Merged (task/EXP-05-export). Fast run: figures CSV, minute-by-minute CSV, printable report with charts. Comparison: summary CSV (mean, sd, 95% range, difference, verdict), every-run CSV, printable report. CSV: UTF-8 with BOM, dot decimals, # comment rows naming map, scenarios, runs, warm-up, length and app version with commit. Print via the browser (Save as PDF); A4, white, no buttons."
  ]
 }
