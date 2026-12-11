@@ -1,6 +1,6 @@
 import { ArrivalGenerator, demandStream, validateDemand } from './demand';
 import type { DemandProblem } from './demand';
-import { computeEdgeLength, positionAlongEdge } from './geometry';
+import { cachedEdgeLength, positionAlongEdge } from './geometry';
 import type { VehiclePosition } from './geometry';
 import type { Edge, Graph } from './graph';
 import { createOccupancy, findLeader, occupancyInsertAtStart, occupancyRemove } from './following';
@@ -188,7 +188,7 @@ export class PhysicsEngine {
     getEdgeLength(edge: Edge): number {
         // The length is cached on the edge itself, so it is dropped with the edge and
         // never shared with another map that happens to use the same id.
-        return (edge.lengthMetres ??= computeEdgeLength(edge));
+        return edge.lengthMetres ?? cachedEdgeLength(edge);
     }
 
     /** Finds the lat/lng position of a vehicle given its progress along an edge. */

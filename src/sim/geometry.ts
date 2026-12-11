@@ -67,32 +67,71 @@ export function computeEdgeLength(edge: Edge): number {
     return length;
 }
 
+/** Where each segment of a road ends, and how long it is, measured once (CORE-12). */
+interface SegmentTable {
+    /** Metres from the start of the road to the end of segment `i`. The last is the whole length. */
+    ends: number[];
+    /** Metres, the length of segment `i`. */
+    lengths: number[];
+}
+
+const segmentTables = new WeakMap<Edge, SegmentTable>();
+
+/** Measures the road's segments, and keeps them and its total length (`edge.lengthMetres`) in step. */
+function measureEdge(edge: Edge): SegmentTable {
+    const points = edgePoints(edge);
+    const ends: number[] = [];
+    const lengths: number[] = [];
+    let length = 0;
+    for (let i = 0; i < points.length - 1; i++) {
+        const d = getDistanceInMetres(
+            points[i].lat,
+            points[i].lng,
+            points[i + 1].lat,
+            points[i + 1].lng
+        );
+        length += d; // the same running sum as computeEdgeLength, so the total is identical
+        lengths.push(d);
+        ends.push(length);
+    }
+    const table = { ends, lengths };
+    segmentTables.set(edge, table);
+    edge.lengthMetres = length;
+    return table;
+}
+
 /**
- * Finds the ground position and heading of a point a distance along an edge.
+ * Finds the ground position and heading of a point a distance along an edge. The segment is
+ * found by binary search over the cumulative segment lengths, which are measured once per road
+ * (they are measured again whenever `edge.lengthMetres` has been cleared, which is how every map
+ * edit says the shape changed).
  * @param edge The road segment.
  * @param progress Distance from the start of the edge, in metres.
  * @returns Latitude and longitude in degrees, heading in radians anticlockwise from east.
  */
 export function positionAlongEdge(edge: Edge, progress: number): VehiclePosition {
     const points = edgePoints(edge);
+    const { ends, lengths } =
+        (edge.lengthMetres !== null ? segmentTables.get(edge) : undefined) ?? measureEdge(edge);
 
-    let remainingProgress = progress;
-
-    for (let i = 0; i < points.length - 1; i++) {
-        const p1 = points[i];
-        const p2 = points[i + 1];
-        const segDist = getDistanceInMetres(p1.lat, p1.lng, p2.lat, p2.lng);
-
-        if (remainingProgress <= segDist) {
-            // Interpolate
-            const ratio = segDist === 0 ? 0 : remainingProgress / segDist;
-            return {
-                lat: p1.lat + (p2.lat - p1.lat) * ratio,
-                lng: p1.lng + (p2.lng - p1.lng) * ratio,
-                heading: bearingRadians(p1.lat, p1.lng, p2.lat, p2.lng),
-            };
-        }
-        remainingProgress -= segDist;
+    // The first segment whose end is at or beyond `progress`.
+    let lo = 0;
+    let hi = ends.length;
+    while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (progress <= ends[mid]) hi = mid;
+        else lo = mid + 1;
+    }
+    if (lo < ends.length) {
+        const p1 = points[lo];
+        const p2 = points[lo + 1];
+        const segDist = lengths[lo];
+        const ratio = segDist === 0 ? 0 : (progress - (lo === 0 ? 0 : ends[lo - 1])) / segDist;
+        return {
+            lat: p1.lat + (p2.lat - p1.lat) * ratio,
+            lng: p1.lng + (p2.lng - p1.lng) * ratio,
+            heading: bearingRadians(p1.lat, p1.lng, p2.lat, p2.lng),
+        };
     }
 
     // Off the end (shouldn't happen often if we handle routing correctly)
@@ -107,7 +146,8 @@ export function positionAlongEdge(edge: Edge, progress: number): VehiclePosition
 
 /** Length of an edge in metres, cached on the edge (dropped with it when the road changes). */
 export function cachedEdgeLength(edge: Edge): number {
-    return (edge.lengthMetres ??= computeEdgeLength(edge));
+    if (edge.lengthMetres === null) measureEdge(edge);
+    return edge.lengthMetres as number;
 }
 
 /** The direction a vehicle faces as it leaves the start of an edge (radians anticlockwise from east). */
