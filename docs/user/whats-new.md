@@ -14,6 +14,8 @@ This page lists the changes you can see in the Traffic Simulator, newest first. 
 
 ## 11 December 2026
 
+- **Kinder to the free road service, and the credit is clearer.** Importing roads now says "Roads © OpenStreetMap contributors (ODbL)" in the corner of the map while imported roads are on it, gives up on a server that does not answer within 30 seconds, says when the service is slow, and waits a few seconds between requests (about 30 seconds after both servers fail). The Help text has a new section, Where the roads come from.
+- **Imported roads are tidier.** When you import roads from OpenStreetMap, short dead ends, pieces of road that do not connect to the rest, and bends that barely bend are now left out, and two junctions less than 20 m apart become one, so you see fewer circles and the map is easier to edit. Roads with a different speed limit, lane count, name or one-way direction are never joined.
 - **Compare scenarios.** The new Compare scenarios box runs the Base map and the scenarios you tick on the same traffic, 3 to 50 times each, and says whether each figure is better, worse or no clear difference, with a 95% range, leaving out runs that gridlock or end with a large backlog.
 - **Queues clear from lights at a realistic rate.** A queue at a green light now leaves about one car every 2 seconds instead of 2.6, roads take more cars an hour, and side roads find gaps more easily, so busy junctions show lower delays than before.
 - **Charts over time.** Open Charts under the Dashboard to see cars on the map, queues and mean delay as the run goes, or Charts for this run after a Fast run. Each graph has a key and a table of its numbers.

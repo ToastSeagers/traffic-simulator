@@ -69,6 +69,21 @@ export class MapManager {
         });
     }
 
+    private roadCredit = false;
+
+    /**
+     * Adds "Roads (c) OpenStreetMap contributors (ODbL)" to the map credit while the map holds
+     * imported roads (OSM-05). The tile credit is always there; this one is about the road data.
+     */
+    setRoadCredit(on: boolean): void {
+        if (on === this.roadCredit) return;
+        const text =
+            'Roads &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL)';
+        if (on) this.map.attributionControl.addAttribution(text);
+        else this.map.attributionControl.removeAttribution(text);
+        this.roadCredit = on;
+    }
+
     /**
      * Shows a calm notice when map tiles cannot load. Tile errors are debounced:
      * the notice appears after three errors within 10 seconds (or when the browser

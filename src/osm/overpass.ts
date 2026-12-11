@@ -10,21 +10,26 @@ import {
     CACHE_DAYS,
     CACHE_MAX_ENTRIES,
     CLIENT_TIMEOUT_MS,
+    FAILURE_COOLDOWN_MS,
     MAX_RESPONSE_CHARS,
+    MIN_ATTEMPT_MS,
+    MIN_REQUEST_GAP_MS,
     OVERPASS_ENDPOINTS,
+    TOTAL_TIMEOUT_MS,
 } from './config';
 import type { HighwayClass } from './config';
 import { buildQuery, cacheKey, roundBox } from './query';
 import type { Bounds, QueryBlocks } from './types';
 
 export type OverpassErrorKind =
-    'busy' | 'aborted' | 'bad-query' | 'unavailable' | 'too-big' | 'bad-response';
+    'busy' | 'wait' | 'aborted' | 'bad-query' | 'unavailable' | 'too-big' | 'bad-response';
 
 export const UNAVAILABLE_MESSAGE =
     "OpenStreetMap's road service is busy or unavailable. Please try again in a few minutes.";
 
 const MESSAGES: Record<OverpassErrorKind, string> = {
     busy: 'An import is already running.',
+    wait: 'Please wait a moment before importing again.',
     aborted: 'Import cancelled.',
     'bad-query': 'The road service did not accept the request. This is a fault in the simulator.',
     unavailable: UNAVAILABLE_MESSAGE,
@@ -33,8 +38,11 @@ const MESSAGES: Record<OverpassErrorKind, string> = {
 };
 
 export class OverpassError extends Error {
-    constructor(readonly kind: OverpassErrorKind) {
-        super(MESSAGES[kind]);
+    constructor(
+        readonly kind: OverpassErrorKind,
+        message?: string
+    ) {
+        super(message ?? MESSAGES[kind]);
         this.name = 'OverpassError';
     }
 }
@@ -75,6 +83,19 @@ export interface FetchOptions {
 }
 
 let running = false;
+/** When the last request reached the network, and the time before which none may (OSM-05). */
+let lastRequestAt = -Infinity;
+let blockedUntil = -Infinity;
+
+/** Forgets the rate-limit state. For tests. */
+export function resetOverpassState(): void {
+    running = false;
+    lastRequestAt = -Infinity;
+    blockedUntil = -Infinity;
+}
+
+const waitMessage = (ms: number): string =>
+    `Please wait ${Math.max(1, Math.ceil(ms / 1000))} seconds before importing again. The free road service is shared, so the simulator spaces its requests.`;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const FAILURE_REMARK = /error|timed out|out of memory/i;
 
@@ -110,6 +131,8 @@ async function attempt(
         const response = await fetchImpl(endpoint, {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            // The Referer is how the service can tell who is asking (a browser cannot set User-Agent).
+            referrerPolicy: 'strict-origin-when-cross-origin',
             body: 'data=' + encodeURIComponent(query),
             signal: controller.signal,
         });
@@ -163,10 +186,27 @@ export async function fetchOverpass(
             }
         }
 
+        const started = now();
+        if (started < blockedUntil)
+            throw new OverpassError('wait', waitMessage(blockedUntil - started));
+        if (started - lastRequestAt < MIN_REQUEST_GAP_MS) {
+            throw new OverpassError(
+                'wait',
+                waitMessage(MIN_REQUEST_GAP_MS - (started - lastRequestAt))
+            );
+        }
+        lastRequestAt = started;
+
         let last: Failure = 'fail';
+        let tried = 0;
         for (const endpoint of opts.endpoints ?? OVERPASS_ENDPOINTS) {
             if (opts.signal?.aborted) throw new OverpassError('aborted');
-            const result = await attempt(endpoint, query, opts);
+            // One try on each server, and the second only if there is time left for it to finish.
+            const left = TOTAL_TIMEOUT_MS - (now() - started);
+            if (tried > 0 && left < MIN_ATTEMPT_MS) break;
+            tried++;
+            const timeoutMs = Math.min(opts.timeoutMs ?? CLIENT_TIMEOUT_MS, left);
+            const result = await attempt(endpoint, query, { ...opts, timeoutMs });
             if ('json' in result) {
                 const storedAt = now();
                 const osm3s = (result.json as { osm3s?: { timestamp_osm_base?: unknown } }).osm3s;
@@ -198,6 +238,7 @@ export async function fetchOverpass(
             if (last === 'aborted') throw new OverpassError('aborted');
             if (last === 'bad-query') throw new OverpassError('bad-query');
         }
+        blockedUntil = now() + FAILURE_COOLDOWN_MS;
         throw new OverpassError(last === 'too-big' ? 'too-big' : 'unavailable');
     } finally {
         running = false;

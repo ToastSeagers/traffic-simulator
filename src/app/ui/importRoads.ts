@@ -7,6 +7,9 @@ import { byId } from '../dom';
 import { checkView, describeImport, prepareImport, sizeLine } from '../osmImport';
 import { showMessage } from './status';
 
+/** After this long without an answer the progress line says the service is slow. */
+const SLOW_NOTICE_MS = 10000;
+
 /** What the panel needs from the app. */
 export interface ImportRoadsHooks {
     /** The part of the map on screen. */
@@ -109,6 +112,11 @@ export class ImportRoadsPanel {
         this.button.disabled = true;
         this.progressText.textContent = 'Fetching roads from OpenStreetMap...';
         this.progress.hidden = false;
+        // The free service can be slow when busy: say so, and remind the user they can stop.
+        const slow = setTimeout(() => {
+            this.progressText.textContent =
+                'Still waiting for OpenStreetMap. The free road service is slow when it is busy. You can cancel and try again later.';
+        }, SLOW_NOTICE_MS);
         try {
             const prepared = await prepareImport(this.hooks.getBounds(), { signal: abort.signal });
             this.progress.hidden = true;
@@ -137,6 +145,7 @@ export class ImportRoadsPanel {
                 this.showResult(['The import did not work. Try again.'], [], true);
             }
         } finally {
+            clearTimeout(slow);
             this.abort = null;
             this.updateSize();
         }

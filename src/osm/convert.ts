@@ -160,7 +160,7 @@ interface Segment {
     points: number[];
 }
 
-interface Rect {
+export interface Rect {
     south: number;
     west: number;
     north: number;
@@ -543,7 +543,7 @@ const rankOf = (highway: HighwayClass | undefined): number =>
     highway === undefined ? HIGHWAY_CLASSES.length : HIGHWAY_CLASSES.indexOf(highway);
 
 /** Names every junction after the roads that meet there, and boundary points after their side (7.7 item 7). */
-function nameNodes(graph: Graph, box: Rect): void {
+export function nameNodes(graph: Graph, box: Rect): void {
     const touching = new Map<string, Edge[]>();
     for (const edge of graph.edges.values()) {
         for (const node of [edge.startNode, edge.endNode]) {
