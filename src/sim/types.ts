@@ -3,6 +3,7 @@
  * Names follow docs/design/sim-core.md section 5.
  */
 
+import type { Behaviour } from './behaviour';
 import type { LaneArrow } from './lanes';
 import type { VehicleMix } from './vehicleTypes';
 
@@ -235,6 +236,11 @@ export interface GraphJSON {
     sources?: OsmSource[];
     /** Added in version 11 (ADV-06). Groups of lights that share a cycle. Older files have none. */
     coordination?: CoordinationGroup[];
+    /**
+     * Added in version 12 (ADV-07). Calibrated driver behaviour (behaviour.ts): car headway and
+     * acceleration, the mean speed factor and the start-up reaction time. Absent means the defaults.
+     */
+    behaviour?: Behaviour;
 }
 
 /** One light in a coordination group: when its reference phase turns green on the group's clock. */
@@ -294,6 +300,11 @@ export interface ScenarioOverrides {
     closed: string[];
     /** Trips that differ from the base: a new rate, a new trip, or 0 to take the base's trip out. */
     demand: DemandEntry[];
+    /**
+     * Driver behaviour (ADV-07) that replaces the base's: the values, or null for the defaults.
+     * Absent when the scenario keeps the base's behaviour, so older override hashes do not change.
+     */
+    behaviour?: Behaviour | null;
 }
 
 /** Default settings for running a scenario. Used by the experiment tasks (EXP-02, EXP-03). */

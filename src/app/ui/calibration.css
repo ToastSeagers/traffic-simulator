@@ -1,0 +1,240 @@
+/*
+ * The Calibration box and dialog (ADV-07). Colours come from index.css variables. The one visual
+ * device is the match gauge: a short bar per measure with a tick at its target, so a column of
+ * rows reads at a glance as "inside the line" or "over it".
+ */
+
+.calibration-intro {
+    margin: 0 0 12px;
+    max-width: 72ch;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: #ddd;
+}
+
+.calibration-intro a {
+    color: var(--accent-colour);
+}
+
+.calibration-busy {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 6px;
+}
+
+.calibration-busy[hidden] {
+    display: none;
+}
+
+.calibration-busy progress {
+    flex: 1;
+}
+
+/* Each step of the work: a left rule in the accent, like the boxes in the side panel. */
+.calibration-step {
+    margin: 18px 0 0;
+    padding: 2px 0 2px 12px;
+    border-left: 3px solid var(--border-colour);
+}
+
+.calibration-step h3 {
+    margin: 0 0 6px;
+    font-size: 1.05rem;
+    color: var(--accent-colour);
+}
+
+.calibration-note {
+    margin: 0 0 8px;
+    max-width: 72ch;
+    font-size: 0.85rem;
+    line-height: 1.45;
+    color: #bbb;
+}
+
+.calibration-note.is-error {
+    color: var(--warn-colour);
+}
+
+.calibration-example {
+    align-self: center;
+    font-size: 0.85rem;
+    color: var(--accent-colour);
+}
+
+.calibration-errors {
+    margin: 0 0 8px;
+    font-size: 0.85rem;
+}
+
+.calibration-errors[hidden] {
+    display: none;
+}
+
+.calibration-errors summary {
+    cursor: pointer;
+    color: var(--warn-colour);
+}
+
+.calibration-errors ul {
+    margin: 6px 0 0;
+    padding-left: 18px;
+    max-height: 180px;
+    overflow-y: auto;
+    line-height: 1.45;
+}
+
+.calibration-keys {
+    margin: 0 0 6px;
+    padding: 6px 10px 8px;
+    border: 1px solid var(--border-colour);
+    border-radius: 4px;
+}
+
+.calibration-keys legend {
+    padding: 0 4px;
+    font-size: 0.85rem;
+    color: #ccc;
+}
+
+.calibration-scroll {
+    overflow-x: auto;
+}
+
+.calibration-table .calibration-group th {
+    padding-top: 12px;
+    text-align: left;
+    font-weight: 600;
+    color: #ccc;
+}
+
+.calibration-table td.calibration-match,
+.calibration-table thead th:last-child {
+    min-width: 150px;
+    text-align: left;
+}
+
+/* The gauge: filled to the error, with the target marked at the middle. */
+.calibration-gauge {
+    position: relative;
+    display: block;
+    height: 6px;
+    margin: 5px 0 4px;
+    border-radius: 3px;
+    background: var(--chart-grid);
+}
+
+.calibration-gauge::after {
+    content: '';
+    position: absolute;
+    top: -3px;
+    bottom: -3px;
+    left: 50%;
+    width: 2px;
+    background: var(--text-colour);
+}
+
+.calibration-fill {
+    display: block;
+    height: 100%;
+    border-radius: 3px;
+    background: var(--warn-colour);
+}
+
+.calibration-fill.is-good {
+    background: var(--accent-colour);
+}
+
+.calibration-match-text {
+    font-size: 0.75rem;
+    color: var(--warn-colour);
+}
+
+.calibration-match-text.is-good {
+    color: var(--accent-colour);
+}
+
+.calibration-summary {
+    margin: 8px 0 10px;
+}
+
+.calibration-summary-title {
+    margin: 0 0 4px;
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+
+.calibration-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 8px 20px;
+}
+
+.calibration-summary-col h4 {
+    margin: 0 0 4px;
+    font-size: 0.85rem;
+    color: #ccc;
+}
+
+.calibration-summary-col p {
+    margin: 0 0 3px;
+    font-size: 0.85rem;
+    line-height: 1.4;
+}
+
+.calibration-verdict {
+    padding-left: 8px;
+    border-left: 3px solid var(--warn-colour);
+}
+
+.calibration-verdict.is-good {
+    border-left-color: var(--accent-colour);
+}
+
+.calibration-result {
+    margin-top: 8px;
+}
+
+.calibration-result > p {
+    margin: 0 0 8px;
+    max-width: 72ch;
+    font-size: 0.9rem;
+    line-height: 1.45;
+}
+
+.calibration-result tr.is-fixed th,
+.calibration-result tr.is-fixed td {
+    color: #aaa;
+}
+
+.calibration-trips {
+    margin: 6px 0 8px;
+    font-size: 0.85rem;
+}
+
+.calibration-trips summary {
+    cursor: pointer;
+    color: var(--accent-colour);
+}
+
+.calibration-trips table {
+    max-width: 520px;
+}
+
+.calibration-apply {
+    margin: 8px 0;
+}
+
+.calibration-figure {
+    margin: 0 0 4px;
+    font-size: 0.95rem;
+}
+
+.calibration-figure strong {
+    font-size: 1.6rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.calibration-run .fast-run-actions button {
+    min-width: 0;
+}

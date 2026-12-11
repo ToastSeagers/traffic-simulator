@@ -193,6 +193,19 @@ How the search works: it first tries the current plan, Webster's plan and every 
 
 The search refuses a light whose trips need more green than any cycle has (Y of 1 or more): lower the trip rates first. **Pedestrian time is not modelled**, so a real light may need longer greens than these. The results are only as good as the trip figures you typed in.
 
+### Calibration: matching real counts
+The **Calibration** box (under Green waves) compares the open map with what was seen on a real road, and tunes the trips and the drivers to match. **Open calibration** opens a window that takes you through it in order.
+
+1. **Load observations**: a CSV file of counts, queues and travel times (the window links an example for the **Corridor with three lights** map; its figures are made up). Each row names a `kind` (`count`, `queue` or `travel`), a `site` (the junction's name on the map, for example `Light 1`), `from` and `to` (the junctions at the other end of the roads, or `left`, `through`, `right`), an optional `class` (car, taxi, bus, truck), `start` and `end` times, the `value`, and optionally `set` (`fit`, or `check` to hold the row out). Rows that cannot be used are listed with their line numbers and the reason.
+2. **Compare now** runs the open map 5 times for an hour and shows each measure next to what was observed: the **GEH** for a flow (under 5 is a good match), the error for a queue or travel time, and a bar with a mark at the target. The fitting set and the held-out set are summarised separately.
+3. **Trips from counts** makes trips from the counts without running anything. **Fit demand** runs the map and scales the trips until the simulated flows match the counts. Trips that pass no count keep their rate.
+4. **Calibrate drivers** searches the values you tick (car time headway, car acceleration, the mean speed factor, the start-up reaction time) for the best match, for up to 3 minutes, then checks the answer on fresh runs and on the held-out rows. **Never more values than observations**: it refuses to start if you tick more values than there are observations to fit, and one or two values is best. When the values it found do not also fit better on the fresh runs, it says so and does not offer them.
+5. **Apply to the map** (one Undo step) or **Add as a scenario**. Calibrated driver values are saved in the map file and listed in the Details of every result, so a result always says which drivers it used.
+
+**Measure discharge rate** shows how fast a queue of cars leaves a green light with the open map's drivers. The default cars give about 1,680 cars an hour per lane, a little under the 1,800 to 1,900 usually assumed for real lights.
+
+A calibrated model matches the hours and places it was calibrated on. It is not a prediction for other times, much heavier traffic or a new layout. The full method, the GEH reference, the data sources checked for Cape Town and what to collect yourself are in [Calibrating against real counts](https://github.com/ToastSeagers/traffic-simulator/blob/main/docs/calibration.md).
+
 ### Saving results and printing a report
 When a result is on screen you can keep it.
 

@@ -16,8 +16,10 @@
  * (ADV-03, `laneArrows`) and the optional `lanes` of a signal plan movement. A file without them
  * uses the default arrows (lane 0 left or through, the top lane through or right) and every
  * movement acts on every lane.
+ * Version 13 added the optional calibrated driver behaviour (ADV-07, behaviour.ts). A file
+ * without it uses the default behaviour, as it did.
  */
-export const MAP_FILE_VERSION = 12;
+export const MAP_FILE_VERSION = 13;
 /** The credit every map with imported roads carries (ODbL needs it). */
 export const OSM_ATTRIBUTION = '\u00a9 OpenStreetMap contributors';
 export const OSM_LICENSE = 'ODbL 1.0';
@@ -41,6 +43,8 @@ import { controlSegmentOfPath, edgePath, nearestPointOnPath } from './geometry';
 import { groupEdgesIntoPhases, DEFAULT_GREEN_SECONDS } from './phaseGroups';
 import { clonePlan, readSignalPlan, renamedRoads, withoutRoads } from './signalPlan';
 import { cloneGroup, readCoordination } from './coordinationFile';
+import { cloneBehaviour, readBehaviour } from './behaviour';
+import type { Behaviour } from './behaviour';
 import { cloneBans, readBannedTurns, renamedBans, withoutBansOn } from './bannedTurns';
 import { DEFAULT_SEED, isValidSeed } from './rng';
 import { normaliseMix } from './vehicleTypes';
@@ -245,6 +249,8 @@ export class Graph {
     demand: DemandEntry[] = [];
     /** Groups of lights that run on one cycle (ADV-06). The editor writes the plans; `Graph` carries the groups. */
     coordination: CoordinationGroup[] = [];
+    /** Calibrated driver behaviour (ADV-07), or null for the defaults. The sim reads it with the trips. */
+    behaviour: Behaviour | null = null;
     /** Where imported roads came from, oldest first (OSM-02). Empty for a hand-drawn map. */
     sources: OsmSource[] = [];
     /** Goes up by one at every change to the map, so caches (routes) know when to start again. */
@@ -616,6 +622,7 @@ export class Graph {
         }
 
         if (this.coordination.length > 0) data.coordination = this.coordination.map(cloneGroup);
+        if (this.behaviour) data.behaviour = cloneBehaviour(this.behaviour);
 
         if (this.view) {
             data.view = { lat: this.view.lat, lng: this.view.lng, zoom: this.view.zoom };
@@ -1062,7 +1069,11 @@ export class Graph {
                 ? []
                 : readCoordination(data.coordination, nodes, edges, warnings);
 
+        // Calibrated driver behaviour (version 12): clamped with a warning where out of range.
+        const behaviour = readBehaviour(data.behaviour, warnings);
+
         // Every check has passed: swap everything in at once.
+        this.behaviour = behaviour;
         this.coordination = coordination;
         this.sources = sources;
         this.nodes = nodes;

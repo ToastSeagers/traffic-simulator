@@ -3,6 +3,7 @@ import { DEFAULT_PARAMS } from './params';
 import { VEHICLE_TYPES } from './vehicleTypes';
 import { DEFAULT_STEPS_PER_SECOND } from './clock';
 import { parseScenarios } from './scenario';
+import type { Behaviour } from './behaviour';
 import type { GraphJSON } from './types';
 
 /*
@@ -168,6 +169,12 @@ export interface Provenance {
     stepsPerSecond: number;
     /** The physics values the run used. */
     params: unknown;
+    /**
+     * The Base map's calibrated driver behaviour (ADV-07), or null for the defaults. It is part of
+     * the map hash (and a scenario's override of it part of that scenario's hash), so the
+     * fingerprint already covers it; it is repeated here to be read. Absent in older records.
+     */
+    behaviour?: Behaviour | null;
 }
 
 export interface ProvenanceInput {
@@ -194,6 +201,8 @@ function mapCore(file: GraphJSON): unknown {
         nodes: file.nodes.map((n) => ({ ...n, osmIds: undefined })),
         edges: file.edges.map((e) => ({ ...e, osmWayIds: undefined })),
         demand: file.demand ?? [],
+        // Calibrated driver behaviour (ADV-07). Absent for the defaults, so older hashes stay.
+        behaviour: file.behaviour,
     };
 }
 
@@ -239,6 +248,7 @@ export function buildProvenance(input: ProvenanceInput): Provenance {
         durationSeconds: input.durationSeconds,
         stepsPerSecond,
         params,
+        behaviour: baseFile.behaviour ?? null,
     };
 }
 
@@ -249,7 +259,11 @@ export const shortHash = (hash: string): string => hash.slice(0, 12);
 export function provenanceDifferences(a: Provenance, b: Provenance): string[] {
     if (a.fingerprint === b.fingerprint) return [];
     const out: string[] = [];
-    if (a.mapHash !== b.mapHash) out.push('the roads, junctions or trips of the Base map');
+    if (canonicalJson(a.behaviour ?? null) !== canonicalJson(b.behaviour ?? null)) {
+        out.push('the driver behaviour of the Base map (calibration)');
+    } else if (a.mapHash !== b.mapHash) {
+        out.push('the roads, junctions or trips of the Base map');
+    }
     const ao = a.scenarios.map((s) => s.overridesHash).join();
     const bo = b.scenarios.map((s) => s.overridesHash).join();
     if (ao !== bo) out.push("a scenario's changes");
