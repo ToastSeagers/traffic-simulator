@@ -12,7 +12,7 @@ const EQUATOR_METRES_PER_PIXEL = 156543.03392;
 
 /** A driving lane, in metres. */
 export const LANE_WIDTH_M = 3.5;
-/** A car's width, in metres. Its length comes from the vehicle. */
+/** A car's width, in metres: the default. Each vehicle type has its own (vehicleTypes.ts). */
 export const CAR_WIDTH_M = 1.8;
 
 /** Cars never draw smaller than this, so they stay visible when zoomed out. */
@@ -35,11 +35,18 @@ export function pixelsPerMetre(lat: number, zoom: number): number {
     return 1 / metresPerPixel(lat, zoom);
 }
 
-/** The size a car is drawn at: to scale, but never below the minimum. */
-export function carSizePx(lengthMetres: number, ppm: number): { length: number; width: number } {
+/**
+ * The size a vehicle is drawn at: to scale, but never below the minimum. The width is the
+ * vehicle's own (a bus is wider than a car); it defaults to a car's.
+ */
+export function carSizePx(
+    lengthMetres: number,
+    ppm: number,
+    widthMetres: number = CAR_WIDTH_M
+): { length: number; width: number } {
     return {
         length: Math.max(MIN_CAR_LENGTH_PX, lengthMetres * ppm),
-        width: Math.max(MIN_CAR_WIDTH_PX, CAR_WIDTH_M * ppm),
+        width: Math.max(MIN_CAR_WIDTH_PX, widthMetres * ppm),
     };
 }
 

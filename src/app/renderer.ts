@@ -1,4 +1,5 @@
 import { byId } from './dom';
+import { VEHICLE_TYPES } from '../sim';
 import type { Edge, Graph, LatLng, Node, PhysicsEngine, TrafficLightSystem, Vehicle } from '../sim';
 import type { MapManager } from './map';
 import { SelectionModel } from './ui/selection';
@@ -13,6 +14,9 @@ import { MIN_NODE_GAP_PX, pickDrawTarget } from './ui/drawSnap';
 import type { DrawTarget } from './ui/drawSnap';
 import { closestOnPath } from './ui/drawSnap';
 import { carSizePx, offsetLeftOfHeading, offsetPath, roadStyle } from './ui/roadScale';
+
+/** Used only if index.css has no --vehicle-* colour for a type. */
+const UNKNOWN_VEHICLE_COLOUR = '#888888';
 
 /** A bend point of a road, found under the pointer. */
 export interface ControlPointHit {
@@ -403,11 +407,27 @@ export class Renderer {
         }
     }
 
+    /** Colours of the vehicle types by id, read from the --vehicle-* variables the first time one is drawn. */
+    private vehicleColours: Map<string, string> | null = null;
+
+    private vehicleColour(vehicle: Vehicle): string {
+        if (this.vehicleColours === null) {
+            const style = getComputedStyle(document.documentElement);
+            this.vehicleColours = new Map(
+                VEHICLE_TYPES.map((t) => [
+                    t.id,
+                    style.getPropertyValue(t.colourVar).trim() || UNKNOWN_VEHICLE_COLOUR,
+                ])
+            );
+        }
+        return this.vehicleColours.get(vehicle.type.id) ?? UNKNOWN_VEHICLE_COLOUR;
+    }
+
     drawVehicle(vehicle: Vehicle): void {
         const pos = this.physics.getVehiclePosition(vehicle);
         const middle = this.mapManager.latLngToPixel(pos.lat, pos.lng);
         const ppm = this.mapManager.pixelsPerMetre();
-        const size = carSizePx(vehicle.length, ppm);
+        const size = carSizePx(vehicle.length, ppm, vehicle.width);
         const twoWay = (this.twoWayCache ?? this.twoWayIds()).has(vehicle.edge.id);
         // A car on a two-way road drives on the left of its own direction, on its drawn line.
         const { x, y } = offsetLeftOfHeading(middle, pos.heading, roadStyle(ppm, twoWay).offset);
@@ -417,8 +437,15 @@ export class Renderer {
         // heading is counter-clockwise from east (see geometry.ts); canvas rotation is clockwise.
         this.ctx.rotate(-pos.heading);
 
-        this.ctx.fillStyle = '#ff5722'; // Orange car
+        // Each type has its own colour, read from index.css (--vehicle-*), with a pale edge so
+        // the dark ones stay visible on the map.
+        this.ctx.fillStyle = this.vehicleColour(vehicle);
         this.ctx.fillRect(-size.length / 2, -size.width / 2, size.length, size.width);
+        if (size.width >= 4) {
+            this.ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+            this.ctx.lineWidth = 0.75;
+            this.ctx.strokeRect(-size.length / 2, -size.width / 2, size.length, size.width);
+        }
 
         this.ctx.restore();
     }

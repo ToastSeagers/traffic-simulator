@@ -11,6 +11,13 @@
     --border-colour: #333333;
     --control-border: #777777; /* edges of boxes you type in: 3.2:1 on the field, 1.1:1 before */
     --warn-colour: #ffb74d;
+    /* Vehicle types on the map and in its legend (ADV-04). The canvas reads these by name. */
+    --vehicle-car: #ff5722;
+    --vehicle-taxi: #fbc02d;
+    --vehicle-bus: #1e88e5;
+    --vehicle-articulated-bus: #8e24aa;
+    --vehicle-light-truck: #6d4c41;
+    --vehicle-heavy-truck: #37474f;
     --preview-colour: #ff8a3d; /* roads an import would add; the canvas uses the same value */
     /* Chart lines on the panel: blue, orange, aqua, yellow. CVD-safe in this order (checked with the
        dataviz validator against #1e1e1e). Lines also differ by dash pattern. */
@@ -407,6 +414,96 @@ select.dropdown-input {
 .metric span:last-child {
     font-weight: bold;
     color: var(--accent-colour);
+}
+
+/* By vehicle type (ADV-04): a small table under the figures, shown once a run has more than cars. */
+.metric-types {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border-colour);
+    font-size: 0.8rem;
+}
+
+.metric-types h4 {
+    margin-bottom: 6px;
+    font-size: 0.85rem;
+}
+
+.metric-types table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.metric-types th,
+.metric-types td {
+    padding: 3px 4px;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.metric-types th:first-child,
+.metric-types td:first-child {
+    padding-left: 0;
+    text-align: left;
+    white-space: normal;
+}
+
+.metric-types th {
+    color: #ccc;
+    font-weight: normal;
+}
+
+.metric-types td {
+    color: var(--accent-colour);
+    font-weight: bold;
+}
+
+.metric-types td:first-child {
+    color: var(--text-colour);
+    font-weight: normal;
+}
+
+/* What each colour on the map is (ADV-04). Top right, clear of the search box and the zoom buttons. */
+.vehicle-legend {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 3;
+    list-style: none;
+    margin: 0;
+    padding: 8px 12px;
+    background-color: var(--panel-bg);
+    color: var(--text-colour);
+    border: 1px solid var(--border-colour);
+    border-radius: 4px;
+    font-size: 0.8rem;
+    line-height: 1.6;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+    pointer-events: none;
+}
+
+.vehicle-legend[hidden] {
+    display: none;
+}
+
+.vehicle-legend li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.vehicle-swatch {
+    flex: none;
+    width: 14px;
+    height: 8px;
+    border-radius: 1px;
+    border: 1px solid rgba(255, 255, 255, 0.6);
+}
+
+.vehicle-legend .vehicle-size {
+    margin-left: auto;
+    padding-left: 10px;
+    color: #bbb;
 }
 
 /* Map & Canvas Area */
@@ -843,6 +940,57 @@ select.plan-add {
 .demand-empty,
 .demand-hint {
     color: #aaa;
+}
+
+/* The vehicle mix of one trip (ADV-04): folded away under the rate. */
+.mix-editor {
+    grid-column: 1 / -1;
+    margin: -8px 0 14px;
+    font-size: 0.85em;
+}
+
+.mix-editor summary {
+    cursor: pointer;
+    color: #bbb;
+}
+
+.mix-grid {
+    display: grid;
+    grid-template-columns: 1fr 80px;
+    column-gap: 8px;
+    row-gap: 4px;
+    align-items: center;
+    margin-top: 8px;
+}
+
+.mix-grid label {
+    margin: 0;
+}
+
+.mix-grid input[type='number'] {
+    margin: 0;
+}
+
+.mix-presets button {
+    flex: 1 1 auto;
+    margin: 0;
+    padding: 6px 8px;
+}
+
+.mix-grid .field-error {
+    grid-column: 1 / -1;
+}
+
+.mix-cars {
+    font-weight: bold;
+    color: var(--accent-colour);
+}
+
+.mix-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
 }
 
 /* Keyboard shortcuts dialog (same frame as Help): a heading, then one row per shortcut. */

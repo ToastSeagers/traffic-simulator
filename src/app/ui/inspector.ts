@@ -1,8 +1,8 @@
-import { isNodeType, LIMITS } from '../../sim';
+import { isNodeType, LIMITS, sameMix } from '../../sim';
 import type { DemandEntry, Edge, Graph, Node } from '../../sim';
 import { byId } from '../dom';
 import { editBans, renderBannedTurns } from './bans';
-import { readDemandInputs, renderDemandRows, withNodeTrips } from './demand';
+import { handleMixButton, readDemandInputs, renderDemandRows, withNodeTrips } from './demand';
 import type { Renderer } from '../renderer';
 import { clearFieldErrors, readSnapped } from './fields';
 import { describeNode, describeRoad, nodeName } from './names';
@@ -15,7 +15,9 @@ import { showMessage } from './status';
 /** True when two lists of trips hold the same trips, in any order. */
 function sameTrips(a: readonly DemandEntry[], b: readonly DemandEntry[]): boolean {
     if (a.length !== b.length) return false;
-    return a.every((x) => b.some((y) => y.to === x.to && y.vehPerHour === x.vehPerHour));
+    return a.every((x) =>
+        b.some((y) => y.to === x.to && y.vehPerHour === x.vehPerHour && sameMix(x.mix, y.mix))
+    );
 }
 
 /**
@@ -54,6 +56,13 @@ export class Inspector {
         // The plan editor has buttons as well as fields, so it also listens for clicks.
         this.phasesBox.addEventListener('click', (e) => {
             if (e.target instanceof HTMLButtonElement) this.applyPhases(e.target);
+        });
+        // The mix presets are buttons too: they fill the boxes, then the trip is saved.
+        this.demandBox.addEventListener('click', (e) => {
+            const node = this.selection.node;
+            if (e.target instanceof HTMLButtonElement && node && handleMixButton(e.target)) {
+                this.applyDemand(node);
+            }
         });
         this.bansBox.addEventListener('click', (e) => {
             if (e.target instanceof HTMLButtonElement) this.applyBans(e.target);

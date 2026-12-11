@@ -1,4 +1,4 @@
-import type { SimMetrics } from '../../sim';
+import type { SimMetrics, TypeMetrics } from '../../sim';
 
 /*
  * The metrics in plain words, for the Dashboard and the Fast run list. Pure functions, so they
@@ -78,6 +78,16 @@ export function gridlockLine(metrics: SimMetrics): string | null {
     return `Gridlock${at}: no car crossed a junction or finished for 5 minutes. Treat these figures with care.`;
 }
 
+/** True when the run has had anything but cars, so a breakdown by type is worth showing. */
+export function hasMixedTypes(metrics: SimMetrics): boolean {
+    return metrics.byType.some((t) => t.id !== 'car');
+}
+
+/** One type's figures in a line: "34 finished, journey 2 min 5 s, delay 4.1 s". */
+export function typeLine(t: TypeMetrics): string {
+    return `${t.completed} finished, journey ${formatJourney(t.meanTravelTime)}, delay ${formatSeconds(t.meanDelay)}`;
+}
+
 /** Label and value pairs for the Dashboard, after the warm-up only (except the two counts). */
 export function dashboardRows(metrics: SimMetrics): Record<string, string> {
     const w = metrics.window;
@@ -97,6 +107,9 @@ export function dashboardRows(metrics: SimMetrics): Record<string, string> {
 export function resultRows(metrics: SimMetrics): [string, string][] {
     const rows = dashboardRows(metrics);
     const w = metrics.window;
+    const byType: [string, string][] = hasMixedTypes(metrics)
+        ? metrics.byType.map((t): [string, string] => [t.label, typeLine(t)])
+        : [];
     return [
         ['Mean delay at junctions', rows.delay],
         ['Worst approach by delay', rows.worst],
@@ -109,5 +122,6 @@ export function resultRows(metrics: SimMetrics): [string, string][] {
         ['Cars that finished', String(w.completed)],
         ['Still on the map at the end', String(metrics.totals.inNetwork)],
         ['Still waiting to enter at the end', String(metrics.totals.waitingToEnter)],
+        ...byType,
     ];
 }
