@@ -61,6 +61,11 @@ export class MapManager {
                 this.onMapChangeCallback();
             }
         });
+        this.map.on('moveend zoomend', () => {
+            if (this.onMapChangeCallback) {
+                this.onMapChangeCallback();
+            }
+        });
     }
 
     /**
@@ -145,6 +150,11 @@ export class MapManager {
                 { padding: [40, 40], maxZoom: 18 }
             );
         }
+    }
+
+    /** Tells Leaflet its container changed size. */
+    invalidateSize(): void {
+        this.map.invalidateSize();
     }
 
     onMapClick(callback: (lat: number, lng: number) => void): void {
