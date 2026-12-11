@@ -156,3 +156,19 @@
     line-height: 1.45;
     color: #aaa;
 }
+
+/* Share by link (EXP-06): the hint under the file buttons, the manual-copy box and the open dialog. */
+.share-hint {
+    margin-top: 8px;
+}
+
+.share-link-text {
+    width: 100%;
+    box-sizing: border-box;
+    margin-bottom: 8px;
+    font-size: 0.8rem;
+}
+
+.share-open-note {
+    margin-bottom: 16px;
+}

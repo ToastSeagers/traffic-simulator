@@ -173,7 +173,7 @@
  ],
  "CORE-05": [
   "done",
-  "Merged (task/CORE-05-lookahead). Cars see the car ahead on the next roads of their route (150 m), stop when the next road is full and see a red further on; no overlaps at merges (no priority yet, CORE-06). Golden updated."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/33. Cars see the car ahead on the next roads of their route (150 m), stop when the next road is full and see a red further on; no overlaps at merges (no priority yet, CORE-06). Golden updated."
  ],
  "UX-16": [
   "done",
@@ -325,6 +325,22 @@
  ],
  "REPO-02": [
   "done",
-  "Merged (task/DEC-01-owner-decisions). Decided 12 Dec 2026 on Toast's behalf (docs/decisions.md): MIT for the code, CC BY 4.0 for the user guide, OpenStreetMap data stays ODbL. LICENSE, package.json license and the README Licence section."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/69. Decided 12 Dec 2026 on Toast's behalf (docs/decisions.md): MIT for the code, CC BY 4.0 for the user guide, OpenStreetMap data stays ODbL. LICENSE, package.json license and the README Licence section."
+ ],
+ "UX-14": [
+  "done",
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/70. Decided 12 Dec 2026 (docs/decisions.md): warn only when work would really be lost. The browser asks before leaving only if the map has changes since the last export, import, example or Start fresh AND autosave is not working; an \"Unsaved changes\" marker shows by Export Map in that case. Browser: with autosave working no marker and no prompt after an edit; with autosave broken (storage throwing) marker and prompt; after Export both cleared; next edit brings them back."
+ ],
+ "BUG-16": [
+  "done",
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/71. Added 12 Dec 2026 from docs/decisions.md. The featured Kenilworth example is a one-light T-junction whose trips asked for 7,200 veh/h against greens of 5 and 10 s in a 25 s cycle (Y 3.0, waiting to enter grew by about 500 every 5 minutes). Trips scaled evenly to 10% (Y 0.30): seeds 1 to 8 run without gridlock, mean delay 19 to 25 s, longest queue 5 to 14. The greens stay because the regression test ties the file to the golden map. Its description no longer claims several lights; help points to the OpenStreetMap import for the real network."
+ ],
+ "DOC-01": [
+  "done",
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/72. Decided 12 Dec 2026 (docs/decisions.md): option B with a thin A. docs/user/ now holds about-these-docs.md (the choice, build plan, versioning, CC BY 4.0, English only, where to report mistakes), STYLE.md (the conventions, so later agents need not read the brief), 40 stub pages with front matter (status planned, a task field naming the DOC task that finishes each), _sources.json, glossary seed and img/. Six pages added for features built after the brief: 12 lanes and arrows, 13 vehicle types and stops, 14 OpenStreetMap import, 15 actuated lights and green waves, 16 the optimiser, 17 saving, sharing and exporting."
+ ],
+ "EXP-06": [
+  "done",
+  "Merged (task/EXP-06-share). Decided 12 Dec 2026 (docs/decisions.md): built as briefed. Copy link packs the whole project (the Export Map format, compressed, base64url) into the address fragment #p=, never the query string, so nothing reaches a server. Limit 8,000 characters with a plain \"too big, download the file\" message. Opening asks first (\"Open shared project?\" with what it holds); Undo brings the old map back; a damaged link shows a message and changes nothing. Browser: two-junction map gives a 975-character link that round-trips; Undo and the damaged-link case checked."
  ]
 }

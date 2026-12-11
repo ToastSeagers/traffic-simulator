@@ -168,6 +168,13 @@ button.active {
     margin-top: 10px;
 }
 
+/* UX-14: shown beside Export Map while autosave is off and the map has changes not in a file. */
+.unsaved-marker {
+    align-self: center;
+    color: var(--warn-colour);
+    font-size: 0.9em;
+}
+
 .help-actions {
     display: flex;
     gap: 10px;

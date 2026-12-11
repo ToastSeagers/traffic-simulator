@@ -336,9 +336,25 @@
                         </div>
                         <div class="file-actions">
                             <button id="btn-export">Export Map</button>
+                            <span id="unsaved-marker" class="unsaved-marker" hidden
+                                >Unsaved changes</span
+                            >
                             <button id="btn-import-trigger">Import Map</button>
                             <input type="file" id="file-import" accept=".json" class="hidden" />
+                            <button id="btn-share-link" type="button">Copy link</button>
                         </div>
+                        <p id="share-hint" class="compare-hint share-hint" role="status">
+                            Copy link holds your whole map and every scenario inside the link. Nothing
+                            is stored on a server, and anyone with the link can see all of it.
+                        </p>
+                        <input
+                            id="share-link-text"
+                            class="share-link-text"
+                            type="text"
+                            readonly
+                            hidden
+                            aria-label="Link to copy"
+                        />
                         <div class="example-actions">
                             <label for="example-select" class="example-label">Example maps</label>
                             <div class="example-row">
@@ -841,6 +857,28 @@
                     because the browser can clear its storage. More example maps are under Example
                     maps in the panel.
                 </p>
+            </div>
+        </dialog>
+
+        <!-- Shared project: asks before a link replaces the map (src/app/ui/shareLink.ts) -->
+        <dialog
+            id="share-open-modal"
+            class="help-dialog welcome-dialog"
+            aria-labelledby="share-open-title"
+        >
+            <div class="modal-content">
+                <h2 id="share-open-title" class="modal-title">Open shared project?</h2>
+                <p id="share-open-summary" class="welcome-lead"></p>
+                <p class="welcome-small share-open-note">
+                    This replaces your current map. After you open it, Undo brings your old map
+                    back.
+                </p>
+                <div class="welcome-footer">
+                    <button type="button" id="btn-share-open">Open project</button>
+                    <button type="button" id="btn-share-cancel" class="btn-help">
+                        Keep my map
+                    </button>
+                </div>
             </div>
         </dialog>
 
