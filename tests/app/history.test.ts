@@ -272,3 +272,21 @@ describe('GraphHistory amendLastStep (split then side road)', () => {
         expect(graph.nodes.size).toBe(1);
     });
 });
+
+describe('lane counts and undo (ADV-01)', () => {
+    it('a lane count change is one undo step, and redo brings it back', () => {
+        const graph = new Graph();
+        const a = graph.addNode(-34, 18.5);
+        const b = graph.addNode(-33.999, 18.5);
+        const road = graph.addEdge(a, b);
+        if (!road) throw new Error('no road');
+        const history = new GraphHistory(graph);
+        road.laneCount = 3;
+        graph.notifyChanged();
+        expect(history.canUndo).toBe(true);
+        history.undo();
+        expect(graph.edges.get(road.id)?.laneCount).toBe(1);
+        history.redo();
+        expect(graph.edges.get(road.id)?.laneCount).toBe(3);
+    });
+});

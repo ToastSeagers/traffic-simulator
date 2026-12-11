@@ -19,6 +19,7 @@
     --vehicle-light-truck: #6d4c41;
     --vehicle-heavy-truck: #37474f;
     --preview-colour: #ff8a3d; /* roads an import would add; the canvas uses the same value */
+    --lane-divider: rgba(255, 255, 255, 0.75); /* dashed lines between lanes on the map (ADV-01) */
     /* Chart lines on the panel: blue, orange, aqua, yellow. CVD-safe in this order (checked with the
        dataviz validator against #1e1e1e). Lines also differ by dash pattern. */
     --chart-1: #338ced;

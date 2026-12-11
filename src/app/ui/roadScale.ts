@@ -1,17 +1,18 @@
 /**
  * Pure maths for drawing the network to scale: how many pixels a metre is at a zoom level, how
  * big a car and a road are, and where the two directions of a two-way road are drawn (side by
- * side, each on the left of its own direction of travel, as South Africa drives). No DOM and no
- * map, so it can be tested. This is a drawing offset only: the simulation still treats a road as
- * one line. Multi-lane roads (ADV-01) will replace the offset with real lanes.
+ * side, each on the left of its own direction of travel, as South Africa drives), with its lanes
+ * (ADV-01). No DOM and no map, so it can be tested. Where a lane sits beside the road's line comes
+ * from `laneOffsetMetres` in the simulation core, so drawing and driving cannot disagree.
  */
+import { LANE_WIDTH_METRES, laneOffsetMetres } from '../../sim';
 import type { Pixel } from './curveGeometry';
 
 /** Metres per pixel on a 256 px tile map at the equator, zoom 0. */
 const EQUATOR_METRES_PER_PIXEL = 156543.03392;
 
-/** A driving lane, in metres. */
-export const LANE_WIDTH_M = 3.5;
+/** A driving lane, in metres (the simulation core's value). */
+export const LANE_WIDTH_M = LANE_WIDTH_METRES;
 /** A car's width, in metres: the default. Each vehicle type has its own (vehicleTypes.ts). */
 export const CAR_WIDTH_M = 1.8;
 
@@ -22,6 +23,10 @@ export const MIN_CAR_WIDTH_PX = 3;
 export const MIN_ROAD_WIDTH_PX = 4;
 /** Each direction of a two-way road is never drawn closer to the middle than this. */
 export const MIN_LANE_OFFSET_PX = 3;
+/** Each lane of a road with several lanes is never drawn narrower than this. */
+export const MIN_LANE_PX = 3;
+/** Lane dividers are only drawn when lanes are at least this wide, so a zoomed-out map stays clear. */
+export const MIN_DIVIDER_LANE_PX = 6;
 /** Longest a corner's mitre may grow, as a multiple of the offset, so sharp bends do not spike. */
 export const MAX_MITRE = 2;
 
@@ -51,15 +56,51 @@ export function carSizePx(
 }
 
 /**
- * How far each direction of a two-way road is drawn from the middle (half a lane), and how thick
- * its line is. A one-way road stays on the middle with a full lane's width.
+ * How a road is drawn: how far the middle of its band sits to the left of the road's line, how
+ * thick the band is, and how wide one lane is, in pixels. A one-lane road is as before UX-04's
+ * offset: one-way on the middle with a full lane's width, each direction of a two-way road half a
+ * lane out. A road with several lanes (ADV-01) is `lanes` lanes wide, on its own side of a two-way
+ * road (a pixel from the middle) or centred on a one-way road.
  */
-export function roadStyle(ppm: number, twoWay: boolean): { offset: number; width: number } {
+export function roadStyle(
+    ppm: number,
+    twoWay: boolean,
+    lanes: number = 1
+): { offset: number; width: number; lanePx: number } {
     const lane = LANE_WIDTH_M * ppm;
-    if (!twoWay) return { offset: 0, width: Math.max(MIN_ROAD_WIDTH_PX, lane) };
+    if (lanes > 1) {
+        const lanePx = Math.max(MIN_LANE_PX, lane);
+        const width = lanes * lanePx;
+        return { offset: twoWay ? width / 2 + 0.5 : 0, width, lanePx };
+    }
+    if (!twoWay) return { offset: 0, width: Math.max(MIN_ROAD_WIDTH_PX, lane), lanePx: lane };
     const offset = Math.max(MIN_LANE_OFFSET_PX, lane / 2);
     // The two lines sit side by side: leave a pixel between them rather than overlap.
-    return { offset, width: Math.max(2, Math.min(lane, 2 * offset - 1)) };
+    return { offset, width: Math.max(2, Math.min(lane, 2 * offset - 1)), lanePx: lane };
+}
+
+/**
+ * Pixels to the left of the road's line of the centre of one lane (lane 0 is the kerb lane, the
+ * furthest left). On a one-lane road this is `roadStyle(...).offset`, where cars have always been
+ * drawn.
+ */
+export function laneCentrePx(ppm: number, twoWay: boolean, lanes: number, lane: number): number {
+    if (lanes <= 1) return roadStyle(ppm, twoWay).offset;
+    const lanePx = Math.max(MIN_LANE_PX, LANE_WIDTH_M * ppm);
+    return (twoWay ? 0.5 : 0) + laneOffsetMetres(lane, lanes, twoWay, lanePx);
+}
+
+/**
+ * Pixels to the left of the road's line of the lines between the lanes, from the kerb side in
+ * (none for one lane, or when lanes are too narrow on screen to show them).
+ */
+export function laneDividersPx(ppm: number, twoWay: boolean, lanes: number): number[] {
+    if (lanes <= 1) return [];
+    const { offset, lanePx } = roadStyle(ppm, twoWay, lanes);
+    if (lanePx < MIN_DIVIDER_LANE_PX) return [];
+    const out: number[] = [];
+    for (let i = 1; i < lanes; i++) out.push(offset + (lanes / 2 - i) * lanePx);
+    return out;
 }
 
 /** The left-hand normal of a screen direction (y points down): going north gives west. */

@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import {
     carSizePx,
+    laneCentrePx,
+    laneDividersPx,
     leftNormal,
     metresPerPixel,
     offsetLeftOfHeading,
@@ -161,5 +163,43 @@ describe('hit testing the offset line', () => {
         expect(closestOnPath(drawnForward, onWest).distance).toBeLessThan(0.01);
         expect(closestOnPath(drawnReverse, onEast).distance).toBeLessThan(0.01);
         expect(closestOnPath(drawnForward, onEast).distance).toBeCloseTo(12);
+    });
+});
+
+describe('lanes on screen (ADV-01)', () => {
+    it('keeps a one-lane road where it was drawn', () => {
+        for (const twoWay of [true, false]) {
+            expect(roadStyle(4, twoWay, 1)).toMatchObject(roadStyle(4, twoWay));
+            expect(laneCentrePx(4, twoWay, 1, 0)).toBe(roadStyle(4, twoWay).offset);
+        }
+        expect(laneDividersPx(4, true, 1)).toEqual([]);
+    });
+
+    it('makes a road with several lanes lanes * 3.5 m wide, on its own side of a two-way road', () => {
+        const style = roadStyle(4, true, 2);
+        expect(style.width).toBeCloseTo(28);
+        expect(style.offset - style.width / 2).toBeCloseTo(0.5); // a pixel's gap from the middle
+        expect(roadStyle(4, false, 3)).toMatchObject({ offset: 0, width: 42 });
+    });
+
+    it('on a north-heading road puts lane 0 furthest left (west), every lane left of the centre line', () => {
+        const middle = { x: 100, y: 100 };
+        const north = Math.PI / 2;
+        const lane0 = offsetLeftOfHeading(middle, north, laneCentrePx(4, true, 2, 0));
+        const lane1 = offsetLeftOfHeading(middle, north, laneCentrePx(4, true, 2, 1));
+        expect(lane0.x).toBeLessThan(lane1.x);
+        expect(lane1.x).toBeLessThan(middle.x);
+        expect(lane1.x - lane0.x).toBeCloseTo(14); // one lane, 3.5 m at 4 px a metre
+        // One-way: centred, lane 0 still on the left.
+        const one0 = offsetLeftOfHeading(middle, north, laneCentrePx(4, false, 2, 0));
+        const one1 = offsetLeftOfHeading(middle, north, laneCentrePx(4, false, 2, 1));
+        expect(one0.x).toBeCloseTo(93);
+        expect(one1.x).toBeCloseTo(107);
+    });
+
+    it('draws dividers between the lanes, only when they are wide enough to see', () => {
+        expect(laneDividersPx(4, true, 3)).toEqual([28.5, 14.5]); // from the kerb side in
+        expect(laneDividersPx(4, false, 2)).toEqual([0]);
+        expect(laneDividersPx(0.5, true, 2)).toEqual([]);
     });
 });
