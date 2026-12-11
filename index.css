@@ -589,6 +589,7 @@ input[type='number'].phase-input {
 .demand-empty,
 .demand-hint {
     color: #aaa;
+}
 
 /* Keyboard shortcuts dialog (same frame as Help): a heading, then one row per shortcut. */
 .shortcut-body h3 {
