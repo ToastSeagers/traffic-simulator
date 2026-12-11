@@ -12,9 +12,12 @@
  * that carry OpenStreetMap's `lanes`) run as one lane everywhere, as they did. Version 11 added actuated
  * signals and coordination groups (ADV-06): a plan may carry `mode: 'actuated'`, detector positions
  * and per-phase `actuated` settings, and the map may carry `coordination` groups. A file without them
- * runs fixed-time and uncoordinated, as it did.
+ * runs fixed-time and uncoordinated, as it did. Version 12 added the optional turn arrows of a lane
+ * (ADV-03, `laneArrows`) and the optional `lanes` of a signal plan movement. A file without them
+ * uses the default arrows (lane 0 left or through, the top lane through or right) and every
+ * movement acts on every lane.
  */
-export const MAP_FILE_VERSION = 11;
+export const MAP_FILE_VERSION = 12;
 /** The credit every map with imported roads carries (ODbL needs it). */
 export const OSM_ATTRIBUTION = '\u00a9 OpenStreetMap contributors';
 export const OSM_LICENSE = 'ODbL 1.0';
@@ -41,7 +44,8 @@ import { cloneGroup, readCoordination } from './coordinationFile';
 import { cloneBans, readBannedTurns, renamedBans, withoutBansOn } from './bannedTurns';
 import { DEFAULT_SEED, isValidSeed } from './rng';
 import { normaliseMix } from './vehicleTypes';
-import { clampLaneCount, MAX_LANES } from './lanes';
+import { clampLaneCount, isLaneArrow, MAX_LANES, sortedArrows, trimArrows } from './lanes';
+import type { LaneArrow } from './lanes';
 import { cloneTrip, isValidRate, migrateInflowRates, pairKey } from './demand';
 import { HIGHWAY_CLASSES } from './types';
 import type {
@@ -177,6 +181,13 @@ export class Edge {
      */
     lanes?: number;
     turnLanes?: string;
+    /**
+     * What each lane may do at the junction this road ends at (ADV-03), index = lane. Only the
+     * lanes that differ from the default are set; a null or missing entry means the default for
+     * that lane (lanes.ts `defaultArrows`). Absent means every lane is the default. Ignored on a
+     * one-lane road. See laneConnections.ts.
+     */
+    laneArrows?: (LaneArrow[] | null)[];
     /** 'tag' when the speed came from OpenStreetMap, 'default' when it was guessed. */
     speedSource?: 'tag' | 'default';
     osmWayIds?: number[];
@@ -210,6 +221,10 @@ export function copyOsmFields(from: Edge, to: Edge): void {
     if (from.highway !== undefined) to.highway = from.highway;
     if (from.lanes !== undefined) to.lanes = from.lanes;
     if (from.turnLanes !== undefined) to.turnLanes = from.turnLanes;
+    // The arrows belong to the junction at the end of the road, so only the part that keeps it has them.
+    if (from.laneArrows !== undefined && to.endNode === from.endNode) {
+        to.laneArrows = from.laneArrows.map((a) => (a === null ? null : [...a]));
+    }
     if (from.speedSource !== undefined) to.speedSource = from.speedSource;
     if (from.osmWayIds !== undefined) to.osmWayIds = [...from.osmWayIds];
 }
@@ -588,6 +603,8 @@ export class Graph {
                 pairedEdgeId: edge.pairedEdgeId,
             };
             if (edge.laneCount > 1) out.laneCount = edge.laneCount;
+            const arrows = edge.laneCount > 1 ? trimArrows(edge.laneArrows ?? []) : null;
+            if (arrows) out.laneArrows = arrows.map((a) => (a === null ? null : [...a]));
             if (edge.name !== undefined) out.name = edge.name;
             if (edge.highway !== undefined) out.highway = edge.highway;
             if (edge.lanes !== undefined) out.lanes = edge.lanes;
@@ -811,6 +828,7 @@ export class Graph {
                 }
             }
             readLaneCount(e, edge, warnings);
+            readLaneArrows(e, edge, warnings);
             readOsmEdgeFields(e, edge, warnings);
             pairClaims.set(edge.id, e.pairedEdgeId);
             startNode.edges.push(edge);
@@ -1076,6 +1094,40 @@ function readLaneCount(raw: Record<string, unknown>, edge: Edge, warnings: strin
             `Road "${edge.id}" had a lane count outside 1 to ${MAX_LANES}, so it was set to ${edge.laneCount}.`
         );
     }
+}
+
+/**
+ * Reads a road's lane arrows (ADV-03, version 12). Absent: the default for every lane. A lane's
+ * entry that is not a list of `left`, `through` and `right` is taken as the default for that lane,
+ * with one warning for the road. Lanes past the road's lane count are dropped.
+ */
+function readLaneArrows(raw: Record<string, unknown>, edge: Edge, warnings: string[]): void {
+    const list = raw.laneArrows;
+    if (list === undefined || list === null) return;
+    if (!Array.isArray(list)) {
+        warnings.push(`Road "${edge.id}" had unreadable lane arrows, so it uses the default ones.`);
+        return;
+    }
+    let bad = false;
+    const read: (LaneArrow[] | null)[] = [];
+    for (let lane = 0; lane < Math.min(list.length, edge.laneCount); lane++) {
+        const item: unknown = list[lane];
+        if (item === null) {
+            read.push(null);
+        } else if (Array.isArray(item) && item.length > 0 && item.every(isLaneArrow)) {
+            read.push(sortedArrows(item as LaneArrow[]));
+        } else {
+            read.push(null);
+            bad = true;
+        }
+    }
+    if (bad) {
+        warnings.push(
+            `Road "${edge.id}" had lane arrows that could not be read, so those lanes use the default ones.`
+        );
+    }
+    const trimmed = trimArrows(read);
+    if (trimmed && edge.laneCount > 1) edge.laneArrows = trimmed;
 }
 
 /** Reads the optional OpenStreetMap fields of one road in a file. A bad field is dropped with a warning. */

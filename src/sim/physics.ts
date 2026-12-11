@@ -12,7 +12,8 @@ import {
 } from './following';
 import type { EdgeOccupancy, FollowingContext, LeaderResult } from './following';
 import { calculateIDM, equilibriumGap } from './idm';
-import { connectedLane, entryLanes, highestLaneInto, requiredLane } from './lanes';
+import { connectedLane, highestLaneInto, maskHas } from './lanes';
+import { LaneConnections, inWrongLane, preferredLanes, requiredLane } from './laneConnections';
 import { evaluateLaneChange } from './mobil';
 import { MetricsCollector } from './metrics';
 import {
@@ -83,10 +84,11 @@ export class PhysicsEngine {
     laneChangesEnabled = true;
 
     /**
-     * The lane a vehicle's route needs it in, or null for any (ADV-03 fills it in; lanes.ts). A
-     * property so a test can stand in for the turn lanes.
+     * The lanes a vehicle's next movement needs it in, as a mask (bit `i` is lane `i`), or null
+     * for any lane (ADV-03, laneConnections.ts). A property so a test can stand in for the turn
+     * lanes.
      */
-    requiredLaneOf: (v: Vehicle) => number | null = requiredLane;
+    requiredLaneOf: (v: Vehicle) => number | null = (v) => this.requiredLanes(v);
 
     /** Lane changes started this run. */
     laneChangeCount = 0;
@@ -110,6 +112,8 @@ export class PhysicsEngine {
     private nextVehicleId = 1;
     /** Turn and curve speeds by road (CORE-14), emptied when the map changes. */
     private turnLimits = new TurnLimits();
+    /** Which lanes may make which movement (ADV-03), emptied with `turnLimits`. */
+    private laneTable = new LaneConnections();
 
     /** The junctions with no signal and their movements, rebuilt when `graph.revision` changes (CORE-06). */
     junctions: JunctionTable = EMPTY_TABLE;
@@ -155,7 +159,8 @@ export class PhysicsEngine {
             rearInLane: (edge, lane) => this.rearInLane(edge, lane),
             edgeLength: (edge) => this.getEdgeLength(edge),
             edgeById: (id) => this.syncedGraph?.edges.get(id),
-            lightState: (edge, outEdgeId) => this.trafficLights.getState(edge, outEdgeId),
+            lightState: (edge, outEdgeId, lane) =>
+                this.trafficLights.getState(edge, outEdgeId, lane),
             maxDecel: DEFAULT_PARAMS.vehicle.maxDecel,
             zipZone: DEFAULT_PARAMS.lanes.zipZone,
         };
@@ -173,7 +178,7 @@ export class PhysicsEngine {
      */
     private proceedsAtSignal(w: Vehicle, edge: Edge): boolean {
         if (w.committed || w.clearingUntil > this.nowMs / 1000) return true;
-        const state = this.trafficLights.getState(edge, w.route[w.routeIndex + 1]);
+        const state = this.trafficLights.getState(edge, w.route[w.routeIndex + 1], w.lane);
         if (state === 'green') return true;
         if (state === 'amber') return w.amberDecision !== 'stop';
         return w.amberDecision === 'go';
@@ -222,7 +227,16 @@ export class PhysicsEngine {
         if (lanesOut === 1) return 0;
         const lo = connectedLane(fromLane, lanesOut);
         const hi = highestLaneInto(fromLane, v.edge.laneCount, lanesOut);
-        return lo === hi ? lo : this.emptiestLane(next, lo, hi);
+        // Among the lanes it may enter, those that suit the turn after (ADV-03), if any do.
+        let allowed = ((1 << (hi + 1)) - 1) & ~((1 << lo) - 1);
+        const afterId = v.route[v.routeIndex + 2];
+        const after = afterId === undefined ? undefined : this.syncedGraph?.edges.get(afterId);
+        if (after !== undefined) {
+            const suits = allowed & this.laneTable.mask(next, after);
+            if (suits !== 0) allowed = suits;
+        }
+        if ((allowed & (allowed - 1)) === 0) return 31 - Math.clz32(allowed); // one lane to take
+        return this.emptiestLane(next, allowed);
     }
 
     /**
@@ -243,11 +257,12 @@ export class PhysicsEngine {
         return best;
     }
 
-    /** Of the lanes `lo` to `hi` of a road, the one with the most room at its start (ties: the lower). */
-    private emptiestLane(edge: Edge, lo: number, hi: number): number {
-        let best = lo;
+    /** Of the lanes in `mask` of a road, the one with the most room at its start (ties: the lower). */
+    private emptiestLane(edge: Edge, mask: number): number {
+        let best = -1;
         let bestGap = -Infinity;
-        for (let lane = lo; lane <= hi; lane++) {
+        for (let lane = 0; lane < edge.laneCount; lane++) {
+            if (!maskHas(mask, lane)) continue;
             const last = this.rearInLane(edge, lane);
             const gap = last ? last.progress - last.length : Infinity;
             if (gap > bestGap) {
@@ -255,7 +270,7 @@ export class PhysicsEngine {
                 bestGap = gap;
             }
         }
-        return best;
+        return best < 0 ? 0 : best;
     }
 
     /** The platoon key of a movement in a lane (see `platoons`). */
@@ -272,6 +287,7 @@ export class PhysicsEngine {
         this.entryQueues.clear();
         this.platoons.clear();
         this.turnLimits.clear();
+        this.laneTable.clear();
         this.clearingSeen = new WeakMap();
         this.nextVehicleId = 1;
         this.arrivals.reset();
@@ -394,8 +410,15 @@ export class PhysicsEngine {
             // The lane with the most room (ADV-01), and the vehicle nearest the start of it
             let lane = 0;
             if (edge.laneCount > 1) {
-                const [lo, hi] = entryLanes(edge, vehicle.route[1]);
-                lane = this.emptiestLane(edge, lo, hi);
+                const second = vehicle.route[1];
+                const third = vehicle.route[2];
+                const mask = preferredLanes(
+                    edge,
+                    second === undefined ? undefined : graph.edges.get(second),
+                    third === undefined ? undefined : graph.edges.get(third),
+                    this.laneTable
+                );
+                lane = this.emptiestLane(edge, mask);
             }
             const last = this.rearInLane(edge, lane);
             const gap = last === null ? Infinity : last.progress - last.length;
@@ -508,11 +531,31 @@ export class PhysicsEngine {
         const next = nextId === undefined ? undefined : this.syncedGraph?.edges.get(nextId);
         v.hopNext = next;
         v.hopTurn = next ? limits.turn(v.edge, next) : Infinity;
+        const afterId = v.route[v.routeIndex + 2];
+        const after = afterId === undefined ? undefined : this.syncedGraph?.edges.get(afterId);
+        v.hopRequired = requiredLane(v, next, after, this.laneTable);
+        v.hopAllowed = requiredLane(v, next, undefined, this.laneTable);
         v.hopCurves = limits.curve(v.edge);
         v.hopEdge = v.edge;
         v.hopRoute = v.route;
         v.hopIndex = v.routeIndex;
         v.hopEpoch = limits.epoch;
+    }
+
+    /**
+     * The lanes this vehicle's next movement needs it in (ADV-03), as a mask, or null for any
+     * lane. Kept with the other `hop` answers, so it is looked up once per road, not every step.
+     */
+    private requiredLanes(v: Vehicle): number | null {
+        if (v.edge.laneCount === 1) return null;
+        this.hop(v);
+        return v.hopRequired;
+    }
+
+    /** The lanes that allow this vehicle's next movement, as a mask, or null for any (ADV-03). */
+    private allowedLanes(v: Vehicle): number | null {
+        this.hop(v);
+        return v.hopAllowed;
     }
 
     /**
@@ -569,19 +612,21 @@ export class PhysicsEngine {
             if (v.edge.laneCount < 2 || v.laneFrom >= 0 || now < v.nextLaneEval) continue;
             v.nextLaneEval = now + mobil.evalInterval;
             const toLine = this.getEdgeLength(v.edge) - v.progress;
+            const required = this.requiredLaneOf(v);
+            // A vehicle held in the wrong lane at the line may still start the change it needs
+            // (ADV-03): it is standing, so the change does not reach the line, and it has nowhere
+            // else to go. Any other change keeps its distance from the line.
+            const stuck =
+                required !== null &&
+                !maskHas(required, v.lane) &&
+                v.speed < DEFAULT_PARAMS.stoppedSpeed;
             const allow =
                 now - v.lastLaneChange >= mobil.cooldown &&
-                toLine > mobil.minToLine &&
+                (toLine > mobil.minToLine || stuck) &&
                 !v.committed &&
                 v.clearingUntil <= now &&
                 v.stopHoldStart === null;
-            const evaluation = evaluateLaneChange(
-                v,
-                this.followingContext,
-                this.requiredLaneOf(v),
-                allow,
-                now
-            );
+            const evaluation = evaluateLaneChange(v, this.followingContext, required, allow, now);
             v.passCap = evaluation.passCap;
             v.seeking = evaluation.seeking;
             if (evaluation.lane !== null) this.startLaneChange(v, evaluation.lane, now);
@@ -630,6 +675,7 @@ export class PhysicsEngine {
         this.junctions = buildJunctions(graph);
         this.junctionGraph = graph;
         this.turnLimits.clear();
+        this.laneTable.clear();
     }
 
     /**
@@ -770,7 +816,7 @@ export class PhysicsEngine {
     private markClearingInLane(
         occ: EdgeOccupancy,
         edge: Edge,
-        phase: { allows(inEdgeId: string, outEdgeId: string): boolean },
+        phase: { allows(inEdgeId: string, outEdgeId: string, lane?: number): boolean },
         length: number,
         now: number
     ): void {
@@ -783,7 +829,7 @@ export class PhysicsEngine {
                 next === undefined ? undefined : this.junctions.lookup.get(edge.id)?.get(next);
             // Only a right turn this phase lets go: a through car ahead of it would block it
             // anyway, and one the phase holds at red is not clearing.
-            if (!m || m.cls !== 'majorRight' || !phase.allows(edge.id, next ?? '')) break;
+            if (!m || m.cls !== 'majorRight' || !phase.allows(edge.id, next ?? '', w.lane)) break;
             const permissive = m.conflicts.some((c) => {
                 const other = this.junctions.junctions.get(m.nodeId)?.byId.get(c.movementId);
                 return (
@@ -835,7 +881,11 @@ export class PhysicsEngine {
             const edgeLength = this.getEdgeLength(v.edge);
             const distanceToIntersection = edgeLength - v.progress;
 
-            const lightState = this.trafficLights.getState(v.edge, v.route[v.routeIndex + 1]);
+            const lightState = this.trafficLights.getState(
+                v.edge,
+                v.route[v.routeIndex + 1],
+                v.lane
+            );
             if (lightState === 'green') v.amberDecision = null; // a new decision at the next amber
 
             // If we are close to the intersection and there's no vehicle closer than the light
@@ -856,6 +906,20 @@ export class PhysicsEngine {
                     distanceToLeader = distanceToIntersection;
                     leaderSpeed = 0;
                 }
+            }
+
+            // In a lane its next movement does not allow (ADV-03): the line is a stopped obstacle,
+            // as at a red light, until it has changed lane. It never goes through on a movement its
+            // lane does not allow. Only the front of a queue is affected: the others follow it.
+            if (
+                !mustStop &&
+                v.edge.laneCount > 1 &&
+                distanceToIntersection <= Math.min(distanceToLeader, lookAhead) &&
+                inWrongLane(this.allowedLanes(v), v.lane)
+            ) {
+                mustStop = true;
+                distanceToLeader = distanceToIntersection;
+                leaderSpeed = 0;
             }
 
             // A light that stops the vehicle takes back any permission it was given to enter on

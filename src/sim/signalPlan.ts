@@ -12,6 +12,7 @@ import type {
     SignalPhase,
     SignalPlan,
 } from './types';
+import { MAX_LANES } from './lanes';
 import { LIMITS } from './validate';
 
 /**
@@ -176,6 +177,9 @@ export function cycleSeconds(plan: SignalPlan): number {
 // Reading a plan from a file or a scenario
 // ---------------------------------------------------------------------------------------------
 
+const isLaneNumber = (v: unknown): v is number =>
+    typeof v === 'number' && Number.isInteger(v) && v >= 0 && v < MAX_LANES;
+
 const isObject = (v: unknown): v is Record<string, unknown> =>
     v !== null && typeof v === 'object' && !Array.isArray(v);
 
@@ -209,6 +213,7 @@ export function readSignalPlan(raw: unknown, roads: PlanRoads, notes: string[]):
     const ids = new Set<string>();
     let droppedMovements = 0;
     let repairedTimes = 0;
+    let repairedLanes = 0;
     let droppedPhases = 0;
     const time = (v: unknown, limits: { min: number; max: number }, fallback: number): number => {
         if (typeof v !== 'number' || !Number.isFinite(v)) {
@@ -248,7 +253,15 @@ export function readSignalPlan(raw: unknown, roads: PlanRoads, notes: string[]):
                 droppedMovements++;
                 continue;
             }
-            const movement = { inEdgeId: m.inEdgeId, outEdgeId: m.outEdgeId };
+            const movement: PlanMovement = { inEdgeId: m.inEdgeId, outEdgeId: m.outEdgeId };
+            if (m.lanes !== undefined) {
+                // A lane group (version 12): whole lane numbers 0 to 3, each once, in order.
+                const lanes = Array.isArray(m.lanes)
+                    ? [...new Set(m.lanes.filter(isLaneNumber))].sort((a, b) => a - b)
+                    : [];
+                if (lanes.length > 0) movement.lanes = lanes;
+                else repairedLanes++;
+            }
             if (seen.has(movementKey(movement))) continue;
             seen.add(movementKey(movement));
             movements.push(movement);
@@ -271,6 +284,10 @@ export function readSignalPlan(raw: unknown, roads: PlanRoads, notes: string[]):
     if (droppedMovements > 0)
         notes.push(`${droppedMovements} movements used roads that are not there`);
     if (repairedTimes > 0) notes.push(`${repairedTimes} times were missing or outside their range`);
+    if (repairedLanes > 0)
+        notes.push(
+            `${repairedLanes} lane groups could not be read, so those movements use every lane`
+        );
     if (phases.length === 0) return null;
     const plan: SignalPlan = { offset, phases };
     if (raw.mode !== undefined) {
@@ -314,10 +331,11 @@ export function clonePlan(plan: SignalPlan): SignalPlan {
             const copy: SignalPhase = {
                 id: p.id,
                 name: p.name,
-                movements: p.movements.map((m) => ({
-                    inEdgeId: m.inEdgeId,
-                    outEdgeId: m.outEdgeId,
-                })),
+                movements: p.movements.map((m) => {
+                    const copy: PlanMovement = { inEdgeId: m.inEdgeId, outEdgeId: m.outEdgeId };
+                    if (m.lanes) copy.lanes = [...m.lanes];
+                    return copy;
+                }),
                 green: p.green,
                 amber: p.amber,
                 allRed: p.allRed,
@@ -347,7 +365,10 @@ export function planKey(plan: SignalPlan | null | undefined): string {
             p.green,
             p.amber,
             p.allRed,
-            p.movements.map(movementKey),
+            // A lane group is part of the key; a plan with none keeps the key it had before ADV-03.
+            p.movements.map((m) =>
+                m.lanes ? `${movementKey(m)}#${m.lanes.join('')}` : movementKey(m)
+            ),
             ...(p.actuated
                 ? [
                       p.actuated.minGreen,

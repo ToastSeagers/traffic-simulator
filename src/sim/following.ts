@@ -78,8 +78,8 @@ export interface FollowingContext {
     edgeLength(edge: Edge): number;
     /** A road by id, or undefined when it no longer exists. */
     edgeById(id: string): Edge | undefined;
-    /** The signal facing traffic that leaves this road. */
-    lightState(edge: Edge, outEdgeId?: string): LightState;
+    /** The signal facing traffic that leaves this road, for a lane of it when given (ADV-03). */
+    lightState(edge: Edge, outEdgeId?: string, lane?: number): LightState;
     /** The hardest a vehicle can brake, in m/s squared. */
     maxDecel: number;
     /**
@@ -208,7 +208,7 @@ export function leaderAlongRoute(
             };
         }
         dist += ctx.edgeLength(edge);
-        if (ctx.lightState(edge, v.route[idx + 1]) === 'red')
+        if (ctx.lightState(edge, v.route[idx + 1], lane) === 'red')
             return { gap: dist, speed: 0, kind: 'red', vehicle: null };
     }
     return NONE;

@@ -129,6 +129,13 @@ export class Vehicle {
     hopEpoch = -1;
     hopNext: Edge | undefined = undefined;
     hopTurn = Infinity;
+    /**
+     * The lanes its next movements need it in (a mask), or null for any lane (ADV-03): the lanes
+     * that allow the next movement and lead into a lane that allows the one after.
+     */
+    hopRequired: number | null = null;
+    /** The lanes that allow its next movement only (a mask), or null for any: the lane it must hold in at the line. */
+    hopAllowed: number | null = null;
     hopCurves: readonly CurveLimit[] = [];
 
     // Bookkeeping for the metrics (metrics.ts). It is only ever read there: it never changes how a car drives.

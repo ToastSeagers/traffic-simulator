@@ -3,6 +3,7 @@
  * Names follow docs/design/sim-core.md section 5.
  */
 
+import type { LaneArrow } from './lanes';
 import type { VehicleMix } from './vehicleTypes';
 
 /** A position on the ground, in degrees. */
@@ -69,6 +70,13 @@ export type PhaseTimings = Record<string, number>;
 export interface PlanMovement {
     inEdgeId: string;
     outEdgeId: string;
+    /**
+     * Added in version 12 (ADV-03): the lanes of the road in that this movement has green for in
+     * this phase (lane 0 is the kerb lane), a lane group. Absent means every lane that may make the
+     * movement, which is how every plan before version 12 behaves. A right-turn arrow for the
+     * right-most lane only is `lanes: [2]` on the right turn of a three-lane road.
+     */
+    lanes?: number[];
 }
 
 /**
@@ -172,6 +180,12 @@ export interface EdgeJSON {
     /** OpenStreetMap's lanes in this direction only, 1 to 6, a record. Absent means unknown. */
     lanes?: number;
     turnLanes?: string;
+    /**
+     * Added in version 12 (ADV-03): what each lane may do at the junction this road ends at, index
+     * = lane (`left`, `through`, `right`). Only lanes that differ from the default are set (null
+     * for the others); absent means all default. A one-lane road writes none.
+     */
+    laneArrows?: (LaneArrow[] | null)[];
     speedSource?: 'tag' | 'default';
     osmWayIds?: number[];
     /** Added with OSM-04: a stop or give way sign at the end of this road. */
@@ -270,6 +284,12 @@ export interface ScenarioOverrides {
      * files and when nothing differs, so their override hashes do not change.
      */
     lanes?: Record<string, number>;
+    /**
+     * Per road id: the whole list of lane arrows (ADV-03) that replaces the base road's, one entry
+     * per lane (null for the default), an empty list meaning "all default". Absent in older files
+     * and when nothing differs, so their override hashes do not change.
+     */
+    arrows?: Record<string, (LaneArrow[] | null)[]>;
     /** Road ids that are closed (the road is taken out of the network). */
     closed: string[];
     /** Trips that differ from the base: a new rate, a new trip, or 0 to take the base's trip out. */

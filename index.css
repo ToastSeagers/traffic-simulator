@@ -1152,3 +1152,42 @@ button.map-contents-item:focus-visible {
 .map-contents-empty {
     margin-bottom: 0;
 }
+
+/* The turn arrow picker of a road's lanes (ADV-03). */
+#edge-arrows {
+    margin: 4px 0 12px;
+}
+
+.arrow-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 6px;
+}
+
+.arrow-lane {
+    flex: 1 1 auto;
+    font-size: 0.85em;
+    color: #ccc;
+}
+
+.arrow-btn {
+    flex: 0 0 auto;
+    margin: 0;
+    padding: 5px 8px;
+    font-size: 0.85em;
+    background-color: transparent;
+    color: var(--text-colour);
+    border: 1px solid var(--control-border);
+}
+
+.arrow-btn[aria-pressed='true'] {
+    background-color: var(--accent-fill);
+    border-color: var(--accent-fill);
+    color: #fff;
+}
+
+.arrow-btn:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 1px;
+}
