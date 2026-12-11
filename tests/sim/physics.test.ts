@@ -464,21 +464,24 @@ describe('a minor road against the HCM (two-way stop control, ch. 19)', () => {
     // plus or minus 20% (design sim-core.md section 14), with tc 6.2 s and tf 3.3 s for the
     // movement that joins the major road (HCM 2010 Exhibit 19-10, two-lane major street).
     //
-    //   q (veh/h)   HCM c   measured (mean of 3 seeds, 2,100 s each)
-    //   150         902     862   (-4%)
-    //   300         744     578   (-22%)
-    //   600         505     260   (-49%)
-    //   900         340      93   (-73%)
+    //   q (veh/h)   HCM c   CORE-13   after CORE-16 (mean of 3 seeds, 2,100 s each)
+    //   150         902     862 (-4%)    974 (+8%)
+    //   300         744     578 (-22%)   646 (-13%)
+    //   600         505     260 (-49%)   325 (-36%)
+    //   900         340      93 (-73%)   151 (-56%)
     //
-    // CAUSE (docs/design/physics-validation.md): the head of the side road stops s0 (2 m) short
-    // of the node-centre line and its time to the line from rest (1.6 s) plus the 0.3 s
-    // start-up reaction is added to the critical gap, so it effectively needs 8.1 s, not 6.2 s.
-    // The rest is the major stream's shape: an IDM lane cannot pass vehicles closer than about
-    // 2.3 s, so it has fewer long gaps than the exponential the formula assumes: applying the HCM
-    // rule with tc 6.2 s to the gaps this stream really has gives 400 (not 505) at 600 veh/h.
-    // Setting tc to 4.3 s in an experiment (6.2 less the 1.9 s) lifts the side road to 351, close
-    // to that 400. The 300 m scan (600 m changed nothing), the follow-up rule and the 0.3 s
-    // start-up reaction each make less than 5% difference.
+    // CORE-13 found the head of the side road stopped s0 (2 m) short of the line and its time to
+    // the line from rest (1.6 s) was added to the critical gap, so it needed 8.1 s, not 6.2 s.
+    // CORE-16 counts a stopped head car from the line, and commits it once told to go, and the
+    // exit-full fix removed most of the rest. What is left at 600 and 900 is not one of those
+    // defects. The HCM rule applied to the gaps the major stream really offered (tc 6.2 s, tf
+    // 3.3 s: a gap takes 1 + floor((gap - tc) / tf) vehicles) gives 875, 689, 425 and 214, so
+    // against that the simulation is +12%, -6%, -24% and -29%. The shortest gap a minor vehicle
+    // takes is 7.7 s, not 6.2 s: it also needs about 2.2 s behind the major vehicle that went
+    // before it (IDM makes it wait until that one is clear) which the HCM's single critical
+    // gap does not ask for as such. 150 and 300 are tested against the HCM within 20%; 600 and 900
+    // stay `it.fails` until that rear clearance is looked at (CORE-14 or CORE-15 change the
+    // node geometry and speeds anyway).
     it('at 150 veh/h on the major road the side road carries the HCM capacity (902) within 20%', () => {
         const c = hcmCapacity(150, 6.2, 3.3);
         expect(c).toBeCloseTo(902, -1);
@@ -486,14 +489,14 @@ describe('a minor road against the HCM (two-way stop control, ch. 19)', () => {
         expect(Math.abs(flow - c) / c).toBeLessThan(0.2);
     });
 
-    for (const [q, measured] of [
-        [300, 578],
-        [600, 260],
-        [900, 93],
+    for (const [q, measured, after] of [
+        [300, 578, 646],
+        [600, 260, 325],
+        [900, 93, 151],
     ] as const) {
         const run = q === 300 ? it : it.fails;
         run(
-            `at ${q} veh/h on the major road the side road carries the HCM capacity within 20% (measured ${measured})`,
+            `at ${q} veh/h on the major road the side road carries the HCM capacity within 20% (measured ${measured}, now ${after})`,
             () => {
                 const c = hcmCapacity(q, 6.2, 3.3);
                 const flow = meanMinorFlow(q);
@@ -504,9 +507,10 @@ describe('a minor road against the HCM (two-way stop control, ch. 19)', () => {
 
     // Expected: a driver who accepts a gap needs at least tc (6.2 s), and the shortest gap anyone
     // takes is close to tc, because a driver waiting at the line takes the first gap that is long
-    // enough. MEASURED (3 seeds, 25 minutes each, 234 crossings): the shortest gap taken is 9.8 s,
-    // 3.6 s above tc, of which 1.9 s is the stop 2 m short of the line (1.6 s to reach it from
-    // rest plus the 0.3 s start-up reaction).
+    // enough. CORE-13 measured (3 seeds, 25 minutes each) a shortest gap of 9.8 s, 3.6 s above tc,
+    // 1.9 s of it the stop 2 m short of the line. After CORE-16 it is 7.7 s (tc + 1.5 s): the
+    // stop is no longer counted, what is left is the clearance the vehicle needs behind the major
+    // vehicle that passed before it (shortest 2.2 s).
     it('no side road vehicle takes a gap shorter than the critical gap', () => {
         const gaps = SEEDS.flatMap((seed) => minorRun(600, seed, 1500).gaps);
         expect(gaps.length).toBeGreaterThan(20);
@@ -514,7 +518,7 @@ describe('a minor road against the HCM (two-way stop control, ch. 19)', () => {
     });
 
     it.fails(
-        'the shortest gap a waiting side road vehicle takes is within 1 s of tc (measured tc + 3.6 s)',
+        'the shortest gap a waiting side road vehicle takes is within 1 s of tc (measured tc + 1.5 s)',
         () => {
             const gaps = SEEDS.flatMap((seed) => minorRun(600, seed, 1500).gaps);
             expect(Math.min(...gaps)).toBeLessThan(6.2 + 1);

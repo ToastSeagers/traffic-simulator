@@ -358,23 +358,35 @@ describe('the entry check (canEnter)', () => {
 // Whole-simulation tests
 // ---------------------------------------------------------------------------------------------
 
-/** Notes the step at which each vehicle takes a new road, by movement id (one-way hops only). */
+/**
+ * Notes the step at which each vehicle takes a new road, by movement id (one-way hops only).
+ * `departure` is when it last left a standstill, if that was within 3 s before it crossed (it
+ * pulled away from the stop line), and otherwise the crossing time. The critical gap is counted
+ * from that departure: the HCM measures it from a vehicle at the stop line, and since CORE-16 so
+ * does the simulation, though a car stopped `s0` short takes about 1.6 s more to reach the line.
+ */
 function watchCrossings(sim: Simulation) {
-    const events: { time: number; movementId: string; vehicleId: number }[] = [];
-    const seen = new Map<number, { edge: string }>();
+    const events: { time: number; departure: number; movementId: string; vehicleId: number }[] = [];
+    const seen = new Map<number, { edge: string; stoppedAt: number }>();
     return {
         events,
         after() {
             for (const v of sim.physics.vehicles) {
                 const before = seen.get(v.id);
+                const now = sim.clock.now;
                 if (before && before.edge !== v.edge.id) {
                     events.push({
-                        time: sim.clock.now,
+                        time: now,
+                        departure: now - before.stoppedAt < 3 ? before.stoppedAt : now,
                         movementId: `${before.edge}>${v.edge.id}`,
                         vehicleId: v.id,
                     });
                 }
-                seen.set(v.id, { edge: v.edge.id });
+                const stopped = v.speed < 0.1;
+                seen.set(v.id, {
+                    edge: v.edge.id,
+                    stoppedAt: stopped ? now : (before?.stoppedAt ?? -Infinity),
+                });
             }
         },
     };
@@ -440,12 +452,7 @@ describe('a minor road joining a major road', () => {
             if (!m || !e.movementId.startsWith(g.edge('S', 'C').id)) continue;
             const previous = lastOfMovement.get(m.id);
             lastOfMovement.set(m.id, e.time);
-            // The simulation decides on a predicted arrival, the best case from the car's speed
-            // then. A follower held up by the car just ahead of it across the node (CORE-16: it
-            // now follows that car instead of stopping at the line) arrives up to about a second
-            // later than predicted, so a crossing up to 2 s past the follow-up window still
-            // counted as following when the decision was made.
-            const follows = previous !== undefined && e.time - previous < m.followUp + 2;
+            const follows = previous !== undefined && e.time - previous < m.followUp + 1;
             const required = follows ? m.criticalGap - m.followUp : m.criticalGap;
             const next = watch.events
                 .filter((o) => {
@@ -460,8 +467,9 @@ describe('a minor road joining a major road', () => {
                 })
                 .map((o) => o.time)
                 .reduce((a, b) => Math.min(a, b), Infinity);
-            // 0.2 s for the step size, as the design allows.
-            expect(next - e.time).toBeGreaterThanOrEqual(required - 0.2);
+            // 0.2 s for the step size, as the design allows. Counted from the departure from
+            // the line (see watchCrossings).
+            expect(next - e.departure).toBeGreaterThanOrEqual(required - 0.2 - 1e-6);
             checked++;
         }
         expect(checked).toBeGreaterThan(20);
@@ -533,7 +541,7 @@ describe('two roads merging into one', () => {
             prevB = e.time;
             const required = follows ? 6.2 - 3.3 : 6.2;
             const nextA = timesA.find((t) => t > e.time) ?? Infinity;
-            expect(nextA - e.time).toBeGreaterThanOrEqual(required - 0.2);
+            expect(nextA - e.departure).toBeGreaterThanOrEqual(required - 0.2 - 1e-6);
         }
     });
 });

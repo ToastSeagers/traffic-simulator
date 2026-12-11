@@ -395,11 +395,15 @@ export class PhysicsEngine {
         const stopping = (v.speed * v.speed) / (2 * v.b);
         if (distanceToLine > stopping + decisionMargin) return null;
 
-        // Time to the line, at best; a stopped driver also takes the start-up reaction time.
+        // Time to the line, at best. A stopped driver also takes the start-up reaction time, and
+        // counts from the stop line: IDM rests it `s0` short of the line, and the critical gap
+        // (HCM 2010 ch. 19) is already measured from a vehicle at the stop line and contains
+        // that start-up, so the `s0` it needs to creep forward is not counted again (CORE-16).
         const { startReactionTime } = DEFAULT_PARAMS.signal;
-        const timeToLine =
-            arrivalTime(distanceToLine, v.speed, v.v0, v.a) +
-            (v.speed < DEFAULT_PARAMS.stoppedSpeed ? startReactionTime : 0);
+        const stopped = v.speed < DEFAULT_PARAMS.stoppedSpeed;
+        const timeToLine = stopped
+            ? arrivalTime(Math.max(0, distanceToLine - v.s0), 0, v.v0, v.a) + startReactionTime
+            : arrivalTime(distanceToLine, v.speed, v.v0, v.a);
         const now = this.nowMs / 1000;
         const arrival = now + timeToLine;
         const run = this.platoons.get(movement.id);
@@ -416,7 +420,12 @@ export class PhysicsEngine {
             junction.byId
         );
         if (!verdict.allowed) return distanceToLine;
-        if (stopping > distanceToLine || distanceToLine <= commitDistance) v.committed = true;
+        // A head vehicle resting at the line that is told to go commits, or it would be judged
+        // again from where it has crept to a moment later, with its own 2 m counted after all.
+        const atLine = stopped && distanceToLine <= v.s0 + 1;
+        if (stopping > distanceToLine || distanceToLine <= commitDistance || atLine) {
+            v.committed = true;
+        }
         return null;
     }
 
