@@ -62,12 +62,13 @@ src/
     simulation.ts         Simulation { graph, trafficLights, physics, clock }: init(), step(), runFor(s), runUntil(), reset(), getMetrics()
     physics.ts            PhysicsEngine: spawning, entry queues, car-following loop, routing choice, metrics
     vehicle.ts            Vehicle (its constructor takes the spawn time)
+    following.ts          per-road vehicle lists (EdgeOccupancy) and findLeader: the leader search along the route (CORE-05)
     idm.ts                calculateIDM: the IDM car-following formula
     signals.ts            signal controllers and phase grouping
     graph.ts              Graph, Node, Edge; JSON save and load; MapFileError
     geometry.ts           distances in metres, bearings (radians anticlockwise from east), edge length and position along an edge
     validate.ts           limits for typed numbers and the editor fields
-    params.ts             DEFAULT_PARAMS: tunable values with their sources (amber deceleration, start-up reaction time so far)
+    params.ts             DEFAULT_PARAMS: tunable values with their sources (look-ahead, braking limit, amber deceleration, start-up reaction time so far)
     routing.ts            findRoute (Dijkstra on free-flow time), RouteCache, classifyTurn
     demand.ts             trips: validateDemand/checkDemand, ArrivalGenerator, migrateInflowRates
     rng.ts                seeded random numbers: createRng (mulberry32), named streams (deriveStream, RngStreams), hashSeed
@@ -137,8 +138,9 @@ A saved map is JSON written by `Graph.toJSON()` and read by `Graph.fromJSON()`:
 
 - Vehicles follow the Intelligent Driver Model (IDM) in `physics.ts`. Traffic lights run phases with amber and an all-red gap. Phases are grouped from approach geometry. On amber a driver decides once: stop if `v^2 / (2 * 3.7) <= distance to the line - 0.75 m`, otherwise go through (CORE-09). A stopped vehicle that is free to move off waits 0.3 s first, so a queue starts as a wave and loses about 1.5 s at the start of green.
 - Traffic is **trips** (CORE-04): `graph.demand` is a list of `{ from, to, vehPerHour }` between `inflow_outflow` nodes. Each pair has its own Poisson arrivals (`ArrivalGenerator` in `demand.ts`, stream `demand:<from>><to>`). When a trip starts, `findRoute` (`routing.ts`: Dijkstra over roads on free-flow time, small turn penalties, U-turns only at dead ends) gives the vehicle its `route` (road ids) and the vehicle follows it. It despawns only at its destination. Routes are cached in `RouteCache` and dropped when `graph.revision` changes (every `notifyChanged`). A trip with no path, a bad rate or an end that is not a spawn/exit point is reported by `validateDemand`/`checkDemand` and never spawns. A new vehicle joins a FIFO queue per entry road ("Waiting to enter" on the dashboard) and is released one per step when the gap is at least `s0`, at the IDM speed for that gap.
+- **Look-ahead (CORE-05):** each road keeps its vehicles in order in a linked list (`following.ts`, `physics.occupancy`; `addVehicle`/`removeVehicle`, never push to `physics.vehicles`). A vehicle's leader is the car ahead on its road or, if it is the front car, the nearest car along its `route` on the next roads, within 150 m (`DEFAULT_PARAMS.lookAhead`, which also sets how far a signal is heeded). Gaps are bumper to bumper across the node. If the next road has a car whose rear is within `s0` of its start, the vehicle treats the end of its own road as a stopped obstacle (it waits for room); a red signal at the end of a later road is also an obstacle. A hard guard (`minEntryGap`, 0.1 m) never lets a vehicle onto a road where it would touch the car already there. Braking is capped at 9 m/s squared (`vehicle.maxDecel`). So queues spill back through nodes and cars joining one road from two roads do not overlap, but nothing decides who goes first: the car whose step comes first in the list gets in (CORE-06 adds priority and gaps).
 - The random stream `routing` is reserved and nothing draws from it yet. `entry:` and `turn:` streams are gone: cars no longer wander.
-- `stop_sign` is stored and drawn but **never read** by the physics: a 4-way stop does nothing. Junctions have no conflict handling (cars can drive through each other).
+- `stop_sign` is stored and drawn but **never read** by the physics: a 4-way stop does nothing. Junctions have no right-of-way rules: cars on different roads that cross each other can still drive through each other (merges onto one road no longer overlap).
 - Runs are repeatable: the same run number (seed) gives the same traffic. Treat the numbers as indicative only until the rest of brief 04 lands.
 - Other gaps (lanes, advanced metrics, pooling) live in the task briefs and `docs/handoff/tracker/tasks.json`, not here. Do not describe them as working.
 

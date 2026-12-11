@@ -37,7 +37,7 @@ function place(s: ReturnType<typeof setup>, metresBeforeLine: number, speedKmh: 
     const v = new Vehicle(s.edge, 0);
     v.progress = s.length - metresBeforeLine;
     v.speed = speedKmh / 3.6;
-    s.physics.vehicles.push(v);
+    s.physics.addVehicle(v);
     return v;
 }
 

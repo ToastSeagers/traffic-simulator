@@ -4,6 +4,25 @@
  * task that uses them. "Unsourced" means a reasoned starting value that CORE-13 must check.
  */
 export const DEFAULT_PARAMS = {
+    /**
+     * m. How far ahead a vehicle looks for a leader or a signal, along its route and across
+     * junctions (CORE-05; design sim-core.md section 20, the brief's value). IDM brakes gently
+     * for an obstacle this far off.
+     */
+    lookAhead: 150,
+    vehicle: {
+        /**
+         * m/s squared. The hardest a vehicle can brake. Normal driving never asks for more than
+         * about 4; the higher cap only stops overlaps when a leader stops suddenly (CORE-05). The
+         * brief's suggestion for dry tar; unsourced, CORE-13 checks it.
+         */
+        maxDecel: 9,
+        /**
+         * m. A vehicle will not step onto the next road if that would put its front closer than
+         * this to the vehicle already there. A last-resort guard behind the leader search. Unsourced.
+         */
+        minEntryGap: 0.1,
+    },
     signal: {
         /**
          * m/s squared. The deceleration the amber decision assumes a driver will accept. It is the
@@ -20,8 +39,6 @@ export const DEFAULT_PARAMS = {
         startReactionTime: 0.3,
         /** m. A car that can stop only if it ends closer than this to the line counts as unable. Unsourced. */
         restMargin: 0.75,
-        /** m. A vehicle starts to heed a signal this far from the line. */
-        lookAhead: 100,
     },
     /**
      * Route choice (CORE-04). Penalties in seconds added to a route's cost at each turn, so that

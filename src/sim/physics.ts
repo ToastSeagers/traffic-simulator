@@ -3,6 +3,8 @@ import type { DemandProblem } from './demand';
 import { computeEdgeLength, positionAlongEdge } from './geometry';
 import type { VehiclePosition } from './geometry';
 import type { Edge, Graph, Node } from './graph';
+import { createOccupancy, findLeader, occupancyInsertAtStart, occupancyRemove } from './following';
+import type { EdgeOccupancy, FollowingContext } from './following';
 import { calculateIDM, equilibriumSpeedForGap } from './idm';
 import { DEFAULT_PARAMS } from './params';
 import { RngStreams } from './rng';
@@ -28,9 +30,15 @@ export interface PhysicsOptions {
     streams?: RngStreams;
 }
 
+/** m. The smallest gap handed to IDM, so a bumper-to-bumper touch gives hard braking, not NaN. */
+const MIN_GAP = 0.01;
+
 export class PhysicsEngine {
     trafficLights: TrafficLightSystem;
     vehicles: Vehicle[] = [];
+
+    /** Who is on each road, in order, by road id (CORE-05). Kept in step with `vehicles`. */
+    occupancy: Map<string, EdgeOccupancy> = new Map();
 
     /** Entry queues, first in first out: entry road id -> vehicles waiting to enter that road. */
     entryQueues: Map<string, Vehicle[]> = new Map();
@@ -46,6 +54,7 @@ export class PhysicsEngine {
     private syncedRevision = -1;
     private started = false;
     private problems: DemandProblem[] = [];
+    private followingContext: FollowingContext;
 
     // Analytics
     totalJourneyTimesMs = 0;
@@ -75,11 +84,45 @@ export class PhysicsEngine {
         this.trafficLights = trafficLights;
         this.streams = streams;
         this.arrivals = new ArrivalGenerator(streams);
+        this.followingContext = {
+            occupancy: (edge) => this.occupancy.get(edge.id),
+            edgeLength: (edge) => this.getEdgeLength(edge),
+            edgeById: (id) => this.syncedGraph?.edges.get(id),
+            lightState: (edge) => this.trafficLights.getState(edge),
+        };
+    }
+
+    /** Puts a vehicle on the road it is on, at the end of that road's list (it is the rearmost). */
+    addVehicle(v: Vehicle): void {
+        this.vehicles.push(v);
+        this.enterEdge(v);
+    }
+
+    /** Takes a vehicle off the roads altogether. */
+    removeVehicle(v: Vehicle): void {
+        const i = this.vehicles.indexOf(v);
+        if (i >= 0) this.vehicles.splice(i, 1);
+        this.leaveEdge(v);
+    }
+
+    private enterEdge(v: Vehicle): void {
+        let occ = this.occupancy.get(v.edge.id);
+        if (!occ) {
+            occ = createOccupancy();
+            this.occupancy.set(v.edge.id, occ);
+        }
+        occupancyInsertAtStart(occ, v);
+    }
+
+    private leaveEdge(v: Vehicle): void {
+        const occ = this.occupancy.get(v.edge.id);
+        if (occ) occupancyRemove(occ, v);
     }
 
     /** Clears every vehicle, backlog and statistic, as at the start of a run. */
     reset(): void {
         this.vehicles = [];
+        this.occupancy.clear();
         this.entryQueues.clear();
         this.arrivals.reset();
         this.started = false;
@@ -203,10 +246,7 @@ export class PhysicsEngine {
                 continue;
             }
             // The vehicle nearest the start of the entry road
-            let last: Vehicle | null = null;
-            for (const v of this.vehicles) {
-                if (v.edge === edge && (last === null || v.progress < last.progress)) last = v;
-            }
+            const last = this.occupancy.get(edge.id)?.last ?? null;
             const gap = last === null ? Infinity : last.progress - last.length;
             if (gap >= vehicle.s0) {
                 // Enter at the speed that suits the gap, and no faster than lets it stop behind the leader.
@@ -218,7 +258,7 @@ export class PhysicsEngine {
                         : Math.sqrt(last.speed ** 2 + 2 * vehicle.b * Math.max(0, gap - vehicle.s0))
                 );
                 vehicle.spawnTime = this.nowMs;
-                this.vehicles.push(vehicle);
+                this.addVehicle(vehicle);
                 this.spawnTimestamps.push(this.nowMs);
                 queue.shift();
             }
@@ -270,38 +310,15 @@ export class PhysicsEngine {
     }
 
     updateVehicles(dt: number, graph: Graph): void {
-        const { signal } = DEFAULT_PARAMS;
-        // Group vehicles by edge and sort by progress (descending) to find leaders
-        const edgeVehicles = new Map<string, Vehicle[]>();
-        for (const v of this.vehicles) {
-            let onEdge = edgeVehicles.get(v.edge.id);
-            if (!onEdge) {
-                onEdge = [];
-                edgeVehicles.set(v.edge.id, onEdge);
-            }
-            onEdge.push(v);
-        }
-
-        for (const list of edgeVehicles.values()) {
-            list.sort((a, b) => b.progress - a.progress);
-        }
+        const { lookAhead } = DEFAULT_PARAMS;
+        this.syncedGraph ??= graph;
 
         // Calculate accelerations
-        for (let i = 0; i < this.vehicles.length; i++) {
-            const v = this.vehicles[i];
-            const list = edgeVehicles.get(v.edge.id);
-            if (!list) continue; // Cannot happen: every vehicle was grouped above.
-            const vIndex = list.indexOf(v);
-
-            let distanceToLeader = Infinity;
-            let leaderSpeed = 0;
-
-            if (vIndex > 0) {
-                // There is a vehicle ahead on the same edge
-                const leader = list[vIndex - 1];
-                distanceToLeader = leader.progress - v.progress - leader.length;
-                leaderSpeed = leader.speed;
-            }
+        for (const v of this.vehicles) {
+            // The leader: the vehicle ahead on this road, or the nearest on the roads after it
+            const leader = findLeader(v, this.followingContext, lookAhead);
+            let distanceToLeader = leader.gap;
+            let leaderSpeed = leader.speed;
 
             // Check traffic light state
             const edgeLength = this.getEdgeLength(v.edge);
@@ -311,7 +328,7 @@ export class PhysicsEngine {
             if (lightState === 'green') v.amberDecision = null; // a new decision at the next amber
 
             // If we are close to the intersection and there's no vehicle closer than the light
-            if (distanceToIntersection < Math.min(distanceToLeader, signal.lookAhead)) {
+            if (distanceToIntersection <= Math.min(distanceToLeader, lookAhead)) {
                 if (lightState === 'amber' && v.amberDecision === null) {
                     v.amberDecision = this.decideOnAmber(v, distanceToIntersection);
                 }
@@ -330,7 +347,7 @@ export class PhysicsEngine {
             // Calculate IDM acceleration, then hold back a stopped vehicle that is only now moving off
             v.acceleration = this.applyStartReaction(
                 v,
-                calculateIDM(v, distanceToLeader, leaderSpeed)
+                calculateIDM(v, Math.max(distanceToLeader, MIN_GAP), leaderSpeed)
             );
         }
 
@@ -343,22 +360,21 @@ export class PhysicsEngine {
 
             v.progress += v.speed * dt;
 
-            const edgeLength = this.getEdgeLength(v.edge);
-
-            if (v.progress >= edgeLength) {
-                // Take the next road of the route, or leave at the destination
-                this.routeVehicle(v, graph);
-                if (v.markedForDespawn) {
-                    const now = this.nowMs;
-                    if (!v.abandoned) {
-                        this.totalJourneyTimesMs += now - v.spawnTime;
-                        this.completedJourneys++;
-                        this.despawnTimestamps.push(now);
-                    } else {
-                        this.abandonedCount++;
-                    }
-                    this.vehicles.splice(i, 1);
+            // Take the next road(s) of the route, or leave at the destination
+            while (v.progress >= this.getEdgeLength(v.edge)) {
+                if (!this.routeVehicle(v, graph)) break;
+            }
+            if (v.markedForDespawn) {
+                const now = this.nowMs;
+                if (!v.abandoned) {
+                    this.totalJourneyTimesMs += now - v.spawnTime;
+                    this.completedJourneys++;
+                    this.despawnTimestamps.push(now);
+                } else {
+                    this.abandonedCount++;
                 }
+                this.leaveEdge(v);
+                this.vehicles.splice(i, 1);
             }
         }
 
@@ -369,25 +385,40 @@ export class PhysicsEngine {
      * A vehicle has come to the end of its road: it takes the next road of its route, carrying on
      * the distance it overshot. At the end of the route it has arrived and is removed. Vehicles
      * leave only at their own destination, never at a spawn/exit point they merely pass.
+     *
+     * It never steps onto a road that has no room: if the vehicle already there would be closer
+     * than `minEntryGap` to its front, it waits at the end of its own road, stopped (CORE-05).
+     * This is a last resort: the leader search normally slows it long before.
+     * @returns True when it moved onto the next road (so the caller can check for another hop).
      */
-    routeVehicle(v: Vehicle, graph: Graph): void {
+    routeVehicle(v: Vehicle, graph: Graph): boolean {
         v.amberDecision = null; // a decision belongs to one line; the next junction decides afresh
         const nextId = v.route[v.routeIndex + 1];
         if (nextId === undefined) {
             v.markedForDespawn = true; // arrived
-            return;
+            return false;
         }
         const nextEdge = graph.edges.get(nextId);
         if (!nextEdge) {
             v.markedForDespawn = true; // the road was removed under it
             v.abandoned = true;
-            return;
+            return false;
         }
-        const overshot = v.progress - this.getEdgeLength(v.edge);
+        const edgeLength = this.getEdgeLength(v.edge);
+        const overshot = v.progress - edgeLength;
+        const last = this.occupancy.get(nextEdge.id)?.last;
+        if (last && last.progress - last.length - overshot < DEFAULT_PARAMS.vehicle.minEntryGap) {
+            v.progress = edgeLength; // wait at the end of the road
+            v.speed = 0;
+            return false;
+        }
+        this.leaveEdge(v);
         v.edge = nextEdge;
         v.routeIndex++;
         v.progress = overshot; // Transfer momentum to next edge
         v.v0 = nextEdge.speedLimit / 3.6;
+        this.enterEdge(v);
+        return true;
     }
 
     calculateBottleneck(graph: Graph): void {

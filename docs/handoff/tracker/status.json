@@ -157,11 +157,11 @@
  ],
  "UX-02": [
   "done",
-  "Merged (task/UX-02-07). Autosave to localStorage (trafficSim.autosave.v1) 500 ms after a change; restore notice with Start fresh (undoable) and Dismiss; other-tab notice; corrupt entries cleared with a message; quiet when storage is off."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/32. Autosave to localStorage (trafficSim.autosave.v1) 500 ms after a change; restore notice with Start fresh (undoable) and Dismiss; other-tab notice; corrupt entries cleared with a message; quiet when storage is off."
  ],
  "UX-07": [
   "done",
-  "Merged (task/UX-02-07). First-visit welcome dialog with three example maps, blank map and help; Welcome button reopens it; Example maps picker with five maps in public/examples (version 4 with trips)."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/32. First-visit welcome dialog with three example maps, blank map and help; Welcome button reopens it; Example maps picker with five maps in public/examples (version 4 with trips)."
  ],
  "UX-08": [
   "done",
@@ -172,7 +172,7 @@
   "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/31. Place search above the map via Nominatim: on Enter or button only, 1.1 s queue, cache in memory and localStorage, attribution, stops for an hour on 403/429, sends only the typed text. Fits the map to the result."
  ],
  "CORE-05": [
-  "doing",
-  "Sonnet agent in its own worktree."
+  "done",
+  "Merged (task/CORE-05-lookahead). Cars see the car ahead on the next roads of their route (150 m), stop when the next road is full and see a red further on; no overlaps at merges (no priority yet, CORE-06). Golden updated."
  ]
 }
