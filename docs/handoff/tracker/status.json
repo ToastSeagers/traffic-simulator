@@ -100,8 +100,8 @@
   "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/20 (merge commit 911158f). CI on push to main and PRs: lint, format, typecheck, test, build; shown green, red, green. Dependabot and a docs reminder on PRs."
  ],
  "WEB-01": [
-  "doing",
-  "PR https://github.com/ToastSeagers/personal-website/pull/1 rewritten on 12 Dec 2026 for the live v0.5 app, waiting for Toast to review: every claim from the guide, honest limits, Hospital Bend result, new screenshot and share image (WEB-02), guide links (WEB-03). Website deploy after his approval."
+  "done",
+  "Merged to master in PR https://github.com/ToastSeagers/personal-website/pull/1 (merge commit 654a846) after Toast approved it, and deployed to www.seagers.co.za on 12 Dec 2026: the page describes the live v0.5 app, every claim from the guide, honest limits and the Hospital Bend result."
  ],
  "OPS-04": [
   "done",
@@ -512,15 +512,15 @@
   "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/114. Added 12 Dec 2026 from ADV-08. Approach labels used only the compass sector, so two roads into one junction from the same side read the same everywhere. Now a shared label gains the road's name (\"Light 2, from South (Rhodes Drive)\") or a number; unique labels are unchanged, so the golden, bench and old observation files are unaffected. One fix covers the dashboard, Compare, optimiser warnings, CSVs and the report."
  ],
  "WEB-02": [
-  "doing",
-  "In PR https://github.com/ToastSeagers/personal-website/pull/1 (with WEB-01), waiting for Toast to review: new screenshot traffic-simulator-2026.webp (Corridor running) and og-traffic-simulator.jpg (1200x630) through a new optional ogImage project field."
+  "done",
+  "Merged in PR https://github.com/ToastSeagers/personal-website/pull/1 and deployed 12 Dec 2026: screenshot traffic-simulator-2026.webp (Corridor running) and share image og-traffic-simulator.jpg (1200x630) through a new optional ogImage project field."
  ],
  "WEB-03": [
-  "doing",
-  "In PR https://github.com/ToastSeagers/personal-website/pull/1 (with WEB-01), waiting for Toast to review: a \"Using it\" section with three links into the live guide, all checked 200."
+  "done",
+  "Merged in PR https://github.com/ToastSeagers/personal-website/pull/1 and deployed 12 Dec 2026: \"Using it\" section with links to the quick start, the \"from annoyance\" page and the full guide, all live."
  ],
  "WEB-04": [
-  "doing",
-  "Draft PR https://github.com/ToastSeagers/personal-website/pull/2, waiting for Toast to read and approve: the v2 blog post, every claim from the simulator docs, dated 12 Dec 2026 (change if published later)."
+  "done",
+  "Merged in PR https://github.com/ToastSeagers/personal-website/pull/2 (merge commit 96bff6e) after Toast approved it, and published at https://www.seagers.co.za/blog/traffic-simulator-v2/ on 12 Dec 2026. The project page links to it (relatedPosts)."
  ]
 }
