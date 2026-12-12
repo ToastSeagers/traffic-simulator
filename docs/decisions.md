@@ -72,6 +72,10 @@ Decided:
 - **Real counts for pass 2:** wait for Toast or a volunteer (see "Still needs Toast", item 4). Nothing else in the guide depends on them.
 - **Screenshots: a small capture script, no new dependency if possible.** `npm run docs:capture` drives headless Chrome through its debugging protocol and saves WebP at 1440 x 900, so screenshots can be redone after a visual change instead of going stale. Numbered-arrow overlays are skipped unless a page refers to numbers. To undo, delete the script; the images stay.
 
+## Side-road gaps (CORE-18)
+
+- **Keep the cautious give-way rule; document it.** Side roads pass 18 to 42% fewer cars than the HCM gap formula at main flows of 400 to 800 veh/h, mainly because a side car also waits for the main car ahead to clear (about 2.3 s). Lowering the gap closes most of it but makes 8 to 11% of main-road cars brake harder than 3 m/s². Pages 10 and 40 explain it; the measurements are in `docs/review/core-18-gap-acceptance.md`. To revisit: the write-up's "least risky" option (faster minor-road start plus a 1 s shorter gap) reaches 80 to 91% of the formula, changes the bench digest, and needs its own task.
+
 ## Still needs Toast
 
 Only actions that need his accounts:
