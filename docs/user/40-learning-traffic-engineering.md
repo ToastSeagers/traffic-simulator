@@ -248,8 +248,7 @@ The textbook rule is that the offset between two lights is the time to drive bet
 
 **Set up.** Load **Corridor with three lights**. It is a main road with three lights 300 m apart, each crossed by a side road, on a 60 s cycle. In **Simulation Mode**, under **Green waves**, choose From **Main road west** and To **Main road east**. Press **Make a group along this route**. The lights all start together. <!-- verified: src/sim/coordination.ts:204, src/sim/coordination.ts:289 -->
 
-<!-- TODO screenshot -->
-![The time-space diagram for the Corridor map, before and after suggested offsets](img/40-green-wave-diagram.png)
+![The time-space diagram for the Corridor map, before and after suggested offsets](img/40-green-wave-diagram.webp)
 
 **Do.**
 
@@ -346,8 +345,7 @@ Cars also change lanes: to get past slower cars, or to reach a turn. The simulat
 
 **Set up.** Setup A, with both greens at 15 s. Set the west trip to `1000` veh/h and the north trip to `300`. Select the road from the West arm to the crossing. Its title says "Two-way road between West arm and Crossing (lights)", so **Lanes this way** is the approach to the light. Set it to 2.
 
-<!-- TODO screenshot -->
-![The One crossing example map with two lanes on the west arm](img/40-two-lane-approach.png)
+![The One crossing example map with two lanes on the west arm](img/40-two-lane-approach.webp)
 
 **Do.** Run three cases and press **Run now (fast)** each time.
 

@@ -71,8 +71,7 @@ For each stop you can change:
 The road must be about 30 m long. A stop needs 8 m to the next stop, 12 m from the start of the road and 15 m from its end. A road holds up to 40 stops. <!-- verified: src/app/ui/stopsPanel.ts:37, src/sim/stops.ts:73, src/sim/stops.ts:112, src/sim/stops.ts:79 -->
 Stops are saved with scenarios, so you can test "what if we add a stop" without touching the Base map. <!-- verified: src/sim/scenario.ts:104 -->
 
-<!-- TODO screenshot -->
-![A road with a taxi stop in the lane and a bus stop in a bay](img/13-stops-on-road.png)
+![A road with a taxi stop in the lane and a bus stop in a bay](img/13-stops-on-road.webp)
 
 ## Who stops, and when
 
