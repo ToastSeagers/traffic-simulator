@@ -314,6 +314,14 @@ Most of these touch `ui.js` and `graph.js`. If several agents work in parallel t
 - **Suggested model:** opus
 - **Depends on:** ADV-09
 
+### BUG-31 A lane change just after a road join misses the follower behind the join (added)
+- **What to change:** Found by BUG-30 on 12 December 2026. When a long multi-lane road is drawn as several pieces, a vehicle of any type that changes lane just after a join does not see the follower that is still on the previous piece, because `neighboursIn` in `src/sim/mobil.ts` only looks at the vehicle's own road. Most overlaps are under 1 m, the worst about 7 m with the Cape Town mix and 3.7 m with cars only. Make the lane-change check look back across the join into the lane that feeds the target lane (`connectedLane`), as `findLeader` already looks ahead across joins.
+- **Files:** `src/sim/mobil.ts`, `src/sim/following.ts` (if a shared helper fits), tests, `docs/user/10-limits-and-known-issues.md`
+- **Done when:** the BUG-30 overlap test, run on the same road drawn as three or more pieces, shows no overlap over 10 seeds; single-lane maps are unchanged (bench digest); the limits page no longer lists it.
+- **Size:** M
+- **Suggested model:** opus
+- **Depends on:** BUG-30
+
 ## Tasks from the list that I checked
 - All ten tasks BUG-01 to BUG-10 are real and still needed. Two changes to the list: BUG-08 is an M, not an S, and BUG-10 should depend on BUG-08.
 - Two review items are deliberately not here because other tasks own them: vehicle size in metres (UX-04) and the render loop doing a full redraw every frame (UX-03).
