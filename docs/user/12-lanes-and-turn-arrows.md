@@ -11,13 +11,13 @@ task: DOC-03
 
 # Lanes, lane changing and turn arrows
 
-A road can have one to four lanes in each direction. This page shows how to set the lanes and paint turn arrows on them. It also shows how to give green to some lanes only, and what that does to queues. You can try it on a map with two junctions.
+A road can have one to six lanes in each direction. This page shows how to set the lanes and paint turn arrows on them. It also shows how to give green to some lanes only, and what that does to queues. You can try it on a map with two junctions.
 
 A traffic light (robot) is the signal at a junction. Other pages explain the rules in detail: [how the simulation works](09-how-it-works.md#lanes-lane-changing-and-turn-arrows) and [every control](06-reference-controls.md).
 
 ## What a lane is here
 
-Each lane is 3.5 m wide. A road has one to four lanes in each direction. <!-- verified: src/sim/lanes.ts:15, src/sim/lanes.ts:18 -->
+Each lane is 3.5 m wide. A road has one to six lanes in each direction. <!-- verified: src/sim/lanes.ts:15, src/sim/lanes.ts:21 -->
 Lane 1 is the [kerb lane](glossary.md#lane), on the left, because we drive on the left. The lanes are numbered towards the centre line. <!-- verified: src/sim/lanes.ts:6, src/app/ui/laneArrows.ts:13 -->
 
 Each lane carries traffic on its own, so two lanes can carry up to about twice as much as one. In the model's own check, one queued lane leaves a 30 s green at about 1,680 vehicles per hour (veh/h). <!-- verified: docs/calibration.md:194 -->
@@ -27,7 +27,7 @@ That figure is a little below the 1,800 to 1,900 often quoted. See [limits](10-l
 
 1. Press **Edit Mode**, then choose the **Select** tool.
 2. Click a road. Its controls appear in the Selection panel.
-3. Under **Lanes this way**, choose 1 to 4. On a two-way road, **Lanes the other way** sets the opposite direction. <!-- verified: index.html#edge-lanes, index.html#edge-lanes-back -->
+3. Under **Lanes this way**, choose 1 to 6. On a two-way road, **Lanes the other way** sets the opposite direction. <!-- verified: index.html#edge-lanes, index.html#edge-lanes-back -->
 4. Each change is one undo step.
 
 You should see the road drawn wider, 3.5 m for each lane. Zoom in to see dashed lines between the lanes.
@@ -87,6 +87,48 @@ After a run, the dashboard shows **Lane changes per car**, but only if some car 
 Where a road has more lanes than the next one, the extra lanes lead into the top lane of the next road. <!-- verified: src/sim/lanes.ts:54 -->
 Cars from the two lanes take turns near the line, like a zip. They do not move over early. <!-- verified: src/sim/following.ts:211 -->
 
+## Freeway merges
+
+On a freeway, roads join side by side and cars take turns. The simulator does this at a junction you mark as a merge. An unmarked junction still makes the minor road give way. <!-- verified: src/sim/junctions.ts:489 -->
+
+### Mark a merge
+
+1. Select a plain junction, type **None**, where two or more roads come in and one goes out. <!-- verified: src/sim/merges.ts:41-43 -->
+2. Tick **Roads join side by side**. <!-- verified: index.html#node-merge, src/app/ui/inspector.ts:167-173 -->
+3. If a note appears under the box, the junction cannot be a merge yet. The note says why and ends "Until then cars give way here." <!-- verified: index.html#node-merge-note, src/app/ui/inspector.ts:162 -->
+
+At a merge nobody gives way. The roads in are laid side by side across the road out, kerb side first. With traffic on the left, the road that turns most to the left onto the road out takes the kerb lanes. <!-- verified: src/sim/merges.ts:66-86 -->
+
+If the road out has fewer lanes than all the roads in together, the kerb-side road keeps its lanes and the other roads shift towards the kerb. The two lanes either side of the seam take turns into one lane. <!-- verified: src/sim/lanes.ts:111, src/sim/following.ts:315 -->
+
+A merge needs exactly one road out. For a merge followed straight by a split, put a short road between them. <!-- verified: src/sim/merges.ts:56 -->
+
+### Make an on-ramp with an acceleration lane
+
+1. Draw the ramp and the main road so that both end at the same junction.
+2. Draw the road out with one more lane than the main road. A one-lane ramp joining a two-lane main road gives a three-lane road out.
+3. Tick **Roads join side by side** on the junction.
+4. Select the road out. Set **Where a lane ends** to **Kerb side (end of an on-ramp)**. <!-- verified: index.html#edge-lane-drop, src/sim/lanes.ts:104-105 -->
+5. Draw the next road with one lane fewer than the road out, so the kerb lane ends.
+
+Cars in the ending lane move over without slowing down to look for a gap. They join the lane beside them in turn at speed. <!-- verified: src/sim/physics.ts:837-841 -->
+
+### Weaving
+
+On the roads after a merge, up to the next split (a junction with two or more roads out), cars look up to 1,000 m ahead for the lane they need there. They change lane early. <!-- verified: src/sim/params.ts:204, src/sim/physics.ts:690-696 --> At such a split, each exit's block of lanes leads into that exit side by side. <!-- verified: src/sim/lanes.ts:106-108 -->
+
+### What to expect
+
+These figures come from the model's own tests at 80 km/h, for 10 minutes after a 5 minute warm-up, with one seed. They show the model works as described. They are not measurements of a real freeway. <!-- verified: tests/sim/merges.test.ts -->
+
+- Two 2-lane roads into a 4-lane road, each bringing 1,500 veh/h: without the merge mark the kerb road got under 500 veh/h through, because it gave way. With the mark, both got over 90% of what they brought.
+- Saturated, two lanes plus two lanes into four carried at least 90% of what a plain 4-lane road carries, and each road had 40 to 60% of it.
+- Two plus two lanes into three carried what the model's plain four-to-three lane drop carries. That is about 18% less than a plain 3-lane road, more than the published capacity drop of up to 10% (Cassidy and Bertini 1999).
+- An on-ramp of 800 veh/h with a kerb-side acceleration lane joined 2,600 veh/h on two lanes. Without the mark the ramp got under 400 veh/h. With it, over 85%.
+- A 600 m four-lane weave with half the traffic crossing carried about 4,200 veh/h at saturation. That is within 15% of the Highway Capacity Manual weaving limit of 2,400 divided by the weaving ratio of 0.5, which is 4,800 passenger cars an hour.
+
+A map with no merge marked gives exactly the same results as before. Imported motorway and trunk junctions are marked for you. See [importing from OpenStreetMap](14-importing-from-openstreetmap.md). <!-- verified: src/osm/index.ts:53-58 -->
+
 ## Green for chosen lanes
 
 A [phase](glossary.md#phase) can give green to one movement for some lanes only. This is a [lane group](glossary.md#lane-group). The other lanes of that road see red for that movement.
@@ -131,8 +173,8 @@ Then try the arrows. Select the west road into Junction A, remove **Through** fr
 
 ## What the simulator does not do
 
-- Up to four lanes each way, and no lane rules by vehicle type: no bus lanes and no use of the oncoming lane. <!-- verified: src/sim/lanes.ts:18 -->
-- Heavy vehicles turn and clear junctions like cars. <!-- verified: AGENTS.md:248 -->
+- Up to six lanes each way, and no lane rules by vehicle type: no bus lanes and no use of the oncoming lane. <!-- verified: src/sim/lanes.ts:21 -->
+- Heavy vehicles turn and clear junctions like cars. <!-- verified: AGENTS.md:250 -->
 - Several lane-changing values are guesses, not measurements. <!-- verified: src/sim/params.ts:4, src/sim/params.ts:214, src/sim/params.ts:226 -->
 
 See [limits and known issues](10-limits-and-known-issues.md#known-issues) for the full list.

@@ -23,7 +23,7 @@ It changes two things: the [cycle length](glossary.md#cycle-length) and the [gre
 - Each green is at least 7 s. <!-- verified: src/sim/webster.ts:48 -->
 - [Amber](glossary.md#amber), [all-red](glossary.md#all-red), the [offset](glossary.md#offset), the order of phases and the movements in each phase stay as they are. <!-- verified: src/sim/optimise.ts:31-33, index.html#optimise-hint -->
 
-It looks at fixed-time lights only. It does not search actuated or coordinated lights. <!-- verified: AGENTS.md:348 --> See [actuated lights and green waves](15-actuated-lights-and-green-waves.md).
+It looks at fixed-time lights only. It does not search actuated or coordinated lights. <!-- verified: AGENTS.md:350 --> See [actuated lights and green waves](15-actuated-lights-and-green-waves.md).
 
 ## Choose a light, or all of them
 
@@ -125,7 +125,7 @@ There is no button that copies the plan onto the Base map. To adopt it, type the
 ## Limits
 
 - One lane per approach is assumed in Webster's flow ratio. <!-- verified: src/sim/optimise.ts:302-304 -->
-- It does not model pedestrians, cyclists or actuated lights. <!-- verified: src/app/ui/optimiseText.ts:10-13, AGENTS.md:348 -->
+- It does not model pedestrians, cyclists or actuated lights. <!-- verified: src/app/ui/optimiseText.ts:10-13, AGENTS.md:350 -->
 - It tunes the average vehicle. It does not weigh the people on foot, the side road or a bus. It only warns about a side road after the search, and does not try to protect it.
 - It searches near the best plan it finds. It is not guaranteed to find the best plan of all. <!-- verified: src/sim/optimise.ts:492-509 -->
 - The search stops trying new plans after 2 minutes on the clock, and keeps the best plan so far. The re-runs and the check still finish, so a large map takes longer. <!-- verified: src/sim/optimise.ts:93, src/sim/optimise.ts:490-496 -->

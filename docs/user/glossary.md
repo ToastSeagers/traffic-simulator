@@ -23,6 +23,10 @@ The speed that 85 out of 100 free-flowing drivers stay at or below. Traffic engi
 
 The span in which the true average probably lies, worked out from several runs. If one scenario's mean delay is "35 s, 95% range 32 to 38 s", then ranges worked out this way would contain the true average about 95 times in 100. Compare shows it for every figure and for the difference between scenarios. See [reading results](31-reading-results.md). <!-- verified: src/sim/stats.ts:185-198 -->
 
+## Acceleration lane
+
+The extra lane at the start of a freeway on-ramp, where cars speed up before they join the main road. In the app, set **Where a lane ends** to **Kerb side** on the road after the merge, and the kerb lane ends there. See [freeway merges](12-lanes-and-turn-arrows.md#freeway-merges). <!-- verified: index.html#edge-lane-drop, src/sim/lanes.ts:104-105 -->
+
 ## Actuated signal
 
 A traffic light whose green length depends on the cars it sees, through [detectors](#detector), instead of a fixed timetable. In the app, choose **Actuated (detectors)** under **How this light runs**. See [actuated lights and green waves](15-actuated-lights-and-green-waves.md). <!-- verified: src/app/ui/phases.ts:82 -->
@@ -181,7 +185,7 @@ The rule by which each simulated car sets its speed from the speed, gap and spee
 
 ## Lane
 
-A strip of road for one line of traffic. In the app a road has one to four lanes each way. See [lanes and turn arrows](12-lanes-and-turn-arrows.md). <!-- verified: src/sim/lanes.ts:18 -->
+A strip of road for one line of traffic. In the app a road has one to six lanes each way. See [lanes and turn arrows](12-lanes-and-turn-arrows.md). <!-- verified: src/sim/lanes.ts:21 -->
 
 ## Lane change
 
@@ -202,6 +206,10 @@ Scheduled power cuts. A traffic light without power goes dark, and drivers treat
 ## Lost time
 
 Time in the cycle that is not used by cars, mainly the start-up of the first cars at the start of green. The standard figure is 2 s for each phase. <!-- verified: src/sim/webster.ts:42-43 -->
+
+## Merge (freeway)
+
+A junction where two or more roads join side by side into one road, and cars take turns instead of giving way. In the app you tick **Roads join side by side** on a plain junction. See [freeway merges](12-lanes-and-turn-arrows.md#freeway-merges). <!-- verified: index.html#node-merge, src/sim/junctions.ts:489 -->
 
 ## Minibus taxi
 
@@ -249,7 +257,7 @@ The peak-hour volume divided by four times the busiest 15 minutes. A value near 
 
 ## Pedestrian phase
 
-A part of the light cycle in which people cross. The simulator has no pedestrians and no walking phases, so a green it suggests may be too short for people to cross. See [limits and known issues](10-limits-and-known-issues.md). <!-- verified: src/sim/signalPlan.ts:20, AGENTS.md:348 -->
+A part of the light cycle in which people cross. The simulator has no pedestrians and no walking phases, so a green it suggests may be too short for people to cross. See [limits and known issues](10-limits-and-known-issues.md). <!-- verified: src/sim/signalPlan.ts:20, AGENTS.md:350 -->
 
 ## Personal information
 
@@ -370,6 +378,10 @@ Your elected representative for your ward. The City advises that you tell them f
 ## Warm-up
 
 The first minutes of a run, before the roads have filled with traffic, which are left out of the figures. The default is 5 minutes. The dashboard shows "None yet" until it ends. See [running a simulation](05-running-a-simulation.md). <!-- verified: src/sim/params.ts:260, src/sim/runner.ts:27 -->
+
+## Weaving
+
+Cars changing lane to reach the lane they need at the next split, for example after joining a freeway from a ramp and leaving it soon after. In the app, cars after a merge look up to 1,000 m ahead and change early. See [how it works](09-how-it-works.md#merges-acceleration-lanes-and-weaving). <!-- verified: src/sim/params.ts:204 -->
 
 ## Webster's formula
 

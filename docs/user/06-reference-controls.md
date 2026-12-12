@@ -137,6 +137,9 @@ Click a node in Select mode. `selection-info` names it. `selection-details` hold
 | `node-controls` | The junction controls. | None. | Container. |
 | `node-name` | A name for the junction. | Free text. | An empty name shows as "Junction N". <!-- verified: src/app/ui/names.ts:19-22 --> |
 | `node-type` | What the junction is: None, Traffic Light, 4-Way Stop, or Spawn/Exit Point. | Default None. | Changing to anything but Spawn/Exit removes the node from all trips. <!-- verified: src/app/ui/inspector.ts:169-185 --> |
+| `node-merge-row` | Row for the merge box. | Shown for type None, or when already ticked. | Container. <!-- verified: src/app/ui/inspector.ts:158-161 --> |
+| `node-merge` | Roads join side by side: a freeway merge. | Tick box, off by default. | Works only with two or more roads in and exactly one out. Nobody gives way at a merge. See [Freeway merges](12-lanes-and-turn-arrows.md#freeway-merges). <!-- verified: src/sim/merges.ts:41-43, src/sim/junctions.ts:489 --> |
+| `node-merge-note` | Says why the box does nothing. | Text, hidden when it works. | Ends "Until then cars give way here." <!-- verified: src/app/ui/inspector.ts:162-164, src/sim/merges.ts:49-58 --> |
 | `node-demand-container` | Trips from a spawn/exit point. | See below. | Only for Spawn/Exit Point. |
 | `node-phases-container` | The light plan editor. | See below. | Only for Traffic Light. |
 | `node-bans-container` | Banned turns. | A list, with Allow and Ban a turn. | Shown for every type except Spawn/Exit. <!-- verified: src/app/ui/bans.ts:42-58 --> |
@@ -186,10 +189,12 @@ Other plan buttons: Earlier, Later, Remove (a phase); "Move to", "Take out", "Ad
 | `edge-controls` | The road controls. | None. | Container. |
 | `speed-limit` | Speed limit (km/h). | 10 to 120. Default 60. | A two-way road shares one limit both ways. <!-- verified: src/sim/validate.ts:26, src/app/ui/inspector.ts (applySpeed) --> |
 | `edge-direction` | One-way or two-way. | None. | Joining two opposite roads makes a two-way road. |
-| `edge-lanes` | Lanes in the drawn direction. | 1 to 4. | Fewer lanes drop painted arrows past the new count. <!-- verified: src/sim/lanes.ts:18 --> |
+| `edge-lanes` | Lanes in the drawn direction. | 1 to 6. | Fewer lanes drop painted arrows past the new count. <!-- verified: src/sim/lanes.ts:21 --> |
 | `edge-sign` | Sign at the end of the selected direction of the road: None, Stop or Give way. | None, Stop, Give way. | A road with a sign gives way to every road at that junction that has none. Stop also makes cars halt at the line first. Has no effect at a traffic light or a 4-Way Stop. Scenarios can change it. <!-- verified: index.html#edge-sign --> <!-- verified: src/app/ui/inspector.ts:334 --> |
 | `edge-lanes-back-row` | Row for the other direction. | Two-way roads only. | Container. |
-| `edge-lanes-back` | Lanes in the other direction. | 1 to 4. | Each direction has its own count. |
+| `edge-lanes-back` | Lanes in the other direction. | 1 to 6. | Each direction has its own count. |
+| `edge-lane-drop-row` | Row for the side where a lane ends. | Roads of 2 or more lanes. | Container. <!-- verified: src/app/ui/inspector.ts:321 --> |
+| `edge-lane-drop` | Which side loses a lane where the next road has fewer. | Centre side (default), Kerb side (end of an on-ramp). | Kerb side makes the kerb lanes squeeze into the next road's kerb lane, as at the end of an acceleration lane. Cars in the ending lane move over without slowing. See [Freeway merges](12-lanes-and-turn-arrows.md#freeway-merges). <!-- verified: src/sim/lanes.ts:104, src/sim/physics.ts:837-841 --> |
 | `edge-arrows` | The arrow picker, per lane. | Left, Through, Right per lane. | A lane needs at least one arrow. Shown for 2 or more lanes. <!-- verified: src/app/ui/laneArrows.ts:56-75 --> See [lanes](12-lanes-and-turn-arrows.md). |
 | `edge-stops` | The stops list. | Up to 40 per road. | See below. <!-- verified: src/sim/stops.ts:79 --> |
 | `btn-remove-point` | Removes the selected bend point. | None. | Needs a bend point selected first. <!-- verified: src/app/ui/mapInput.ts:386-396 --> |

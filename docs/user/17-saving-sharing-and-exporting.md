@@ -32,7 +32,7 @@ Export a file before big changes and before anything you plan to quote.
 
 **Export Map** downloads one file. It holds the Base map, every scenario, the run number and the map view. <!-- verified: src/app/io/mapFile.ts:3-15, src/app/ui.ts:384-388, src/app/io/share.ts:2-3 --> The file is named after the **Map name for downloads and reports** box: with "Corridor" typed there it is `traffic-sim-corridor.json`, the same safe name the CSV files use. With the box empty it is `traffic_map.json`. <!-- verified: src/app/export/meta.ts:129-135, src/app/ui.ts:386 --> Your browser may rename it, for example to `traffic-sim-corridor (1).json`, if one is already in the folder. <!-- verified: src/app/io/mapFile.ts:7-14 -->
 
-On the Corridor map with two optimiser scenarios, the file was 17 KB. It held 11 junctions, 20 road sections and 2 scenarios, file version 14.
+On the Corridor map with two optimiser scenarios, the file was 17 KB. It held 11 junctions, 20 road sections and 2 scenarios, file version 14. Maps saved now are file version 15, and older files open unchanged. <!-- verified: src/sim/graph.ts:26 -->
 
 To open a file, press **Import Map** and choose it. There is no question first. <!-- verified: src/app/io/mapFile.ts:23-27, index.html#file-import --> Import replaces the map and the scenarios, and it is one step in **Undo**, so Undo brings your old map back. <!-- verified: src/app/io/mapFile.ts:23-27 --> If the file is not a map the app accepts, it says "The map was not loaded" with a reason and leaves your map alone. <!-- verified: src/app/io/mapFile.ts:43-47 --> If the loader had to repair something, it lists the warnings. <!-- verified: src/app/io/mapFile.ts:60-67 -->
 
