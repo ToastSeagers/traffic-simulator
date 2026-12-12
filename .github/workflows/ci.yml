@@ -29,6 +29,8 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - name: Entry bundle under 500 KB
+        run: npm run check:bundle
       - uses: actions/upload-artifact@v7
         with:
           name: dist
