@@ -405,7 +405,7 @@
  ],
  "CORE-17": [
   "done",
-  "Merged (task/CORE-17-one-road-signs). Stop and give-way signs on one road now work at junctions with no light or all-way stop: a signed approach gives way to every unsigned conflicting one, and a stop approach halts (below 0.3 m/s, 1 s) before taking the normal gap. Road panel \"Sign at the end\" (None, Stop, Give way), map markers, scenario overrides. 10 new tests (stop tests fail with the stop branch removed); golden and bench unchanged. Known: on a two-way road the panel sets the clicked direction with no hint which."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/90. Stop and give-way signs on one road now work at junctions with no light or all-way stop: a signed approach gives way to every unsigned conflicting one, and a stop approach halts (below 0.3 m/s, 1 s) before taking the normal gap. Road panel \"Sign at the end\" (None, Stop, Give way), map markers, scenario overrides. 10 new tests (stop tests fail with the stop branch removed); golden and bench unchanged. Known: on a two-way road the panel sets the clicked direction with no hint which."
  ],
  "UX-18": [
   "done",
@@ -414,5 +414,9 @@
  "DOC-06": [
   "done",
   "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/89. Pages 29 (changing one thing), 30 (fair comparison) and 31 (reading results) written, with a worked example on the Corridor (three lights): 5 s more main-road green at Light 2 cut mean delay 34.9 to 32.7 s over 10 paired runs, but side roads lost about 3 s each, and 3 runs gave a range twice as wide. Figures reproduced outside the app with runSimulation and compareRuns. Found BUG-20 (a 0.0 s difference called Better)."
+ ],
+ "BUG-20": [
+  "done",
+  "Merged (task/BUG-20-negligible-differences). Added 12 Dec 2026 from DOC-06: Compare called a 0.0 s difference (true -0.0002 s) \"Better\" because a verdict had no minimum size. Now better or worse needs the 95% range clear of zero and a difference of at least max(floor, 1% of the base): 0.5 s, 0.05 stops, 1 veh/h, 0.5 cars, and never one that rounds to zero on screen. The optimiser follows the same rule through Compare's delay verdict. Golden and bench unchanged."
  ]
 }

@@ -317,7 +317,9 @@ export function compareRuns(input: CompareInput): Comparison {
                     excluded: skipped,
                     diff,
                     verdict:
-                        skipped + baseExcluded > 0 ? 'unreliable' : verdictFor(diff, def.direction),
+                        skipped + baseExcluded > 0
+                            ? 'unreliable'
+                            : verdictFor(diff, def.direction, def.unit),
                 };
             }),
         };

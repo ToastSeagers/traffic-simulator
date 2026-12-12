@@ -109,6 +109,8 @@ export interface PairedDifference {
     differences: number[];
     /** Mean of the differences and its interval. Null when there are no pairs. */
     summary: Summary | null;
+    /** Mean of the baseline values over the same pairs, or null when there are no pairs. */
+    baseMean: number | null;
     /** The mean difference as a fraction of the baseline mean (0.1 is 10%), or null (see `minBase`). */
     fraction: number | null;
     /** The interval of the difference as fractions of the baseline mean, or null. */
@@ -145,20 +147,70 @@ export function pairedDifference(
         n: differences.length,
         differences,
         summary,
+        baseMean: differences.length > 0 ? baseMean : null,
         fraction: usable ? scale(summary.mean) : null,
         fractionLow: usable ? scale(summary.low) : null,
         fractionHigh: usable ? scale(summary.high) : null,
     };
 }
 
+/** The kinds of figure that get their own minimum effect (the same as the units shown in the UI). */
+export type FigureKind = 'seconds' | 'perHour' | 'cars' | 'stops';
+
+/** How small a difference may be and still count (see `MIN_EFFECT`). */
+export interface MinEffect {
+    /** Smallest mean difference that matters, in the figure's own unit. */
+    absolute: number;
+    /** Smallest mean difference that matters, as a share of the baseline mean (0.01 is 1%). */
+    relative: number;
+    /** Half of the last digit the UI shows: a difference below this displays as zero. */
+    displayHalfStep: number;
+}
+
+/**
+ * The smallest difference that may be called better or worse, per kind of figure. A difference
+ * counts only when it is at least max(absolute, relative x baseline mean), so a tiny shift on a
+ * small figure is judged by the floor and a tiny shift on a big figure by the percentage.
+ *
+ * The choice: a statistical interval can exclude zero for any difference, however small, if the
+ * runs are tight enough (paired runs on shared seeds are very tight). Nobody can act on 0.0002 s.
+ * The floors are what a road user or an engineer would not notice: half a second of delay or
+ * journey time, a twentieth of a stop per car, half a vehicle in a queue (or unfinished), and 1% of
+ * a flow. Percentages of 1% stop the floor being too lax on large figures (a 0.5 s floor is
+ * nothing on a 200 s journey) and match the "no clear difference" instinct for flows, where 1% is
+ * well inside the day-to-day variation. `displayHalfStep` is a hard backstop: whatever the
+ * numbers above, a difference that rounds to zero at the precision the UI prints is never better
+ * or worse.
+ */
+export const MIN_EFFECT: Record<FigureKind, MinEffect> = {
+    seconds: { absolute: 0.5, relative: 0.01, displayHalfStep: 0.05 },
+    stops: { absolute: 0.05, relative: 0.01, displayHalfStep: 0.005 },
+    perHour: { absolute: 1, relative: 0.01, displayHalfStep: 0.5 },
+    cars: { absolute: 0.5, relative: 0.01, displayHalfStep: 0.05 },
+};
+
+/** The smallest mean difference that counts for this figure kind and baseline mean. */
+export function minimumEffect(kind: FigureKind, baseMean: number | null): number {
+    const m = MIN_EFFECT[kind];
+    const share =
+        baseMean === null || !Number.isFinite(baseMean) ? 0 : m.relative * Math.abs(baseMean);
+    return Math.max(m.absolute, share, m.displayHalfStep);
+}
+
 /**
  * Reads a paired difference: "better" or "worse" only when the 95% interval of the difference is
- * entirely on one side of zero, otherwise "unclear" (no clear difference at this many runs). With
- * fewer than two pairs there is no interval, so it is always unclear.
+ * entirely on one side of zero AND the mean difference is at least the minimum effect for this kind
+ * of figure (`MIN_EFFECT`). Otherwise "unclear" (no clear difference). With fewer than two pairs
+ * there is no interval, so it is always unclear.
  */
-export function verdictFor(diff: PairedDifference, direction: Direction): Verdict {
+export function verdictFor(
+    diff: PairedDifference,
+    direction: Direction,
+    kind: FigureKind
+): Verdict {
     const s = diff.summary;
     if (s === null || s.low === null || s.high === null) return 'unclear';
+    if (Math.abs(s.mean) < minimumEffect(kind, diff.baseMean)) return 'unclear';
     if (s.low > 0) return direction === 'lower' ? 'worse' : 'better';
     if (s.high < 0) return direction === 'lower' ? 'better' : 'worse';
     return 'unclear';
