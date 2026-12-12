@@ -10,7 +10,7 @@ export function scenarioHint(openName: string | null, scenarioCount: number): st
             ? 'Base map. New makes a variant of it, for example with different light timings, to compare.'
             : 'Base map. Edits here change the map itself and show in every scenario.';
     }
-    return `Editing "${openName}". Light timings, speed limits, lanes, trips and closed roads are saved in this scenario only. Roads and junctions change in the Base map.`;
+    return `Editing "${openName}". Light timings and plans, speed limits, lanes and turn arrows, banned turns, stops, trips, driver settings and closed roads are saved in this scenario only. Roads and junctions change in the Base map.`;
 }
 
 /** The summary of the change list. */
@@ -143,7 +143,7 @@ export class ScenarioPanel {
             }
             this.closeForm(true);
             this.onSwitched(
-                `"${created.name}" created and open. Changes to light timings, speed limits, lanes and trips now go into it.`
+                `"${created.name}" created and open. Changes to lights, speed limits, lanes, turns, stops, trips and driver settings now go into it.`
             );
         }
     }
