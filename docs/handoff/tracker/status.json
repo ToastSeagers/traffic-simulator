@@ -484,8 +484,8 @@
   "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/106. Glossary: all 90 terms defined with South African examples, anchors unchanged. FAQ: 32 questions in five groups (including share links and privacy, Fit demand, the optimiser and side roads, OpenStreetMap, the 95% range). Troubleshooting: 12 symptom-cause-fix entries, each with a \"Checked\" line; most reproduced in the app with the Corridor and crafted files, gridlock and real network failure marked as not reproduced. Found BUG-27 (stale optimiser message)."
  ],
  "CORE-18": [
-  "todo",
-  "Added 12 Dec 2026 from DOC-16: side roads pass 18 to 42% fewer cars than the HCM gap formula with the model's own gaps. Find the cause first."
+  "done",
+  "Merged (task/CORE-18-gap-acceptance-investigation). Investigated, not changed: side roads pass 18 to 42% fewer cars than the HCM formula at main flows of 400 to 800 because a side car also waits about 2.3 s for the main car ahead to clear (shortest gap taken 7.5 s against 6.2 s) and the model's main stream has almost no headways under 1.6 s. Closing it would make 8 to 11% of main cars brake harder than 3 m/s\u00b2, so the rule stays and pages 10 and 40 explain it (decisions.md). Write-up and reproducible script in docs/review and scripts/."
  ],
  "BUG-27": [
   "done",
@@ -497,6 +497,6 @@
  ],
  "DOC-11": [
   "done",
-  "Merged (task/DOC-11-screenshots). All 13 screenshot placeholders filled (WebP, 1440 x 900, 1.45 MB in all, mostly the Corridor in the light theme with the OSM credit), each looked at and several redone. npm run docs:capture drives headless Chrome over the DevTools Protocol with no new dependency, one named recipe per shot (scripts/capture-docs.md). Not done: page 34's three new placeholders (written after), clips, arrow overlays (no page needs them). Found: the dashboard cuts off \"Worst approach\"."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/109. All 13 screenshot placeholders filled (WebP, 1440 x 900, 1.45 MB in all, mostly the Corridor in the light theme with the OSM credit), each looked at and several redone. npm run docs:capture drives headless Chrome over the DevTools Protocol with no new dependency, one named recipe per shot (scripts/capture-docs.md). Not done: page 34's three new placeholders (written after), clips, arrow overlays (no page needs them). Found: the dashboard cuts off \"Worst approach\"."
  ]
 }
