@@ -83,6 +83,7 @@ In a separate test, we recorded every car as it passed the 700 m mark on the 60 
 Textbooks quote a saturation flow of about 1,800 to 1,900 cars per hour of green per lane. The FHWA Signal Timing Manual gives 1,900 as the ideal value, 1,800 as a planning value, and about 2 s as the usual start-up lost time.
 
 **Set up.** None. The app has a test for this. Open **Open calibration**, find **Discharge rate check** and press **Measure discharge rate**. It builds a road in the background, with more cars waiting than one green can clear, and times the cars. <!-- verified: src/sim/discharge.ts:64, src/sim/discharge.ts:119, src/app/ui/calibrationPanel.ts:246 -->
+The button uses a 30 s green. The check needs at least 5 cars to cross in a green, so it has one gap to time after the first 4, and that takes a green of about 15 s. Until 12 December 2026 a short green (we tried 15 s) made it show NaN, which means "not a number". Now it says the green is too short to measure and how long it needs to be. <!-- verified: src/sim/discharge.ts:70, src/app/ui/calibrationText.ts:239 -->
 
 **What to expect.** About 1,800 veh/h per lane and about 2 s of lost time.
 
@@ -256,26 +257,29 @@ The textbook rule is that the offset between two lights is the time to drive bet
 2. Leave **Speed (% of limit)** at 100 and press **Suggest offsets**. Read the offsets and the green band. Press **Time-space diagram** again.
 3. Set **Speed (% of limit)** to 72. Press **Suggest offsets** and the diagram again.
 
-**What to expect.** The suggested offset for 300 m at 50 km/h is 21.6 s. A wave should cut stops for cars that drive the whole road.
+**What to expect.** The textbook drive time for 300 m at 50 km/h is 21.6 s. A wave should cut stops for cars that drive the whole road.
 
 **What we got:**
 
-- Step 2: the offsets became 0, 21.6 and 43.2 s, and the box said the green band was 25 s wide. <!-- verified: src/sim/coordination.ts:289, src/sim/coordination.ts:93 -->
-- Step 3: the offsets became 0, 30.0 and 59.9 s. The band was still 25 s.
-- The diagram is one short run. It showed the cars that drove the whole route stopping 2.57, 1.32 and 0.88 times on average, for the three cases. All cars together stopped 1.47, 0.91 and 0.56 times.
+- Step 2: the offsets became 0, 28.2 and 56.4 s, and the box said the green band was 25 s wide. Each step is the 21.6 s drive time plus about 4.6 s to speed up from rest and 2 s of start-up loss. <!-- verified: src/sim/coordination.ts:86, src/sim/coordination.ts:96, src/sim/coordination.ts:331 -->
+- Step 3: the offsets became 0, 35.3 and 10.6 s (70.6 s, wrapped round the 60 s cycle). The band was still 25 s. This is too long for these roads, so it is a worse wave: 1.40 stops per through car.
+- The diagram is one short run. It showed the cars that drove the whole route stopping 2.57 times on average before, and 0.92 times after step 2. All cars together stopped 1.47 times before and 0.53 times after.
+
+Before 12 December 2026 the app used the plain drive time, so step 2 gave 0, 21.6 and 43.2 s, and step 3 (72%) was the way to get close to 30 s. The rest of this exercise explains why that was short.
 
 To get firmer numbers, we ran each set of offsets ten times, with run numbers 1 to 10:
 
 | Offsets of lights 1, 2, 3 | Stops per through car (trace) | Mean delay at the lights | Stops per car | Delay at lights 2 and 3, going east |
 |---|---|---|---|---|
 | 0, 0, 0 (all together) | 2.98 | 34.9 s | 2.11 | 37.5 s |
-| 0, 21.6, 43.2 (the app's suggestion) | 1.49 | 22.5 s | 1.35 | 15.2 s |
+| 0, 21.6, 43.2 (the plain drive time, the app's old suggestion) | 1.49 | 22.5 s | 1.35 | 15.2 s |
+| 0, 28.2, 56.4 (the app's suggestion now) | 1.03 | 17.5 s | 0.90 | 5.6 s |
 | 0, 30, 0 (30 s steps) | 1.01 | 17.3 s | 0.88 | 6.7 s |
 
 We also tried offset steps from 0 to 50 s. Through stops fell from 2.98 at 0 s to a low of about 1.0 at 28 to 32 s, and rose again to 3.01 at 50 s. So a wrong offset is as bad as none.
 
-**Why 30 s, not 21.6?** The suggestion is the time to drive 300 m at the limit, for a car that is already moving. A platoon leaving a red light starts from rest. It loses about 2 s reacting and speeding up, and then needs time to reach full speed. In the model the best offset was about 6 to 8 s longer than the drive time. This is our reading of the result. The suggestion's own method does not allow for it. <!-- verified: src/sim/coordination.ts:81, src/sim/coordination.ts:93 -->
-Lowering **Speed (% of limit)** to about 72 gives the longer offset.
+**Why 30 s, not 21.6?** The plain drive time is the time to cover 300 m at the limit, for a car that is already moving. A platoon leaving a red light starts from rest. It loses about 2 s starting up, and then needs about 4.6 s more to reach 50 km/h at the cars' acceleration of 1.5 m/s squared. That is 28.2 s a road. We found the best offset at 28 to 32 s, so the app now adds those two allowances. It is a simple estimate that does the same on every road, so check the diagram for roads much longer or shorter than 300 m. <!-- verified: src/sim/coordination.ts:86, src/sim/coordination.ts:96, src/sim/coordination.ts:331 -->
+Lowering **Speed (% of limit)** still changes the suggestion: slower cars need a longer offset, and at 72% it is 35.3 s a road, too long here.
 
 **Another surprise.** At 30 s steps, which is half the 60 s cycle, both directions do well: the westbound approaches at lights 2 and 1 had a delay of 6.6 s, against 37.4 s with all lights together. Page 15 warns that one set of offsets suits one direction. The half-cycle steps are a case where it works both ways, because the lights are the right distance apart for it.
 

@@ -78,7 +78,7 @@ The Green waves box works like this:
 6. The box reports the **green band**, in seconds. A platoon that leaves the first light inside the band meets green at every light. If the greens do not overlap it says "No green band". <!-- verified: src/app/ui/coordinationPanel.ts:463, src/sim/coordination.ts:304 -->
 7. You can also type a start time for any light under **Green starts at (s)**, or pick which of its phases runs along the road.
 
-Each light's offset is the time it takes to drive from the first light, at the speed limit times your percentage, counted in the cycle. <!-- verified: src/sim/coordination.ts:289, src/sim/coordination.ts:300 -->
+Each light's offset is the time the head of a platoon takes to reach it from the first light, counted in the cycle. For each road that time is the road's length at the speed limit times your percentage, plus about 4.6 s to speed up from rest to 50 km/h and 2 s of start-up loss, because a platoon leaving a red light starts from standstill. On 300 m at 50 km/h that is about 28 s a road, not the 21.6 s a free-flowing car needs. (Before 12 December 2026 the app used the free-flow time, which came out 6 to 8 s short.) <!-- verified: src/sim/coordination.ts:86, src/sim/coordination.ts:96, src/sim/coordination.ts:331 -->
 "Green starts at" is a time on the group's clock. It is not the same as the plan's **Starts this far into the cycle** box, which the group sets for you. <!-- verified: src/sim/coordination.ts:126 -->
 
 A group is not a separate kind of light. **Apply to lights** writes an ordinary fixed plan into each member: the greens are scaled to fit the cycle and the offset is set. Every change you make in the box is applied at once. <!-- verified: src/sim/coordination.ts:15, src/sim/coordination.ts:106, src/app/ui/coordinationPanel.ts:396 -->
@@ -133,27 +133,27 @@ The app said "Better" for the delay, by 12.6 s, with a 95% range of -18.6 to -6.
 
 Choose **Corridor with three lights** from the example list. It has a main road with three traffic lights 300 m apart, each crossed by a side road, on a 60 s cycle. The two-junction map has only one traffic light, so a wave needs this map instead.
 
-1. In **Simulation Mode**, under **Green waves**, pick **Main road west** and **Main road east**. Press **Make a group along this route**. The box says the three lights share a 60 s cycle and all start together.
-2. Press **Time-space diagram**. This is your "before". In our test the 14 cars that drove the whole route stopped 2.57 times on average, and all cars 1.55 times.
-3. Make a scenario called "Green wave". With it open, press **Suggest offsets**. The offsets became 0, 21.6 and 43.2 s, and the box reported a 25 s green band.
-4. Open the diagram again. Now the 25 whole-route cars stopped 1.32 times on average, and all cars 0.94 times.
+1. In **Simulation Mode**, under **Green waves**, set **From** to **Main road west** and **To** to **Main road east**. The lists start with **Main road east**, so **From** opens on east and **To** on west, the wrong way round for this exercise: change both. Press **Make a group along this route**. The box says the three lights share a 60 s cycle and all start together.
+2. Press **Time-space diagram**. This is your "before". In our test the 14 cars that drove the whole route stopped 2.57 times on average, and all cars 1.47 times.
+3. Make a scenario called "Green wave". With it open, press **Suggest offsets**. The offsets became 0, 28.2 and 56.4 s, and the box reported a 25 s green band.
+4. Open the diagram again. Now the 25 whole-route cars stopped 0.92 times on average, and all cars 0.53 times.
 5. Tick the scenario in **Compare scenarios** and run 10 runs.
 
 | Measure | Lights start together | Green wave |
 |---|---|---|
-| Mean delay at junctions | 34.9 ± 3.2 s | 22.5 ± 3.7 s |
-| Journey time, with waiting to enter | 167.3 ± 7.6 s | 138.5 ± 8.9 s |
-| Stops per car | 2.24 | 1.41 |
-| Cars finishing their trip | 1,787 veh/h | 1,788 veh/h (no clear difference) |
+| Mean delay at junctions | 34.9 ± 3.2 s | 17.5 ± 3.2 s |
+| Journey time, with waiting to enter | 167.3 ± 7.6 s | 127.7 ± 7.6 s |
+| Stops per car | 2.11 | 0.90 |
+| Cars finishing their trip | 1,787 veh/h | 1,795 veh/h (no clear difference) |
 
-The app gave "Better" for delay, by 12.4 s. The side roads and the cars that turn off the main road still wait, so the all-cars gain is smaller than the whole-route gain.
+The app gave "Better" for delay, by 17.3 s. The offsets in the first version of this page, 0, 21.6 and 43.2 s, were the free-flow drive time and gave only 12.4 s better, with 1.35 stops per car. The side roads and the cars that turn off the main road still wait, so the all-cars gain is smaller than the whole-route gain.
 
 ## What the simulator does not do
 
 - Pedestrian time is not modelled, so there is no walk phase to protect. <!-- verified: AGENTS.md:348 -->
 - Real controllers have more features than these three settings and two detectors. Real lights may differ from what you set up here.
 - The optimiser handles fixed-time lights only. <!-- verified: AGENTS.md:348 -->
-- The offsets are worked out from the speed limit times your percentage. Cars that drive slower than that miss the wave. Lower **Speed (% of limit)** if your cars drive slower. <!-- verified: src/sim/coordination.ts:93 -->
+- The offsets are worked out from the speed limit times your percentage, with an allowance for starting from rest. The allowance is the same for every road, so it is only a good fit where the roads are about as long as on this map. Cars that drive slower than that miss the wave. Lower **Speed (% of limit)** if your cars drive slower. <!-- verified: src/sim/coordination.ts:331 -->
 - Lights never fail. <!-- verified: src/sim/signals.ts:26 -->
 
 See [limits and known issues](10-limits-and-known-issues.md#known-issues).

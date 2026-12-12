@@ -9,7 +9,10 @@ import {
     effectivePlan,
     groupProblems,
     incomingEdgesOf,
+    memberTravelSeconds,
     phaseStartSeconds,
+    platoonLinkSeconds,
+    START_UP_LOST_SECONDS,
     suggestOffsets,
     traceCorridor,
     withOffsets,
@@ -174,6 +177,33 @@ describe('coordinated: suggested offsets', () => {
             ).green;
         });
         expect(suggestion.bandSeconds).toBeCloseTo(Math.min(...greens), 0);
+    });
+
+    it('BUG-24: allows for the start-up loss and acceleration, so a road takes longer than free flow', () => {
+        // 300 m at 50 km/h from rest at 1.5 m/s squared: 21.6 s free flow, plus about 4.6 s to
+        // accelerate and 2 s start-up loss.
+        const v = 50 / 3.6;
+        const t = platoonLinkSeconds(300, v, 1.5);
+        expect(t).toBeCloseTo(300 / v + v / 3 + START_UP_LOST_SECONDS, 6);
+        expect(t).toBeGreaterThan(300 / v + 6);
+        // A road too short to reach speed takes the time at full acceleration.
+        expect(platoonLinkSeconds(20, v, 1.5)).toBeCloseTo(Math.sqrt(40 / 1.5) + 2, 6);
+
+        const { graph, group } = grouped(60);
+        const s = must(suggestOffsets(graph, group, 'along'));
+        const free = must(memberTravelSeconds(graph, group, 1));
+        // Each road takes 6 to 9 s longer than free flow (2 s start-up plus the acceleration).
+        const extra = must(s.travelSeconds[1]) - (must(free[1]) - must(free[0]));
+        expect(extra).toBeGreaterThan(6);
+        expect(extra).toBeLessThan(9);
+        expect(must(s.travelSeconds[2])).toBeCloseTo(2 * must(s.travelSeconds[1]), 6);
+    });
+
+    it('BUG-24: the speed percentage still changes the suggestion', () => {
+        const { graph, group } = grouped(60);
+        const full = must(suggestOffsets(graph, group, 'along', 1));
+        const slow = must(suggestOffsets(graph, group, 'along', 0.7));
+        expect(must(slow.travelSeconds[1])).toBeGreaterThan(must(full.travelSeconds[1]));
     });
 
     it('works against the route too: the last light keeps its offset and the others follow', () => {
