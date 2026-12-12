@@ -4,9 +4,9 @@ audience: [resident, advocate, student, hobbyist]
 status: partial
 applies_to: "0.5"
 last_verified: 2026-12-12
-needs: [UX-11]
 time: "6 min read"
 task: DOC-02
+needs: []
 ---
 
 # Tour of the screen
@@ -103,9 +103,9 @@ A scenario is a copy of your map with a few changes, such as a longer green. It 
 
 ## Colours and themes
 
-The app is dark. <!-- verified: index.html:12 -->
+The app starts dark. The button at the top right of the panel, next to the title, switches to the light look and back. It says **Light** or **Dark**, naming the look you will get. On your first visit the app follows your device's light or dark setting, and after that it remembers your choice in this browser. <!-- verified: src/app/ui/theme.ts:1-5, src/app/ui/theme.ts:26-29 -->
 
-**Planned:** a light option, and a look that follows seagers.co.za. This waits for the visual refresh (UX-11) and is not on the screen yet.
+The map's own colours stay the same in both looks, because the map underneath is always the pale OpenStreetMap map. A selected road is blue, a selected junction is gold, and traffic lights show red, amber and green. <!-- verified: index.css:96-113 -->
 
 ## Phones and tablets
 

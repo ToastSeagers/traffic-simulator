@@ -60,7 +60,8 @@ Only the commands marked as existing are real: do not claim others run.
 ## Project structure
 
 ```
-index.html, index.css     the page and its styles
+index.html, index.css     the page and its styles; the design tokens are the first two blocks of index.css (see "Colours, themes and type")
+public/fonts/             Fraunces 600, latin, self-hosted (18 KB, SIL OFL licence beside it); the only web font
 src/
   sim/                    the simulation core: plain TypeScript, no DOM, runs in Node and a Web Worker
     index.ts              barrel: the only thing src/app imports
@@ -147,6 +148,8 @@ src/
       touchTargets.ts     pure: hit reach (junction and bend point 22 px, road 16 px) and drawn handle sizes for a coarse pointer; a mouse keeps 13, 10 and half the road width plus 5
       drawSnap.ts         pure: what a Draw Road click would hit (junction, road or ground) within 12 px
       roadScale.ts        pure: pixels per metre, car and road sizes, and the side-by-side offset of two-way roads (UX-04; drawing only); `roadStyle(ppm, twoWay, lanes)`, `laneCentrePx` and `laneDividersPx` for roads with more than one lane (ADV-01)
+      palette.ts          pure (UX-11): `Palette` (every colour the canvas draws with), `PALETTE_VARS` (the CSS variable of each), `readPalette(read)`; the vehicle colours come from `VEHICLE_TYPES[].colourVar`. Tested
+      theme.ts            dark or light (UX-11): `resolveTheme`, `applyTheme` (sets `data-theme` on `<html>`, remembers it in localStorage `theme`, fires `themechange` on `document`), `initTheme(button)` for the header button
       status.ts           showMessage(): the status line under Help (replaces alert); tool hints
       names.ts            junction and road names in words for messages and the Selection line
       startCheck.ts       the warning when Start is pressed on a map with no roads or no spawn point
@@ -283,7 +286,18 @@ A saved map is JSON written by `Graph.toJSON()` and read by `Graph.fromJSON()`:
 
 ## UI and design work
 
-Any task that changes how something looks or is laid out (editor, panels, dashboard, charts, help pages, icons, share images) **starts by invoking the `frontend-design:frontend-design` skill** (ground rule 12 in `docs/handoff/00-README.md`). Write the short design plan first. Until UX-11 sets a visual direction, keep to the current look and make no theme-wide changes. Docs move with the code: see Documentation below.
+Any task that changes how something looks or is laid out (editor, panels, dashboard, charts, help pages, icons, share images) **starts by invoking the `frontend-design:frontend-design` skill** (ground rule 12 in `docs/handoff/00-README.md`). Write the short design plan first. The direction was set in UX-11 (below). Docs move with the code: see Documentation below.
+
+### Colours, themes and type (UX-11)
+
+The look is the hybrid: a neutral, compact, map-first panel, with the seagers.co.za "Showman" navy and gold only in the header (navy in both themes, Fraunces title, a row of marquee bulbs), the primary buttons (`.btn-primary`, and a pressed toggle) and accents. Toast means a toast as in cheers, never bread, so any new brand imagery is glasses.
+
+- **Every colour is a CSS custom property** in the first two blocks of `index.css`: `:root` (dark, the default) and `:root[data-theme='light']`. **Never write a hex or `rgb()` value anywhere else** (the print report's `--paper-*` block in `report.css` is the one exception: paper looks the same in both themes). To add a colour: name it in **both** blocks and use `var(--name)`. Names: `--panel-bg`, `--surface`, `--surface-2`, `--surface-3` (backgrounds); `--text-colour`, `--text-2`, `--text-3` (text, strongest to quietest); `--accent-colour` (gold in dark, navy in light: headings, numbers, focus ring), `--accent-fill` and `--accent-on` (primary button and its text); `--go-*`, `--warn-*`, `--danger-*`; `--chart-1` to `--chart-4`; `--map-*` and `--vehicle-*` for the canvas.
+- **The canvas** never holds a colour. `Renderer.palette` is read from the `--map-*`, `--vehicle-*` and `--lane-divider` variables by `ui/palette.ts` at start and after each theme change (`themechange` event), not per frame. A new canvas colour needs a `--map-*` variable in both blocks, an entry in `Palette` and `PALETTE_VARS`, and nothing else. Colours never touch the simulation, so the bench digest and golden snapshot do not move.
+- **Theme:** dark by default; a first visit follows `prefers-color-scheme`; the header button saves the choice in localStorage `theme`. An inline script in `index.html` applies it before first paint (keep it in step with `resolveTheme`; a strict Content-Security-Policy would need that script's hash, see OPS-03).
+- **Type and space scales** are tokens too: `--fs-1` to `--fs-6` (0.75 to 1.5 rem), `--space-1` to `--space-5` (4 to 24 px), `--radius-1` to `--radius-3`. Body text is the system UI font; Fraunces (`--font-display`) is for the title and dialog headings only. Self-host any new font in `public/fonts/` with `font-display: swap`; no third-party requests.
+- **Contrast:** `tests/app/contrast.test.ts` parses both blocks and checks text pairs at 4.5:1 and edges at 3:1 in both themes. Add a pair there when you add a text colour or a background it sits on.
+- **The tiles stay pale OpenStreetMap in both themes**, so the map colours (a mid grey-blue road, a strong blue selection, orange cars with a pale edge) are chosen to read on them. Vite does not watch `.claude/`, so a dev server started inside a worktree needs a restart to see CSS edits.
 
 ## Documentation
 
