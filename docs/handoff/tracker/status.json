@@ -217,7 +217,7 @@
  ],
  "OSM-02": [
   "done",
-  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/43. \"Import roads from OpenStreetMap\" in the Edit panel imports the roads in view (warn above 2 kmÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â², refuse above 4 kmÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â²), replaces the map as one undoable step, caches responses for 7 days, and saves the ODbL credit and source (map file version 6). Real import not tested: on 11 Dec 2026 overpass.private.coffee returned a server error page and overpass-api.de was at capacity; tested with the saved Kenilworth response instead."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/43. \"Import roads from OpenStreetMap\" in the Edit panel imports the roads in view (warn above 2 km\u00c3\u0192\u00c6\u2019\u00c3\u2020\u00e2\u20ac\u2122\u00c3\u0192\u00e2\u20ac\u00a0\u00c3\u00a2\u00e2\u201a\u00ac\u00e2\u201e\u00a2\u00c3\u0192\u00c6\u2019\u00c3\u201a\u00c2\u00a2\u00c3\u0192\u00c2\u00a2\u00c3\u00a2\u00e2\u201a\u00ac\u00c5\u00a1\u00c3\u201a\u00c2\u00ac\u00c3\u0192\u00e2\u20ac\u00a6\u00c3\u201a\u00c2\u00a1\u00c3\u0192\u00c6\u2019\u00c3\u2020\u00e2\u20ac\u2122\u00c3\u0192\u00c2\u00a2\u00c3\u00a2\u00e2\u20ac\u0161\u00c2\u00ac\u00c3\u2026\u00c2\u00a1\u00c3\u0192\u00c6\u2019\u00c3\u00a2\u00e2\u201a\u00ac\u00c5\u00a1\u00c3\u0192\u00e2\u20ac\u0161\u00c3\u201a\u00c2\u00b2, refuse above 4 km\u00c3\u0192\u00c6\u2019\u00c3\u2020\u00e2\u20ac\u2122\u00c3\u0192\u00e2\u20ac\u00a0\u00c3\u00a2\u00e2\u201a\u00ac\u00e2\u201e\u00a2\u00c3\u0192\u00c6\u2019\u00c3\u201a\u00c2\u00a2\u00c3\u0192\u00c2\u00a2\u00c3\u00a2\u00e2\u201a\u00ac\u00c5\u00a1\u00c3\u201a\u00c2\u00ac\u00c3\u0192\u00e2\u20ac\u00a6\u00c3\u201a\u00c2\u00a1\u00c3\u0192\u00c6\u2019\u00c3\u2020\u00e2\u20ac\u2122\u00c3\u0192\u00c2\u00a2\u00c3\u00a2\u00e2\u20ac\u0161\u00c2\u00ac\u00c3\u2026\u00c2\u00a1\u00c3\u0192\u00c6\u2019\u00c3\u00a2\u00e2\u201a\u00ac\u00c5\u00a1\u00c3\u0192\u00e2\u20ac\u0161\u00c3\u201a\u00c2\u00b2), replaces the map as one undoable step, caches responses for 7 days, and saves the ODbL credit and source (map file version 6). Real import not tested: on 11 Dec 2026 overpass.private.coffee returned a server error page and overpass-api.de was at capacity; tested with the saved Kenilworth response instead."
  ],
  "CORE-16": [
   "done",
@@ -361,7 +361,7 @@
  ],
  "OPS-02": [
   "done",
-  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/75. scripts/deploy.mjs: FTPS (explicit, port 21) upload of only the files that changed, using a hash manifest on the server; index.html and .htaccess go last; --prune deletes only files it uploaded before. A real deploy runs tests and type check, needs a clean main that matches origin/main, and refuses a folder that looks like the main website (_next, wp-config.php, public_html, sitemap.xml). npm run deploy:dry builds and lists the plan without reading .env.local or connecting (35 files, 922 KB on 12 Dec). No deploy has been run: the first one needs Toast's FTP account and his go."
+  "Merged (fix/docs-skip-hidden-files). scripts/deploy.mjs (PR https://github.com/ToastSeagers/traffic-simulator/pull/75): FTPS upload of only the changed files, using a hash manifest on the server; index.html and .htaccess go last. The first real deploy on 12 Dec 2026 stopped at file 67 of 109, the empty docs/img/.gitkeep (the server closed the FTPS connection on the zero-byte upload), so the docs build now skips hidden files."
  ],
  "DOC-13": [
   "done",
@@ -485,7 +485,7 @@
  ],
  "CORE-18": [
   "done",
-  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/110. Investigated, not changed: side roads pass 18 to 42% fewer cars than the HCM formula at main flows of 400 to 800 because a side car also waits about 2.3 s for the main car ahead to clear (shortest gap taken 7.5 s against 6.2 s) and the model's main stream has almost no headways under 1.6 s. Closing it would make 8 to 11% of main cars brake harder than 3 m/sÂ², so the rule stays and pages 10 and 40 explain it (decisions.md). Write-up and reproducible script in docs/review and scripts/."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/110. Investigated, not changed: side roads pass 18 to 42% fewer cars than the HCM formula at main flows of 400 to 800 because a side car also waits about 2.3 s for the main car ahead to clear (shortest gap taken 7.5 s against 6.2 s) and the model's main stream has almost no headways under 1.6 s. Closing it would make 8 to 11% of main cars brake harder than 3 m/s\u00c3\u201a\u00c2\u00b2, so the rule stays and pages 10 and 40 explain it (decisions.md). Write-up and reproducible script in docs/review and scripts/."
  ],
  "BUG-27": [
   "done",
@@ -509,6 +509,6 @@
  ],
  "BUG-29": [
   "done",
-  "Merged (task/BUG-29-distinct-approach-labels). Added 12 Dec 2026 from ADV-08. Approach labels used only the compass sector, so two roads into one junction from the same side read the same everywhere. Now a shared label gains the road's name (\"Light 2, from South (Rhodes Drive)\") or a number; unique labels are unchanged, so the golden, bench and old observation files are unaffected. One fix covers the dashboard, Compare, optimiser warnings, CSVs and the report."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/114. Added 12 Dec 2026 from ADV-08. Approach labels used only the compass sector, so two roads into one junction from the same side read the same everywhere. Now a shared label gains the road's name (\"Light 2, from South (Rhodes Drive)\") or a number; unique labels are unchanged, so the golden, bench and old observation files are unaffected. One fix covers the dashboard, Compare, optimiser warnings, CSVs and the report."
  ]
 }
