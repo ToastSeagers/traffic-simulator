@@ -1,0 +1,3 @@
+kind,site,from,to,class,date,start,end,value,set
+queue,Light 1,Main road west,,,2026-12-01,07:00,,12.4,fit
+travel,Main road eastbound,Main road west,Main road east,,2026-12-01,07:00,,255,fit
