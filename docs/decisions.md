@@ -19,9 +19,9 @@ The briefs' own recommendation was taken wherever there was one, unless somethin
 
 ## GitHub repository settings (REPO-11)
 
-- Description, homepage (`https://traffic.seagers.co.za`) and topics as in the brief. Issues on, Wiki and Projects off, head branches deleted after a merge, Dependabot security updates on.
+- Description, homepage (`https://traffic.seagers.co.za`) and topics as in the brief. Issues on, Wiki and Projects off, head branches deleted after a merge, Dependabot security updates on. Checked with `gh` on 12 December 2026: all in place, plus Dependabot alerts, secret scanning and push protection.
 - **No branch protection rule.** There is one maintainer, and every merge already waits for CI.
-- **Author email: no history rewrite.** One early commit, `6bd969f`, carries a work address. Rewriting history would change every commit id and break the links in 60-odd pull requests and the tracker, and the address would stay in forks and caches anyway. New commits use the personal address.
+- **Author email: no history rewrite.** One early commit, `6bd969f`, carries a work address. Rewriting history would change every commit id and break the links in 60-odd pull requests and the tracker, and the address would stay in forks and caches anyway. New commits used the personal address until 12 December 2026. That day Toast ticked GitHub's "Block command line pushes that expose my email", so both repositories now commit as his GitHub noreply address (`61140937+ToastSeagers@users.noreply.github.com`, set in each clone's local `git config`).
 - **Dependabot PR #21** (`@types/node` 24 to 26): **closed.** The app runs on Node 22 or 24 (`engines`, CI uses 24), and types for Node 26 would allow APIs that do not exist at run time. `.github/dependabot.yml` now ignores major updates of `@types/node`. Raise it with the Node version, not before.
 
 ## Hosting and deploy (OPS-01, OPS-02, OPS-03, OPS-06)

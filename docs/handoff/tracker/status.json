@@ -522,5 +522,9 @@
  "WEB-04": [
   "done",
   "Merged in PR https://github.com/ToastSeagers/personal-website/pull/2 (merge commit 96bff6e) after Toast approved it, and published at https://www.seagers.co.za/blog/traffic-simulator-v2/ on 12 Dec 2026. The project page links to it (relatedPosts)."
+ ],
+ "REPO-11": [
+  "done",
+  "Checked 12 Dec 2026: description, homepage, topics, Issues on, Wiki and Projects off, head branches auto-deleted, Dependabot alerts and security updates, secret scanning and push protection all on. No branch rule (docs/decisions.md). Email: Toast ticked \"Block command line pushes that expose my email\"; both repos now commit as the GitHub noreply address. No history rewrite."
  ]
 }
