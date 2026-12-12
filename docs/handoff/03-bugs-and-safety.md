@@ -242,6 +242,54 @@ Most of these touch `ui.js` and `graph.js`. If several agents work in parallel t
 - **Suggested model:** sonnet
 - **Depends on:** none
 
+### BUG-22 Import preview counted junctions two ways (added)
+- **What to change:** Found by DOC-21 on 12 December 2026. The OpenStreetMap import summary left out dead ends while the "If you add them" line counted them (21 against 25 on a Kenilworth import). Count every non-boundary point in both and say so.
+- **Files:** `src/osm/index.ts`, `src/app/osmImport.ts`, `src/app/osmMerge.ts`, tests, page 14
+- **Done when:** both lines count the same thing and say "(counting bends and dead ends)"; on an empty map they match.
+- **Size:** S
+- **Suggested model:** sonnet
+- **Depends on:** none
+
+### BUG-23 Discharge tool gave NaN on a short green (added)
+- **What to change:** Found by DOC-16 on 12 December 2026. `measureDischarge` used a green only if more than 5 cars crossed; a 15 s green passes exactly 5, so the mean was 0/0. Count from 5 crossings, pool the gaps, and say plainly when a green is too short.
+- **Files:** `src/sim/discharge.ts`, `src/app/ui/calibrationText.ts`, `src/app/ui/calibrationPanel.ts`, tests, pages 28 and 40
+- **Done when:** no green length shows NaN; a 15 s green measures; a 10 s green says it is too short and asks for at least 15 s.
+- **Size:** S
+- **Suggested model:** sonnet
+- **Depends on:** none
+
+### BUG-24 Suggest offsets came out short (added)
+- **What to change:** Found by DOC-16 on 12 December 2026. Offsets used free-flow travel time, so on the Corridor waves were 6 to 8 s short of the best (1.49 stops per through car against 1.01). Allow for start-up loss and acceleration.
+- **Files:** `src/sim/coordination.ts`, tests, pages 15 and 40
+- **Done when:** on the Corridor the suggestion is within 0.1 stops per through car of the best found, and the speed percentage still works.
+- **Size:** S
+- **Suggested model:** sonnet
+- **Depends on:** none
+
+### BUG-25 Export Map ignored the map name (added)
+- **What to change:** Found by DOC-20 on 12 December 2026. The "Map name for downloads and reports" box named the CSVs and the report but Export Map always saved `traffic_map.json`. Use the same name helper.
+- **Files:** `src/app/export/meta.ts`, `src/app/io/mapFile.ts`, `src/app/ui.ts`, tests, pages 01, 06 and 17
+- **Done when:** Export Map saves `traffic-sim-<name>.json`, or `traffic_map.json` when the box is empty.
+- **Size:** S
+- **Suggested model:** sonnet
+- **Depends on:** none
+
+### BUG-26 Optimiser said Better while side roads got much worse (added)
+- **What to change:** Found by DOC-20 on 12 December 2026. The optimiser scores the average over all cars, so on the Corridor it tripled side-road delay and still said "Better", and it changed cycles under a green wave without saying so. Add warnings to the result; do not change the search.
+- **Files:** `src/app/ui/optimiseText.ts`, `src/sim/optimise.ts` (result fields only), the optimiser panel, tests, pages 16 and 17
+- **Done when:** the result names any approach that is clearly worse by Compare's verdict, and warns when a new cycle lands on a light with an offset or in a group.
+- **Size:** S
+- **Suggested model:** sonnet
+- **Depends on:** none
+
+### BUG-27 Optimiser message stayed after loading another map (added)
+- **What to change:** Found by DOC-09 on 12 December 2026. The message under **Find better timings** (for example "No trips pass through these lights...") survives loading a different map: after loading the loop example the button was greyed out but the old message still showed. Clear the optimiser panel's message and result whenever the map is replaced (new, open, import, example, share link) or the light list changes.
+- **Files:** the optimiser panel in `src/app/ui/`, tests, `docs/user/troubleshooting.md` if it mentions it
+- **Done when:** loading any other map clears the message; a test covers it.
+- **Size:** S
+- **Suggested model:** sonnet
+- **Depends on:** none
+
 ## Tasks from the list that I checked
 - All ten tasks BUG-01 to BUG-10 are real and still needed. Two changes to the list: BUG-08 is an M, not an S, and BUG-10 should depend on BUG-08.
 - Two review items are deliberately not here because other tasks own them: vehicle size in metres (UX-04) and the render loop doing a full redraw every frame (UX-03).

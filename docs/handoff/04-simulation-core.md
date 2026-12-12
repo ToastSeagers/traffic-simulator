@@ -255,3 +255,11 @@ Finding from checking the numbers: with the **current** IDM parameters a free-mo
 - **Size:** M
 - **Suggested model:** opus
 - **Depends on:** CORE-06, CORE-07
+
+### CORE-18 Side roads pass fewer cars than gap acceptance theory (added)
+- **What to change:** Found by DOC-16 on 12 December 2026. On the T-junction example set to no control, with 600 veh/h wanting out of the side road, the side road passed 535, 439, 351 and 224 veh/h against main-road flows of 400, 500, 600 and 800, while the HCM-form capacity with the model's own critical gap and follow-up time (6.5 s and 4.0 s, `params.ts`) gives 654, 575, 505 and 388: 18 to 42% below, more as the main road gets busier. Find why before changing anything: likely suspects are the gap being measured to the conflict point rather than as a time headway at the line, cars needing a gap for both main-road directions at once, the follow-up car waiting for a fresh full gap instead of the follow-up time, or no impatience. Then decide whether to bring it closer to theory or document the difference. Keep the golden test and bench digest unless the change is deliberate, in its own `golden:` commit.
+- **Files:** `src/sim/junctions.ts`, `src/sim/physics.ts`, `src/sim/params.ts`, tests, `docs/user/40-learning-traffic-engineering.md` and `10-limits-and-known-issues.md`
+- **Done when:** the cause is found and written down; either the side-road capacity is within about 10% of the formula across main-road flows of 200 to 800 veh/h, or the difference is explained on pages 10 and 40 with the measured figures.
+- **Size:** M
+- **Suggested model:** opus
+- **Depends on:** none
