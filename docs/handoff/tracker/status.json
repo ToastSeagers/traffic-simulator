@@ -485,7 +485,7 @@
  ],
  "CORE-18": [
   "done",
-  "Merged (task/CORE-18-gap-acceptance-investigation). Investigated, not changed: side roads pass 18 to 42% fewer cars than the HCM formula at main flows of 400 to 800 because a side car also waits about 2.3 s for the main car ahead to clear (shortest gap taken 7.5 s against 6.2 s) and the model's main stream has almost no headways under 1.6 s. Closing it would make 8 to 11% of main cars brake harder than 3 m/s\u00b2, so the rule stays and pages 10 and 40 explain it (decisions.md). Write-up and reproducible script in docs/review and scripts/."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/110. Investigated, not changed: side roads pass 18 to 42% fewer cars than the HCM formula at main flows of 400 to 800 because a side car also waits about 2.3 s for the main car ahead to clear (shortest gap taken 7.5 s against 6.2 s) and the model's main stream has almost no headways under 1.6 s. Closing it would make 8 to 11% of main cars brake harder than 3 m/s\u00b2, so the rule stays and pages 10 and 40 explain it (decisions.md). Write-up and reproducible script in docs/review and scripts/."
  ],
  "BUG-27": [
   "done",
@@ -498,5 +498,9 @@
  "DOC-11": [
   "done",
   "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/109. All 13 screenshot placeholders filled (WebP, 1440 x 900, 1.45 MB in all, mostly the Corridor in the light theme with the OSM credit), each looked at and several redone. npm run docs:capture drives headless Chrome over the DevTools Protocol with no new dependency, one named recipe per shot (scripts/capture-docs.md). Not done: page 34's three new placeholders (written after), clips, arrow overlays (no page needs them). Found: the dashboard cuts off \"Worst approach\"."
+ ],
+ "BUG-28": [
+  "done",
+  "Merged (task/BUG-28-dashboard-and-page-34-shots). Added 12 Dec 2026 from DOC-11. The dashboard's Worst approach row was cut off with an ellipsis, hiding the delay (\"Light 3, from East (41...\"). It now reads \"40.9 s: Light 3, from East\" and wraps on a phone instead of cutting off. Also captured page 34's three screenshots with the capture script and redid the dashboard shot."
  ]
 }
