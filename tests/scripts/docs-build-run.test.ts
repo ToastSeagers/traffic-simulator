@@ -2,7 +2,7 @@ import { mkdtempSync, mkdirSync, readFileSync, existsSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { buildDocs } from '../../scripts/build-docs.mjs';
+import { buildDocs, wrapTables } from '../../scripts/build-docs.mjs';
 
 const FRONT = (title: string, status = 'ready') =>
     `---\ntitle: "${title}"\nstatus: ${status}\napplies_to: "0.5"\n---\n`;
@@ -58,5 +58,26 @@ describe('buildDocs', () => {
         expect(result.errors.join('\n')).toContain('index.md: broken link: nowhere.md');
         expect(result.errors.join('\n')).toContain('faq.md: no front matter block');
         expect(existsSync(out)).toBe(false);
+    });
+});
+
+describe('wrapTables', () => {
+    it('wraps a Markdown table in a sideways-scrolling box', () => {
+        const out = wrapTables('<table><tr><td>1</td></tr></table>');
+        expect(out).toBe(
+            '<div class="table-wrap" role="region" tabindex="0" aria-label="Table, scrolls sideways"><table><tr><td>1</td></tr></table></div>'
+        );
+    });
+
+    it('leaves a raw HTML table with attributes alone, with no stray closing div', () => {
+        const html =
+            '<table class="sheet"><tr><td>a</td></tr></table><table><tr><td>b</td></tr></table>';
+        const out = wrapTables(html);
+        expect(
+            out.startsWith(
+                '<table class="sheet"><tr><td>a</td></tr></table><div class="table-wrap"'
+            )
+        ).toBe(true);
+        expect((out.match(/<div/g) ?? []).length).toBe((out.match(/<\/div>/g) ?? []).length);
     });
 });
