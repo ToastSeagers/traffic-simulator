@@ -1090,7 +1090,7 @@ export class Graph {
                 ? []
                 : readCoordination(data.coordination, nodes, edges, warnings);
 
-        // Calibrated driver behaviour (version 12): clamped with a warning where out of range.
+        // Calibrated driver behaviour (version 13): clamped with a warning where out of range.
         const behaviour = readBehaviour(data.behaviour, warnings);
 
         // Every check has passed: swap everything in at once.
@@ -1163,7 +1163,7 @@ function readLaneArrows(raw: Record<string, unknown>, edge: Edge, warnings: stri
 }
 
 /**
- * Reads a road's taxi and bus stops (ADV-05, version 13). Absent: none. A stop that cannot be read
+ * Reads a road's taxi and bus stops (ADV-05, version 14). Absent: none. A stop that cannot be read
  * is dropped, with one warning for the road.
  */
 function readStops(raw: Record<string, unknown>, edge: Edge, warnings: string[]): void {

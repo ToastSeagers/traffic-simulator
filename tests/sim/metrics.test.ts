@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { Graph, Simulation } from '../../src/sim';
 import type { SimMetrics } from '../../src/sim';
 import { Vehicle } from '../../src/sim/vehicle';
+import { MetricsCollector } from '../../src/sim/metrics';
 import { junctionGraph, makeGraph, must } from './helpers';
 
 const kenilworthText = readFileSync(
@@ -276,5 +277,48 @@ describe('the other metrics (CORE-11)', () => {
         const east = must(m.exits.find((e) => e.nodeId === 'node_2'));
         expect(east.completed).toBe(m.window.completed);
         expect(must(east.perHour)).toBeGreaterThan(0);
+    });
+});
+
+describe('stops per car and the warm-up (BUG-17)', () => {
+    /** Steps a car at 10 m/s, then standing, once: one stop that starts at `t`. */
+    function stopAt(
+        collector: MetricsCollector,
+        car: Vehicle,
+        t: number,
+        length: (edge: Vehicle['edge']) => number
+    ): void {
+        car.speed = 10;
+        collector.afterStep(t - 1, 1, (t - 1) * 1000, [car], length, 0);
+        car.speed = 0;
+        collector.afterStep(t, 1, t * 1000, [car], length, 0);
+    }
+
+    it('counts only the stops that start after the warm-up', () => {
+        const { graph, edges } = makeGraph({
+            nodes: [
+                [0, 0],
+                [0.005, 0],
+            ],
+            edges: [[0, 1, 50]],
+        });
+        expect(graph.edges.size).toBe(1);
+        const edge = must(edges[0]);
+        const length = () => 100;
+        const collector = new MetricsCollector({ warmupSeconds: 100, durationSeconds: 400 });
+        const car = new Vehicle(edge, 0);
+        collector.onGenerated(0);
+        collector.onEntered(car, 0);
+        stopAt(collector, car, 50, length); // before the warm-up ends: not counted
+        stopAt(collector, car, 150, length); // after: counted
+        collector.onCompleted(car, 'node_1', 200);
+        // The figure is per car that finished after the warm-up, here one car with one stop.
+        expect(car.stops).toBe(2);
+        expect(
+            must(
+                collector.getMetrics({ t: 200, graph, inNetwork: 0, entryQueues: new Map() }).window
+                    .stopsPerVehicle
+            )
+        ).toBe(1);
     });
 });

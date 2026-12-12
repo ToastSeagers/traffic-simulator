@@ -1,4 +1,5 @@
 import type { CorridorTrace } from '../../sim';
+import { MISSING_COLOUR } from './palette';
 
 /**
  * Draws a time-space diagram (ADV-06) on a canvas: distance along the road runs down the side,
@@ -7,7 +8,7 @@ import type { CorridorTrace } from '../../sim';
  * travels, and goes flat while it waits. A green wave shows as vehicle lines running through the
  * green bars without going flat. Dashed lines show where a car leaving the first light as its
  * green begins would be at the speed limit. Colours come from the page's CSS variables, so the
- * diagram follows the theme.
+ * diagram follows the theme. The light colours are the ones the map uses.
  */
 
 export interface TimeSpaceOptions {
@@ -15,8 +16,8 @@ export interface TimeSpaceOptions {
     waveSpeed: number | null;
 }
 
-const css = (name: string, fallback: string): string =>
-    getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
+const css = (name: string): string =>
+    getComputedStyle(document.documentElement).getPropertyValue(name).trim() || MISSING_COLOUR;
 
 /** Round numbers for the time axis: 10, 20, 30, 60 ... enough for about eight labels. */
 export function tickStep(span: number): number {
@@ -40,13 +41,13 @@ export function drawTimeSpace(
     ctx.clearRect(0, 0, width, height);
 
     const colours = {
-        text: css('--text-colour', '#e0e0e0'),
-        quiet: css('--chart-text', '#b8b8b8'),
-        grid: css('--chart-grid', '#3a3a3a'),
-        green: css('--accent-colour', '#4caf50'),
-        amber: css('--warn-colour', '#ffb74d'),
-        red: css('--danger-fill', '#c62828'),
-        car: css('--chart-1', '#338ced'),
+        text: css('--text-colour'),
+        quiet: css('--chart-text'),
+        grid: css('--chart-grid'),
+        green: css('--map-light-green'),
+        amber: css('--map-light-amber'),
+        red: css('--map-light-red'),
+        car: css('--chart-1'),
     };
     const left = 120;
     const right = 16;
@@ -58,7 +59,7 @@ export function drawTimeSpace(
     const x = (t: number): number => left + ((t - trace.from) / span) * w;
     const y = (metres: number): number => top + (metres / trace.length) * h;
 
-    ctx.font = '12px Inter, "Segoe UI", sans-serif';
+    ctx.font = '12px system-ui, "Segoe UI", sans-serif';
     ctx.textBaseline = 'middle';
 
     // Time axis and grid.

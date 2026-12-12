@@ -8,8 +8,8 @@
 .coordination-body label {
     display: block;
     margin-bottom: 2px;
-    font-size: 0.8rem;
-    color: #ccc;
+    font-size: var(--fs-2);
+    color: var(--text-2);
 }
 
 .coordination-body select,
@@ -36,16 +36,16 @@
 
 .coordination-note {
     margin: 0;
-    font-size: 0.8rem;
+    font-size: var(--fs-2);
     line-height: 1.45;
-    color: #ccc;
+    color: var(--text-2);
 }
 
 .coordination-result {
     margin: 0;
     padding: 6px 8px;
-    border-left: 3px solid var(--accent-colour);
-    font-size: 0.85rem;
+    border-left: 3px solid var(--stripe);
+    font-size: var(--fs-2);
     line-height: 1.45;
 }
 
@@ -53,21 +53,21 @@
     margin: 0;
     padding: 6px 8px 6px 24px;
     border-left: 3px solid var(--warn-colour);
-    font-size: 0.8rem;
+    font-size: var(--fs-2);
     line-height: 1.45;
 }
 
 .coordination-members {
     width: 100%;
     border-collapse: collapse;
-    font-size: 0.8rem;
+    font-size: var(--fs-2);
 }
 
 .coordination-members th {
     padding: 2px 4px 4px 0;
     text-align: left;
     font-weight: 600;
-    color: #ccc;
+    color: var(--text-2);
 }
 
 .coordination-members td {
@@ -87,7 +87,7 @@
 
 .timespace-summary {
     margin: 0 0 10px;
-    font-size: 0.9rem;
+    font-size: var(--fs-3);
     line-height: 1.5;
 }
 
@@ -96,7 +96,7 @@
     width: 100%;
     height: 480px;
     border: 1px solid var(--border-colour);
-    border-radius: 4px;
+    border-radius: var(--radius-1);
     background: var(--panel-bg);
 }
 
@@ -107,7 +107,7 @@
     margin: 10px 0 0;
     padding: 0;
     list-style: none;
-    font-size: 0.8rem;
+    font-size: var(--fs-2);
 }
 
 .timespace-key li {
@@ -124,15 +124,15 @@
 }
 
 .key-swatch.is-green {
-    background: var(--accent-colour);
+    background: var(--map-light-green);
 }
 
 .key-swatch.is-amber {
-    background: var(--warn-colour);
+    background: var(--map-light-amber);
 }
 
 .key-swatch.is-red {
-    background: var(--danger-fill);
+    background: var(--map-light-red);
 }
 
 .key-swatch.is-car {
@@ -142,7 +142,7 @@
 
 .key-swatch.is-wave {
     height: 0;
-    border-top: 2px dashed var(--accent-colour);
+    border-top: 2px dashed var(--map-light-green);
     border-radius: 0;
 }
 

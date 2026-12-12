@@ -422,7 +422,7 @@ export function convertOverpass(
     if (summary.roundabouts > 0) {
         warn(
             'roundabouts',
-            'Roundabouts were imported as one-way rings. Vehicles do not yet give way to traffic on the roundabout (CORE-06).'
+            'Roundabouts were imported as one-way rings. A road joining a ring gives way as at any junction without a light (the faster, then the straighter road goes first), which usually favours the ring, but the simulator has no roundabout rule of its own, so check each entry.'
         );
     }
 

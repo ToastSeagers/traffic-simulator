@@ -20,6 +20,8 @@ import { byId } from './dom';
 import { LiveCharts } from './ui/liveCharts';
 import { startSession } from './startup';
 import { initAnalytics } from './analytics';
+import { showVersion } from './footer';
+import { initTheme } from './ui/theme';
 
 class Engine {
     graph: Graph;
@@ -39,6 +41,8 @@ class Engine {
     private readonly liveCharts: LiveCharts;
 
     constructor() {
+        // Before the renderer, so its first palette is the theme the page is showing.
+        initTheme(byId<HTMLButtonElement>('btn-theme'));
         this.graph = new Graph();
         this.mapManager = new MapManager('leaflet-map');
 
@@ -207,3 +211,4 @@ new Engine();
 
 // Counts visits with Cloudflare Web Analytics, only in a production build that has a token.
 initAnalytics();
+showVersion();

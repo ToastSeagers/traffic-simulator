@@ -31,7 +31,7 @@ export const DEFAULT_PARAMS = {
         commitDistance: 1,
         /**
          * m. How far into an exit road a vehicle's rear must be before it no longer occupies the
-         * junction. The stop line is the node centre for now (no setback until CORE-15), so this
+         * junction. The stop line is the node centre (there is no setback), so this
          * covers the half-width of the junction. Unsourced.
          */
         clearDistance: 6,
@@ -181,9 +181,9 @@ export const DEFAULT_PARAMS = {
         throughAngleDegrees: 30,
     },
     /**
-     * Multi-lane roads (ADV-01, design lanes.md section 5.3). There are no lane changes yet, so
-     * where lanes drop at the end of a road their vehicles zip into the one lane in order of
-     * position.
+     * Multi-lane roads (ADV-01, design lanes.md section 5.3). Where lanes drop at the end of a road,
+     * vehicles that have not changed lane by then zip into the one lane in order of position
+     * (lane changing itself is ADV-02, below).
      */
     lanes: {
         /**

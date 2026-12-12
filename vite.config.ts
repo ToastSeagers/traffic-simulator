@@ -72,6 +72,8 @@ export default defineConfig({
     define: {
         __APP_VERSION__: JSON.stringify(pkg.version),
         __APP_COMMIT__: JSON.stringify(commitHash()),
+        // The day of the build (UTC), shown in the footer.
+        __APP_BUILT__: JSON.stringify(new Date().toISOString().slice(0, 10)),
     },
     server: {
         // Agents edit copies of the app in git worktrees under .claude/. Without this, the dev server

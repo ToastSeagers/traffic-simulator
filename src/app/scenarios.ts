@@ -200,9 +200,14 @@ export class ScenarioController {
         const open = this.active;
         this.base = open ? base : null;
         this.show(open ? applyScenarioJSON(base, open) : base);
+        // show() keeps the run number and view as they were, which suits switching scenarios. A
+        // loaded file brings its own (BUG-18), unless the caller asks to keep them (undo, redo).
         if (options.keepRunAndView) {
             this.graph.run.seed = seed;
             this.graph.view = view;
+        } else {
+            this.graph.run.seed = probe.run.seed;
+            this.graph.view = probe.view;
         }
         this.emit();
         return [...warnings, ...parsed.warnings];

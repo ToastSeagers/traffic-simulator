@@ -14,14 +14,32 @@
     "10-limits-and-known-issues.md",
     "11-what-the-numbers-mean.md"
   ],
+  "external: City of Cape Town, battery powered traffic signals and load-shedding, 8 December 2022 (https://www.capetown.gov.za/Media-and-news/Battery%20powered%20traffic%20signals%20impacted%20by%20Stage%204%20load-shedding%20and%20above, checked 2026-12-12)": [
+    "24-timing-the-lights.md"
+  ],
+  "external: FHWA Travel Time Data Collection Handbook, chapter 3, floating car (https://www.fhwa.dot.gov/ohim/handbook/chap3.pdf, checked 2026-12-12)": [
+    "25-queues-and-travel-times.md"
+  ],
+  "external: Google Maps geo guidelines (https://about.google/brand-resource-center/products-and-services/geo-guidelines/, checked 2026-12-12)": [
+    "26-sanity-checks.md"
+  ],
+  "external: Google Maps typical traffic (https://maps.googleblog.com/2012/04/get-typical-traffic-for-roads-not-just.html and https://support.google.com/maps/answer/3092439, checked 2026-12-12)": [
+    "26-sanity-checks.md"
+  ],
+  "external: peak-hour factor (University of Idaho lab manual, https://www.webpages.uidaho.edu/niatt_labmanual/Chapters/capacityandlos/theoryandconcepts/PeakHourFactor.htm, checked 2026-12-12)": [
+    "23-counting-vehicles.md"
+  ],
   "feature: comparing scenarios (95% range and verdict)": [
     "09-how-it-works.md",
     "11-what-the-numbers-mean.md"
   ],
+  "feature: example maps": ["01-quick-start.md"],
   "feature: limits of the model": ["10-limits-and-known-issues.md"],
+  "feature: place search": ["01-quick-start.md"],
   "feature: time step and run number (seed)": ["09-how-it-works.md", "11-what-the-numbers-mean.md"],
   "feature: warm-up": ["09-how-it-works.md", "11-what-the-numbers-mean.md"],
   "index.html": [
+    "02-tour-of-the-screen.md",
     "06-reference-controls.md",
     "07-reference-numbers.md",
     "09-how-it-works.md",
@@ -31,16 +49,39 @@
   "metric: queue": ["07-reference-numbers.md"],
   "metric: stops per car": ["07-reference-numbers.md"],
   "metric: throughput": ["07-reference-numbers.md"],
+  "public/examples/index.json": ["01-quick-start.md", "04-junctions-and-lights.md"],
+  "public/help.md": [
+    "23-counting-vehicles.md",
+    "24-timing-the-lights.md",
+    "25-queues-and-travel-times.md"
+  ],
+  "src/app/autosave.ts": ["01-quick-start.md", "index.md"],
   "src/app/compareRun.ts": ["09-how-it-works.md", "11-what-the-numbers-mean.md"],
   "src/app/export/runExport.ts": ["07-reference-numbers.md"],
   "src/app/headless.ts": ["09-how-it-works.md"],
-  "src/app/loop.ts": ["09-how-it-works.md", "10-limits-and-known-issues.md"],
+  "src/app/loop.ts": [
+    "05-running-a-simulation.md",
+    "09-how-it-works.md",
+    "10-limits-and-known-issues.md"
+  ],
+  "src/app/main.ts": ["05-running-a-simulation.md"],
+  "src/app/renderer.ts": ["02-tour-of-the-screen.md"],
+  "src/app/startup.ts": ["01-quick-start.md"],
+  "src/app/ui/bans.ts": ["04-junctions-and-lights.md"],
   "src/app/ui/compareText.ts": ["09-how-it-works.md", "11-what-the-numbers-mean.md"],
-  "src/app/ui/demand.ts": ["09-how-it-works.md"],
-  "src/app/ui/fastRun.ts": ["06-reference-controls.md"],
-  "src/app/ui/inspector.ts": ["06-reference-controls.md"],
-  "src/app/ui/phases.ts": ["06-reference-controls.md"],
+  "src/app/ui/demand.ts": ["01-quick-start.md", "03-building-a-network.md", "09-how-it-works.md"],
+  "src/app/ui/fastRun.ts": ["05-running-a-simulation.md", "06-reference-controls.md"],
+  "src/app/ui/inspector.ts": ["03-building-a-network.md", "06-reference-controls.md"],
+  "src/app/ui/mapInput.ts": ["03-building-a-network.md"],
+  "src/app/ui/metricsText.ts": ["05-running-a-simulation.md"],
+  "src/app/ui/phases.ts": [
+    "01-quick-start.md",
+    "04-junctions-and-lights.md",
+    "06-reference-controls.md"
+  ],
+  "src/app/ui/searchBox.ts": ["01-quick-start.md", "02-tour-of-the-screen.md"],
   "src/app/ui/shortcuts.ts": ["06-reference-controls.md"],
+  "src/app/ui/welcome.ts": ["01-quick-start.md", "02-tour-of-the-screen.md"],
   "src/osm/convert.ts": ["10-limits-and-known-issues.md"],
   "src/sim/behaviour.ts": [
     "07-reference-numbers.md",
@@ -66,10 +107,16 @@
     "10-limits-and-known-issues.md"
   ],
   "src/sim/idm.ts": ["09-how-it-works.md"],
-  "src/sim/junctions.ts": ["09-how-it-works.md", "10-limits-and-known-issues.md"],
+  "src/sim/junctions.ts": [
+    "04-junctions-and-lights.md",
+    "09-how-it-works.md",
+    "10-limits-and-known-issues.md"
+  ],
   "src/sim/laneConnections.ts": ["09-how-it-works.md"],
   "src/sim/lanes.ts": ["09-how-it-works.md", "10-limits-and-known-issues.md"],
   "src/sim/metrics.ts": [
+    "01-quick-start.md",
+    "05-running-a-simulation.md",
     "07-reference-numbers.md",
     "09-how-it-works.md",
     "10-limits-and-known-issues.md",
@@ -77,13 +124,23 @@
     "25-queues-and-travel-times.md"
   ],
   "src/sim/mobil.ts": ["09-how-it-works.md"],
+  "src/sim/observations.ts": ["23-counting-vehicles.md", "25-queues-and-travel-times.md"],
   "src/sim/optimise.ts": [
     "07-reference-numbers.md",
     "09-how-it-works.md",
     "11-what-the-numbers-mean.md"
   ],
-  "src/sim/params.ts": ["09-how-it-works.md", "10-limits-and-known-issues.md"],
-  "src/sim/phaseGroups.ts": ["09-how-it-works.md", "10-limits-and-known-issues.md"],
+  "src/sim/params.ts": [
+    "04-junctions-and-lights.md",
+    "05-running-a-simulation.md",
+    "09-how-it-works.md",
+    "10-limits-and-known-issues.md"
+  ],
+  "src/sim/phaseGroups.ts": [
+    "04-junctions-and-lights.md",
+    "09-how-it-works.md",
+    "10-limits-and-known-issues.md"
+  ],
   "src/sim/physics.ts": [
     "09-how-it-works.md",
     "10-limits-and-known-issues.md",
@@ -92,9 +149,11 @@
   "src/sim/provenance.ts": ["11-what-the-numbers-mean.md"],
   "src/sim/rng.ts": ["09-how-it-works.md", "11-what-the-numbers-mean.md"],
   "src/sim/routing.ts": ["09-how-it-works.md"],
-  "src/sim/runner.ts": ["09-how-it-works.md"],
+  "src/sim/runner.ts": ["05-running-a-simulation.md", "09-how-it-works.md"],
   "src/sim/scenario.ts": ["08-reference-file-format.md", "10-limits-and-known-issues.md"],
   "src/sim/signalPlan.ts": [
+    "01-quick-start.md",
+    "04-junctions-and-lights.md",
     "08-reference-file-format.md",
     "09-how-it-works.md",
     "10-limits-and-known-issues.md",
@@ -114,6 +173,8 @@
   ],
   "src/sim/turns.ts": ["09-how-it-works.md"],
   "src/sim/validate.ts": [
+    "03-building-a-network.md",
+    "04-junctions-and-lights.md",
     "06-reference-controls.md",
     "08-reference-file-format.md",
     "24-timing-the-lights.md"
@@ -125,26 +186,5 @@
     "23-counting-vehicles.md"
   ],
   "tests/fixtures/two-junctions.json": ["11-what-the-numbers-mean.md"],
-  "tests/sim/physics.test.ts": ["10-limits-and-known-issues.md"],
-  "public/help.md": [
-    "23-counting-vehicles.md",
-    "24-timing-the-lights.md",
-    "25-queues-and-travel-times.md"
-  ],
-  "src/sim/observations.ts": ["23-counting-vehicles.md", "25-queues-and-travel-times.md"],
-  "external: peak-hour factor (University of Idaho lab manual, https://www.webpages.uidaho.edu/niatt_labmanual/Chapters/capacityandlos/theoryandconcepts/PeakHourFactor.htm, checked 2026-12-12)": [
-    "23-counting-vehicles.md"
-  ],
-  "external: City of Cape Town, battery powered traffic signals and load-shedding, 8 December 2022 (https://www.capetown.gov.za/Media-and-news/Battery%20powered%20traffic%20signals%20impacted%20by%20Stage%204%20load-shedding%20and%20above, checked 2026-12-12)": [
-    "24-timing-the-lights.md"
-  ],
-  "external: FHWA Travel Time Data Collection Handbook, chapter 3, floating car (https://www.fhwa.dot.gov/ohim/handbook/chap3.pdf, checked 2026-12-12)": [
-    "25-queues-and-travel-times.md"
-  ],
-  "external: Google Maps geo guidelines (https://about.google/brand-resource-center/products-and-services/geo-guidelines/, checked 2026-12-12)": [
-    "26-sanity-checks.md"
-  ],
-  "external: Google Maps typical traffic (https://maps.googleblog.com/2012/04/get-typical-traffic-for-roads-not-just.html and https://support.google.com/maps/answer/3092439, checked 2026-12-12)": [
-    "26-sanity-checks.md"
-  ]
+  "tests/sim/physics.test.ts": ["10-limits-and-known-issues.md"]
 }

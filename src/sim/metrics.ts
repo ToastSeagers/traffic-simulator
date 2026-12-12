@@ -30,8 +30,8 @@ import type { VehicleType, VehicleTypeId } from './vehicleTypes';
  *     delay = max(0, (tCross - tEnterRoad) - roadLength / min(v0, speedLimit))
  * where tEnterRoad is when its front entered the road (its entry time on a first road), tCross
  * when its front crossed the stop line, and v0 its desired speed. It counts only vehicles that
- * cross after the warm-up. Waiting to enter the map is not delay (it is shown separately). Slowing for
- * a turn is not removed from the free-flow time yet (CORE-14), so a turning approach shows a few
+ * cross after the warm-up. Waiting to enter the map is not delay (it is shown separately). Cars slow for
+ * turns (CORE-14), but that is not taken out of the free-flow time, so a turning approach shows a few
  * seconds even when empty. Mean delay is the mean over all vehicles served.
  *
  * Queue (per approach). Every 1 s of sim time, the number of vehicles on the road that are slower
@@ -40,8 +40,14 @@ import type { VehicleType, VehicleTypeId } from './vehicleTypes';
  * project's own, not a standard.
  *
  * Stops per vehicle. A stop is counted when a vehicle's speed falls below 0.3 m/s after it was
- * at least 1.4 m/s since its last stop (entering at speed 0 is not a stop). The mean over
- * vehicles that complete their trip after the warm-up.
+ * at least 1.4 m/s since its last stop (entering at speed 0 is not a stop). Only stops that
+ * start after the warm-up count (BUG-17), like every other figure here: a car that stopped in the
+ * warm-up and then finished in the window brings only its later stops. The mean is over the
+ * vehicles that complete their trip after the warm-up (the same cars as travel time), so the
+ * figure is stops after the warm-up per finished car. A car that was already on the road when
+ * the warm-up ended has had less of its trip to stop in, so a short warm-up or a long trip pulls
+ * the mean down a little; dividing by completed cars is still the fair choice, because a stop
+ * can only be credited to a car once it has finished and so is part of the measured figures.
  *
  * Travel time. For vehicles that complete in the window: completedAt - generatedAt (includes
  * waiting to enter) and completedAt - enteredAt (on the roads only). Means.
@@ -462,7 +468,7 @@ export class MetricsCollector {
         sums.completed++;
         sums.travelSum += t - v.generatedAt;
         this.travelNetSum += t - v.enteredAt;
-        this.stopsSum += v.stops;
+        this.stopsSum += v.stopsMeasured;
         this.laneChangesSum += v.laneChanges;
         this.exitCounts.set(destinationId, (this.exitCounts.get(destinationId) ?? 0) + 1);
     }
@@ -489,6 +495,7 @@ export class MetricsCollector {
             if (v.speed >= restartSpeed) v.hasMoved = true;
             else if (v.speed < stopSpeed && v.hasMoved) {
                 v.stops++;
+                if (measuring) v.stopsMeasured++;
                 v.hasMoved = false;
             }
             if (measuring) {
