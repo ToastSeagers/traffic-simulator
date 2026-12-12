@@ -461,6 +461,10 @@
  ],
  "BUG-22": [
   "done",
-  "Merged (task/BUG-22-import-junction-count). Added 12 Dec 2026 from DOC-21: the import summary left out dead ends while the \"If you add them\" line counted them (21 against 25 junctions). Both now count every non-boundary point and say \"(counting bends and dead ends)\"; on an empty map they match. Page 14 explains it."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/101. Added 12 Dec 2026 from DOC-21: the import summary left out dead ends while the \"If you add them\" line counted them (21 against 25 junctions). Both now count every non-boundary point and say \"(counting bends and dead ends)\"; on an empty map they match. Page 14 explains it."
+ ],
+ "BUG-24": [
+  "done",
+  "Merged (task/BUG-23-24-discharge-and-offsets). Merged with BUG-23 (task/BUG-23-24-discharge-and-offsets), both found by DOC-16. Suggest offsets now allows for start-up loss (2 s) and acceleration, so Corridor offsets went 0/21.6/43.2 to 0/28.2/56.4 and stops per through car 1.49 to 1.03 (best found 1.01); Compare: delay better by 17.3 s against 12.4 s. The discharge tool counted no green under 6 crossings, giving NaN on 15 s greens; it now measures from 15 s and says when a green is too short. Pages 15, 28 and 40 updated. Golden and bench unchanged."
  ]
 }

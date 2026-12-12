@@ -784,10 +784,14 @@ export class CalibrationPanel {
         const d = measureDischarge(this.tryOpenMap()?.behaviour ?? null);
         const block = el('div', 'calibration-result');
         const figure = el('p', 'calibration-figure');
-        figure.append(
-            el('strong', undefined, Math.round(d.saturationFlow).toLocaleString('en-ZA')),
-            el('span', undefined, ' veh/h per lane')
-        );
+        if (d.measured) {
+            figure.append(
+                el('strong', undefined, Math.round(d.saturationFlow).toLocaleString('en-ZA')),
+                el('span', undefined, ' veh/h per lane')
+            );
+        } else {
+            figure.append(el('strong', undefined, 'Green too short to measure'));
+        }
         block.append(
             figure,
             el('p', undefined, dischargeText(d)),
