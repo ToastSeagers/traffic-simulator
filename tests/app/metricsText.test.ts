@@ -4,6 +4,7 @@ import {
     dashboardRows,
     formatClock,
     formatJourney,
+    formatWorst,
     gridlockLine,
     resultRows,
     statusLine,
@@ -49,6 +50,18 @@ describe('metrics in words', () => {
         const rows = dashboardRows(metricsAfter(600));
         expect(rows.delay).toMatch(/^\d+\.\d s$/);
         expect(rows.throughput).toMatch(/veh\/h$/);
+    });
+
+    it('puts the worst approach delay first so a narrow panel cannot hide it', () => {
+        const m = metricsAfter(600);
+        const bottleneck = {
+            edgeId: 'e',
+            nodeId: 'n',
+            label: 'Light 3, from East',
+            meanDelay: 41.23,
+        };
+        expect(formatWorst({ ...m, bottleneck })).toBe('41.2 s: Light 3, from East');
+        expect(formatWorst({ ...m, bottleneck: null })).toBe('None yet');
     });
 
     it('warns of gridlock only when it is set', () => {

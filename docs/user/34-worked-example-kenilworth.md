@@ -118,8 +118,7 @@ Then name the four points the way the sheets do, by typing in the **Name** box: 
 
 The finished file is [kenilworth-junction.json](examples/kenilworth-junction.json). To check that it loads, use **Import Map** and pick it. The app says "Map loaded." The file also loads in the test suite with no warnings. See [saving, sharing and exporting](17-saving-sharing-and-exporting.md).
 
-<!-- TODO screenshot -->
-![The Kenilworth map with the light and three spawn and exit points, named as on the count sheets](img/34-kenilworth-map.png)
+![The Kenilworth map with the light and three spawn and exit points, named as on the count sheets](img/34-kenilworth-map.webp)
 
 ## 6. Entering trips and timings
 
@@ -195,8 +194,7 @@ Record the change in the calibration log:
 
 *The log rows hold real app output from invented observations.*
 
-<!-- TODO screenshot -->
-![The Calibration window after Compare now, with the Murray Road queue marked as missing its target](img/34-calibration-compare.png)
+![The Calibration window after Compare now, with the Murray Road queue marked as missing its target](img/34-calibration-compare.webp)
 
 ## 8. The proposal: one change
 
@@ -217,8 +215,7 @@ Under **Compare scenarios** the scenario was ticked. I used 10 runs, a 5 minute 
 
 The main figure, picked before the run, was mean delay for cars from Murray Road. I did not change it afterwards.
 
-<!-- TODO screenshot -->
-![The Compare results for the Kenilworth example: whole-map figures and the approach figures](img/34-compare-results.png)
+![The Compare results for the Kenilworth example: whole-map figures and the approach figures](img/34-compare-results.webp)
 
 ## 10. The result, with ranges
 

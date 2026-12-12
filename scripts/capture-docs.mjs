@@ -23,6 +23,7 @@ import {
     statSync,
     writeFileSync,
     readdirSync,
+    readFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -455,6 +456,21 @@ async function newScenario(page, name) {
     await page.wait(500);
 }
 
+/** Opens the app in the light theme and imports page 34's own map file (the way Import Map does). */
+async function openKenilworth(page) {
+    const file = join(ROOT, 'docs', 'user', 'examples', 'kenilworth-junction.json');
+    page.example = JSON.parse(readFileSync(file, 'utf8')); // so nodeScreen can find the nodes
+    await page.open({ theme: 'light' });
+    await page.setFile('#file-import', file);
+    await page.waitFor(
+        `document.getElementById('status').innerText.includes('Map loaded')`,
+        15000,
+        'the map to load'
+    );
+    await page.wait(1500);
+    await page.waitForTiles();
+}
+
 shot('02-screen-overview', async (page) => {
     await openExample(page, 'corridor.json');
     await page.click('#btn-edit-mode');
@@ -736,6 +752,70 @@ shot('40-green-wave-diagram', async (page) => {
         mobile: false,
     });
 });
+shot('34-kenilworth-map', async (page) => {
+    await openKenilworth(page);
+    await page.click('#btn-edit-mode');
+    // One notch out, so the north and south ends of Main Road are on screen too.
+    await page.zoomAt(900, 450, -1);
+    await page.click('#btn-tool-select');
+    await page.clickAt(...Object.values(await page.nodeScreen('Main Road at Murray Road')));
+    await page.quiet();
+    await page.shot('34-kenilworth-map');
+});
+
+shot('34-calibration-compare', async (page) => {
+    await openKenilworth(page);
+    await page.setFile(
+        '#calibration-file',
+        join(ROOT, 'docs', 'user', 'examples', 'kenilworth-observations.csv')
+    );
+    await page.waitFor(
+        `document.getElementById('calibration-panel-status').innerText.toLowerCase().includes('observ')
+         && !document.getElementById('calibration-panel-status').innerText.includes('No observations')`,
+        15000,
+        'the observations to load'
+    );
+    await page.click('#btn-calibration-open');
+    await page.waitFor(`document.getElementById('calibration-modal').open`);
+    await page.click('#btn-calibration-compare');
+    await page.waitFor(
+        `document.querySelectorAll('#calibration-table tbody tr').length > 1
+         && document.getElementById('calibration-busy').hidden`,
+        240000,
+        'Compare now to finish'
+    );
+    // Scroll the window down to the table, so the queue row that misses its target is on show.
+    await page.eval(`const row = [...document.querySelectorAll('#calibration-table tbody tr')]
+        .find((r) => r.textContent.includes('queue') || r.textContent.includes('Queue'));
+        (row ?? document.getElementById('calibration-table')).scrollIntoView({ block: 'center' });`);
+    await page.wait(500);
+    await page.shot('34-calibration-compare');
+});
+
+shot('34-compare-results', async (page) => {
+    await openKenilworth(page);
+    await page.click('#btn-sim-mode');
+    await page.scrollPanelTo('#compare-run', 150);
+    // The scenario in the file is ticked already. Use the app's starting values (10 runs, 300 s, 1800 s).
+    await page.click('#btn-compare-run');
+    await page.waitFor(
+        `document.getElementById('compare-modal').open`,
+        600000,
+        'the comparison to finish'
+    );
+    await page.wait(800);
+    // Open the approach figures and scroll so the whole-map table and the approach rows both show.
+    await page.eval(
+        `const d = document.querySelector('#compare-results details'); if (d) d.open = true;`
+    );
+    await page.wait(300);
+    await page.eval(`const r = document.getElementById('compare-results');
+        let el = r; while (el && el.scrollHeight <= el.clientHeight) el = el.parentElement;
+        if (el) el.scrollTop = 150;`);
+    await page.wait(300);
+    await page.shot('34-compare-results');
+});
+
 // RECIPES-END
 
 // ---------------------------------------------------------------------------------------------
