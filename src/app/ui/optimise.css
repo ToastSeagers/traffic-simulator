@@ -4,8 +4,8 @@
     margin-top: 10px;
     padding: 10px;
     border: 1px solid var(--border-colour);
-    border-left: 3px solid var(--accent-colour);
-    border-radius: 4px;
+    border-left: 3px solid var(--stripe);
+    border-radius: var(--radius-1);
 }
 
 .optimise-fields select {
@@ -14,8 +14,8 @@
 
 .optimise-source {
     margin: 4px 0 0;
-    font-size: 0.8rem;
-    color: #bbb;
+    font-size: var(--fs-2);
+    color: var(--text-3);
 }
 
 .optimise-run .fast-run-actions button {
@@ -30,7 +30,7 @@
     margin: 0;
     padding: 6px 8px;
     border-left: 3px solid var(--border-colour);
-    font-size: 0.85rem;
+    font-size: var(--fs-2);
     line-height: 1.45;
 }
 
@@ -40,14 +40,14 @@
 
 .optimise-caveat {
     margin: 8px 0 0;
-    font-size: 0.75rem;
+    font-size: var(--fs-1);
     line-height: 1.4;
-    color: #aaa;
+    color: var(--text-3);
 }
 
 .optimise-headline {
     margin: 0 0 6px;
-    font-size: 0.95rem;
+    font-size: var(--fs-3);
     line-height: 1.5;
 }
 
@@ -71,11 +71,11 @@
     align-items: center;
     gap: 8px;
     margin: 6px 0;
-    font-size: 0.85rem;
+    font-size: var(--fs-2);
 }
 
 .optimise-strip-name {
-    color: #ccc;
+    color: var(--text-2);
 }
 
 .optimise-strip-cycle {
@@ -95,19 +95,20 @@
 .optimise-part {
     flex: 1 1 0;
     min-width: 2px;
-    font-size: 0.75rem;
+    font-size: var(--fs-1);
     line-height: 20px;
     text-align: center;
     font-variant-numeric: tabular-nums;
 }
 
 .optimise-part.is-green {
-    background: var(--accent-fill);
-    color: #fff;
+    background: var(--go-fill);
+    color: var(--go-on);
 }
 
 .optimise-part.is-amber {
     background: var(--warn-colour);
+    color: var(--warn-on);
 }
 
 .optimise-part.is-allRed {
@@ -125,9 +126,9 @@
 
 .optimise-note {
     margin: 0 0 8px;
-    font-size: 0.8rem;
+    font-size: var(--fs-2);
     line-height: 1.45;
-    color: #aaa;
+    color: var(--text-3);
 }
 
 @media (max-width: 600px) {
