@@ -251,11 +251,6 @@
       "vehPerHour": 160
     }
   ],
-  "view": {
-    "lat": -34.0012,
-    "lng": 18.4732,
-    "zoom": 17
-  },
   "meta": {
     "title": "Loop (not yet a roundabout)",
     "description": "Four one-way roads in a ring with a spawn and exit point on each arm. Cars joining the ring give way to cars already on it, but it has no roundabout rules of its own, so treat it as a loop and not a real roundabout."

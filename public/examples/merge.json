@@ -87,11 +87,6 @@
       "vehPerHour": 720
     }
   ],
-  "view": {
-    "lat": -34.0012,
-    "lng": 18.4732,
-    "zoom": 17
-  },
   "meta": {
     "title": "Merge",
     "description": "Two one-way roads joining into one. The north road is the main road: cars from the south road wait for a gap in its traffic before they join."

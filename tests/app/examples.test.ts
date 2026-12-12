@@ -21,11 +21,13 @@ describe('example maps', () => {
 
     for (const file of mapFiles) {
         describe(file, () => {
-            it('passes Graph.fromJSON with zero warnings and has a view', () => {
+            it('passes Graph.fromJSON with zero warnings and saves no view (BUG-19)', () => {
                 const graph = new Graph();
                 const { warnings } = graph.fromJSON(read(file));
                 expect(warnings).toEqual([]);
-                expect(graph.view).not.toBeNull();
+                // No saved view: the app fits the network to the screen instead (MapManager.showView).
+                expect(graph.view).toBeNull();
+                expect(graph.getBounds()).not.toBeNull();
                 expect(graph.nodes.size).toBeGreaterThan(2);
                 expect(JSON.parse(read(file)).meta.title).toEqual(expect.any(String));
             });

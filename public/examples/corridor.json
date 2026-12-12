@@ -314,11 +314,6 @@
       "vehPerHour": 100
     }
   ],
-  "view": {
-    "lat": -34.0012,
-    "lng": 18.4732,
-    "zoom": 17
-  },
   "meta": {
     "title": "Corridor with three lights",
     "description": "A main road with three traffic lights 300 m apart, each crossed by a side road. About 600 vehicles an hour drive the whole main road each way and about 100 an hour use each side road. The lights run a 60 s cycle."

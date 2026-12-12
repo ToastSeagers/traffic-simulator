@@ -121,11 +121,6 @@
       "vehPerHour": 300
     }
   ],
-  "view": {
-    "lat": -34.0012,
-    "lng": 18.4732,
-    "zoom": 17
-  },
   "meta": {
     "title": "T-junction with a light",
     "description": "A main road with a side road joining it from one side, and a light at the join."

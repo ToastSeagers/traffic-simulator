@@ -10,12 +10,14 @@
  *
  * Moving the maps: change ANCHOR only. It is the open ground of Kenilworth Racecourse, close to the
  * default view; check it on the map and nudge it if the roads land on buildings.
+ *
+ * The files save no map view (BUG-19): with none, the app fits the whole network on the screen,
+ * whatever its size, and leaves room for the phone's bottom sheet.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const ANCHOR = { lat: -34.0012, lng: 18.4732 };
-const VIEW_ZOOM = 17;
 const METRES_PER_DEG_LAT = 111_320;
 const SEED = 1; // DEFAULT_SEED in src/sim/rng.ts
 
@@ -110,7 +112,6 @@ class MapBuilder {
             edgeCounter: this.edges.length,
             run: { seed: SEED },
             demand: this.fixedTrips ?? this.demand(),
-            view: { ...toLatLng(0, 0), zoom: VIEW_ZOOM },
             meta,
         };
     }
