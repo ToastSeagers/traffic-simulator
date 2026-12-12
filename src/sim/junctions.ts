@@ -1,6 +1,7 @@
 import type { EdgeOccupancy } from './following';
 import { cachedEdgeLength, edgeEndHeading, edgeStartHeading } from './geometry';
 import type { Edge, Graph, Node } from './graph';
+import type { EndControl } from './types';
 import { DEFAULT_PARAMS } from './params';
 import { classifyTurn } from './routing';
 import type { TurnKind } from './routing';
@@ -78,6 +79,12 @@ export interface Movement {
     turn: TurnKind;
     /** True when the road it arrives on is part of the junction's main road. */
     major: boolean;
+    /**
+     * The sign at the end of the road it arrives on (CORE-17), at a junction with no signal and no
+     * all-way stop; null for no sign. A movement with a sign gives way to every conflicting
+     * movement from a road without one, whatever the ranks say (`signRelation`).
+     */
+    sign: EndControl | null;
     cls: MovementClass;
     rank: 1 | 2 | 3 | 4;
     /** s. Zero for the classes that do not give way. */
@@ -366,6 +373,11 @@ function buildJunction(
             ? chooseMajorArms([...arms.values()])
             : new Set([...arms.values()].map((a) => a.key));
     const deadEnd = node.edges.length === 1;
+    // Signs on one road (CORE-17) count at a junction with no light and no all-way stop. When only
+    // some of the roads have one, those roads are not the main road, and the others ignore them.
+    const signs = control === 'priority';
+    const signedCount = signs ? incoming.filter((e) => e.endControl !== undefined).length : 0;
+    const mixedSigns = signedCount > 0 && signedCount < incoming.length;
 
     const movements: Movement[] = [];
     const geometry = new Map<string, MovementGeometry>();
@@ -373,7 +385,8 @@ function buildJunction(
         for (const f of node.edges) {
             const turn = classifyTurn(e, f, params.throughAngleDegrees);
             if (turn === 'uturn' && !deadEnd) continue; // only at a dead end
-            const major = majorArms.has(e.startNode.id);
+            const sign = signs ? (e.endControl ?? null) : null;
+            const major = majorArms.has(e.startNode.id) && !(mixedSigns && sign !== null);
             const cls = preliminaryClass(major, turn);
             const id = `${e.id}>${f.id}`;
             const inArm = arms.get(e.startNode.id);
@@ -392,6 +405,7 @@ function buildJunction(
                 outEdge: f,
                 turn,
                 major,
+                sign,
                 cls,
                 rank: CLASS_RANK[cls],
                 inAngle: inArm.angle,
@@ -525,6 +539,20 @@ export function requiredLag(movement: Movement, req: EntryRequest): number {
     return Math.max(tc - tf, tc + req.platoon * tf - req.sinceFirst);
 }
 
+/**
+ * How a movement stands to one that conflicts with it: `yield` (it gives way, so it needs a gap),
+ * `equal` (first come, first served) or `ignore` (the other one gives way to it). A road with a
+ * `stop` or `give_way` sign gives way to every road without one; between two signed roads, or
+ * two unsigned ones, the ranks decide as before (CORE-17).
+ */
+export function signRelation(movement: Movement, other: Movement): 'yield' | 'equal' | 'ignore' {
+    if ((movement.sign !== null) !== (other.sign !== null)) {
+        return movement.sign !== null ? 'yield' : 'ignore';
+    }
+    if (other.rank < movement.rank) return 'yield';
+    return other.rank === movement.rank ? 'equal' : 'ignore';
+}
+
 export type EntryVerdict =
     | { allowed: true }
     /** `by` is the id of the vehicle that holds this one back. */
@@ -541,6 +569,7 @@ export type EntryVerdict =
  * - A conflicting vehicle of the same rank goes first if it is earlier by arrival time, then by
  *   vehicle id (`order`).
  * - Vehicles of a larger rank are ignored: they give way to this one.
+ * - A road with a sign (CORE-17) gives way to a road without one, whatever the ranks (`signRelation`).
  *
  * @param movement The movement being asked for.
  * @param req The asking vehicle.
@@ -563,10 +592,11 @@ export function canEnter(
             if (kind === 'cross') return { allowed: false, reason: 'occupied', by: o.id };
             continue;
         }
-        if (other.rank < movement.rank) {
+        const relation = signRelation(movement, other);
+        if (relation === 'yield') {
             if (o.timeToLine - req.timeToLine < required)
                 return { allowed: false, reason: 'gap', by: o.id };
-        } else if (other.rank === movement.rank) {
+        } else if (relation === 'equal') {
             const earlier =
                 o.timeToLine < req.timeToLine ||
                 (o.timeToLine === req.timeToLine && o.id < req.vehicleId);

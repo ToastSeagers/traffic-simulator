@@ -175,7 +175,11 @@ This tie rule is a driving-school convention, not an official rule: no South Afr
 
 Cars that do not cross paths go together. <!-- verified: src/sim/junctions.ts:786 -->
 
-Only an all-way stop is modelled. A stop or give-way sign on one road only is stored on imported maps, but the simulation ignores it. <!-- verified: src/sim/graph.ts:208 -->
+### A stop or give way sign on one road
+
+A sign at the end of one road (set in the road panel, or imported from OpenStreetMap) makes that road give way to every other road at the junction that has no sign, whatever the speed limits say. Between two roads that both have signs, and when every road has one, the usual main-road rules decide. <!-- verified: src/sim/junctions.ts:548 --> <!-- verified: src/sim/junctions.ts:380 -->
+
+A **give way** car slows and waits for a gap as a side road does, and does not have to stop if the gap is there. A **stop** car must first come to a halt at the line (below 0.3 m/s, within 1 m of the line) and hold for 1 s, as at an all-way stop. It then waits for a gap exactly as a give way car does. <!-- verified: src/sim/physics.ts:825 --> <!-- verified: src/sim/params.ts:65 --> A sign is ignored at a traffic light and at a 4-Way Stop, and where the road meets nothing that conflicts with it.
 
 ### Right turns at a traffic light
 

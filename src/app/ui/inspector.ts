@@ -44,6 +44,7 @@ export class Inspector {
     private readonly edgeLanes = byId<HTMLSelectElement>('edge-lanes');
     private readonly edgeLanesBack = byId<HTMLSelectElement>('edge-lanes-back');
     private readonly edgeLanesBackRow = byId('edge-lanes-back-row');
+    private readonly edgeSign = byId<HTMLSelectElement>('edge-sign');
     private readonly edgeArrows = byId('edge-arrows');
     private readonly edgeStops = byId('edge-stops');
 
@@ -110,6 +111,7 @@ export class Inspector {
             this.speedLimit.value = String(edge.speedLimit);
             this.edgeDirection.value = edge.pairedEdgeId ? 'two-way' : 'one-way';
             this.renderLanes(edge);
+            this.edgeSign.value = edge.endControl ?? 'none';
             renderStops(this.edgeStops, edge);
             this.edgeControls.classList.remove('hidden');
             this.nodeControls.classList.add('hidden');
@@ -258,6 +260,7 @@ export class Inspector {
         } else if (target === this.speedLimit) this.applySpeed(edge);
         else if (target === this.edgeDirection) this.applyDirection(edge);
         else if (target === this.edgeLanes) this.applyLanes(edge, this.edgeLanes);
+        else if (target === this.edgeSign) this.applySign(edge);
         else if (target === this.edgeLanesBack) {
             const back = this.reverseOf(edge);
             if (back) this.applyLanes(back, this.edgeLanesBack);
@@ -325,6 +328,18 @@ export class Inspector {
         }
         this.commit(count === 1 ? '1 lane' : `${count} lanes`);
         this.renderArrows(edge);
+    }
+
+    /** A sign chosen for the end of this direction of the road (CORE-17). One undo step. */
+    private applySign(edge: Edge): void {
+        const value = this.edgeSign.value;
+        const sign = value === 'stop' || value === 'give_way' ? value : undefined;
+        if (sign === edge.endControl) return;
+        if (sign === undefined) delete edge.endControl;
+        else edge.endControl = sign;
+        this.commit(
+            sign === 'stop' ? 'stop sign' : sign === 'give_way' ? 'give way sign' : 'no sign'
+        );
     }
 
     private applySpeed(edge: Edge): void {

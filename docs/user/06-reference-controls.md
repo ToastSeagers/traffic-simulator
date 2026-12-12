@@ -185,6 +185,7 @@ Other plan buttons: Earlier, Later, Remove (a phase); "Move to", "Take out", "Ad
 | `speed-limit` | Speed limit (km/h). | 10 to 120. Default 60. | A two-way road shares one limit both ways. <!-- verified: src/sim/validate.ts:26, src/app/ui/inspector.ts (applySpeed) --> |
 | `edge-direction` | One-way or two-way. | None. | Joining two opposite roads makes a two-way road. |
 | `edge-lanes` | Lanes in the drawn direction. | 1 to 4. | Fewer lanes drop painted arrows past the new count. <!-- verified: src/sim/lanes.ts:18 --> |
+| `edge-sign` | Sign at the end of the selected direction of the road: None, Stop or Give way. | None, Stop, Give way. | A road with a sign gives way to every road at that junction that has none. Stop also makes cars halt at the line first. Has no effect at a traffic light or a 4-Way Stop. Scenarios can change it. <!-- verified: index.html:596 --> <!-- verified: src/app/ui/inspector.ts:334 --> |
 | `edge-lanes-back-row` | Row for the other direction. | Two-way roads only. | Container. |
 | `edge-lanes-back` | Lanes in the other direction. | 1 to 4. | Each direction has its own count. |
 | `edge-arrows` | The arrow picker, per lane. | Left, Through, Right per lane. | A lane needs at least one arrow. Shown for 2 or more lanes. <!-- verified: src/app/ui/laneArrows.ts:56-75 --> See [lanes](12-lanes-and-turn-arrows.md). |
