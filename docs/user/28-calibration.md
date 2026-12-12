@@ -145,7 +145,7 @@ The map's roads have one lane each way, and the right-turners share it. <!-- ver
 
 ### A caution about Fit demand
 
-In a Corridor test with counts at one light only, **Fit demand** made the flows match but made everything else worse. The queue error went from 0.8 to 35.1 vehicles and the travel time error from 32% to 150%. The trips had grown past what the lights could carry. **Fit demand** scales trips until the flows at the counts match, so it can push a map into overload. <!-- verified: src/sim/calibrate.ts:27 --> Read every kind of measure before you press **Apply**, not the flows alone.
+In a Corridor test with counts at one light only, **Fit demand** made the flows match but made everything else worse. The queue error went from 0.8 to 35.1 vehicles and the travel time error from 32% to 150%. The trips had grown past what the lights could carry. **Fit demand** scales trips until the flows at the counts match, so it can push a map into overload. <!-- verified: src/sim/calibrate.ts:27 --> Read every kind of measure before you press **Apply**, not the flows alone. The app now warns you when this happens: if a queue or travel time ends up clearly further from what you measured, the result opens with "The counts now match, but queues and journey times are further from what you measured." <!-- verified: src/app/ui/calibrationText.ts:76, src/sim/calibrate.ts:910 -->
 
 ## When it will not fit
 

@@ -433,6 +433,10 @@
  ],
  "DOC-10": [
   "done",
-  "Merged (task/DOC-10-in-app-help). Help now renders help.md properly (headings, lists, tables, code, safe links only, no innerHTML) from a small lazy-loaded reader (5.4 kB chunk) with a contents list. \"?\" links next to junction type, light phases, trips, speed limit and the dashboard open the matching guide section at docs/ (relative, so they work on any path); a test checks every link against real headings. npm run dev builds the guide first. Main chunk 495.7 kB, about 4 kB under the warning limit."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/94. Help now renders help.md properly (headings, lists, tables, code, safe links only, no innerHTML) from a small lazy-loaded reader (5.4 kB chunk) with a contents list. \"?\" links next to junction type, light phases, trips, speed limit and the dashboard open the matching guide section at docs/ (relative, so they work on any path); a test checks every link against real headings. npm run dev builds the guide first. Main chunk 495.7 kB, about 4 kB under the warning limit."
+ ],
+ "BUG-21": [
+  "done",
+  "Merged (task/BUG-21-calibration-messages). Added 12 Dec 2026 from DOC-17: the observations summary counted only rows rejected while reading the file (it said 3 rejected above a list of 4) and counted later-rejected rows as read; now both stages count once and only used rows count as read. Fit demand now warns when a queue or travel time ends at least one whole tolerance further from the measurement (\"The counts now match, but queues and journey times are further from what you measured...\"). Page 28 mentions it."
  ]
 }
