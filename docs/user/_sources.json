@@ -2,7 +2,8 @@
   "AGENTS.md": [
     "10-limits-and-known-issues.md",
     "12-lanes-and-turn-arrows.md",
-    "15-actuated-lights-and-green-waves.md"
+    "15-actuated-lights-and-green-waves.md",
+    "glossary.md"
   ],
   "docs/calibration.md": [
     "09-how-it-works.md",
@@ -13,16 +14,30 @@
     "26-sanity-checks.md",
     "27-entering-your-data.md",
     "28-calibration.md",
-    "40-learning-traffic-engineering.md"
+    "40-learning-traffic-engineering.md",
+    "glossary.md",
+    "faq.md"
   ],
-  "docs/decisions.md": ["09-how-it-works.md", "10-limits-and-known-issues.md"],
+  "docs/decisions.md": [
+    "09-how-it-works.md",
+    "10-limits-and-known-issues.md",
+    "glossary.md",
+    "faq.md"
+  ],
   "docs/design/osm-import.md": ["10-limits-and-known-issues.md"],
-  "docs/design/physics-validation.md": ["09-how-it-works.md", "10-limits-and-known-issues.md"],
+  "docs/design/physics-validation.md": [
+    "09-how-it-works.md",
+    "10-limits-and-known-issues.md",
+    "glossary.md"
+  ],
   "docs/handoff/tracker/status.json": [
     "10-limits-and-known-issues.md",
     "11-what-the-numbers-mean.md"
   ],
-  "docs/user/appendix-count-sheet.md": ["33-talking-to-the-city.md"],
+  "docs/user/10-limits-and-known-issues.md": ["troubleshooting.md"],
+  "docs/user/12-lanes-and-turn-arrows.md": ["glossary.md"],
+  "docs/user/13-vehicle-types-and-stops.md": ["glossary.md"],
+  "docs/user/appendix-count-sheet.md": ["33-talking-to-the-city.md", "faq.md"],
   "external: Boyles, University of Texas at Austin, CE 391F class 19 gap acceptance (https://sboyles.github.io/teaching/ce391f/class19.pdf, checked 2026-12-12)": [
     "40-learning-traffic-engineering.md"
   ],
@@ -122,17 +137,22 @@
     "13-vehicle-types-and-stops.md",
     "21-study-area-and-period.md",
     "32-writing-it-up.md",
-    "40-learning-traffic-engineering.md"
+    "40-learning-traffic-engineering.md",
+    "glossary.md",
+    "faq.md",
+    "troubleshooting.md"
   ],
   "metric: mean delay": ["07-reference-numbers.md"],
   "metric: queue": ["07-reference-numbers.md"],
   "metric: stops per car": ["07-reference-numbers.md"],
   "metric: throughput": ["07-reference-numbers.md"],
+  "package.json": ["troubleshooting.md"],
   "public/examples/index.json": [
     "01-quick-start.md",
     "04-junctions-and-lights.md",
     "17-saving-sharing-and-exporting.md",
-    "30-fair-comparison.md"
+    "30-fair-comparison.md",
+    "faq.md"
   ],
   "public/examples/observations-corridor.csv": ["27-entering-your-data.md"],
   "public/help.md": [
@@ -143,7 +163,15 @@
     "28-calibration.md",
     "appendix-signal-timing-sheet.md"
   ],
-  "src/app/autosave.ts": ["01-quick-start.md", "17-saving-sharing-and-exporting.md", "index.md"],
+  "scripts/build-docs.mjs": ["troubleshooting.md"],
+  "src/app/analytics.ts": ["faq.md"],
+  "src/app/autosave.ts": [
+    "01-quick-start.md",
+    "17-saving-sharing-and-exporting.md",
+    "index.md",
+    "faq.md",
+    "troubleshooting.md"
+  ],
   "src/app/compareRun.ts": [
     "09-how-it-works.md",
     "11-what-the-numbers-mean.md",
@@ -163,34 +191,46 @@
     "32-writing-it-up.md",
     "33-talking-to-the-city.md"
   ],
-  "src/app/export/reportView.ts": ["17-saving-sharing-and-exporting.md", "32-writing-it-up.md"],
+  "src/app/export/reportView.ts": [
+    "17-saving-sharing-and-exporting.md",
+    "32-writing-it-up.md",
+    "faq.md"
+  ],
   "src/app/export/runExport.ts": [
     "07-reference-numbers.md",
     "13-vehicle-types-and-stops.md",
     "17-saving-sharing-and-exporting.md"
   ],
   "src/app/headless.ts": ["09-how-it-works.md"],
-  "src/app/io/mapFile.ts": ["17-saving-sharing-and-exporting.md"],
-  "src/app/io/share.ts": ["17-saving-sharing-and-exporting.md"],
+  "src/app/io/mapFile.ts": ["17-saving-sharing-and-exporting.md", "troubleshooting.md"],
+  "src/app/io/share.ts": ["17-saving-sharing-and-exporting.md", "faq.md", "troubleshooting.md"],
   "src/app/loop.ts": [
     "05-running-a-simulation.md",
     "09-how-it-works.md",
-    "10-limits-and-known-issues.md"
+    "10-limits-and-known-issues.md",
+    "troubleshooting.md"
   ],
   "src/app/main.ts": ["05-running-a-simulation.md"],
-  "src/app/map.ts": ["14-importing-from-openstreetmap.md"],
+  "src/app/map.ts": ["14-importing-from-openstreetmap.md", "faq.md", "troubleshooting.md"],
   "src/app/osmImport.ts": ["14-importing-from-openstreetmap.md"],
   "src/app/renderer.ts": ["02-tour-of-the-screen.md"],
   "src/app/scenarios.ts": ["29-changing-one-thing.md"],
-  "src/app/startup.ts": ["01-quick-start.md", "17-saving-sharing-and-exporting.md"],
+  "src/app/startup.ts": [
+    "01-quick-start.md",
+    "17-saving-sharing-and-exporting.md",
+    "faq.md",
+    "troubleshooting.md"
+  ],
   "src/app/ui.ts": ["32-writing-it-up.md"],
   "src/app/ui/bans.ts": ["04-junctions-and-lights.md"],
   "src/app/ui/calibrationPanel.ts": [
     "27-entering-your-data.md",
     "28-calibration.md",
-    "40-learning-traffic-engineering.md"
+    "40-learning-traffic-engineering.md",
+    "troubleshooting.md"
   ],
   "src/app/ui/calibrationText.ts": ["28-calibration.md"],
+  "src/app/ui/chartData.ts": ["glossary.md"],
   "src/app/ui/comparePanel.ts": [
     "29-changing-one-thing.md",
     "30-fair-comparison.md",
@@ -207,7 +247,7 @@
     "30-fair-comparison.md",
     "31-reading-results.md"
   ],
-  "src/app/ui/coordinationPanel.ts": ["15-actuated-lights-and-green-waves.md"],
+  "src/app/ui/coordinationPanel.ts": ["15-actuated-lights-and-green-waves.md", "glossary.md"],
   "src/app/ui/demand.ts": [
     "01-quick-start.md",
     "03-building-a-network.md",
@@ -215,17 +255,26 @@
     "13-vehicle-types-and-stops.md",
     "40-learning-traffic-engineering.md"
   ],
+  "src/app/ui/drawSnap.ts": ["troubleshooting.md"],
   "src/app/ui/fastRun.ts": ["05-running-a-simulation.md", "06-reference-controls.md"],
   "src/app/ui/importRoads.ts": ["14-importing-from-openstreetmap.md"],
   "src/app/ui/inspector.ts": ["03-building-a-network.md", "06-reference-controls.md"],
-  "src/app/ui/laneArrows.ts": ["12-lanes-and-turn-arrows.md"],
-  "src/app/ui/mapInput.ts": ["03-building-a-network.md", "13-vehicle-types-and-stops.md"],
+  "src/app/ui/laneArrows.ts": ["12-lanes-and-turn-arrows.md", "glossary.md"],
+  "src/app/ui/layoutMode.ts": ["faq.md"],
+  "src/app/ui/liveCharts.ts": ["troubleshooting.md"],
+  "src/app/ui/mapInput.ts": [
+    "03-building-a-network.md",
+    "13-vehicle-types-and-stops.md",
+    "troubleshooting.md"
+  ],
   "src/app/ui/metricsText.ts": [
     "05-running-a-simulation.md",
     "12-lanes-and-turn-arrows.md",
-    "13-vehicle-types-and-stops.md"
+    "13-vehicle-types-and-stops.md",
+    "glossary.md",
+    "troubleshooting.md"
   ],
-  "src/app/ui/optimisePanel.ts": ["16-optimising-signal-timings.md"],
+  "src/app/ui/optimisePanel.ts": ["16-optimising-signal-timings.md", "troubleshooting.md"],
   "src/app/ui/optimiseText.ts": ["16-optimising-signal-timings.md"],
   "src/app/ui/phases.ts": [
     "01-quick-start.md",
@@ -233,20 +282,31 @@
     "06-reference-controls.md",
     "12-lanes-and-turn-arrows.md",
     "15-actuated-lights-and-green-waves.md",
-    "27-entering-your-data.md"
+    "27-entering-your-data.md",
+    "glossary.md"
   ],
+  "src/app/ui/phoneLayout.ts": ["faq.md", "troubleshooting.md"],
   "src/app/ui/scenarioPanel.ts": ["29-changing-one-thing.md", "30-fair-comparison.md"],
   "src/app/ui/searchBox.ts": ["01-quick-start.md", "02-tour-of-the-screen.md"],
   "src/app/ui/shareLink.ts": ["17-saving-sharing-and-exporting.md"],
   "src/app/ui/shortcuts.ts": ["06-reference-controls.md", "13-vehicle-types-and-stops.md"],
-  "src/app/ui/startCheck.ts": ["27-entering-your-data.md"],
+  "src/app/ui/startCheck.ts": ["27-entering-your-data.md", "glossary.md", "troubleshooting.md"],
   "src/app/ui/stopsPanel.ts": ["13-vehicle-types-and-stops.md"],
   "src/app/ui/welcome.ts": ["01-quick-start.md", "02-tour-of-the-screen.md"],
-  "src/osm/config.ts": ["14-importing-from-openstreetmap.md", "21-study-area-and-period.md"],
-  "src/osm/controls.ts": ["04-junctions-and-lights.md", "14-importing-from-openstreetmap.md"],
+  "src/osm/config.ts": [
+    "14-importing-from-openstreetmap.md",
+    "21-study-area-and-period.md",
+    "troubleshooting.md"
+  ],
+  "src/osm/controls.ts": [
+    "04-junctions-and-lights.md",
+    "14-importing-from-openstreetmap.md",
+    "faq.md"
+  ],
   "src/osm/convert.ts": ["10-limits-and-known-issues.md", "14-importing-from-openstreetmap.md"],
   "src/osm/filters.ts": ["14-importing-from-openstreetmap.md"],
   "src/osm/merge.ts": ["14-importing-from-openstreetmap.md"],
+  "src/osm/query.ts": ["troubleshooting.md"],
   "src/osm/restrictions.ts": ["14-importing-from-openstreetmap.md"],
   "src/osm/stops.ts": ["14-importing-from-openstreetmap.md"],
   "src/osm/tags.ts": ["14-importing-from-openstreetmap.md"],
@@ -257,14 +317,17 @@
     "10-limits-and-known-issues.md",
     "13-vehicle-types-and-stops.md",
     "27-entering-your-data.md",
-    "28-calibration.md"
+    "28-calibration.md",
+    "glossary.md"
   ],
   "src/sim/calibrate.ts": [
     "11-what-the-numbers-mean.md",
     "27-entering-your-data.md",
-    "28-calibration.md"
+    "28-calibration.md",
+    "glossary.md",
+    "faq.md"
   ],
-  "src/sim/clock.ts": ["09-how-it-works.md", "10-limits-and-known-issues.md"],
+  "src/sim/clock.ts": ["09-how-it-works.md", "10-limits-and-known-issues.md", "glossary.md"],
   "src/sim/compare.ts": [
     "07-reference-numbers.md",
     "09-how-it-works.md",
@@ -273,7 +336,8 @@
     "20-from-annoyance-to-question.md",
     "30-fair-comparison.md",
     "31-reading-results.md",
-    "32-writing-it-up.md"
+    "32-writing-it-up.md",
+    "troubleshooting.md"
   ],
   "src/sim/coordination.ts": [
     "09-how-it-works.md",
@@ -285,12 +349,14 @@
     "10-limits-and-known-issues.md",
     "21-study-area-and-period.md",
     "27-entering-your-data.md",
-    "28-calibration.md"
+    "28-calibration.md",
+    "glossary.md"
   ],
   "src/sim/detectors.ts": [
     "09-how-it-works.md",
     "12-lanes-and-turn-arrows.md",
-    "15-actuated-lights-and-green-waves.md"
+    "15-actuated-lights-and-green-waves.md",
+    "glossary.md"
   ],
   "src/sim/discharge.ts": ["28-calibration.md", "40-learning-traffic-engineering.md"],
   "src/sim/following.ts": [
@@ -303,14 +369,18 @@
     "09-how-it-works.md",
     "10-limits-and-known-issues.md",
     "14-importing-from-openstreetmap.md",
-    "28-calibration.md"
+    "28-calibration.md",
+    "glossary.md",
+    "troubleshooting.md"
   ],
   "src/sim/idm.ts": ["09-how-it-works.md"],
   "src/sim/junctions.ts": [
     "04-junctions-and-lights.md",
     "09-how-it-works.md",
     "10-limits-and-known-issues.md",
-    "40-learning-traffic-engineering.md"
+    "40-learning-traffic-engineering.md",
+    "glossary.md",
+    "faq.md"
   ],
   "src/sim/laneConnections.ts": ["09-how-it-works.md", "12-lanes-and-turn-arrows.md"],
   "src/sim/laneGroups.ts": ["12-lanes-and-turn-arrows.md"],
@@ -318,7 +388,8 @@
     "09-how-it-works.md",
     "10-limits-and-known-issues.md",
     "12-lanes-and-turn-arrows.md",
-    "40-learning-traffic-engineering.md"
+    "40-learning-traffic-engineering.md",
+    "glossary.md"
   ],
   "src/sim/metrics.ts": [
     "01-quick-start.md",
@@ -330,13 +401,15 @@
     "25-queues-and-travel-times.md",
     "30-fair-comparison.md",
     "31-reading-results.md",
-    "40-learning-traffic-engineering.md"
+    "40-learning-traffic-engineering.md",
+    "glossary.md"
   ],
   "src/sim/mobil.ts": [
     "09-how-it-works.md",
     "12-lanes-and-turn-arrows.md",
     "13-vehicle-types-and-stops.md",
-    "40-learning-traffic-engineering.md"
+    "40-learning-traffic-engineering.md",
+    "glossary.md"
   ],
   "src/sim/observations.ts": [
     "23-counting-vehicles.md",
@@ -345,13 +418,18 @@
     "28-calibration.md",
     "appendix-count-sheet.md",
     "appendix-queue-and-travel-time-sheet.md",
-    "appendix-signal-timing-sheet.md"
+    "appendix-signal-timing-sheet.md",
+    "glossary.md",
+    "troubleshooting.md"
   ],
   "src/sim/optimise.ts": [
     "07-reference-numbers.md",
     "09-how-it-works.md",
     "11-what-the-numbers-mean.md",
-    "16-optimising-signal-timings.md"
+    "16-optimising-signal-timings.md",
+    "glossary.md",
+    "faq.md",
+    "troubleshooting.md"
   ],
   "src/sim/params.ts": [
     "04-junctions-and-lights.md",
@@ -361,14 +439,16 @@
     "12-lanes-and-turn-arrows.md",
     "13-vehicle-types-and-stops.md",
     "21-study-area-and-period.md",
-    "40-learning-traffic-engineering.md"
+    "40-learning-traffic-engineering.md",
+    "glossary.md"
   ],
   "src/sim/phaseGroups.ts": [
     "04-junctions-and-lights.md",
     "09-how-it-works.md",
     "10-limits-and-known-issues.md",
     "15-actuated-lights-and-green-waves.md",
-    "40-learning-traffic-engineering.md"
+    "40-learning-traffic-engineering.md",
+    "glossary.md"
   ],
   "src/sim/physics.ts": [
     "09-how-it-works.md",
@@ -378,7 +458,8 @@
     "13-vehicle-types-and-stops.md",
     "20-from-annoyance-to-question.md",
     "21-study-area-and-period.md",
-    "40-learning-traffic-engineering.md"
+    "40-learning-traffic-engineering.md",
+    "glossary.md"
   ],
   "src/sim/provenance.ts": ["11-what-the-numbers-mean.md"],
   "src/sim/rng.ts": ["09-how-it-works.md", "11-what-the-numbers-mean.md"],
@@ -386,7 +467,8 @@
   "src/sim/runner.ts": [
     "05-running-a-simulation.md",
     "09-how-it-works.md",
-    "40-learning-traffic-engineering.md"
+    "40-learning-traffic-engineering.md",
+    "glossary.md"
   ],
   "src/sim/scenario.ts": [
     "08-reference-file-format.md",
@@ -396,7 +478,8 @@
     "15-actuated-lights-and-green-waves.md",
     "20-from-annoyance-to-question.md",
     "21-study-area-and-period.md",
-    "29-changing-one-thing.md"
+    "29-changing-one-thing.md",
+    "troubleshooting.md"
   ],
   "src/sim/signalPlan.ts": [
     "01-quick-start.md",
@@ -408,19 +491,25 @@
     "24-timing-the-lights.md",
     "27-entering-your-data.md",
     "40-learning-traffic-engineering.md",
-    "appendix-signal-timing-sheet.md"
+    "appendix-signal-timing-sheet.md",
+    "glossary.md",
+    "faq.md"
   ],
   "src/sim/signals.ts": [
     "09-how-it-works.md",
     "10-limits-and-known-issues.md",
     "12-lanes-and-turn-arrows.md",
     "15-actuated-lights-and-green-waves.md",
-    "40-learning-traffic-engineering.md"
+    "40-learning-traffic-engineering.md",
+    "glossary.md",
+    "faq.md"
   ],
   "src/sim/simulation.ts": [
     "09-how-it-works.md",
     "10-limits-and-known-issues.md",
-    "11-what-the-numbers-mean.md"
+    "11-what-the-numbers-mean.md",
+    "glossary.md",
+    "faq.md"
   ],
   "src/sim/stats.ts": [
     "09-how-it-works.md",
@@ -428,7 +517,10 @@
     "16-optimising-signal-timings.md",
     "30-fair-comparison.md",
     "31-reading-results.md",
-    "32-writing-it-up.md"
+    "32-writing-it-up.md",
+    "glossary.md",
+    "faq.md",
+    "troubleshooting.md"
   ],
   "src/sim/stops.ts": [
     "08-reference-file-format.md",
@@ -454,7 +546,8 @@
     "09-how-it-works.md",
     "10-limits-and-known-issues.md",
     "27-entering-your-data.md",
-    "40-learning-traffic-engineering.md"
+    "40-learning-traffic-engineering.md",
+    "glossary.md"
   ],
   "src/sim/vehicleTypes.ts": [
     "09-how-it-works.md",
@@ -464,14 +557,20 @@
     "22-safety-ethics-privacy.md",
     "23-counting-vehicles.md",
     "27-entering-your-data.md",
-    "appendix-count-sheet.md"
+    "appendix-count-sheet.md",
+    "glossary.md"
   ],
-  "src/sim/webster.ts": ["16-optimising-signal-timings.md", "40-learning-traffic-engineering.md"],
+  "src/sim/webster.ts": [
+    "16-optimising-signal-timings.md",
+    "40-learning-traffic-engineering.md",
+    "glossary.md"
+  ],
   "tests/fixtures/two-junctions.json": [
     "11-what-the-numbers-mean.md",
     "12-lanes-and-turn-arrows.md",
     "13-vehicle-types-and-stops.md",
     "15-actuated-lights-and-green-waves.md"
   ],
-  "tests/sim/physics.test.ts": ["10-limits-and-known-issues.md"]
+  "tests/sim/physics.test.ts": ["10-limits-and-known-issues.md"],
+  "vite.config.ts": ["troubleshooting.md"]
 }
