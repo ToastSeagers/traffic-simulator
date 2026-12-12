@@ -393,6 +393,10 @@
  ],
  "DOC-05": [
   "done",
-  "Merged (task/DOC-05-collecting-data). Pages 23 to 26 written: counting vehicles (hand and video, peak hour and peak-hour factor with a worked example), timing the lights (stopwatch laps, all-red, actuated, load-shedding), queues and travel times (start-of-green and residual queues, floating car, calibration CSV rows), and sanity checks (typical-traffic maps, Google's terms). App sentences carry verified comments; rules of thumb are labelled; no TMH or SARTSM claims made because they could not be checked."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/83. Pages 23 to 26 written: counting vehicles (hand and video, peak hour and peak-hour factor with a worked example), timing the lights (stopwatch laps, all-red, actuated, load-shedding), queues and travel times (start-of-green and residual queues, floating car, calibration CSV rows), and sanity checks (typical-traffic maps, Google's terms). App sentences carry verified comments; rules of thumb are labelled; no TMH or SARTSM claims made because they could not be checked."
+ ],
+ "DOC-15": [
+  "done",
+  "Merged (task/DOC-15-planning-safety-privacy). Pages 20, 21 and 22 written (study question, area and period with a 4-week plan, safety, permits and POPIA). Legal points cite POPIA s1, 6, 10, 11 and 14, the Information Regulator, the City's film permit page and SACAA's drone rules; where nothing official was found the page says \"check with\" and carries a not-legal-advice line. The 30-day video deletion is labelled our own rule of thumb."
  ]
 }
