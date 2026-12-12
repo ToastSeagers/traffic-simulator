@@ -389,6 +389,14 @@
  ],
  "UX-11": [
   "done",
-  "Merged (task/UX-11-visual-refresh). Decided 12 Dec 2026 (docs/decisions.md): C, the hybrid. Neutral compact panel; seagers.co.za's Showman navy, gold and Fraunces only in the header (with one row of marquee bulbs), primary buttons and accents. Dark by default with a Light/Dark toggle, remembered and following prefers-color-scheme on first visit. Every colour is a CSS token; the canvas reads its palette from them on theme change. Map colours tuned for pale OSM tiles (blue selected road, navy-outlined handles). Contrast test checks about 89 pairs per theme. Fraunces self-hosted (18 KB)."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/82. Decided 12 Dec 2026 (docs/decisions.md): C, the hybrid. Neutral compact panel; seagers.co.za's Showman navy, gold and Fraunces only in the header (with one row of marquee bulbs), primary buttons and accents. Dark by default with a Light/Dark toggle, remembered and following prefers-color-scheme on first visit. Every colour is a CSS token; the canvas reads its palette from them on theme change. Map colours tuned for pale OSM tiles (blue selected road, navy-outlined handles). Contrast test checks about 89 pairs per theme. Fraunces self-hosted (18 KB)."
+ ],
+ "DOC-05": [
+  "done",
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/83. Pages 23 to 26 written: counting vehicles (hand and video, peak hour and peak-hour factor with a worked example), timing the lights (stopwatch laps, all-red, actuated, load-shedding), queues and travel times (start-of-green and residual queues, floating car, calibration CSV rows), and sanity checks (typical-traffic maps, Google's terms). App sentences carry verified comments; rules of thumb are labelled; no TMH or SARTSM claims made because they could not be checked."
+ ],
+ "DOC-15": [
+  "done",
+  "Merged (task/DOC-15-planning-safety-privacy). Pages 20, 21 and 22 written (study question, area and period with a 4-week plan, safety, permits and POPIA). Legal points cite POPIA s1, 6, 10, 11 and 14, the Information Regulator, the City's film permit page and SACAA's drone rules; where nothing official was found the page says \"check with\" and carries a not-legal-advice line. The 30-day video deletion is labelled our own rule of thumb."
  ]
 }
