@@ -30,11 +30,11 @@ Export a file before big changes and before anything you plan to quote.
 
 ## Export Map and Import Map
 
-**Export Map** downloads one file, `traffic_map.json`. It holds the Base map, every scenario, the run number and the map view. <!-- verified: src/app/io/mapFile.ts:3-12, src/app/ui.ts:383-387, src/app/io/share.ts:2-3 --> Your browser may rename it, for example to `traffic_map (1).json`, if one is already in the folder. <!-- verified: src/app/io/mapFile.ts:9 -->
+**Export Map** downloads one file. It holds the Base map, every scenario, the run number and the map view. <!-- verified: src/app/io/mapFile.ts:3-15, src/app/ui.ts:384-388, src/app/io/share.ts:2-3 --> The file is named after the **Map name for downloads and reports** box: with "Corridor" typed there it is `traffic-sim-corridor.json`, the same safe name the CSV files use. With the box empty it is `traffic_map.json`. <!-- verified: src/app/export/meta.ts:129-135, src/app/ui.ts:386 --> Your browser may rename it, for example to `traffic-sim-corridor (1).json`, if one is already in the folder. <!-- verified: src/app/io/mapFile.ts:7-14 -->
 
 On the Corridor map with two optimiser scenarios, the file was 17 KB. It held 11 junctions, 20 road sections and 2 scenarios, file version 14.
 
-To open a file, press **Import Map** and choose it. There is no question first. <!-- verified: src/app/io/mapFile.ts:20-24, index.html#file-import --> Import replaces the map and the scenarios, and it is one step in **Undo**, so Undo brings your old map back. <!-- verified: src/app/io/mapFile.ts:20-24 --> If the file is not a map the app accepts, it says "The map was not loaded" with a reason and leaves your map alone. <!-- verified: src/app/io/mapFile.ts:40-44 --> If the loader had to repair something, it lists the warnings. <!-- verified: src/app/io/mapFile.ts:57-64 -->
+To open a file, press **Import Map** and choose it. There is no question first. <!-- verified: src/app/io/mapFile.ts:23-27, index.html#file-import --> Import replaces the map and the scenarios, and it is one step in **Undo**, so Undo brings your old map back. <!-- verified: src/app/io/mapFile.ts:23-27 --> If the file is not a map the app accepts, it says "The map was not loaded" with a reason and leaves your map alone. <!-- verified: src/app/io/mapFile.ts:43-47 --> If the loader had to repair something, it lists the warnings. <!-- verified: src/app/io/mapFile.ts:60-67 -->
 
 The file format is described in [the file format reference](08-reference-file-format.md).
 
@@ -53,7 +53,7 @@ Under **Example maps**, choose one and press **Load**. <!-- verified: index.html
 
 <!-- verified: public/examples/index.json:1-44 -->
 
-Two examples, the crossing and the T-junction, have more trips than their light can carry. The [optimiser](16-optimising-signal-timings.md) refuses them until you lower the trips. <!-- verified: src/sim/optimise.ts:293-301 -->
+Two examples, the crossing and the T-junction, have more trips than their light can carry. The [optimiser](16-optimising-signal-timings.md) refuses them until you lower the trips. <!-- verified: src/sim/optimise.ts:302-310 -->
 
 ## Copy link
 

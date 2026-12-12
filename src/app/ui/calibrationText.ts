@@ -235,10 +235,14 @@ export function freeValuesText(chosen: number, fitMeasures: number): string {
 }
 
 export function dischargeText(d: DischargeResult): string {
+    if (!d.measured) {
+        return `The ${d.greenSeconds} s green was too short to measure: fewer than 5 cars crossed in each green, so there was no gap to time after the first 4. Use a green of at least ${d.minimumGreenSeconds} s (30 s gives a steadier figure).`;
+    }
     return `Measured over ${plural(d.cycles, 'green')} of ${d.greenSeconds} s at ${d.speedLimit} km/h: ${d.headway.toFixed(2)} s between cars from the 4th in the queue, and a start-up lost time of ${d.startUpLostTime.toFixed(1)} s.`;
 }
 
 export function dischargeVerdict(d: DischargeResult): string {
+    if (!d.measured) return 'No saturation flow could be worked out.';
     const { low, high } = SATURATION_REFERENCE;
     const f = d.saturationFlow;
     if (f < low) {

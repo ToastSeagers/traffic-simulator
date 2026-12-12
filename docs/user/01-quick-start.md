@@ -19,7 +19,7 @@ If you would rather look first and build later, jump to [Or load an example](#or
 
 - The app saves your map in this browser about half a second after every change. <!-- verified: src/app/autosave.ts:15 -->
 - Refresh the page or come back later and your map is back. <!-- verified: src/app/startup.ts:62 -->
-- **Autosave is not a backup.** Browsers can clear their storage. Press **Export Map** to download a copy as `traffic_map.json`. <!-- verified: src/app/io/mapFile.ts:9 -->
+- **Autosave is not a backup.** Browsers can clear their storage. Press **Export Map** to download a copy as `traffic_map.json`, or `traffic-sim-` and your map name if you typed one in **Map name for downloads and reports**. <!-- verified: src/app/export/meta.ts:129-135 -->
 - **Undo** is the button at the top of Edit Tools. Ctrl+Z does the same (Cmd+Z on a Mac). It remembers your last 100 steps, until you close or refresh the page. <!-- verified: src/app/history.ts:4 --> <!-- verified: src/app/ui/shortcuts.ts:100 -->
 
 More on saving and sharing is in [Saving, sharing and exporting](17-saving-sharing-and-exporting.md).

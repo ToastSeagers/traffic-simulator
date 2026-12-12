@@ -34,7 +34,13 @@ export interface DischargeOptions {
 }
 
 export interface DischargeResult {
-    /** veh/h per lane. */
+    /**
+     * False when the green was too short to measure (BUG-23): fewer than 5 cars crossed in every
+     * green, so there was no gap past the 4th car. The figures below are then 0, never NaN, and
+     * the screen should say so using `minimumGreenSeconds`.
+     */
+    measured: boolean;
+    /** veh/h per lane. 0 when not measured. */
     saturationFlow: number;
     /** s between cars from the 4th of the queue on. */
     headway: number;
@@ -45,6 +51,8 @@ export interface DischargeResult {
     cycles: number;
     speedLimit: number;
     greenSeconds: number;
+    /** s. What to use for `greenSeconds` instead when `measured` is false. */
+    minimumGreenSeconds: number;
 }
 
 /** The reference range for cars, veh/h per lane, and where it comes from. */
@@ -53,6 +61,13 @@ export const SATURATION_REFERENCE = {
     high: 1900,
     source: 'FHWA Signal Timing Manual (2008), sections 3.3.2 and 3.4.3: the higher figure is the ideal rate for passenger cars (the Highway Capacity Manual base), the lower the planning value also used by Webster (1958).',
 } as const;
+
+/**
+ * s. The shortest green that normally lets 5 default cars cross (15 s did in testing: 5 cars), so
+ * there is one gap past the start-up cars to time. Slower drivers need a little longer. 30 s gives
+ * 13 cars and a steadier figure.
+ */
+export const MINIMUM_DISCHARGE_GREEN_SECONDS = 15;
 
 const AMBER = 3;
 const ALL_RED = 2;
@@ -128,8 +143,11 @@ export function measureDischarge(
     const sim = new Simulation(graph, { seed, warmupSeconds: 0 });
     sim.init();
 
-    const headways: number[] = [];
+    // Gaps are pooled over every green (summed, then divided), so greens with few cars still count.
+    let gapSeconds = 0;
+    let gaps = 0;
     const lost: number[] = [];
+    let greensUsed = 0;
     let measured = 0;
     const totalSeconds = (cycles + 2) * cycle;
     const steps = Math.round(totalSeconds * sim.clock.stepsPerSecond);
@@ -139,13 +157,15 @@ export function measureDischarge(
     const onApproach = new Set<unknown>();
 
     const closeGreen = (): void => {
-        if (greenStart >= 2 * cycle - 1e-6 && crossings.length > 5) {
-            const fourth = crossings[3];
-            const last = crossings[crossings.length - 1];
+        // The 4th car and at least one more: one gap is the least that can be timed.
+        if (greenStart >= 2 * cycle - 1e-6 && crossings.length >= 5) {
+            const fourth = crossings[3] as number;
+            const last = crossings[crossings.length - 1] as number;
             const n = crossings.length - 4;
-            const h = (last - fourth) / n;
-            headways.push(h);
-            lost.push(fourth - greenStart - 4 * h);
+            gapSeconds += last - fourth;
+            gaps += n;
+            greensUsed++;
+            lost.push(fourth - greenStart - (4 * (last - fourth)) / n);
             measured += n;
         }
         crossings = [];
@@ -168,16 +188,26 @@ export function measureDischarge(
         }
     }
 
-    const headway =
-        headways.length > 0 ? headways.reduce((a, b) => a + b, 0) / headways.length : NaN;
-    const startUpLostTime = lost.length > 0 ? lost.reduce((a, b) => a + b, 0) / lost.length : NaN;
+    const base = { speedLimit, greenSeconds, minimumGreenSeconds: MINIMUM_DISCHARGE_GREEN_SECONDS };
+    if (gaps === 0) {
+        return {
+            ...base,
+            measured: false,
+            saturationFlow: 0,
+            headway: 0,
+            startUpLostTime: 0,
+            vehicles: 0,
+            cycles: 0,
+        };
+    }
+    const headway = gapSeconds / gaps;
     return {
+        ...base,
+        measured: true,
         saturationFlow: 3600 / headway,
         headway,
-        startUpLostTime,
+        startUpLostTime: lost.reduce((a, b) => a + b, 0) / lost.length,
         vehicles: measured,
-        cycles: headways.length,
-        speedLimit,
-        greenSeconds,
+        cycles: greensUsed,
     };
 }

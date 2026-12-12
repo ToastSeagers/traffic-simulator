@@ -151,6 +151,8 @@ export interface JunctionSetup {
     webster: WebsterPlan;
     /** Total flow through it (veh/h). */
     flow: number;
+    /** True when the map has a coordination group that lists this light. */
+    coordinated: boolean;
 }
 
 export interface OptimiseSetup {
@@ -193,6 +195,10 @@ export interface JunctionResult {
     websterCycle: number;
     optimisedCycle: number;
     webster: WebsterPlan;
+    /** The offset of the plan it runs now (s). The optimiser leaves it as it is. */
+    currentOffset: number;
+    /** True when a coordination group lists this light. */
+    coordinated: boolean;
 }
 
 export interface Finalist {
@@ -287,7 +293,10 @@ export function prepareOptimise(
         }
         let flow = 0;
         for (const q of flows.values()) flow += q;
-        junctions.push({ nodeId, name, current, webster, flow });
+        const coordinated = graph.coordination.some((g) =>
+            g.members.some((m) => m.nodeId === nodeId)
+        );
+        junctions.push({ nodeId, name, current, webster, flow, coordinated });
         flowList.push(flows);
     }
     // Y of 1 or more: the trips need more green than a cycle has, whatever the plan (every road has
@@ -575,6 +584,8 @@ export async function optimiseSignals(
             websterCycle: cycleSeconds(websterOne),
             optimisedCycle: cycleSeconds(optimised),
             webster: j.webster,
+            currentOffset: j.current.offset,
+            coordinated: j.coordinated,
         };
     });
 

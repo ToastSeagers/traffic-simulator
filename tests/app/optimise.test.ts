@@ -20,6 +20,7 @@ import {
     progressText,
     scenarioNameFor,
     scenarioNotesFor,
+    optimiseWarnings,
     scopeChoices,
     stripParts,
     verdictText,
@@ -202,6 +203,60 @@ describe('optimiser words (EXP-07)', () => {
         expect(OPTIMISE_CAVEATS.join(' ')).toContain('Pedestrian time is not modelled');
         expect(OPTIMISE_CAVEATS.join(' ')).toContain('trip figures you typed in');
         for (const line of OPTIMISE_CAVEATS) expect(line).not.toContain('—');
+    });
+});
+
+describe('warnings on an optimiser result (BUG-26)', () => {
+    it('names an approach whose delay is clearly worse in the fresh-traffic check', async () => {
+        const result = await optimiseCrossroads(600, 200);
+        const warnings = optimiseWarnings(result);
+        expect(warnings).toContain(
+            'Cars from the south at Intersection 0 wait 30 s instead of 11 s. Check that this is fair before you use the plan.'
+        );
+        for (const w of warnings) expect(w).not.toContain('\u2014');
+    });
+
+    it('says nothing about an approach when no delay is clearly worse', async () => {
+        const result = await optimiseCrossroads(300, 300);
+        expect(result.keptCurrent).toBe(true);
+        expect(optimiseWarnings(result)).toEqual([]);
+    });
+
+    it('does not warn about a rise that is only noise', async () => {
+        const result = await optimiseCrossroads(600, 200);
+        const comparison = {
+            ...result.comparison,
+            rows: result.comparison.rows.map((r) => ({
+                ...r,
+                proposals: r.proposals.map((p) => ({ ...p, verdict: 'unclear' as const })),
+            })),
+        };
+        expect(optimiseWarnings({ ...result, comparison })).toEqual([]);
+    });
+
+    it('warns about the green wave when a cycle changes on a light with an offset or a group', async () => {
+        const result = await optimiseCrossroads(600, 200);
+        const j = result.junctions[0];
+        if (!j) throw new Error('no junction');
+        expect(j.optimisedCycle).not.toBe(j.currentCycle);
+        const green = (x: Partial<typeof j>): string[] =>
+            optimiseWarnings({ ...result, junctions: [{ ...j, ...x }] }).filter((w) =>
+                w.includes('green wave')
+            );
+        expect(green({ currentOffset: 0, coordinated: false })).toEqual([]);
+        const withOffset = green({ currentOffset: 12 });
+        expect(withOffset).toHaveLength(1);
+        expect(withOffset[0]).toContain('Intersection 0');
+        expect(withOffset[0]).toContain('Suggest offsets');
+        expect(green({ coordinated: true })).toHaveLength(1);
+        // An unchanged cycle never triggers it.
+        expect(green({ currentOffset: 12, optimisedCycle: j.currentCycle })).toEqual([]);
+    });
+
+    it('records the current offset and coordination on each light in the result', async () => {
+        const result = await optimiseCrossroads(600, 200);
+        expect(result.junctions[0]?.currentOffset).toBe(0);
+        expect(result.junctions[0]?.coordinated).toBe(false);
     });
 });
 

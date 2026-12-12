@@ -56,7 +56,7 @@ Type a name in **Map name for downloads and reports** before you export. It goes
 
 ### Save the map too
 
-Press **Export Map** to save a map file with all its scenarios. <!-- verified: index.html#btn-export, src/app/ui.ts:383-387 --> Do this after the comparison and before you change anything. Anyone with the file and the same app version can repeat your result.
+Press **Export Map** to save a map file with all its scenarios. <!-- verified: index.html#btn-export, src/app/ui.ts:384-388 --> Do this after the comparison and before you change anything. Anyone with the file and the same app version can repeat your result.
 
 The **Copy link** button puts the whole map in a link. Anyone with the link can see all of it, and nothing is stored on a server. <!-- verified: index.html#btn-share-link, index.html#share-hint --> Think before you post such a link in a public group.
 

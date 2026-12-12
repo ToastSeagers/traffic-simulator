@@ -217,7 +217,7 @@
  ],
  "OSM-02": [
   "done",
-  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/43. \"Import roads from OpenStreetMap\" in the Edit panel imports the roads in view (warn above 2 km\u00c3\u0192\u00e2\u20ac\u0161\u00c3\u201a\u00c2\u00b2, refuse above 4 km\u00c3\u0192\u00e2\u20ac\u0161\u00c3\u201a\u00c2\u00b2), replaces the map as one undoable step, caches responses for 7 days, and saves the ODbL credit and source (map file version 6). Real import not tested: on 11 Dec 2026 overpass.private.coffee returned a server error page and overpass-api.de was at capacity; tested with the saved Kenilworth response instead."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/43. \"Import roads from OpenStreetMap\" in the Edit panel imports the roads in view (warn above 2 kmÃƒâ€šÃ‚Â², refuse above 4 kmÃƒâ€šÃ‚Â²), replaces the map as one undoable step, caches responses for 7 days, and saves the ODbL credit and source (map file version 6). Real import not tested: on 11 Dec 2026 overpass.private.coffee returned a server error page and overpass-api.de was at capacity; tested with the saved Kenilworth response instead."
  ],
  "CORE-16": [
   "done",
@@ -461,6 +461,34 @@
  ],
  "BUG-22": [
   "done",
-  "Merged (task/BUG-22-import-junction-count). Added 12 Dec 2026 from DOC-21: the import summary left out dead ends while the \"If you add them\" line counted them (21 against 25 junctions). Both now count every non-boundary point and say \"(counting bends and dead ends)\"; on an empty map they match. Page 14 explains it."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/101. Added 12 Dec 2026 from DOC-21: the import summary left out dead ends while the \"If you add them\" line counted them (21 against 25 junctions). Both now count every non-boundary point and say \"(counting bends and dead ends)\"; on an empty map they match. Page 14 explains it."
+ ],
+ "BUG-24": [
+  "done",
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/102. Merged with BUG-23 (task/BUG-23-24-discharge-and-offsets), both found by DOC-16. Suggest offsets now allows for start-up loss (2 s) and acceleration, so Corridor offsets went 0/21.6/43.2 to 0/28.2/56.4 and stops per through car 1.49 to 1.03 (best found 1.01); Compare: delay better by 17.3 s against 12.4 s. The discharge tool counted no green under 6 crossings, giving NaN on 15 s greens; it now measures from 15 s and says when a green is too short. Pages 15, 28 and 40 updated. Golden and bench unchanged."
+ ],
+ "BUG-26": [
+  "done",
+  "Merged (task/BUG-25-26-export-name-and-optimiser-warnings). Merged with BUG-25 (task/BUG-25-26-export-name-and-optimiser-warnings), both found by DOC-20. The optimiser result now warns, under \"Check before you use this plan\", when an approach's delay is clearly worse by Compare's own verdict (\"Cars from the south at Light 2 wait 30 s instead of 11 s...\") and when a new cycle lands on a light with an offset or in a group (re-run Suggest offsets). Search and scoring unchanged. Export Map now saves traffic-sim-<map name>.json, or traffic_map.json when the box is empty."
+ ],
+ "BUG-23": [
+  "done",
+  "Merged with BUG-24 (task/BUG-23-24-discharge-and-offsets). A green now counts from 5 crossings and gaps are pooled; a green too short to measure says so and asks for at least 15 s. 30 s result unchanged (2.14 s, 1.9 s start-up loss)."
+ ],
+ "BUG-25": [
+  "done",
+  "Merged with BUG-26 (task/BUG-25-26-export-name-and-optimiser-warnings). Export Map saves traffic-sim-<map name>.json, or traffic_map.json when the box is empty."
+ ],
+ "DOC-09": [
+  "doing",
+  "Written (90 glossary terms, 32 FAQ questions, 12 troubleshooting entries reproduced in the app where possible); merging next."
+ ],
+ "CORE-18": [
+  "todo",
+  "Added 12 Dec 2026 from DOC-16: side roads pass 18 to 42% fewer cars than the HCM gap formula with the model's own gaps. Find the cause first."
+ ],
+ "BUG-27": [
+  "doing",
+  "Added 12 Dec 2026 from DOC-09: the optimiser message survives loading another map."
  ]
 }
