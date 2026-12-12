@@ -153,7 +153,7 @@ A number that compares a modelled flow with a counted flow, fair to both small a
 
 ## Give way
 
-A rule that makes one road yield to another. In South Africa it is a sign, or the rule for a right turn across oncoming cars. In the app a give way or stop sign on a road makes its cars yield to the unsigned roads, but only at a junction with no light. <!-- verified: src/sim/junctions.ts:380, src/sim/physics.ts:822 -->
+A rule that makes one road yield to another. In South Africa it is a sign, or the rule for a right turn across oncoming cars. In the app a give way or stop sign on a road makes its cars yield to the unsigned roads, but only at a junction with no light. <!-- verified: src/sim/junctions.ts:380, src/sim/physics.ts:834 -->
 
 ## Green
 
@@ -169,7 +169,7 @@ A jam in which nothing moves. In the app it is flagged when cars are on the road
 
 ## Hail
 
-A person on the roadside waving a minibus taxi to stop. In the app, taxis on a taxi route are hailed at a starting rate of 1.5 a kilometre. That figure is a guess. Buses are never hailed. <!-- verified: src/sim/params.ts:278, src/sim/physics.ts:1121 -->
+A person on the roadside waving a minibus taxi to stop. In the app, taxis on a taxi route are hailed at a starting rate of 1.5 a kilometre. That figure is a guess. Buses are never hailed. <!-- verified: src/sim/params.ts:278, src/sim/physics.ts:1133 -->
 
 ## Headway
 
@@ -189,7 +189,7 @@ A strip of road for one line of traffic. In the app a road has one to six lanes 
 
 ## Lane change
 
-A car moving from one lane to another. The simulator checks every 0.5 s whether a change is safe and worth it, using [MOBIL](#mobil). Cars keep left and pass on the right. <!-- verified: src/sim/mobil.ts:155 -->
+A car moving from one lane to another. The simulator checks every 0.5 s whether a change is safe and worth it, using [MOBIL](#mobil). Cars keep left and pass on the right. <!-- verified: src/sim/mobil.ts:180 -->
 
 ## Lane group
 
@@ -217,7 +217,7 @@ The shared 15-seat vans that carry most South African commuters. In the app a ta
 
 ## MOBIL
 
-The rule the simulator uses to decide a lane change. In plain words, a car changes lane only if it is safe, if it gains enough speed and if it does not make the cars behind brake too hard. See [how it works](09-how-it-works.md#changing-lanes). <!-- verified: src/sim/mobil.ts:155 -->
+The rule the simulator uses to decide a lane change. In plain words, a car changes lane only if it is safe, if it gains enough speed and if it does not make the cars behind brake too hard. See [how it works](09-how-it-works.md#changing-lanes). <!-- verified: src/sim/mobil.ts:180 -->
 
 ## Node
 
@@ -349,7 +349,7 @@ How long a trip takes between two points. The app shows journey time, with and w
 
 ## Trip
 
-A flow of cars from one spawn point to another at a rate in vehicles per hour, for example 600 veh/h from Main road west to Main road east. Cars take the quickest route. See [building a network](03-building-a-network.md#trips). <!-- verified: src/sim/params.ts:240-245, src/sim/physics.ts:459 -->
+A flow of cars from one spawn point to another at a rate in vehicles per hour, for example 600 veh/h from Main road west to Main road east. Cars take the quickest route. See [building a network](03-building-a-network.md#trips). <!-- verified: src/sim/params.ts:240-245, src/sim/physics.ts:471 -->
 
 ## Turn arrow
 

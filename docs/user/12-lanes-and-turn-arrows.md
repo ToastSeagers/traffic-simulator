@@ -59,9 +59,9 @@ Imported roads take their arrows from OpenStreetMap's turn-lane tags where there
 
 What cars do with them:
 
-- A new car picks a lane that suits its turn, and the one with the most room. <!-- verified: src/sim/physics.ts:499, src/sim/physics.ts:505 -->
-- A car in a lane that cannot make its turn changes lane early. If it cannot get across, it waits at the line for a gap. It never turns from the wrong lane and it does not vanish. <!-- verified: src/sim/mobil.ts:191, src/sim/physics.ts:1298 -->
-- Cars behind it wait too. A lane painted for a turn few cars make can cause a queue. <!-- verified: src/sim/physics.ts:1298 -->
+- A new car picks a lane that suits its turn, and the one with the most room. <!-- verified: src/sim/physics.ts:511, src/sim/physics.ts:517 -->
+- A car in a lane that cannot make its turn changes lane early. If it cannot get across, it waits at the line for a gap. It never turns from the wrong lane and it does not vanish. <!-- verified: src/sim/mobil.ts:216, src/sim/physics.ts:1310 -->
+- Cars behind it wait too. A lane painted for a turn few cars make can cause a queue. <!-- verified: src/sim/physics.ts:1310 -->
 
 ## How cars change lanes
 
@@ -72,12 +72,12 @@ The rule is called [MOBIL](glossary.md#mobil). In plain words, a car moves over 
 - the car would do better there, and it leaves a little room for others;
 - it has not changed lane in the last 3 s.
 
-<!-- verified: src/sim/mobil.ts:251, src/sim/mobil.ts:274, src/sim/params.ts:207 -->
+<!-- verified: src/sim/mobil.ts:271, src/sim/mobil.ts:295, src/sim/params.ts:207 -->
 
-A change takes about 2 s. The car is drawn sliding across, and it counts as a car in front for both lanes meanwhile. <!-- verified: src/sim/params.ts:209, src/sim/following.ts:143 -->
-Cars keep left and pass on the right. A car does not pass on the left, unless the lane ahead is moving slowly. <!-- verified: src/sim/mobil.ts:209, src/sim/mobil.ts:108 -->
-Nobody changes lane for a small gain when slower than 2 m/s. That stops cars hopping between queues. <!-- verified: src/sim/params.ts:220, src/sim/mobil.ts:224 -->
-A car that must change to reach its turn does so one lane at a time. It accepts a tighter gap within 50 m of the line. <!-- verified: src/sim/mobil.ts:191, src/sim/params.ts:230 -->
+A change takes about 2 s. The car is drawn sliding across, and it counts as a car in front for both lanes meanwhile. <!-- verified: src/sim/params.ts:209, src/sim/following.ts:148 -->
+Cars keep left and pass on the right. A car does not pass on the left, unless the lane ahead is moving slowly. <!-- verified: src/sim/mobil.ts:234, src/sim/mobil.ts:133 -->
+Nobody changes lane for a small gain when slower than 2 m/s. That stops cars hopping between queues. <!-- verified: src/sim/params.ts:220, src/sim/mobil.ts:249 -->
+A car that must change to reach its turn does so one lane at a time. It accepts a tighter gap within 50 m of the line. <!-- verified: src/sim/mobil.ts:216, src/sim/params.ts:230 -->
 
 Taxis are less polite than cars, and buses and trucks are more careful about what they ask of the car behind. <!-- verified: src/sim/vehicleTypes.ts:81, src/sim/vehicleTypes.ts:95, src/sim/vehicleTypes.ts:109 -->
 After a run, the dashboard shows **Lane changes per car**, but only if some car changed lane. <!-- verified: src/app/ui/metricsText.ts:106 -->
@@ -85,9 +85,9 @@ After a run, the dashboard shows **Lane changes per car**, but only if some car 
 ## Where lanes drop
 
 Where a road has more lanes than the next one, the extra lanes lead into the top lane of the next road. <!-- verified: src/sim/lanes.ts:54 -->
-Where the road simply carries on with fewer lanes, a car in a lane that ends moves over early when there is a safe gap: one where neither it nor the car behind it in the new lane has to brake hard. <!-- verified: src/sim/physics.ts:696-708, src/sim/mobil.ts:260-265 -->
-Cars that cannot get across take turns with the lane beside them near the line, like a zip. In heavy traffic most of them do. <!-- verified: src/sim/following.ts:211 -->
-At a junction with more than one road out, the lanes lead into turns instead, and the turn arrows decide which lane a car needs (see [Turn arrows](#turn-arrows)). <!-- verified: src/sim/physics.ts:732-737 -->
+Where the road simply carries on with fewer lanes, a car in a lane that ends moves over early when there is a safe gap: one where neither it nor the car behind it in the new lane has to brake hard. <!-- verified: src/sim/physics.ts:708-720, src/sim/mobil.ts:280-285 -->
+Cars that cannot get across take turns with the lane beside them near the line, like a zip. In heavy traffic most of them do. <!-- verified: src/sim/following.ts:224 -->
+At a junction with more than one road out, the lanes lead into turns instead, and the turn arrows decide which lane a car needs (see [Turn arrows](#turn-arrows)). <!-- verified: src/sim/physics.ts:744-749 -->
 
 ## Freeway merges
 
@@ -101,7 +101,7 @@ On a freeway, roads join side by side and cars take turns. The simulator does th
 
 At a merge nobody gives way. The roads in are laid side by side across the road out, kerb side first. With traffic on the left, the road that turns most to the left onto the road out takes the kerb lanes. <!-- verified: src/sim/merges.ts:66-86 -->
 
-If the road out has fewer lanes than all the roads in together, the kerb-side road keeps its lanes and the other roads shift towards the kerb. The two lanes either side of the seam take turns into one lane. <!-- verified: src/sim/lanes.ts:111, src/sim/following.ts:315 -->
+If the road out has fewer lanes than all the roads in together, the kerb-side road keeps its lanes and the other roads shift towards the kerb. The two lanes either side of the seam take turns into one lane. <!-- verified: src/sim/lanes.ts:111, src/sim/following.ts:332 -->
 
 A merge needs exactly one road out. For a merge followed straight by a split, put a short road between them. <!-- verified: src/sim/merges.ts:56 -->
 
@@ -113,22 +113,22 @@ A merge needs exactly one road out. For a merge followed straight by a split, pu
 4. Select the road out. Set **Where a lane ends** to **Kerb side (end of an on-ramp)**. <!-- verified: index.html#edge-lane-drop, src/sim/lanes.ts:104-105 -->
 5. Draw the next road with one lane fewer than the road out, so the kerb lane ends.
 
-Cars in the ending lane move over without slowing down to look for a gap. They join the lane beside them in turn at speed. <!-- verified: src/sim/physics.ts:891-909 -->
+Cars in the ending lane move over without slowing down to look for a gap. They join the lane beside them in turn at speed. <!-- verified: src/sim/physics.ts:903-921 -->
 
 ### Weaving
 
-On the roads after a merge, up to the next split (a junction with two or more roads out), cars look up to 1,000 m ahead for the lane they need there. They change lane early. <!-- verified: src/sim/params.ts:204, src/sim/physics.ts:744-750 --> At such a split, each exit's block of lanes leads into that exit side by side. <!-- verified: src/sim/lanes.ts:106-108 -->
+On the roads after a merge, up to the next split (a junction with two or more roads out), cars look up to 1,000 m ahead for the lane they need there. They change lane early. <!-- verified: src/sim/params.ts:204, src/sim/physics.ts:756-762 --> At such a split, each exit's block of lanes leads into that exit side by side. <!-- verified: src/sim/lanes.ts:106-108 -->
 
 ### What to expect
 
-These figures come from the model's own tests at 80 km/h, for 10 minutes after a 5 minute warm-up, with one seed. They show the model works as described. They are not measurements of a real freeway. <!-- verified: tests/sim/merges.test.ts -->
+These figures come from the model's own tests at 80 km/h, for 10 minutes after a 5 minute warm-up, with one seed unless it says 10 runs. They show the model works as described. They are not measurements of a real freeway. <!-- verified: tests/sim/merges.test.ts, docs/design/merges.md -->
 
 - Two 2-lane roads into a 4-lane road, each bringing 1,500 veh/h: without the merge mark the kerb road got under 500 veh/h through, because it gave way. With the mark, both got over 90% of what they brought.
 - Saturated, two lanes plus two lanes into four carried at least 90% of what a plain 4-lane road carries, and each road had 40 to 60% of it.
-- Four lanes narrowing to three, saturated, carried about 11% less than a plain 3-lane road when the lane ends on the centre side and about 5% less on the kerb side, over 10 runs. Published studies find a capacity drop of about 10% at freeway bottlenecks (Cassidy and Bertini 1999).
-- Two plus two lanes into three carried about 14% less than a plain 3-lane road, because the two seam lanes take turns into one.
+- Four lanes narrowing to three, saturated, carried about 15% less than a plain 3-lane road when the lane ends on the centre side and about 7% less on the kerb side, over 10 runs. Published studies find a capacity drop of about 10% at freeway bottlenecks (Cassidy and Bertini 1999), and others from a few per cent to about 15%.
+- Two plus two lanes into three carried about 18% less than a plain 3-lane road over 10 runs, because the two seam lanes take turns into one.
 - An on-ramp of 800 veh/h with a kerb-side acceleration lane joined 2,600 veh/h on two lanes. Without the mark the ramp got under 400 veh/h. With it, over 85%.
-- A 600 m four-lane weave with half the traffic crossing carried about 4,200 veh/h at saturation. That is within 15% of the Highway Capacity Manual weaving limit of 2,400 divided by the weaving ratio of 0.5, which is 4,800 passenger cars an hour.
+- A 600 m four-lane weave with half the traffic crossing carried about 4,500 veh/h at saturation, over 10 runs. That is within 15% of the Highway Capacity Manual weaving limit of 2,400 divided by the weaving ratio of 0.5, which is 4,800 passenger cars an hour.
 
 A map with no merge marked gives exactly the same results as before. Imported motorway and trunk junctions are marked for you. See [importing from OpenStreetMap](14-importing-from-openstreetmap.md). <!-- verified: src/osm/index.ts:53-58 -->
 

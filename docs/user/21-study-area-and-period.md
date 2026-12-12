@@ -25,7 +25,7 @@ Why small is better:
 - Each junction adds things that can be wrong. A mistake at one spreads to the others.
 - A clear answer about one junction is worth more than a vague answer about six.
 
-Add a neighbouring junction when its queue reaches back to yours, or when yours reaches back to it. Cars look up to 150 m ahead, and a queue on the next road slows the cars behind it. <!-- verified: src/sim/params.ts:12, src/sim/following.ts:131 -->
+Add a neighbouring junction when its queue reaches back to yours, or when yours reaches back to it. Cars look up to 150 m ahead, and a queue on the next road slows the cars behind it. <!-- verified: src/sim/params.ts:12, src/sim/following.ts:136 -->
 
 ## Where to draw the edge
 
@@ -35,7 +35,7 @@ Put each edge far enough away that your queue never reaches it. A queue that rea
 
 Choose the edge where traffic is steady. Do not put it in the middle of a busy junction, or where a side road joins.
 
-If more cars arrive than an entry road can hold, the extra ones wait outside the map. The dashboard shows them as "waiting to enter". <!-- verified: src/sim/physics.ts:484, src/sim/metrics.ts:33 --> A large number there means the map is overloaded, or the entry is too short. See [what the numbers mean](11-what-the-numbers-mean.md).
+If more cars arrive than an entry road can hold, the extra ones wait outside the map. The dashboard shows them as "waiting to enter". <!-- verified: src/sim/physics.ts:496, src/sim/metrics.ts:33 --> A large number there means the map is overloaded, or the entry is too short. See [what the numbers mean](11-what-the-numbers-mean.md).
 
 Count the traffic at each edge. Each trip goes from one entry point to one exit point at a stated rate in vehicles per hour (veh/h), up to 10,000 for a trip. <!-- verified: src/sim/demand.ts:145, src/sim/params.ts:242 --> See [entering your data](27-entering-your-data.md).
 
