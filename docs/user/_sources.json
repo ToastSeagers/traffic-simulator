@@ -31,19 +31,35 @@
   "external: Google Maps typical traffic (https://maps.googleblog.com/2012/04/get-typical-traffic-for-roads-not-just.html and https://support.google.com/maps/answer/3092439, checked 2026-12-12)": [
     "26-sanity-checks.md"
   ],
+  "external: NIST e-Handbook, Confidence limits for the mean (https://www.itl.nist.gov/div898/handbook/eda/section3/eda352.htm, checked 2026-12-12)": [
+    "30-fair-comparison.md"
+  ],
+  "external: Warwick Business School, The Problem of the Initial Transient (https://warwick.ac.uk/fac/soc/wbs/projects/autosimoa/warmupreviewsimulation.doc, checked 2026-12-12 from its listing, file not machine-readable)": [
+    "30-fair-comparison.md"
+  ],
+  "external: Wikipedia, Multiple comparisons problem (https://en.wikipedia.org/wiki/Multiple_comparisons_problem, checked 2026-12-12)": [
+    "30-fair-comparison.md",
+    "31-reading-results.md"
+  ],
+  "external: Wikipedia, Variance reduction (common random numbers) (https://en.wikipedia.org/wiki/Variance_reduction, checked 2026-12-12)": [
+    "30-fair-comparison.md"
+  ],
   "external: peak-hour factor (University of Idaho lab manual, https://www.webpages.uidaho.edu/niatt_labmanual/Chapters/capacityandlos/theoryandconcepts/PeakHourFactor.htm, checked 2026-12-12)": [
     "23-counting-vehicles.md"
   ],
   "feature: actuated lights and green waves": ["15-actuated-lights-and-green-waves.md"],
   "feature: comparing scenarios (95% range and verdict)": [
     "09-how-it-works.md",
-    "11-what-the-numbers-mean.md"
+    "11-what-the-numbers-mean.md",
+    "30-fair-comparison.md",
+    "31-reading-results.md"
   ],
-  "feature: example maps": ["01-quick-start.md"],
+  "feature: example maps": ["01-quick-start.md", "30-fair-comparison.md"],
   "feature: lanes and turn arrows": ["12-lanes-and-turn-arrows.md"],
   "feature: limits of the model": ["10-limits-and-known-issues.md"],
   "feature: place search": ["01-quick-start.md"],
   "feature: safety and privacy guidance": ["22-safety-ethics-privacy.md"],
+  "feature: scenarios": ["29-changing-one-thing.md"],
   "feature: study planning and question card": [
     "20-from-annoyance-to-question.md",
     "21-study-area-and-period.md"
@@ -65,7 +81,11 @@
   "metric: queue": ["07-reference-numbers.md"],
   "metric: stops per car": ["07-reference-numbers.md"],
   "metric: throughput": ["07-reference-numbers.md"],
-  "public/examples/index.json": ["01-quick-start.md", "04-junctions-and-lights.md"],
+  "public/examples/index.json": [
+    "01-quick-start.md",
+    "04-junctions-and-lights.md",
+    "30-fair-comparison.md"
+  ],
   "public/help.md": [
     "23-counting-vehicles.md",
     "24-timing-the-lights.md",
@@ -75,7 +95,9 @@
   "src/app/compareRun.ts": [
     "09-how-it-works.md",
     "11-what-the-numbers-mean.md",
-    "20-from-annoyance-to-question.md"
+    "20-from-annoyance-to-question.md",
+    "29-changing-one-thing.md",
+    "30-fair-comparison.md"
   ],
   "src/app/export/runExport.ts": ["07-reference-numbers.md", "13-vehicle-types-and-stops.md"],
   "src/app/headless.ts": ["09-how-it-works.md"],
@@ -86,9 +108,17 @@
   ],
   "src/app/main.ts": ["05-running-a-simulation.md"],
   "src/app/renderer.ts": ["02-tour-of-the-screen.md"],
+  "src/app/scenarios.ts": ["29-changing-one-thing.md"],
   "src/app/startup.ts": ["01-quick-start.md"],
   "src/app/ui/bans.ts": ["04-junctions-and-lights.md"],
-  "src/app/ui/compareText.ts": ["09-how-it-works.md", "11-what-the-numbers-mean.md"],
+  "src/app/ui/comparePanel.ts": ["29-changing-one-thing.md", "30-fair-comparison.md"],
+  "src/app/ui/compareResults.ts": ["30-fair-comparison.md", "31-reading-results.md"],
+  "src/app/ui/compareText.ts": [
+    "09-how-it-works.md",
+    "11-what-the-numbers-mean.md",
+    "30-fair-comparison.md",
+    "31-reading-results.md"
+  ],
   "src/app/ui/coordinationPanel.ts": ["15-actuated-lights-and-green-waves.md"],
   "src/app/ui/demand.ts": [
     "01-quick-start.md",
@@ -112,6 +142,7 @@
     "12-lanes-and-turn-arrows.md",
     "15-actuated-lights-and-green-waves.md"
   ],
+  "src/app/ui/scenarioPanel.ts": ["29-changing-one-thing.md", "30-fair-comparison.md"],
   "src/app/ui/searchBox.ts": ["01-quick-start.md", "02-tour-of-the-screen.md"],
   "src/app/ui/shortcuts.ts": ["06-reference-controls.md", "13-vehicle-types-and-stops.md"],
   "src/app/ui/stopsPanel.ts": ["13-vehicle-types-and-stops.md"],
@@ -132,7 +163,9 @@
     "09-how-it-works.md",
     "10-limits-and-known-issues.md",
     "11-what-the-numbers-mean.md",
-    "20-from-annoyance-to-question.md"
+    "20-from-annoyance-to-question.md",
+    "30-fair-comparison.md",
+    "31-reading-results.md"
   ],
   "src/sim/coordination.ts": ["09-how-it-works.md", "15-actuated-lights-and-green-waves.md"],
   "src/sim/demand.ts": [
@@ -171,7 +204,9 @@
     "09-how-it-works.md",
     "10-limits-and-known-issues.md",
     "11-what-the-numbers-mean.md",
-    "25-queues-and-travel-times.md"
+    "25-queues-and-travel-times.md",
+    "30-fair-comparison.md",
+    "31-reading-results.md"
   ],
   "src/sim/mobil.ts": [
     "09-how-it-works.md",
@@ -219,7 +254,8 @@
     "13-vehicle-types-and-stops.md",
     "15-actuated-lights-and-green-waves.md",
     "20-from-annoyance-to-question.md",
-    "21-study-area-and-period.md"
+    "21-study-area-and-period.md",
+    "29-changing-one-thing.md"
   ],
   "src/sim/signalPlan.ts": [
     "01-quick-start.md",
@@ -241,7 +277,12 @@
     "10-limits-and-known-issues.md",
     "11-what-the-numbers-mean.md"
   ],
-  "src/sim/stats.ts": ["09-how-it-works.md", "11-what-the-numbers-mean.md"],
+  "src/sim/stats.ts": [
+    "09-how-it-works.md",
+    "11-what-the-numbers-mean.md",
+    "30-fair-comparison.md",
+    "31-reading-results.md"
+  ],
   "src/sim/stops.ts": [
     "08-reference-file-format.md",
     "09-how-it-works.md",
