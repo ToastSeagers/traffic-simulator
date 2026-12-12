@@ -1371,7 +1371,7 @@ export class PhysicsEngine {
         const { lookAhead } = DEFAULT_PARAMS;
         this.syncedGraph ??= graph;
         this.ensureJunctions(graph);
-        this.metrics.sync(graph, this.junctions.junctions);
+        this.metrics.sync(graph, this.junctions.junctions, this.merges.joins);
         this.markClearing();
         if (this.laneChangesEnabled) this.updateLaneChanges();
         const clockSeconds = this.nowMs / 1000;

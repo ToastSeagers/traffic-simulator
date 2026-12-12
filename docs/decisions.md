@@ -86,6 +86,8 @@ Decided by the agent on 12 December 2026, under Toast's standing instruction to 
 - **Acceleration lanes are a road setting ("lane ends on the kerb side")**, not a new kind of road, and the weave lane choice looks up to 1,000 m ahead (unsourced, to be checked against counts).
 - **Gradients are left out**: no heights in the map and no truck power model. Listed in the guide's limits.
 - **Merges are not a scenario setting.** To compare a merge with a give-way junction, copy the map.
+- **Hospital Bend's 89 m fifth lane is modelled at the merge.** OpenStreetMap ends the M3's second lane 89 m after the merge, into the N2's kerb lane. The study map gives that road four lanes, so the merge's own seam zip makes the same join 89 m earlier. A setting for "this lane merges into the next" would be needed to draw it exactly; not worth it for 89 m.
+- **The roads into a merge are dashboard approaches**, as the roads into a give-way junction were, so the queue on each road still shows.
 
 ## Still needs Toast
 

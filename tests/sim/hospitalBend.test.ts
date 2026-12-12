@@ -29,7 +29,7 @@ describe('examples/hospital-bend.json', () => {
             '10% less demand',
             'One inbound lane closed',
         ]);
-        expect(scenarios[1]?.overrides.lanes).toEqual({ edge_39: 3, edge_49: 3, edge_53: 3 });
+        expect(scenarios[1]?.overrides.lanes).toEqual({ edge_39: 3, edge_49: 4, edge_53: 4 });
     });
 
     it('runs the base map and both scenarios for a few simulated seconds', () => {

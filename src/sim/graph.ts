@@ -8,7 +8,7 @@
  * (OSM-09): `[fromRoad, toRoad]` pairs that routing never uses. A file without them has none. Version 9
  * added the optional vehicle mix of a trip (ADV-04): shares of cars, taxis, buses and trucks. A trip
  * without one is all cars, so older files behave as they did. Version 10 added the optional lane count of a
- * road (ADV-01, `laneCount`, 1 to 4, 6 from version 15). A road without one has one lane, so older files (even imported ones
+ * road (ADV-01, `laneCount`, 1 to 4, and 1 to 6 from version 15). A road without one has one lane, so older files (even imported ones
  * that carry OpenStreetMap's `lanes`) run as one lane everywhere, as they did. Version 11 added actuated
  * signals and coordination groups (ADV-06): a plan may carry `mode: 'actuated'`, detector positions
  * and per-phase `actuated` settings, and the map may carry `coordination` groups. A file without them

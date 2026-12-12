@@ -1,5 +1,5 @@
 {
-  "version": 14,
+  "version": 15,
   "nodes": [
     {
       "id": "node_1",
@@ -25,7 +25,8 @@
       "name": "Hospital Bend / Rhodes Drive / Settlers Way",
       "type": "none",
       "phaseTimings": {},
-      "osmIds": [25508616]
+      "osmIds": [25508616],
+      "merge": true
     },
     {
       "id": "node_25",
@@ -61,7 +62,8 @@
       "name": "Hospital Bend",
       "type": "none",
       "phaseTimings": {},
-      "osmIds": [472144602, 5241303036]
+      "osmIds": [472144602, 5241303036],
+      "merge": true
     },
     {
       "id": "node_47",
@@ -254,7 +256,7 @@
         }
       ],
       "pairedEdgeId": null,
-      "laneCount": 4,
+      "laneCount": 5,
       "name": "Hospital Bend",
       "highway": "motorway",
       "lanes": 5,
@@ -367,14 +369,14 @@
         }
       ],
       "pairedEdgeId": null,
-      "laneCount": 4,
+      "laneCount": 5,
       "name": "Hospital Bend",
       "highway": "motorway",
       "lanes": 5,
       "turnLanes": "slight_left|slight_left|through|through|through",
       "speedSource": "tag",
       "osmWayIds": [542310321, 359462925, 542310320],
-      "laneArrows": [["left"], ["left"], ["through"], ["through"]]
+      "laneArrows": [["left"], ["left"], ["through"], ["through"], ["through"]]
     },
     {
       "id": "edge_59",
@@ -664,7 +666,7 @@
     {
       "id": "scenario_2",
       "name": "One inbound lane closed",
-      "notes": "One lane closed on the three roads through the bend (edge_39, edge_49, edge_53). Illustrative.",
+      "notes": "One lane fewer on the three roads through the bend (edge_39, edge_49, edge_53). Illustrative.",
       "overrides": {
         "lights": {},
         "speeds": {},
@@ -672,11 +674,11 @@
         "demand": [],
         "lanes": {
           "edge_39": 3,
-          "edge_49": 3,
-          "edge_53": 3
+          "edge_49": 4,
+          "edge_53": 4
         },
         "arrows": {
-          "edge_53": [["left"], ["left"], ["through"]]
+          "edge_53": [["left"], ["left"], ["through"], ["through"]]
         }
       },
       "run": {
