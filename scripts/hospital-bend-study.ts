@@ -297,7 +297,9 @@ if (mode === 'scenarios') {
         console.log(`== ${name}`);
         for (const [k, v] of Object.entries(row)) {
             const diff =
-                name === 'base' ? '' : `; minus base ${fmt(summarise(v.map((x, i) => x - base[k]![i]!)), 1)}`;
+                name === 'base'
+                    ? ''
+                    : `; minus base ${fmt(summarise(v.map((x, i) => x - base[k]![i]!)), 1)}`;
             console.log(`  ${k}: ${fmt(summarise(v), 1)}${diff}`);
         }
     }
