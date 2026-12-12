@@ -97,10 +97,14 @@ export function verdictText(result: OptimiseResult): string {
     return `No clear improvement found. ${why} The current plan is kept.`;
 }
 
-/** "Main road, from South" as "from the south at Main road"; any other label as "on" that label. */
+/**
+ * "Main road, from South" as "from the south at Main road"; any other label as "on" that label. The
+ * tail that tells two roads from the same side apart stays: "Main road, from South (Rhodes Drive)"
+ * is "from the south at Main road (Rhodes Drive)".
+ */
 function approachWords(label: string): string {
-    const m = /^(.*), from ([A-Za-z-]+)$/.exec(label);
-    return m ? `from the ${(m[2] as string).toLowerCase()} at ${m[1]}` : `on ${label}`;
+    const m = /^(.*), from ([A-Za-z-]+)( \(.*\)|, road \d+)?$/.exec(label);
+    return m ? `from the ${(m[2] as string).toLowerCase()} at ${m[1]}${m[3] ?? ''}` : `on ${label}`;
 }
 
 /**
