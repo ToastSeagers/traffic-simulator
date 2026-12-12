@@ -22,6 +22,7 @@ import {
     scenarioNotesFor,
     optimiseWarnings,
     scopeChoices,
+    shouldResetOptimise,
     stripParts,
     verdictText,
 } from '../../src/app/ui/optimiseText';
@@ -293,5 +294,26 @@ describe('the optimised plan as a scenario (EXP-07)', () => {
         expect(cycleSeconds(node?.signalPlan ?? { offset: 0, phases: [] })).toBe(
             result.junctions[0]?.optimisedCycle
         );
+    });
+});
+
+describe('the optimiser panel forgets its last run (BUG-27)', () => {
+    it('resets when a map replaces the open one, even if the lights look the same', () => {
+        expect(shouldResetOptimise('import', 'a', 'a')).toBe(true);
+        expect(shouldResetOptimise('import', 'a', '')).toBe(true);
+    });
+
+    it('resets when the list of lights changes, and keeps the result on other edits', () => {
+        expect(shouldResetOptimise('edit', 'a', 'a\u0001b')).toBe(true);
+        expect(shouldResetOptimise('edit', 'a', 'a')).toBe(false);
+        expect(shouldResetOptimise(null, 'a', 'a')).toBe(false);
+    });
+
+    it('tells the panel about a loaded map through the graph', () => {
+        const graph = new Graph();
+        const reasons: string[] = [];
+        graph.onChange((r) => reasons.push(r));
+        graph.fromJSON(new Graph().toJSON());
+        expect(reasons).toEqual(['import']);
     });
 });

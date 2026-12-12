@@ -28,6 +28,7 @@ import {
     scenarioNotesFor,
     scopeChoices,
     searchText,
+    shouldResetOptimise,
     stripParts,
     optimiseWarnings,
     verdictText,
@@ -174,6 +175,8 @@ export class OptimisePanel {
     private readonly dialogActions = byId('optimise-dialog-actions');
     private handle: RunHandle<OptimiseResult> | null = null;
     private signature = '';
+    /** Goes up at every reset, so a search that was running for an earlier map is ignored when it ends. */
+    private epoch = 0;
     private last: {
         result: OptimiseResult;
         source: ScenarioJSON | null;
@@ -210,15 +213,26 @@ export class OptimisePanel {
             this.btnRun.focus();
         });
         controller.subscribe(() => this.refresh());
-        graph.onChange(() => this.refresh());
+        graph.onChange((reason) => this.refresh(reason));
         this.refresh();
     }
 
+    /** Forgets the message, the result and the warnings, and stops a search that is still running (BUG-27). */
+    private reset(): void {
+        this.epoch++;
+        this.handle?.cancel();
+        this.handle = null;
+        this.setBusy(false);
+        this.clearResult();
+        this.setMessage('');
+    }
+
     /** Rebuilds the light picker when the lights change, and says which scenario the search starts from. */
-    private refresh(): void {
+    private refresh(reason: 'edit' | 'import' | null = null): void {
         const lights = signalisedJunctions(this.graph);
         const choices = scopeChoices(lights);
         const signature = choices.map((c) => `${c.value}\u0000${c.label}`).join('\u0001');
+        if (shouldResetOptimise(reason, this.signature, signature)) this.reset();
         if (signature !== this.signature) {
             this.signature = signature;
             const keep = this.scope.value;
@@ -266,15 +280,20 @@ export class OptimisePanel {
         this.clearResult();
         this.setBusy(true);
         this.setMessage('Starting the search...');
-        const handle = runOptimiser(request, (p) => this.showProgress(p));
+        const epoch = this.epoch;
+        const handle = runOptimiser(request, (p) => {
+            if (epoch === this.epoch) this.showProgress(p);
+        });
         this.handle = handle;
         handle.promise.then(
             (result) => {
+                if (epoch !== this.epoch) return;
                 this.finish();
                 this.last = { result, source, stamp, scenarioId: null };
                 this.showResult();
             },
             (error: unknown) => {
+                if (epoch !== this.epoch) return;
                 this.finish();
                 const cancelled = error instanceof RunError && error.message.includes('cancelled');
                 this.setMessage(
