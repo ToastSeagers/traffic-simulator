@@ -1,3 +1,4 @@
+import { guideLinkElement } from './guideLinks';
 import {
     CAPE_TOWN_TYPICAL_MIX,
     findRoute,
@@ -42,7 +43,8 @@ export function renderDemandRows(
     if (!node) return;
 
     const title = document.createElement('h3');
-    title.textContent = 'Where do cars from here go?';
+    title.textContent = 'Where do cars from here go? ';
+    title.append(guideLinkElement('trips'));
     box.appendChild(title);
 
     const targets = destinationsFor(graph, node);

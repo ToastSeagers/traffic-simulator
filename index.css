@@ -972,6 +972,157 @@ select.dropdown-input {
     color: var(--text-2);
 }
 
+/* The rest of the Help text (DOC-10): links, tables, code blocks, deeper headings and the
+   contents list. All colours are the theme's own. */
+.markdown-body h4,
+.markdown-body h5 {
+    margin: var(--space-4) 0 var(--space-2);
+    color: var(--text-colour);
+    font-size: var(--fs-3);
+}
+
+.markdown-body h2,
+.markdown-body h3,
+.markdown-body h4,
+.markdown-body h5 {
+    scroll-margin-top: var(--space-3);
+}
+
+.markdown-body a,
+.help-lead a {
+    color: var(--accent-colour);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.markdown-body li > ul,
+.markdown-body li > ol {
+    margin: 5px 0 0;
+}
+
+.markdown-body strong {
+    color: var(--text-colour);
+}
+
+.markdown-body pre {
+    margin-bottom: var(--space-3);
+    padding: var(--space-3);
+    overflow-x: auto;
+    background: var(--surface-2);
+    border-radius: var(--radius-1);
+    font-size: var(--fs-2);
+}
+
+.markdown-body pre code {
+    padding: 0;
+    background: none;
+}
+
+.help-table {
+    margin-bottom: var(--space-3);
+    overflow-x: auto;
+    border: 1px solid var(--border-colour);
+    border-radius: var(--radius-1);
+}
+
+.help-table table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--fs-2);
+}
+
+.help-table th,
+.help-table td {
+    padding: 6px 10px;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--border-colour);
+    color: var(--text-2);
+}
+
+.help-table th {
+    background: var(--surface-2);
+    color: var(--text-colour);
+    white-space: nowrap;
+}
+
+.help-table tr:last-child td {
+    border-bottom: 0;
+}
+
+/* The jump list at the top of Help: two columns where there is room. */
+.help-contents {
+    margin-bottom: var(--space-4);
+    padding: var(--space-3);
+    background: var(--surface);
+    border: 1px solid var(--border-colour);
+    border-radius: var(--radius-2);
+}
+
+.help-contents ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    columns: 2 14rem;
+    column-gap: var(--space-5);
+}
+
+.help-contents li {
+    margin: 0 0 4px;
+    break-inside: avoid;
+}
+
+.help-lead {
+    margin: 0 0 var(--space-3);
+    color: var(--text-2);
+}
+
+.help-error {
+    color: var(--danger-text);
+}
+
+/* The small "?" beside a control that opens the matching page of the guide in a new tab. A circle
+   20 px across, with the click area grown to 24 px (44 px for a finger) by the ::after. */
+.guide-link {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    margin-left: 4px;
+    border: 1px solid var(--control-border);
+    border-radius: 50%;
+    color: var(--text-2);
+    font-size: var(--fs-2);
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    vertical-align: middle;
+}
+
+.guide-link::after {
+    content: '';
+    position: absolute;
+    inset: -2px;
+}
+
+.guide-link:hover {
+    border-color: var(--accent-colour);
+    color: var(--accent-colour);
+}
+
+@media (pointer: coarse) {
+    .guide-link {
+        width: 28px;
+        height: 28px;
+    }
+
+    .guide-link::after {
+        inset: -8px;
+    }
+}
+
 /* The light plan editor in the node form (CORE-10): one block per phase. */
 .plan-title {
     font-size: var(--fs-3);

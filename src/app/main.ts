@@ -22,6 +22,7 @@ import { startSession } from './startup';
 import { initAnalytics } from './analytics';
 import { showVersion } from './footer';
 import { initTheme } from './ui/theme';
+import { wireGuideLinks } from './ui/guideLinks';
 
 class Engine {
     graph: Graph;
@@ -43,6 +44,7 @@ class Engine {
     constructor() {
         // Before the renderer, so its first palette is the theme the page is showing.
         initTheme(byId<HTMLButtonElement>('btn-theme'));
+        wireGuideLinks();
         this.graph = new Graph();
         this.mapManager = new MapManager('leaflet-map');
 

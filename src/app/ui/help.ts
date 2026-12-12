@@ -1,35 +1,20 @@
 import { byId } from '../dom';
 
-/** Turns the Help text (a small subset of Markdown) into HTML. Unchanged from the old ui.ts. */
-function renderHelp(text: string): string {
-    return text
-        .replace(/^### (.*$)/gim, '<h3>$1</h3>')
-        .replace(/^## (.*$)/gim, '<h2>$1</h2>')
-        .replace(/^# (.*$)/gim, '<h1>$1</h1>')
-        .replace(/^- (.*$)/gim, '<ul><li>$1</li></ul>')
-        .replace(/<\/ul>\r?\n<ul>/gim, '')
-        .replace(/^\d+\. (.*$)/gim, '<ol><li>$1</li></ol>')
-        .replace(/<\/ol>\r?\n<ol>/gim, '')
-        .replace(/\*\*(.*?)\*\*/gim, '<strong>$1</strong>')
-        .replace(/\*(.*?)\*/gim, '<em>$1</em>')
-        .replace(/`(.*?)`/gim, '<code>$1</code>')
-        .replace(
-            /\[([^\]]+)\]\((https?:\/\/[^)]+)\)/gim,
-            '<a href="$2" target="_blank" rel="noopener">$1</a>'
-        )
-        .replace(/^---/gim, '<hr>')
-        .replace(/\n\n/gim, '<p></p>');
-}
-
 /**
  * The Help dialog: a native <dialog> shown with showModal(), so the browser traps Tab inside it,
- * closes it on Escape and leaves the page behind it inert. Loads help.md each time it opens.
- * Closing (X, Escape or a click on the backdrop) puts focus back on the Help button.
+ * closes it on Escape and leaves the page behind it inert. Closing (X, Escape or a click on the
+ * backdrop) puts focus back on the Help button.
+ *
+ * The text is public/help.md. It is fetched and turned into DOM elements the first time Help
+ * opens (DOC-10): the reader is a separate chunk (`markdown.ts`), loaded then, like the analysis
+ * panels, so the page starts without it. Nothing from the file is ever set as HTML.
  */
 export class HelpDialog {
     private readonly modal = byId<HTMLDialogElement>('readme-modal');
     private readonly content = byId('readme-content');
     private readonly opener = byId('btn-readme');
+    private loaded = false;
+    private loading = false;
 
     constructor() {
         this.opener.addEventListener('click', () => this.open());
@@ -41,6 +26,9 @@ export class HelpDialog {
         });
         // Fires for the X, the backdrop and Escape alike.
         this.modal.addEventListener('close', () => this.opener.focus());
+        // The contents list jumps within the dialog. A plain "#" link would change the address,
+        // and a shared project lives in the address.
+        this.content.addEventListener('click', (e) => this.jump(e));
     }
 
     get isOpen(): boolean {
@@ -49,17 +37,46 @@ export class HelpDialog {
 
     open(): void {
         if (!this.modal.open) this.modal.showModal();
-        fetch('./help.md')
-            .then((res) => res.text())
-            .then((text) => {
-                this.content.innerHTML = renderHelp(text);
-            })
-            .catch(() => {
-                this.content.innerHTML = '<p>Error loading help.md</p>';
-            });
+        if (!this.loaded) void this.load();
     }
 
     close(): void {
         this.modal.close();
+    }
+
+    private async load(): Promise<void> {
+        if (this.loading) return;
+        this.loading = true;
+        this.content.setAttribute('aria-busy', 'true');
+        try {
+            const [res, markdown] = await Promise.all([fetch('./help.md'), import('./markdown')]);
+            if (!res.ok) throw new Error(`help.md ${res.status}`);
+            const text = await res.text();
+            this.content.replaceChildren(...markdown.renderMarkdown(text).nodes);
+            this.loaded = true;
+        } catch {
+            const p = document.createElement('p');
+            p.className = 'help-error';
+            p.setAttribute('role', 'alert');
+            p.textContent =
+                'The help text could not be loaded. Check your connection and open Help again. The full guide has the same information.';
+            this.content.replaceChildren(p);
+        } finally {
+            this.content.removeAttribute('aria-busy');
+            this.loading = false;
+        }
+    }
+
+    private jump(e: MouseEvent): void {
+        const link = e.target instanceof Element ? e.target.closest('a') : null;
+        const hash = link?.getAttribute('href') ?? '';
+        if (!link || !hash.startsWith('#') || hash.length < 2) return;
+        const target = this.content.querySelector<HTMLElement>(
+            `[id="${CSS.escape(hash.slice(1))}"]`
+        );
+        if (!target) return;
+        e.preventDefault();
+        target.scrollIntoView({ block: 'start' });
+        target.focus({ preventScroll: true });
     }
 }
