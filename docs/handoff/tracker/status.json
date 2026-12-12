@@ -453,6 +453,10 @@
  ],
  "DOC-16": [
   "done",
-  "Merged (task/DOC-16-learning). Page 40, learning traffic engineering with the simulator (about 6,700 words): eight exercises (free-flow speed, discharge headway, capacity, delay against v/c, Webster's cycle, green waves, gap acceptance, lanes), each run 10 times with a headless script that matched the app's Fast run, set against textbook values with sources. Eight glossary terms. Found BUG-23 (discharge tool NaN on short greens) and BUG-24 (Suggest offsets 6 to 8 s short); gap acceptance runs 20 to 40% below the HCM formula (noted, unexplained)."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/99. Page 40, learning traffic engineering with the simulator (about 6,700 words): eight exercises (free-flow speed, discharge headway, capacity, delay against v/c, Webster's cycle, green waves, gap acceptance, lanes), each run 10 times with a headless script that matched the app's Fast run, set against textbook values with sources. Eight glossary terms. Found BUG-23 (discharge tool NaN on short greens) and BUG-24 (Suggest offsets 6 to 8 s short); gap acceptance runs 20 to 40% below the HCM formula (noted, unexplained)."
+ ],
+ "DOC-20": [
+  "done",
+  "Merged (task/DOC-20-optimise-save-share). Pages 16 (optimising signal timings) and 17 (saving, sharing and exporting) written from real runs on the Corridor: light 2 alone cut mean delay 35.6 to 25.7 s (Better) but raised side-road delay 11 to 30 s; all lights went to 12.4 s with a 95 s cycle. Export, a 2,057-character share link opened in a new tab, and all four CSVs checked. Pages 29 to 31: Export Map button name, BUG-20's minimum size, refreshed stats.ts lines. Found BUG-25 (map name not used by Export Map) and BUG-26 (optimiser silent on side roads and green waves)."
  ]
 }
