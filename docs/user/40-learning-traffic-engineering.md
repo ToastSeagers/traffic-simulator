@@ -23,7 +23,7 @@ On this page, "traffic light (robot)" means the signal at a junction. A "taxi" i
 
 Every number below comes from a real run of version 0.5.0. We checked that the app's **Run now (fast)** button gives the same figures as the scripts we used to repeat each test many times. For two maps we ran both and the figures matched to the last digit. <!-- verified: src/sim/runner.ts:139 -->
 
-- **Defaults.** Unless we say otherwise, a run has a 5 minute [warm-up](glossary.md#warm-up) and 30 minutes of measuring. These are the **Fast run** defaults. <!-- verified: index.html:515, index.html:528 -->
+- **Defaults.** Unless we say otherwise, a run has a 5 minute [warm-up](glossary.md#warm-up) and 30 minutes of measuring. These are the **Fast run** defaults. <!-- verified: index.html#fast-warmup, index.html#fast-duration -->
 - **Averages.** The tables show the average of ten runs, run numbers 1 to 10. One run you do yourself with run number 1 will differ. Where it matters we show the spread (sd, the standard deviation) between runs, so you can see how far one run can stray. The [run number](glossary.md#seed) is the box under the speed buttons in Simulation Mode.
 - **Several runs at once.** To average runs in the app, make a [scenario](glossary.md#scenario) that holds the changed setting and use **Compare scenarios**. It shows the average and a [95% range](glossary.md#95-range) for the Base map and the scenario. See [a fair comparison](30-fair-comparison.md).
 - **Not a real street.** These are lessons about ideas, on toy maps. Read [what the numbers mean and do not mean](11-what-the-numbers-mean.md) before you quote any figure.
