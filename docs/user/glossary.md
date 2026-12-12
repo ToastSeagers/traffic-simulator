@@ -13,6 +13,8 @@ task: DOC-09
 
 Every term used in the guide, in plain words, with a South African example where possible. This page is a stub: the headings below are the seed terms, and DOC-09 writes the definitions. Link to a term with `glossary.md#term-in-lower-case`, for example `glossary.md#cycle-length`.
 
+## 85th percentile speed
+
 ## 95% range
 
 ## Actuated signal
@@ -29,17 +31,23 @@ Every term used in the guide, in plain words, with a South African example where
 
 ## Calibration
 
+## Capacity
+
 ## Car following
 
 ## Common random numbers
 
 ## Control point
 
+## Critical flow ratio
+
 ## Critical gap
 
 ## Cycle
 
 ## Cycle length
+
+## Degree of saturation
 
 ## Delay
 
@@ -58,6 +66,8 @@ Every term used in the guide, in plain words, with a South African example where
 ## Filter turn
 
 ## Flow
+
+## Follow-up time
 
 ## Free-flow speed
 
@@ -123,6 +133,8 @@ Every term used in the guide, in plain words, with a South African example where
 
 ## Phase
 
+## Platoon
+
 ## POPIA
 
 ## Protected turn
@@ -146,6 +158,8 @@ Every term used in the guide, in plain words, with a South African example where
 ## Service request
 
 ## Spawn and exit point
+
+## Start-up lost time
 
 ## Steady state
 
@@ -173,4 +187,5 @@ Every term used in the guide, in plain words, with a South African example where
 
 ## Warm-up
 
+## Webster's formula
 ## Ward councillor

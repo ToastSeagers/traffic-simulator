@@ -449,6 +449,10 @@
  ],
  "DOC-21": [
   "done",
-  "Merged (task/DOC-21-19-osm-and-audit). Page 14 (importing from OpenStreetMap) written from a real import of Main Road at Kenilworth Road (44 roads, 21 junctions, 1 light, 1 all-way stop, 6 stop signs, added to an existing map); ODbL wording checked against openstreetmap.org/copyright. With DOC-19's audit: fixes on 03, 04, 10 and help.md (sentence-case headings, give way works). Found BUG-22: the preview's junction count differs from the add-to-map count."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/98. Page 14 (importing from OpenStreetMap) written from a real import of Main Road at Kenilworth Road (44 roads, 21 junctions, 1 light, 1 all-way stop, 6 stop signs, added to an existing map); ODbL wording checked against openstreetmap.org/copyright. With DOC-19's audit: fixes on 03, 04, 10 and help.md (sentence-case headings, give way works). Found BUG-22: the preview's junction count differs from the add-to-map count."
+ ],
+ "DOC-16": [
+  "done",
+  "Merged (task/DOC-16-learning). Page 40, learning traffic engineering with the simulator (about 6,700 words): eight exercises (free-flow speed, discharge headway, capacity, delay against v/c, Webster's cycle, green waves, gap acceptance, lanes), each run 10 times with a headless script that matched the app's Fast run, set against textbook values with sources. Eight glossary terms. Found BUG-23 (discharge tool NaN on short greens) and BUG-24 (Suggest offsets 6 to 8 s short); gap acceptance runs 20 to 40% below the HCM formula (noted, unexplained)."
  ]
 }
