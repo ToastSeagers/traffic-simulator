@@ -60,19 +60,19 @@ On a small map the Compare box is quick. On the Corridor map 20 runs of 35 minut
 2. Set **Runs**, **Warm-up (min)** and **Length (min)**. Press **Run comparison**. <!-- verified: src/app/ui/comparePanel.ts:178 -->
 3. The app runs the Base map first, then each scenario, one after the other. Each runs on run numbers 1 to N. <!-- verified: src/app/compareRun.ts:62, src/app/compareRun.ts:42 -->
 4. For each figure it works out, per scenario, the average over the runs and the 95% range of that average. That is the "34.9 ± 3.2 s" you see. <!-- verified: src/sim/stats.ts:83, src/app/ui/compareText.ts:71 -->
-5. For each figure it also takes the difference for every run number, the scenario minus the Base map. It averages those differences and works out a [95% range](glossary.md#95-range) for that average. <!-- verified: src/sim/stats.ts:124, src/sim/compare.ts:311 -->
-6. It reads the range of the difference: Better, Worse or No clear difference. <!-- verified: src/sim/stats.ts:159 -->
+5. For each figure it also takes the difference for every run number, the scenario minus the Base map. It averages those differences and works out a [95% range](glossary.md#95-range) for that average. <!-- verified: src/sim/stats.ts:126-155, src/sim/compare.ts:311 -->
+6. It reads the range of the difference: Better, Worse or No clear difference. <!-- verified: src/sim/stats.ts:206-217 -->
 
 ### The verdicts
 
 | Verdict | What the app did | What it means |
 |---|---|---|
-| **Better** | The whole 95% range of the difference is on the good side of zero. For delay, queue and stops, lower is better. For cars finishing and cars arriving, higher is better. <!-- verified: src/sim/stats.ts:162, src/sim/compare.ts:99 --> | In this model, with this traffic, the scenario is clearly better on this figure. |
-| **Worse** | The whole range is on the bad side of zero. <!-- verified: src/sim/stats.ts:162 --> | Clearly worse on this figure. |
-| **No clear difference** | The range includes zero. <!-- verified: src/sim/stats.ts:164 --> | These runs cannot tell the two apart. This is not proof that they are the same. More runs may show a small difference. <!-- verified: src/app/ui/compareText.ts:118 --> |
+| **Better** | The whole 95% range of the difference is on the good side of zero, and the average difference is at least the smallest size that counts (0.5 s or 1% for times). For delay, queue and stops, lower is better. For cars finishing and cars arriving, higher is better. <!-- verified: src/sim/stats.ts:214-215, src/sim/compare.ts:99 --> | In this model, with this traffic, the scenario is clearly better on this figure. |
+| **Worse** | The whole range is on the bad side of zero. <!-- verified: src/sim/stats.ts:214-215 --> | Clearly worse on this figure. |
+| **No clear difference** | The range includes zero, or the difference is smaller than the smallest size that counts. <!-- verified: src/sim/stats.ts:216-217 --> | These runs cannot tell the two apart. This is not proof that they are the same. More runs may show a small difference. <!-- verified: src/app/ui/compareText.ts:118 --> |
 | **Unreliable** | A run was left out. | See below. No verdict is given for that scenario. <!-- verified: src/sim/compare.ts:319 --> |
 
-With fewer than two usable pairs there is no range, and the verdict is always "No clear difference". <!-- verified: src/sim/stats.ts:161 -->
+With fewer than two usable pairs there is no range, and the verdict is always "No clear difference". <!-- verified: src/sim/stats.ts:212 -->
 
 ### Runs that are left out
 
@@ -82,7 +82,7 @@ If any run is left out of the Base map or of a scenario, every figure of that sc
 
 ### Percentages and trips that cannot run
 
-A percentage appears next to the difference only when the Base map's average is big enough to divide by. <!-- verified: src/sim/stats.ts:141, src/sim/compare.ts:50 --> The app also warns when some trips in a scenario cannot run, because the traffic is then lighter than you set. <!-- verified: src/app/ui/compareResults.ts:122 -->
+A percentage appears next to the difference only when the Base map's average is big enough to divide by. <!-- verified: src/sim/stats.ts:143, src/sim/compare.ts:50 --> The app also warns when some trips in a scenario cannot run, because the traffic is then lighter than you set. <!-- verified: src/app/ui/compareResults.ts:122 -->
 
 ## Worked example on the Corridor map
 

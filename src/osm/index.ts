@@ -92,7 +92,9 @@ function finish(
     }
     summary.boundaryNodes = boundaryNodes;
     summary.deadEnds = deadEnds;
-    summary.junctions = graph.nodes.size - boundaryNodes - deadEnds;
+    // Every point that is not a boundary point: meetings of roads, bends and dead ends. Same meaning as
+    // the merge count (nodesAdded - boundaryAdded), so the two lines in the import box agree.
+    summary.junctions = graph.nodes.size - boundaryNodes;
     summary.oneWayEdges = oneWay;
     summary.twoWayRoads = twoWay / 2;
     summary.needsConfirmation = graph.edges.size > EDGE_CONFIRM;
