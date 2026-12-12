@@ -178,6 +178,54 @@ Most of these touch `ui.js` and `graph.js`. If several agents work in parallel t
 
 ---
 
+### BUG-14 Idle progress bars, a smaller first download and faster slow tests (added)
+- **What to change:** Found in browser testing on 11 December 2026. Idle progress bars showed because 17 CSS rules each overrode `[hidden]`; the analysis panels made the first download large; two tests took several seconds each. Use one global `[hidden] { display: none !important; }` rule, load the Compare, Signal timings, Green waves and Calibration panels once the page is idle, and make the banned-turns and MOBIL one-hour tests cheaper.
+- **Files:** `index.css`, `src/app/ui.ts`, the panel modules, `package.json` (`sideEffects`), the two tests
+- **Done when:** no progress bar shows while idle; the main chunk is under 500 kB with no build warning; the panels still work in a production build.
+- **Size:** S
+- **Suggested model:** sonnet
+- **Depends on:** none
+
+### BUG-15 Simulation tests time out when the machine is busy (added)
+- **What to change:** Found on 11 December 2026. Deterministic simulation tests that take 2 to 6 s alone went past the 20 s per-test timeout when several suites ran at once; no assertion failed. Raise the timeout to 60 s as a hang guard. Every simulation test runs on simulated time, so a longer timeout cannot hide a wrong result.
+- **Files:** `vitest.config.ts`
+- **Done when:** the full suite passes with other suites running at the same time.
+- **Size:** S
+- **Suggested model:** haiku
+- **Depends on:** none
+
+### BUG-16 The featured Kenilworth example is far over capacity (added)
+- **What to change:** From `docs/decisions.md`, 12 December 2026. The one-light T-junction asked for 7,200 veh/h against short greens, so the queue to enter grew without end. Scale its trips to about 10% so it runs without gridlock, and describe it honestly as a simple T-junction near Murray Road and Main Road.
+- **Files:** `scripts/make-examples.mjs`, `public/examples/kenilworth.json`, `public/examples/index.json`, `public/help.md`
+- **Done when:** seeds 1 to 8 run without gridlock; the generator reproduces the files exactly.
+- **Size:** S
+- **Suggested model:** sonnet
+- **Depends on:** none
+
+### BUG-17 Stops per car counted the warm-up, and stale text (added)
+- **What to change:** From the DOC-03 and DOC-04 reviews, 12 December 2026. Stops per car included stops made during the warm-up, unlike every other figure. The footer showed a fixed April date. Several comments, two `it.todo` tests and `AGENTS.md` described old behaviour. Count stops only while measuring, write the version and build date into the footer at build time, and fix the stale text.
+- **Files:** `src/sim/metrics.ts`, `src/sim/vehicle.ts`, `src/app/footer.ts`, `vite.config.ts`, `index.html`, comments in `src/sim`, `AGENTS.md`
+- **Done when:** a test with one stop before and one after the warm-up reports 1; the footer reads "Version 0.5.0, built <date>"; the golden snapshot is unchanged.
+- **Size:** S
+- **Suggested model:** sonnet
+- **Depends on:** none
+
+### BUG-18 Opening a map file kept the old map's view and run number (added)
+- **What to change:** Found by the DOC-02 quick-start test on 12 December 2026. Loading an example, importing a file or opening a shared link left the map where it was and kept the old run number, because `ScenarioController.loadProjectText` reused the scenario-switching path. A loaded file now brings its own view and run number; undo and redo keep the user's.
+- **Files:** `src/app/scenarios.ts`, `tests/app/scenarios.test.ts`
+- **Done when:** a test that loads a file with its own view and seed fails before the fix and passes after; loading examples one after another frames each one.
+- **Size:** S
+- **Suggested model:** sonnet
+- **Depends on:** none
+
+### BUG-19 Examples opened at a fixed spot instead of fitting the screen (added)
+- **What to change:** Found while checking UX-11 on 12 December 2026. The generated examples saved a view at their first junction at zoom 17, so the 1.5 km Corridor example opened off to the right, and on a phone most examples were partly hidden. Save no view in the examples, so the app fits the network's bounds on any screen.
+- **Files:** `scripts/make-examples.mjs`, `public/examples/*.json`, `tests/app/examples.test.ts`
+- **Done when:** every example opens with its whole network in view at 1280x800 and at 375x812 (above the bottom sheet).
+- **Size:** S
+- **Suggested model:** sonnet
+- **Depends on:** BUG-18
+
 ## Tasks from the list that I checked
 - All ten tasks BUG-01 to BUG-10 are real and still needed. Two changes to the list: BUG-08 is an M, not an S, and BUG-10 should depend on BUG-08.
 - Two review items are deliberately not here because other tasks own them: vehicle size in metres (UX-04) and the render loop doing a full redraw every frame (UX-03).

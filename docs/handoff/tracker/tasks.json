@@ -1,6 +1,6 @@
 {
  "note": "Task list for the tracker page. Each task is [id, title, size, suggested model, depends on, needs the owner]. Live status is kept in the published tracker (and mirrored in status.json), not here.",
- "design": ["UX-01", "UX-02", "UX-03", "UX-04", "UX-05", "UX-06", "UX-07", "UX-08", "UX-09", "UX-10", "UX-11", "UX-12", "UX-13", "UX-14", "UX-15", "UX-16", "UX-17", "OPS-04", "OPS-05", "DOC-10", "DOC-11", "DOC-13", "DOC-14", "EXP-01", "EXP-03", "EXP-04", "EXP-05", "EXP-06", "OSM-06", "OSM-07", "WEB-02", "CORE-02", "CORE-11"],
+ "design": ["UX-01", "UX-02", "UX-03", "UX-04", "UX-05", "UX-06", "UX-07", "UX-08", "UX-09", "UX-10", "UX-11", "UX-12", "UX-13", "UX-14", "UX-15", "UX-16", "UX-17", "UX-18", "OPS-04", "OPS-05", "DOC-10", "DOC-11", "DOC-13", "DOC-14", "EXP-01", "EXP-03", "EXP-04", "EXP-05", "EXP-06", "OSM-06", "OSM-07", "WEB-02", "CORE-02", "CORE-11"],
  "briefs": [
   {"id":"01","file":"01-repo-foundations.md","title":"Repo foundations and tooling","goal":"A tidy repo with tests, TypeScript, agent instructions and CI, so every later task can be checked automatically.","tasks":[
    ["REPO-01","Tidy the repo root","S","haiku",[],false],
@@ -36,7 +36,13 @@
    ["BUG-10","Correct bearings and headings for latitude","S","haiku",["BUG-08"],false],
    ["BUG-11","Validate numeric fields","S","haiku",["REPO-04"],false],
    ["BUG-12","Pause and resume must not restart the traffic lights","S","haiku",["BUG-04"],false],
-   ["BUG-13","Entry points deliver their full inflow rate","S","sonnet",["REPO-04"],false]
+   ["BUG-13","Entry points deliver their full inflow rate","S","sonnet",["REPO-04"],false],
+   ["BUG-14","Idle progress bars, a smaller first download and faster slow tests","S","sonnet",[],false],
+   ["BUG-15","Simulation tests time out when the machine is busy","S","haiku",[],false],
+   ["BUG-16","The featured Kenilworth example is far over capacity","S","sonnet",[],false],
+   ["BUG-17","Stops per car counted the warm-up, and stale text","S","sonnet",[],false],
+   ["BUG-18","Opening a map file kept the old map's view and run number","S","sonnet",[],false],
+   ["BUG-19","Examples opened at a fixed spot instead of fitting the screen","S","sonnet",["BUG-18"],false]
   ]},
   {"id":"04","file":"04-simulation-core.md","title":"Simulation core: trustworthy numbers","goal":"Trips, junction conflicts, a simulation clock and repeatable runs, so results can be compared.","tasks":[
    ["CORE-01","Design the new simulation core","M","opus",[],false],
@@ -52,7 +58,9 @@
    ["CORE-11","Metrics overhaul (delay, queues, warm-up)","M","sonnet",["CORE-04"],false],
    ["CORE-12","Performance pass","M","sonnet",["CORE-05"],false],
    ["CORE-13","Physics test suite against known values","M","sonnet",["CORE-05","CORE-09"],false],
-   ["CORE-14","Slow down for turns and tight curves","S","sonnet",["CORE-05"],false]
+   ["CORE-14","Slow down for turns and tight curves","S","sonnet",["CORE-05"],false],
+   ["CORE-16","Fix the discharge, entry and give-way findings from CORE-13","M","sonnet",["CORE-13"],false],
+   ["CORE-17","Stop and give-way signs on one road","M","opus",["CORE-06","CORE-07"],false]
   ]},
   {"id":"05","file":"05-editor-and-interface.md","title":"Editor and interface","goal":"An editor that is safe, sharp, works on a phone and explains itself to a first-time visitor.","tasks":[
    ["UX-01","Undo and redo","M","sonnet",["REPO-09"],false],
@@ -71,7 +79,8 @@
    ["UX-14","Unsaved-changes warning when leaving the page","S","haiku",["BUG-01"],true],
    ["UX-15","Smooth curves: one path for drawing, hit-testing and physics","M","sonnet",["UX-08","CORE-12"],false],
    ["UX-16","Live-apply properties and a node and road list","M","sonnet",["UX-10","UX-01"],false],
-   ["UX-17","Draw tool: preview line, snapping and joining onto a road","M","sonnet",["UX-10","UX-03"],false]
+   ["UX-17","Draw tool: preview line, snapping and joining onto a road","M","sonnet",["UX-10","UX-03"],false],
+   ["UX-18","Put the tools before the analysis in the panel","S","sonnet",["UX-11"],false]
   ]},
   {"id":"06","file":"06-experiments.md","title":"Experiments: compare designs","goal":"Turn the simulator into a tool for testing a proposal against today, with results you can share.","tasks":[
    ["EXP-01","Scenarios: variants of one network","M","sonnet",["CORE-03"],false],

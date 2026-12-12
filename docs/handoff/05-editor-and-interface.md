@@ -244,6 +244,14 @@ UX tasks come after or alongside the core rework (CORE tasks). Because REPO-09 s
 
 ---
 
+### UX-18 Put the tools before the analysis in the panel (added)
+- **What to change:** Found while testing on 12 December 2026. In Edit Mode the Edit Tools sit below the help and file buttons, and in Simulation Mode the Start button and speed sit below Fast run, Compare and Signal timings, so the most used controls are the furthest down. Reorder the panel so each mode opens with its own tools: Edit Tools, then Selection, in Edit Mode; Simulation Controls and the dashboard, then the analysis panels, in Simulation Mode. Keep the help and file buttons in one compact row.
+- **Files:** `index.html`, `index.css`, `src/app/ui.ts` if the order is set there, `docs/user/02-tour-of-the-screen.md` and `06-reference-controls.md`
+- **Done when:** at 1280x800 the first tool of each mode shows without scrolling; keyboard order follows the new visual order; the phone sheet still opens on the same tools; the reference coverage test passes.
+- **Size:** S
+- **Suggested model:** sonnet
+- **Depends on:** UX-11
+
 ## Changes to the task list, and findings outside this area
 - Added tasks (tuple form): `["UX-13","Keyboard shortcuts: one consistent set and a help panel","S","sonnet",["UX-10"],false]`, `["UX-14","Unsaved-changes warning when leaving the page","S","haiku",["BUG-01"],true]`, `["UX-15","Smooth curves: one path for drawing, hit-testing and physics","M","sonnet",["UX-08","CORE-12"],false]`, `["UX-16","Live-apply properties and a node and road list","M","sonnet",["UX-10","UX-01"],false]`, `["UX-17","Draw tool: preview line, snapping and joining onto a road","M","sonnet",["UX-10","UX-03"],false]`.
 - Questioned or changed: UX-05 should be marked "needs owner" (phone versus tablet decision). UX-08 stays S only because smoothing moved to UX-15. UX-02 now also covers the saved map view in the file. UX-07 depends on REPO-01 as listed; it moves `traffic_map.json` and deletes `test.json`.
