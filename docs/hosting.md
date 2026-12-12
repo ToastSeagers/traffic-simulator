@@ -1,6 +1,6 @@
 # Hosting: how traffic.seagers.co.za is served
 
-Written for OPS-01. It records what can be seen from outside (checked on 12 December 2026), what only Toast can read in the 1-grid control panel (still to fill in), and what the deploy script and `.htaccess` therefore do. **Never put a password, token or full FTP login in this file.**
+Written for OPS-01. It records what can be seen from outside (checked on 12 December 2026, before and after the first deploy), what only Toast can read in the 1-grid control panel (still to fill in), and what the deploy script and `.htaccess` therefore do. **Never put a password, token or full FTP login in this file.**
 
 ## What can be seen from outside
 
@@ -11,13 +11,13 @@ Written for OPS-01. It records what can be seen from outside (checked on 12 Dece
 | Who runs DNS? | The host: `ns1.hostserv.co.za` and `ns2.hostserv.co.za` (not Cloudflare) |
 | Web server and WAF | `Server: BitNinja-WafPro` (the host's web application firewall), Apache-style 404 pages, HTTP/3 advertised (`Alt-Svc: h3=":443"`), gzip on |
 | TLS certificate | Let's Encrypt (issuer `YR1`), valid **28 October 2026 to 26 January 2027**, covers `traffic.seagers.co.za` and `www.traffic.seagers.co.za`. TLS 1.3, trusted. Renewal is probably automatic (AutoSSL): see the checklist |
-| Live app | Still the **April 2026 build**: `Last-Modified: Tue, 28 Apr 2026 10:35:46 GMT`, `assets/index-CpZp2Civ.js` and `assets/index-CwlPnJsN.css`. Everything built since is not live |
-| `http://traffic.seagers.co.za/` | Answers **200 with the page, no redirect to HTTPS** |
-| Headers on `/` and `/assets/*` | Only `Last-Modified`, `Content-Type`, `Content-Length`, `Vary`, `Alt-Svc`, `Server`. No `Cache-Control`, no `Strict-Transport-Security`, no `X-Content-Type-Options`, no `X-Frame-Options`, no `Referrer-Policy`, no `Permissions-Policy` |
+| Live app | Since 12 December 2026, the current build from `main`, deployed by `npm run deploy` (`/version.json` names the commit). Until then it was the April 2026 build (`assets/index-CpZp2Civ.js`) |
+| `http://traffic.seagers.co.za/` | Redirects (301) to HTTPS, through `public/.htaccess`. Before the first deploy it answered 200 with no redirect |
+| Headers on `/` and `/assets/*` | `Strict-Transport-Security`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`; `/` is revalidated on every visit and hashed assets are cached for a year. `npm run check:live` checks all of these (12 of 12 passed after the first deploy). Before it there were none |
 | `/.htaccess` | 403 (hidden, as it should be) |
-| `/.deploy-manifest.json` | 404 (no deploy script has ever run here) |
+| `/.deploy-manifest.json` | 403 (present and hidden by `.htaccess`) |
 | `/help.md`, `/favicon.ico`, `/version.json` | 404 |
-| `/README.md` | 200 (an old copy, left on the server. The script never uploaded it, so it will never prune it. Delete it once by FTP, or ignore it) |
+| `/README.md`, `/out.zip` | `README.md` still answers 200: an old copy the script never uploaded, so it will never prune it. Delete it once by FTP, or ignore it. `out.zip` (15 KB, April 2026) was removed by hand on 12 December 2026 |
 
 To re-check: `nslookup traffic.seagers.co.za`, `nslookup -type=NS seagers.co.za`, `curl.exe -sI https://traffic.seagers.co.za/` and `npm run check:live`.
 
@@ -28,8 +28,8 @@ To re-check: `nslookup traffic.seagers.co.za`, `nslookup -type=NS seagers.co.za`
 | Question | Answer |
 |---|---|
 | Document-root folder of `traffic.seagers.co.za`, and is it a separate folder from the main site's `public_html`? | _to fill in by Toast_ |
-| FTP accounts, and the folder each opens into | _to fill in by Toast_ |
-| Is FTPS (explicit, port 21) on, and the server name to use as `FTP_HOST` (the main site's script uses `srv32.hostserv.co.za`) | _to fill in by Toast_ |
+| FTP accounts, and the folder each opens into | A deploy-only account whose home is the subdomain's folder (created by Toast on 12 December 2026). The folder also holds the host's `.well-known`, `cgi-bin` and `.ftpquota`, which the deploy never touches |
+| Is FTPS (explicit, port 21) on, and the server name to use as `FTP_HOST` | Yes. `FTP_HOST` must be **`srv32.hostserv.co.za`**: the server's certificate covers `*.hostserv.co.za` only, so `ftp.seagers.co.za` fails the certificate check (same server, `41.185.8.132`) |
 | Does the panel have a "force HTTPS" toggle, and is it on? (The live behaviour says it is off.) | _to fill in by Toast_ |
 | Apache and PHP versions shown | _to fill in by Toast_ |
 | How the TLS certificate renews (AutoSSL or Let's Encrypt), and is the 26 January 2027 expiry going to renew by itself? | _to fill in by Toast_ |
@@ -43,7 +43,16 @@ To re-check: `nslookup traffic.seagers.co.za`, `nslookup -type=NS seagers.co.za`
 4. Copy `.env.example` to `.env.local` (git-ignored) and fill in `FTP_HOST`, `FTP_USER` and `FTP_PASSWORD` yourself. Do not paste them into chat. Leave `FTP_REMOTE_DIR` empty or `/`.
 5. Look for a force-HTTPS toggle and the certificate renewal setting, and fill in the table above.
 6. Optional: add the site in Cloudflare Web Analytics (host `traffic.seagers.co.za`) and put the token in `.env.local` as `VITE_CF_BEACON_TOKEN`.
-7. Run `npm run deploy:dry`, then tell Claude "go" for the first real deploy. It replaces the April app with the current one.
+7. Run `npm run deploy:dry`, then tell Claude "go" for the first real deploy. It replaces the April app with the current one. (Done on 12 December 2026, see below.)
+
+## The first deploy, 12 December 2026
+
+- `.env.example` had been renamed to `.env.local` instead of copied; it was restored from git.
+- `ftp.seagers.co.za` failed the certificate check, so `FTP_HOST` was changed to `srv32.hostserv.co.za` (above).
+- The server's old `.htaccess` held only cPanel's PHP handler (`alt-php82`). The app uses no PHP, so the deploy replaced it. A copy is kept locally in `.deploy-backup/` (git-ignored, not committed).
+- The first run stopped at file 67 of 109: the server closed the FTPS connection while uploading the empty `docs/img/.gitkeep`. The docs build now skips hidden files (PR 116). Because `index.html` and `.htaccess` go last, the April app kept working meanwhile.
+- The second run uploaded all 108 files. Its smoke test then looked for a lazily loaded panel's bundle on the home page, which never names it, and reported a failure although the site was right. It now looks for the bundle `index.html` loads.
+- Checked afterwards: `npm run check:live` 12 of 12, all 106 public files answer 200, and the Corridor example runs in the browser with three lights and no console errors.
 
 ## Decisions
 

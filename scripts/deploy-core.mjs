@@ -77,6 +77,16 @@ export function diffManifests(local, previous) {
  * then index.html (which points at the new bundles), and .htaccess last (a bad one takes the
  * whole site down, so nothing should depend on it being early).
  */
+/**
+ * The script bundle that index.html loads, as a path relative to the site root
+ * (e.g. assets/index-AbC123.js), or null. The smoke test looks for it on the live page:
+ * lazily loaded panels are never named in index.html, so any other bundle would not do.
+ */
+export function entryBundle(html) {
+    const m = /<script\b[^>]*\bsrc="\/?(assets\/[^"]+\.js)"/.exec(html);
+    return m ? m[1] : null;
+}
+
 export function orderForUpload(files) {
     const rank = (rel) => {
         if (rel === '.htaccess') return 3;
