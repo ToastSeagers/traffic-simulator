@@ -153,6 +153,9 @@ function returnHeld(v: Vehicle, now: number): boolean {
  * @param now Sim seconds, for the hold on returning to the lane it just left.
  * @param needBy Metres to the line by which a needed change must be made: the end of its road
  *   (the default), or further on for a weave (ADV-09). Urgency and slowing to find a gap use it.
+ * @param checkOwnBraking A needed change must also leave `v` itself braking no harder than the
+ *   safe limit behind its new leader (ADV-10: leaving a lane that ends). A stop approach always
+ *   checks it (BUG-30).
  */
 export function evaluateLaneChange(
     v: Vehicle,
@@ -160,7 +163,8 @@ export function evaluateLaneChange(
     required: number | null,
     allowChange = true,
     now = 0,
-    needBy?: number
+    needBy?: number,
+    checkOwnBraking = false
 ): LaneEvaluation {
     const mobil = DEFAULT_PARAMS.lanes.mobil;
     const { p, deltaAth, bSafe } = v.type.mobil;
@@ -231,16 +235,33 @@ export function evaluateLaneChange(
         }
 
         // Physical room: a gap each side of at least s0 plus half this vehicle's length.
-        const n = next.follower;
-        const gapN = n ? v.progress - v.length - n.progress : Infinity;
+        let n = next.follower;
+        let gapN = n ? v.progress - v.length - n.progress : Infinity;
+        // Nobody behind it in that lane on this road: just after a joint where lanes end or roads
+        // merge, the follower may still be on the road before (ADV-10). Without this check a car
+        // that had just zipped through cut in on it and it braked hard, which cost a lane drop
+        // about half of its extra capacity loss (design merges.md section 10).
+        if (n === null) {
+            const before = ctx.followerBefore(v.edge, target);
+            if (before !== null) {
+                n = before.vehicle;
+                gapN = v.progress - v.length + before.back;
+            }
+        }
         const room =
             ahead.gap > v.s0 + 0.5 * v.length && (n === null || gapN > n.s0 + 0.5 * v.length);
         // Safety (eq. 2): the new follower, with v now its leader, brakes no harder than the limit.
         let safe = room;
         // A taxi or bus crossing to the kerb for a stop (ADV-05) checks its own braking too: the
-        // vehicle it would follow there may be slow or standing at the stop (BUG-30). A chosen
-        // change needs no such check, as its incentive already weighs the new leader.
-        if (safe && !discretionary && v.stop !== null && v.stop.phase === 'approach') {
+        // vehicle it would follow there may be slow or standing at the stop (BUG-30). So does a
+        // vehicle leaving a lane that ends (ADV-10): it may be moving fast beside a queue, and if it
+        // cannot slow for the queue it stays and zips at the end. A chosen change needs no such
+        // check, as its incentive already weighs the new leader.
+        if (
+            safe &&
+            !discretionary &&
+            (checkOwnBraking || (v.stop !== null && v.stop.phase === 'approach'))
+        ) {
             safe = aNew >= -safeBraking;
         }
         let dN = 0;

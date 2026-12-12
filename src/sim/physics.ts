@@ -23,7 +23,7 @@ import {
     preferredLanes,
     requiredLane,
 } from './laneConnections';
-import { buildMerges, EMPTY_MERGES } from './merges';
+import { buildMerges, EMPTY_MERGES, roadsBeforeDrops } from './merges';
 import type { MergeTable } from './merges';
 import { evaluateLaneChange, neighboursIn } from './mobil';
 import { MetricsCollector } from './metrics';
@@ -158,6 +158,12 @@ export class PhysicsEngine {
     junctions: JunctionTable = EMPTY_TABLE;
     /** The marked freeway merges and their weave zones (ADV-09, merges.ts), rebuilt with `junctions`. */
     merges: MergeTable = EMPTY_MERGES;
+    /**
+     * For each road that starts where lanes end or roads merge, the roads that lead into it
+     * (ADV-10, `roadsBeforeDrops`): a lane change just after such a joint checks the follower still
+     * on the road before (`followerBefore`).
+     */
+    private roadsBefore = new Map<string, Edge[]>();
     private junctionGraph: Graph | null = null;
     /**
      * The run of vehicles that last went through each movement, close behind each other: when the
@@ -210,6 +216,7 @@ export class PhysicsEngine {
             join: (edge) => this.merges.joins.get(edge.id),
             span: (edge, lane, next) => this.spanOf(edge, lane, next),
             special: (edge) => this.leadsOnSpecially(edge),
+            followerBefore: (edge, lane) => this.followerBefore(edge, lane),
             serves: (edge, lane, next) =>
                 !this.merges.splits.has(edge.id) ||
                 edge.laneCount === 1 ||
@@ -233,6 +240,36 @@ export class PhysicsEngine {
         if (state === 'green') return true;
         if (state === 'amber') return w.amberDecision !== 'stop';
         return w.amberDecision === 'go';
+    }
+
+    /**
+     * The vehicle still on a road before `edge` that will next enter lane `lane` of it, the one
+     * nearest the joint, and how far its front is short of the start of `edge` (metres). A lane
+     * change just after the joint must not cut in on it (ADV-10; design merges.md section 10).
+     * Only on a road that starts where lanes end or roads merge (`roadsBefore`); null elsewhere,
+     * and when there is none within `lookAhead`.
+     */
+    private followerBefore(edge: Edge, lane: number): { vehicle: Vehicle; back: number } | null {
+        const before = this.roadsBefore.get(edge.id);
+        if (before === undefined) return null;
+        const { lookAhead } = DEFAULT_PARAMS;
+        let best: { vehicle: Vehicle; back: number } | null = null;
+        for (const road of before) {
+            const lists = this.occupancy.get(road.id);
+            if (!lists) continue;
+            const length = this.getEdgeLength(road);
+            for (const occ of lists) {
+                // The front-most vehicle of this lane that goes on to `edge`.
+                for (let w = occ.first; w !== null; w = w.behind) {
+                    const back = length - w.progress;
+                    if (back > lookAhead || (best !== null && back >= best.back)) break;
+                    if (w.route[w.routeIndex + 1] !== edge.id) continue;
+                    if (this.entryLaneOnto(w, edge) === lane) best = { vehicle: w, back };
+                    break;
+                }
+            }
+        }
+        return best;
     }
 
     /** Puts a vehicle on the road it is on, at the end of its lane's list (it is the rearmost). */
@@ -657,11 +694,16 @@ export class PhysicsEngine {
         if (edge.laneCount > 1 && next !== undefined) {
             const all = allLanesMask(edge.laneCount);
             if (
-                edge.laneDrop === 'kerb' &&
                 next.laneCount < edge.laneCount &&
-                !this.merges.joins.has(edge.id)
+                !this.merges.joins.has(edge.id) &&
+                (edge.laneDrop === 'kerb' || this.onlyRoadOn(edge, next))
             ) {
-                const ending = (1 << (edge.laneCount - next.laneCount)) - 1;
+                // A kerb-side drop ends the kerb lanes; a centre-side drop on a road that simply
+                // carries on (ADV-10) ends the lanes past the top lane of the road ahead.
+                const ending =
+                    edge.laneDrop === 'kerb'
+                        ? (1 << (edge.laneCount - next.laneCount)) - 1
+                        : all & ~allLanesMask(next.laneCount);
                 const keep = (own ?? all) & ~ending;
                 if (keep !== 0) own = keep === all ? null : keep;
             }
@@ -680,6 +722,18 @@ export class PhysicsEngine {
             v.hopOwnNeed = own;
         }
         v.hopRequired = own;
+    }
+
+    /**
+     * Is `next` the only road on from the end of `edge` (the way back, a U-turn, aside)? Then a
+     * road with fewer lanes there is a lane drop on the road itself, not a turn at a junction, and
+     * the lanes that end are signed and left early (ADV-10; design merges.md section 10).
+     */
+    private onlyRoadOn(edge: Edge, next: Edge): boolean {
+        for (const out of edge.endNode.edges) {
+            if (out !== next && out.id !== edge.pairedEdgeId) return false;
+        }
+        return true;
     }
 
     /**
@@ -832,24 +886,27 @@ export class PhysicsEngine {
                 : v.hopWeaveExtra > 0 && v.hopEdge === v.edge && !inWrongLane(v.hopOwnNeed, v.lane)
                   ? toLine + v.hopWeaveExtra
                   : toLine;
+            // A needed change that is not for the turn: leaving a lane that ends, or moving over
+            // for a weave. It also checks the changer's own braking (ADV-10).
+            const leaving =
+                !forStop &&
+                v.hopEdge === v.edge &&
+                v.hopTurnNeed !== v.hopRequired &&
+                !inWrongLane(v.hopTurnNeed, v.lane);
             const evaluation = evaluateLaneChange(
                 v,
                 this.followingContext,
                 required,
                 allow,
                 now,
-                needBy
+                needBy,
+                leaving
             );
             v.passCap = evaluation.passCap;
             // Slowing to find a gap is for a lane the turn needs (ADV-03) or a stop (BUG-30). A car
             // leaving a lane that ends, or moving over for a weave, keeps its speed and merges in
             // turn (ADV-09).
-            v.seeking =
-                evaluation.seeking &&
-                (forStop ||
-                    v.hopEdge !== v.edge ||
-                    v.hopTurnNeed === v.hopRequired ||
-                    inWrongLane(v.hopTurnNeed, v.lane));
+            v.seeking = evaluation.seeking && !leaving;
             if (evaluation.lane !== null) this.startLaneChange(v, evaluation.lane, now);
         }
     }
@@ -900,6 +957,7 @@ export class PhysicsEngine {
         if (this.junctionGraph === graph && this.junctions.revision === graph.revision) return;
         this.junctions = buildJunctions(graph);
         this.merges = buildMerges(graph);
+        this.roadsBefore = roadsBeforeDrops(graph, this.merges);
         this.junctionGraph = graph;
         this.turnLimits.clear();
         this.laneTable.clear();

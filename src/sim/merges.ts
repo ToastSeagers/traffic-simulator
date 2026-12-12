@@ -130,3 +130,30 @@ export function buildMerges(
     }
     return { joins, weave, splits };
 }
+
+/**
+ * The roads that start where lanes end or roads merge (ADV-10; design merges.md section 10), each
+ * with the roads that lead into it (the way back, a U-turn, aside): a road with a road in that has
+ * more lanes than it, or that comes out of a marked merge. Just after such a joint the lanes are
+ * busy with vehicles moving over, so a lane change there also checks the follower still on the road
+ * before (`followerBefore` in physics.ts). Other roads are left out, so a map with no lane drop and
+ * no merge runs as before.
+ */
+export function roadsBeforeDrops(graph: Graph, merges: MergeTable): Map<string, Edge[]> {
+    const into = new Map<string, Edge[]>();
+    for (const e of graph.edges.values()) {
+        const list = into.get(e.endNode.id);
+        if (list) list.push(e);
+        else into.set(e.endNode.id, [e]);
+    }
+    const result = new Map<string, Edge[]>();
+    for (const edge of graph.edges.values()) {
+        if (edge.laneCount < 2) continue; // one lane: nobody changes lane on it
+        const before = (into.get(edge.startNode.id) ?? []).filter(
+            (e) => e.id !== edge.pairedEdgeId
+        );
+        if (before.some((e) => e.laneCount > edge.laneCount || merges.joins.has(e.id)))
+            result.set(edge.id, before);
+    }
+    return result;
+}

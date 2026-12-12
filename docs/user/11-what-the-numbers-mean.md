@@ -192,7 +192,7 @@ Say what is left out. At the least: pedestrians, cyclists, weather and incidents
 
 ## Why two runs differ
 
-Two runs of one map differ because chance enters in three places: when each car arrives, how fast each driver likes to go, and which type of vehicle each one is. The stops and hails of a taxi (a [minibus taxi](glossary.md#minibus-taxi)) are also random. <!-- verified: src/sim/physics.ts:53, src/sim/physics.ts:924 -->
+Two runs of one map differ because chance enters in three places: when each car arrives, how fast each driver likes to go, and which type of vehicle each one is. The stops and hails of a taxi (a [minibus taxi](glossary.md#minibus-taxi)) are also random. <!-- verified: src/sim/physics.ts:53, src/sim/physics.ts:982 -->
 
 The same run number gives the same chances, so the same map and run number give the same figures. We repeated run number 1 of the full-demand test map: both runs finished 796 cars with a mean delay of 170.4 s. The run number is how you repeat a result. It is not a sign that a run is typical. <!-- verified: src/sim/simulation.ts:11 -->
 

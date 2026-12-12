@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { cachedEdgeLength } from '../../src/sim/geometry';
 import { Graph } from '../../src/sim/graph';
 import { buildJunctions } from '../../src/sim/junctions';
 import { laneSpan, lanesInto } from '../../src/sim/lanes';
-import { buildMerges, mergeOrder, mergeProblem } from '../../src/sim/merges';
+import { buildMerges, mergeOrder, mergeProblem, roadsBeforeDrops } from '../../src/sim/merges';
 import { diffAgainstBase } from '../../src/sim/scenario';
 import { Simulation } from '../../src/sim/simulation';
 import type { PhysicsEngine } from '../../src/sim/physics';
@@ -16,8 +17,11 @@ import { measureFlows, mergeMap } from './mergeMaps';
 
 const M_LAT = 1 / 111194.93; // degrees of latitude per metre
 
-/** A straight road north: `lanesA` lanes for 400 m, then `lanesB` lanes for 1 km, at 80 km/h. */
-function plainRoad(lanesA: number, lanesB: number) {
+/**
+ * A straight road north: `lanesA` lanes for 400 m, then `lanesB` lanes for 1 km, at 80 km/h. With
+ * `kerbDrop` the lanes that end are on the kerb side.
+ */
+function plainRoad(lanesA: number, lanesB: number, kerbDrop = false) {
     const made = makeGraph({
         nodes: [
             [0, 0],
@@ -35,6 +39,7 @@ function plainRoad(lanesA: number, lanesB: number) {
     must(made.edges[0]).laneCount = lanesA;
     must(made.edges[1]).laneCount = lanesB;
     must(made.edges[2]).laneCount = lanesB;
+    if (kerbDrop) must(made.edges[0]).laneDrop = 'kerb';
     return { ...made, from: must(made.nodes[0]), to: must(made.nodes[3]) };
 }
 
@@ -184,8 +189,8 @@ describe('merges: capacity', () => {
         expect(share).toBeLessThan(0.6);
         const drop = plainCapacity(4, 3);
         expect(r.total).toBeGreaterThan(drop * 0.9);
-        // A lane drop costs capacity in this model (design section 10): more than the published
-        // queue-discharge drop of up to 10%, so the comparison is with the model's own lanes.
+        // The seam is a zip, like a 4-to-3 lane drop at saturation, and costs about as much (design
+        // section 10: about 11 to 14% below three lanes, against a published drop of about 10%).
         expect(r.total).toBeLessThan(plainCapacity(3, 3) * 1.05);
     });
 
@@ -211,6 +216,80 @@ describe('merges: capacity', () => {
         expect(b.byRoad.get(before.kerb.id) ?? 0).toBeLessThan(400);
         expect(a.byRoad.get(after.kerb.id) ?? 0).toBeGreaterThan(800 * 0.85);
         expect(a.byRoad.get(after.main.id) ?? 0).toBeGreaterThan(2600 * 0.9);
+    });
+});
+
+describe('lane drops (ADV-10)', () => {
+    it('lists only the roads that start where lanes end or roads merge', () => {
+        const plain = plainRoad(3, 3);
+        expect(roadsBeforeDrops(plain.graph, buildMerges(plain.graph)).size).toBe(0);
+        const gain = plainRoad(2, 3);
+        expect(roadsBeforeDrops(gain.graph, buildMerges(gain.graph)).size).toBe(0);
+        const drop = plainRoad(4, 3);
+        const before = roadsBeforeDrops(drop.graph, buildMerges(drop.graph));
+        expect([...before.keys()]).toEqual([must(drop.edges[1]).id]);
+        expect(before.get(must(drop.edges[1]).id)).toEqual([drop.edges[0]]);
+        const m = mergeMap({ kerbLanes: 2, mainLanes: 2, outLanes: 4, marked: true });
+        expect(roadsBeforeDrops(m.graph, buildMerges(m.graph)).get(m.out.id)).toHaveLength(2);
+        // Unmarked, two roads into one with no fewer lanes is not a drop.
+        const unmarked = mergeMap({ kerbLanes: 2, mainLanes: 2, outLanes: 4, marked: false });
+        expect(roadsBeforeDrops(unmarked.graph, buildMerges(unmarked.graph)).size).toBe(0);
+    });
+
+    it('below capacity, most vehicles leave a lane that ends well before the end of it', () => {
+        const road = plainRoad(4, 3);
+        const e0 = must(road.edges[0]);
+        const last = new Map<number, number>(); // vehicle id: lane on the road before the drop
+        let early = 0;
+        let late = 0;
+        measureFlows(road, [{ from: road.from, to: road.to, vehPerHour: 2500 }], {
+            seed: 1,
+            warmup: 120,
+            seconds: 900,
+            onStep: (sim) => {
+                for (const v of sim.physics.vehicles) {
+                    const was = last.get(v.id);
+                    if (v.edge === e0) {
+                        if (was === 3 && v.lane !== 3) {
+                            if (cachedEdgeLength(e0) - v.progress > 50) early++;
+                            else late++;
+                        }
+                        last.set(v.id, v.lane);
+                    } else if (was === 3) {
+                        late++; // went through the end of the lane in it, by the zip
+                        last.delete(v.id);
+                    } else {
+                        last.delete(v.id);
+                    }
+                }
+            },
+        });
+        // Before ADV-10 a centre-side lane drop was not a reason to change lane at all and about
+        // 60% left the lane early by chance (about 80% now); at 3,500 veh/h it was 35% (now 59%):
+        // when the lane beside is busy, the rest zip at the end, as drivers do.
+        expect(early + late).toBeGreaterThan(50);
+        expect(early / (early + late)).toBeGreaterThan(0.75);
+    });
+
+    it('4 lanes into 3, saturated, centre side and kerb side: within about 10% of a plain three-lane road, and nobody overlaps', () => {
+        // Published: queue discharge at a freeway bottleneck can be about 10% below the flow
+        // before the queue formed (Cassidy and Bertini 1999). Before ADV-10 the centre-side drop
+        // carried 18% less than three lanes, and the kerb-side drop overlapped by up to 19 m.
+        const plain = plainCapacity(3, 3);
+        for (const kerbDrop of [false, true]) {
+            const road = plainRoad(4, 3, kerbDrop);
+            let worst = Infinity;
+            const r = measureFlows(road, [{ from: road.from, to: road.to, vehPerHour: 8000 }], {
+                seed: 1,
+                seconds: 600,
+                onStep: (sim) => {
+                    worst = Math.min(worst, worstGap(sim.physics));
+                },
+            });
+            expect(r.total).toBeGreaterThan(plain * 0.88);
+            expect(r.total).toBeLessThan(plain * 1.05);
+            expect(worst).toBeGreaterThan(0);
+        }
     });
 });
 

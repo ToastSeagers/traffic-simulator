@@ -153,7 +153,7 @@ A number that compares a modelled flow with a counted flow, fair to both small a
 
 ## Give way
 
-A rule that makes one road yield to another. In South Africa it is a sign, or the rule for a right turn across oncoming cars. In the app a give way or stop sign on a road makes its cars yield to the unsigned roads, but only at a junction with no light. <!-- verified: src/sim/junctions.ts:380, src/sim/physics.ts:768 -->
+A rule that makes one road yield to another. In South Africa it is a sign, or the rule for a right turn across oncoming cars. In the app a give way or stop sign on a road makes its cars yield to the unsigned roads, but only at a junction with no light. <!-- verified: src/sim/junctions.ts:380, src/sim/physics.ts:822 -->
 
 ## Green
 
@@ -169,7 +169,7 @@ A jam in which nothing moves. In the app it is flagged when cars are on the road
 
 ## Hail
 
-A person on the roadside waving a minibus taxi to stop. In the app, taxis on a taxi route are hailed at a starting rate of 1.5 a kilometre. That figure is a guess. Buses are never hailed. <!-- verified: src/sim/params.ts:278, src/sim/physics.ts:1063 -->
+A person on the roadside waving a minibus taxi to stop. In the app, taxis on a taxi route are hailed at a starting rate of 1.5 a kilometre. That figure is a guess. Buses are never hailed. <!-- verified: src/sim/params.ts:278, src/sim/physics.ts:1121 -->
 
 ## Headway
 
@@ -349,7 +349,7 @@ How long a trip takes between two points. The app shows journey time, with and w
 
 ## Trip
 
-A flow of cars from one spawn point to another at a rate in vehicles per hour, for example 600 veh/h from Main road west to Main road east. Cars take the quickest route. See [building a network](03-building-a-network.md#trips). <!-- verified: src/sim/params.ts:240-245, src/sim/physics.ts:422 -->
+A flow of cars from one spawn point to another at a rate in vehicles per hour, for example 600 veh/h from Main road west to Main road east. Cars take the quickest route. See [building a network](03-building-a-network.md#trips). <!-- verified: src/sim/params.ts:240-245, src/sim/physics.ts:459 -->
 
 ## Turn arrow
 

@@ -63,7 +63,7 @@ To change a green, select the traffic light in the middle. Type a new number in 
 | 60 km/h | 57.6 km/h | 62.4 s | 60.0 s |
 | 80 km/h | 76.5 km/h | 47.0 s | 45.0 s |
 
-The average sits about 4% under the limit. Here the road is empty, so the loss is not queueing. It comes from the way cars enter. A car joins at no more than 80% of the limit and then speeds up. <!-- verified: src/sim/params.ts:99, src/sim/physics.ts:480 -->
+The average sits about 4% under the limit. Here the road is empty, so the loss is not queueing. It comes from the way cars enter. A car joins at no more than 80% of the limit and then speeds up. <!-- verified: src/sim/params.ts:99, src/sim/physics.ts:517 -->
 
 In a separate test, we recorded every car as it passed the 700 m mark on the 60 km/h road. Speeds had a mean of 58.6 km/h and an sd of 4.5 km/h, ranging from 48 to 69 km/h. The 85th percentile was 63.5 km/h, about 6% above the limit. The app does not show this spread. We read it from the cars directly.
 
@@ -114,8 +114,8 @@ You can check by eye. At 1x speed, watch a queue leave a green and count the car
 
 **How the simulator differs from the textbook.**
 
-- The simulator's saturation flow is about 7% under Webster's 1,800. It does not read a number from a table. It comes out of the car-following rule (the [Intelligent Driver Model](glossary.md#intelligent-driver-model)), its time gap and acceleration, and a reaction delay of 0.3 s for a driver who has been stopped. <!-- verified: src/sim/params.ts:155, src/sim/physics.ts:516, docs/calibration.md:194 -->
-- A driver who can stop at amber stops. One who cannot carries on. That decision uses a braking rate of 3.7 m/s squared, the figure the South African Road Traffic Signs Manual uses for yellow times. <!-- verified: src/sim/params.ts:149, src/sim/physics.ts:503 -->
+- The simulator's saturation flow is about 7% under Webster's 1,800. It does not read a number from a table. It comes out of the car-following rule (the [Intelligent Driver Model](glossary.md#intelligent-driver-model)), its time gap and acceleration, and a reaction delay of 0.3 s for a driver who has been stopped. <!-- verified: src/sim/params.ts:155, src/sim/physics.ts:553, docs/calibration.md:194 -->
+- A driver who can stop at amber stops. One who cannot carries on. That decision uses a braking rate of 3.7 m/s squared, the figure the South African Road Traffic Signs Manual uses for yellow times. <!-- verified: src/sim/params.ts:149, src/sim/physics.ts:540 -->
 - Heavy vehicles, turning traffic and a slope all cut real saturation flow. The test road has only cars going straight on.
 - If your own counts show queues clearing faster or slower, see [calibration](28-calibration.md) for how to compare them with the model.
 
@@ -148,7 +148,7 @@ The 40 s green fits the formula, if you use the model's own saturation flow of 1
 
 **How the simulator differs from the textbook.**
 
-- The textbook default says the start-up loss (about 2 s) is paid back by cars that use the amber. In this model, only the car or two that cannot stop use the amber. At a 15 s green it was one car. The payback is smaller, so short greens lose more. <!-- verified: src/sim/webster.ts:40, src/sim/physics.ts:503 -->
+- The textbook default says the start-up loss (about 2 s) is paid back by cars that use the amber. In this model, only the car or two that cannot stop use the amber. At a 15 s green it was one car. The payback is smaller, so short greens lose more. <!-- verified: src/sim/webster.ts:40, src/sim/physics.ts:540 -->
 - The lesson: a short cycle wastes a larger share of its time. Exercise 5 uses that.
 
 **Source.** FHWA, [Traffic Signal Timing Manual (2008), chapter 3](https://ops.fhwa.dot.gov/publications/fhwahop08024/chapter3.htm): equations 3-1 to 3-3, and section 3.3.5 on the v/c ratio (checked 12 December 2026).
@@ -374,7 +374,7 @@ Cars change lanes about 0.6 times each when there are two lanes to choose from. 
 **How the simulator differs from the textbook.**
 
 - The textbook cuts the capacity of a multi-lane group a little, because drivers do not share the lanes evenly. The simulator gets a similar 90% from the cars' own choices, not from a factor. We did not check the textbook factor, so we do not quote it.
-- Where lanes drop, the extra lanes lead into the top lane of the next road, and cars take turns where they meet. <!-- verified: src/sim/lanes.ts:54, src/sim/following.ts:124 -->
+- Where lanes drop, the extra lanes lead into the top lane of the next road. Cars in a lane that ends move over early where there is a safe gap, and the rest take turns where they meet. <!-- verified: src/sim/lanes.ts:54, src/sim/physics.ts:696-708, src/sim/following.ts:124 -->
 - Real drivers merge early and late in ways that depend on signs and habits. Here every driver follows one rule.
 - Several lane-changing values are unsourced guesses. See [limits and known issues](10-limits-and-known-issues.md#known-issues). <!-- verified: src/sim/params.ts:4 -->
 
@@ -396,7 +396,7 @@ Use the tables above. Cover the right-hand column and try these first.
 
 - **Pedestrians and cyclists.** The model has neither, so no walk time is kept. <!-- verified: src/sim/signalPlan.ts:20 -->
 - **Random events.** No breakdowns or crashes. A light does not fail by itself, so load-shedding is not modelled. <!-- verified: src/sim/signals.ts:26 -->
-- **Route choice.** A car keeps the route it was given. It does not avoid a queue. Textbook ideas about equilibrium between routes cannot be tried here. <!-- verified: src/sim/physics.ts:422 -->
+- **Route choice.** A car keeps the route it was given. It does not avoid a queue. Textbook ideas about equilibrium between routes cannot be tried here. <!-- verified: src/sim/physics.ts:459 -->
 - **Roundabouts.** A ring of one-way roads has no roundabout rules of its own yet. See [limits and known issues](10-limits-and-known-issues.md).
 - **Real calibration.** The exercises use the model's default drivers. A real study fits them to counts and timings. See [calibration](28-calibration.md).
 

@@ -26,6 +26,7 @@
     "faq.md",
     "glossary.md"
   ],
+  "docs/design/merges.md": ["10-limits-and-known-issues.md"],
   "docs/design/osm-import.md": ["10-limits-and-known-issues.md"],
   "docs/design/physics-validation.md": [
     "09-how-it-works.md",
@@ -614,6 +615,11 @@
     "12-lanes-and-turn-arrows.md",
     "13-vehicle-types-and-stops.md",
     "15-actuated-lights-and-green-waves.md"
+  ],
+  "tests/sim/merges.test.ts": [
+    "10-limits-and-known-issues.md",
+    "12-lanes-and-turn-arrows.md",
+    "whats-new.md"
   ],
   "tests/sim/physics.test.ts": ["10-limits-and-known-issues.md"],
   "vite.config.ts": ["troubleshooting.md"]
