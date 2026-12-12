@@ -1,0 +1,19 @@
+# INVENTED figures for the "T-junction with a light" example map. They are for practising with the
+# Calibration window, never evidence about a real road. Day 1 (1 December 2026) fits, day 2 checks.
+kind,site,from,to,class,date,start,end,value,set
+count,Junction (lights),Main road west,Main road east,,2026-12-01,07:00,08:00,300,fit
+count,Junction (lights),Main road west,Side road,,2026-12-01,07:00,08:00,60,fit
+count,Junction (lights),Main road east,Main road west,,2026-12-01,07:00,08:00,280,fit
+count,Junction (lights),Main road east,Side road,,2026-12-01,07:00,08:00,50,fit
+count,Junction (lights),Side road,Main road west,,2026-12-01,07:00,08:00,90,fit
+count,Junction (lights),Side road,Main road east,,2026-12-01,07:00,08:00,70,fit
+queue,Junction (lights),Main road west,,,2026-12-01,07:00,,6,fit
+travel,Westbound to eastbound,Main road west,Main road east,,2026-12-01,07:00,,60,fit
+count,Junction (lights),Main road west,Main road east,,2026-12-02,07:00,08:00,310,check
+count,Junction (lights),Main road west,Side road,,2026-12-02,07:00,08:00,55,check
+count,Junction (lights),Main road east,Main road west,,2026-12-02,07:00,08:00,270,check
+count,Junction (lights),Main road east,Side road,,2026-12-02,07:00,08:00,55,check
+count,Junction (lights),Side road,Main road west,,2026-12-02,07:00,08:00,95,check
+count,Junction (lights),Side road,Main road east,,2026-12-02,07:00,08:00,65,check
+queue,Junction (lights),Main road west,,,2026-12-02,07:00,,6.5,check
+travel,Westbound to eastbound,Main road west,Main road east,,2026-12-02,07:00,,64,check
