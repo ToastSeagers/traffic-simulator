@@ -1,12 +1,15 @@
 import { showMessage } from '../ui/status';
 
-/** Saves the project text (the map and its scenarios) as traffic_map.json, the browser's download. */
-export function exportMap(json: string): void {
+/**
+ * Saves the project text (the map and its scenarios) as the browser's download, named after the
+ * map name box (traffic-sim-corridor.json), or traffic_map.json when the box is empty.
+ */
+export function exportMap(json: string, fileName = 'traffic_map.json'): void {
     const blob = new Blob([json], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'traffic_map.json';
+    a.download = fileName;
     a.click();
     URL.revokeObjectURL(url);
 }

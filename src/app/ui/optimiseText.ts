@@ -84,6 +84,49 @@ export function verdictText(result: OptimiseResult): string {
     return `No clear improvement found. ${why} The current plan is kept.`;
 }
 
+/** "Main road, from South" as "from the south at Main road"; any other label as "on" that label. */
+function approachWords(label: string): string {
+    const m = /^(.*), from ([A-Za-z-]+)$/.exec(label);
+    return m ? `from the ${(m[2] as string).toLowerCase()} at ${m[1]}` : `on ${label}`;
+}
+
+/**
+ * Warnings about what the average hides, in plain words. The optimiser scores mean delay over all
+ * cars, so a plan can be better overall while one road waits much longer, and it changes cycle
+ * lengths without touching offsets. Nothing here changes the search or the verdict.
+ */
+export function optimiseWarnings(result: OptimiseResult): string[] {
+    const out: string[] = [];
+    // "Clearly worse" is the Compare verdict (src/sim/stats.ts verdictFor): the 95% range wholly
+    // above zero and the rise at least the minimum effect, so noise never triggers it.
+    for (const row of result.comparison.rows) {
+        if (row.group !== 'approach' || row.metric !== 'mean_delay_s' || row.item === null)
+            continue;
+        const cell = row.proposals[0];
+        if (!cell || cell.verdict !== 'worse') continue;
+        const was = row.baseline.summary?.mean;
+        const now = cell.summary?.mean;
+        if (was === undefined || now === undefined) continue;
+        out.push(
+            `Cars ${approachWords(row.item)} wait ${Math.round(now)} s instead of ${Math.round(was)} s. Check that this is fair before you use the plan.`
+        );
+    }
+    const offset = result.junctions.filter(
+        (j) => j.optimisedCycle !== j.currentCycle && (j.currentOffset !== 0 || j.coordinated)
+    );
+    if (offset.length > 0) {
+        const names = offset.map((j) => j.name);
+        const list =
+            names.length === 1
+                ? (names[0] as string)
+                : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+        out.push(
+            `This plan changes the cycle of ${list}, which ${offset.length === 1 ? 'has' : 'have'} an offset or ${offset.length === 1 ? 'is' : 'are'} in a coordination group. The green wave timing may no longer line up. Run Suggest offsets again after you use the plan.`
+        );
+    }
+    return out;
+}
+
 /** Name of the scenario that holds the result: "Optimised: Main Rd / Rosmead". */
 export function scenarioNameFor(result: OptimiseResult): string {
     if (result.scope.kind === 'all') return 'Optimised: all lights';

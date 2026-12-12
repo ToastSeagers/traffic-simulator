@@ -465,6 +465,10 @@
  ],
  "BUG-24": [
   "done",
-  "Merged (task/BUG-23-24-discharge-and-offsets). Merged with BUG-23 (task/BUG-23-24-discharge-and-offsets), both found by DOC-16. Suggest offsets now allows for start-up loss (2 s) and acceleration, so Corridor offsets went 0/21.6/43.2 to 0/28.2/56.4 and stops per through car 1.49 to 1.03 (best found 1.01); Compare: delay better by 17.3 s against 12.4 s. The discharge tool counted no green under 6 crossings, giving NaN on 15 s greens; it now measures from 15 s and says when a green is too short. Pages 15, 28 and 40 updated. Golden and bench unchanged."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/102. Merged with BUG-23 (task/BUG-23-24-discharge-and-offsets), both found by DOC-16. Suggest offsets now allows for start-up loss (2 s) and acceleration, so Corridor offsets went 0/21.6/43.2 to 0/28.2/56.4 and stops per through car 1.49 to 1.03 (best found 1.01); Compare: delay better by 17.3 s against 12.4 s. The discharge tool counted no green under 6 crossings, giving NaN on 15 s greens; it now measures from 15 s and says when a green is too short. Pages 15, 28 and 40 updated. Golden and bench unchanged."
+ ],
+ "BUG-26": [
+  "done",
+  "Merged (task/BUG-25-26-export-name-and-optimiser-warnings). Merged with BUG-25 (task/BUG-25-26-export-name-and-optimiser-warnings), both found by DOC-20. The optimiser result now warns, under \"Check before you use this plan\", when an approach's delay is clearly worse by Compare's own verdict (\"Cars from the south at Light 2 wait 30 s instead of 11 s...\") and when a new cycle lands on a light with an offset or in a group (re-run Suggest offsets). Search and scoring unchanged. Export Map now saves traffic-sim-<map name>.json, or traffic_map.json when the box is empty."
  ]
 }

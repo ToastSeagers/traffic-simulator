@@ -4,7 +4,14 @@ import { Graph, compareRuns, runSimulation } from '../../src/sim';
 import type { Comparison, RunResult, ScenarioRuns } from '../../src/sim';
 import { ScenarioController } from '../../src/app/scenarios';
 import { CSV_BOM } from '../../src/app/export/csv';
-import { dateInWords, fileName, isoTime, mapNameOf, slug } from '../../src/app/export/meta';
+import {
+    dateInWords,
+    fileName,
+    isoTime,
+    mapFileName,
+    mapNameOf,
+    slug,
+} from '../../src/app/export/meta';
 import type { ExportMeta } from '../../src/app/export/meta';
 import { runFiguresCsv, runFigureRows, runSeriesRows } from '../../src/app/export/runExport';
 import {
@@ -69,6 +76,14 @@ describe('export file names and facts', () => {
         );
         expect(mapNameOf('  ')).toBe('Untitled map');
         expect(mapNameOf(' Kenilworth   Murray ')).toBe('Kenilworth Murray');
+    });
+
+    it('names the Export Map file after the map name, or keeps traffic_map.json (BUG-25)', () => {
+        expect(mapFileName('Corridor')).toBe('traffic-sim-corridor.json');
+        expect(mapFileName(' Murray Rd, "north" ')).toBe('traffic-sim-murray-rd-north.json');
+        expect(mapFileName('')).toBe('traffic_map.json');
+        expect(mapFileName('   ')).toBe('traffic_map.json');
+        expect(mapFileName(null)).toBe('traffic_map.json');
     });
 
     it('writes the date in words', () => {
