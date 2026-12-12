@@ -217,7 +217,7 @@
  ],
  "OSM-02": [
   "done",
-  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/43. \"Import roads from OpenStreetMap\" in the Edit panel imports the roads in view (warn above 2 km\u00c3\u201a\u00c2\u00b2, refuse above 4 km\u00c3\u201a\u00c2\u00b2), replaces the map as one undoable step, caches responses for 7 days, and saves the ODbL credit and source (map file version 6). Real import not tested: on 11 Dec 2026 overpass.private.coffee returned a server error page and overpass-api.de was at capacity; tested with the saved Kenilworth response instead."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/43. \"Import roads from OpenStreetMap\" in the Edit panel imports the roads in view (warn above 2 kmÃ‚Â², refuse above 4 kmÃ‚Â²), replaces the map as one undoable step, caches responses for 7 days, and saves the ODbL credit and source (map file version 6). Real import not tested: on 11 Dec 2026 overpass.private.coffee returned a server error page and overpass-api.de was at capacity; tested with the saved Kenilworth response instead."
  ],
  "CORE-16": [
   "done",
@@ -438,5 +438,9 @@
  "BUG-21": [
   "done",
   "Merged (task/BUG-21-calibration-messages). Added 12 Dec 2026 from DOC-17: the observations summary counted only rows rejected while reading the file (it said 3 rejected above a list of 4) and counted later-rejected rows as read; now both stages count once and only used rows count as read. Fit demand now warns when a queue or travel time ends at least one whole tolerance further from the measurement (\"The counts now match, but queues and journey times are further from what you measured...\"). Page 28 mentions it."
+ ],
+ "DOC-19": [
+  "done",
+  "Merged with DOC-21 (task/DOC-21-19-osm-and-audit). Audit of pages 01, 03, 04, 05, 07, 09, 10, 11, 27, 28 and help.md against the trip-based core, conflicts, signs and the new panel order: fixes on 03 (Sign at the end, ? links), 04 (signs from OSM), 10 (stale roundabout and live-import rows) and help.md (sentence-case headings, give way now works); the rest had no stale claims."
  ]
 }
