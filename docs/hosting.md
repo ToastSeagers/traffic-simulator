@@ -18,6 +18,7 @@ Written for OPS-01. It records what can be seen from outside (checked on 12 Dece
 | `/.deploy-manifest.json` | 403 (present and hidden by `.htaccess`) |
 | `/help.md`, `/favicon.ico`, `/version.json` | 404 |
 | `/README.md`, `/out.zip` | `README.md` still answers 200: an old copy the script never uploaded, so it will never prune it. Delete it once by FTP, or ignore it. `out.zip` (15 KB, April 2026) was removed by hand on 12 December 2026 |
+| `/BingSiteAuth.xml` | 200. Bing Webmaster Tools' ownership file for `traffic.seagers.co.za`, uploaded by Toast on 12 December 2026. A copy is in `public/`, so every deploy keeps it: do not remove it, or Bing loses the verification |
 
 To re-check: `nslookup traffic.seagers.co.za`, `nslookup -type=NS seagers.co.za`, `curl.exe -sI https://traffic.seagers.co.za/` and `npm run check:live`.
 
