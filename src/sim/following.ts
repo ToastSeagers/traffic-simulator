@@ -109,10 +109,15 @@ export interface FollowingContext {
     serves(edge: Edge, lane: number, next: Edge): boolean;
     /**
      * The vehicle still on a road before `edge` that will next enter lane `lane` of it, nearest the
-     * joint, with how far its front is short of the start of `edge` in metres (ADV-10). Only for a
-     * road that starts where lanes end or roads merge; null elsewhere or when there is none.
+     * joint, with how far its front is short of the start of `edge` in metres (ADV-10, every joint
+     * since BUG-31). Null when there is none within `within` metres of the joint, or `edge` has
+     * one lane.
      */
-    followerBefore(edge: Edge, lane: number): { vehicle: Vehicle; back: number } | null;
+    followerBefore(
+        edge: Edge,
+        lane: number,
+        within: number
+    ): { vehicle: Vehicle; back: number } | null;
 }
 
 export interface LeaderResult {
@@ -179,22 +184,30 @@ export function findLeader(v: Vehicle, ctx: FollowingContext, lookAhead: number)
         merge !== null && idmBehind(v, merge.gap, merge.speed) < idmBehind(v, own.gap, own.speed)
             ? merge
             : own;
-    return ctx.changing.length === 0 && v.laneFrom < 0 ? best : changingLeader(v, ctx, best);
+    return ctx.changing.length === 0 && v.laneFrom < 0
+        ? best
+        : changingLeader(v, ctx, best, lookAhead);
 }
 
 /**
  * Lane changes (ADV-02): a vehicle that is changing counts as a leader in both its lanes. The
  * target lane's list already holds it; this finds the others. For `v`: a vehicle changing out of
  * `v`'s lane (still ahead of it there), and, when `v` is itself changing, the nearest vehicle ahead
- * in the lane it is leaving. Returns whichever `v` must brake hardest for (its IDM acceleration
- * behind each), `best` when none is tighter. Not simply the nearest: a vehicle changing behind a
- * near one moving at its own speed must still brake for a slow one further on (BUG-30).
+ * in the lane it is leaving, on the roads after its own when there is none on it (BUG-31: just
+ * short of a joint, a vehicle standing just past it). Returns whichever `v` must brake hardest for
+ * (its IDM acceleration behind each), `best` when none is tighter. Not simply the nearest: a
+ * vehicle changing behind a near one moving at its own speed must still brake for a slow one
+ * further on (BUG-30).
  */
-function changingLeader(v: Vehicle, ctx: FollowingContext, best: LeaderResult): LeaderResult {
+function changingLeader(
+    v: Vehicle,
+    ctx: FollowingContext,
+    best: LeaderResult,
+    lookAhead: number
+): LeaderResult {
     let result = best;
     let worst = idmBehind(v, best.gap, best.speed);
-    const consider = (w: Vehicle): void => {
-        const gap = w.progress - w.length - v.progress;
+    const consider = (w: Vehicle, gap: number): void => {
         const a = idmBehind(v, gap, w.speed);
         if (a < worst) {
             worst = a;
@@ -205,13 +218,17 @@ function changingLeader(v: Vehicle, ctx: FollowingContext, best: LeaderResult): 
     for (const c of ctx.changing) {
         if (c === v || c.edge !== v.edge || c.progress <= v.progress) continue;
         if (c.laneFrom !== v.lane && c.laneFrom !== from) continue;
-        consider(c);
+        consider(c, c.progress - c.length - v.progress);
     }
     if (from >= 0) {
         // Nearest vehicle ahead in the lane being left: walk from its rear until one is ahead.
         let w = ctx.occupancy(v.edge)?.[from]?.last ?? null;
         while (w !== null && w.progress <= v.progress) w = w.ahead;
-        if (w !== null) consider(w);
+        if (w !== null) consider(w, w.progress - w.length - v.progress);
+        else {
+            const along = leaderAlongRoute(v, ctx, lookAhead, from);
+            if (along.vehicle !== null) consider(along.vehicle, along.gap);
+        }
     }
     return result;
 }

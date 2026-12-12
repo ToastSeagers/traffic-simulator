@@ -132,14 +132,15 @@ export function buildMerges(
 }
 
 /**
- * The roads that start where lanes end or roads merge (ADV-10; design merges.md section 10), each
- * with the roads that lead into it (the way back, a U-turn, aside): a road with a road in that has
- * more lanes than it, or that comes out of a marked merge. Just after such a joint the lanes are
- * busy with vehicles moving over, so a lane change there also checks the follower still on the road
- * before (`followerBefore` in physics.ts). Other roads are left out, so a map with no lane drop and
- * no merge runs as before.
+ * Every road with two or more lanes, with the roads that lead into it (the way back, a U-turn,
+ * aside), for the lane-change check just past a joint (`followerBefore` in physics.ts). A vehicle
+ * that changes lane a few metres into a road must not cut in on the vehicle still on the road
+ * before that will enter that lane. ADV-10 checked this only where lanes end or roads merge (design
+ * merges.md section 10); BUG-31 found the same overlaps at every joint, for example on a long road
+ * drawn in pieces, so it is now every road. A road with one lane is left out: nobody changes lane
+ * on it, so a map where every road has one lane runs as before.
  */
-export function roadsBeforeDrops(graph: Graph, merges: MergeTable): Map<string, Edge[]> {
+export function roadsBeforeJoints(graph: Graph): Map<string, Edge[]> {
     const into = new Map<string, Edge[]>();
     for (const e of graph.edges.values()) {
         const list = into.get(e.endNode.id);
@@ -148,12 +149,11 @@ export function roadsBeforeDrops(graph: Graph, merges: MergeTable): Map<string, 
     }
     const result = new Map<string, Edge[]>();
     for (const edge of graph.edges.values()) {
-        if (edge.laneCount < 2) continue; // one lane: nobody changes lane on it
+        if (edge.laneCount < 2) continue;
         const before = (into.get(edge.startNode.id) ?? []).filter(
             (e) => e.id !== edge.pairedEdgeId
         );
-        if (before.some((e) => e.laneCount > edge.laneCount || merges.joins.has(e.id)))
-            result.set(edge.id, before);
+        if (before.length > 0) result.set(edge.id, before);
     }
     return result;
 }

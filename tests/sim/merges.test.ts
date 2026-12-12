@@ -3,7 +3,7 @@ import { cachedEdgeLength } from '../../src/sim/geometry';
 import { Graph } from '../../src/sim/graph';
 import { buildJunctions } from '../../src/sim/junctions';
 import { laneSpan, lanesInto } from '../../src/sim/lanes';
-import { buildMerges, mergeOrder, mergeProblem, roadsBeforeDrops } from '../../src/sim/merges';
+import { buildMerges, mergeOrder, mergeProblem, roadsBeforeJoints } from '../../src/sim/merges';
 import { diffAgainstBase } from '../../src/sim/scenario';
 import { Simulation } from '../../src/sim/simulation';
 import type { PhysicsEngine } from '../../src/sim/physics';
@@ -220,20 +220,40 @@ describe('merges: capacity', () => {
 });
 
 describe('lane drops (ADV-10)', () => {
-    it('lists only the roads that start where lanes end or roads merge', () => {
+    it('lists every road with two or more lanes, with the roads into it but not the way back (BUG-31)', () => {
+        // ADV-10 listed only the roads that start where lanes end or roads merge; the same cut-in
+        // happens at every joint, so BUG-31 lists every road a vehicle can change lane on.
         const plain = plainRoad(3, 3);
-        expect(roadsBeforeDrops(plain.graph, buildMerges(plain.graph)).size).toBe(0);
-        const gain = plainRoad(2, 3);
-        expect(roadsBeforeDrops(gain.graph, buildMerges(gain.graph)).size).toBe(0);
-        const drop = plainRoad(4, 3);
-        const before = roadsBeforeDrops(drop.graph, buildMerges(drop.graph));
-        expect([...before.keys()]).toEqual([must(drop.edges[1]).id]);
-        expect(before.get(must(drop.edges[1]).id)).toEqual([drop.edges[0]]);
-        const m = mergeMap({ kerbLanes: 2, mainLanes: 2, outLanes: 4, marked: true });
-        expect(roadsBeforeDrops(m.graph, buildMerges(m.graph)).get(m.out.id)).toHaveLength(2);
-        // Unmarked, two roads into one with no fewer lanes is not a drop.
-        const unmarked = mergeMap({ kerbLanes: 2, mainLanes: 2, outLanes: 4, marked: false });
-        expect(roadsBeforeDrops(unmarked.graph, buildMerges(unmarked.graph)).size).toBe(0);
+        const before = roadsBeforeJoints(plain.graph);
+        expect([...before.keys()]).toEqual([must(plain.edges[1]).id, must(plain.edges[2]).id]);
+        expect(before.get(must(plain.edges[1]).id)).toEqual([plain.edges[0]]);
+        const m = mergeMap({ kerbLanes: 2, mainLanes: 2, outLanes: 4, marked: false });
+        expect(roadsBeforeJoints(m.graph).get(m.out.id)).toHaveLength(2);
+        // One lane: nobody changes lane on it, so it is left out.
+        expect(roadsBeforeJoints(plainRoad(1, 1).graph).size).toBe(0);
+        // A two-way road: the way back is not a road before (a U-turn is aside).
+        const twoWay = makeGraph({
+            nodes: [
+                [0, 0],
+                [0, 300 * M_LAT],
+                [0, 600 * M_LAT],
+            ],
+            edges: [
+                [0, 1, 60],
+                [1, 2, 60],
+                [2, 1, 60],
+                [1, 0, 60],
+            ],
+        });
+        const [ab, bc, cb, ba] = twoWay.edges.map((e) => must(e));
+        bc.pairedEdgeId = cb.id;
+        cb.pairedEdgeId = bc.id;
+        ab.pairedEdgeId = ba.id;
+        ba.pairedEdgeId = ab.id;
+        for (const e of twoWay.edges) e.laneCount = 2;
+        const twoWayBefore = roadsBeforeJoints(twoWay.graph);
+        expect(twoWayBefore.get(bc.id)).toEqual([ab]);
+        expect(twoWayBefore.get(ba.id)).toEqual([cb]);
     });
 
     it('below capacity, most vehicles leave a lane that ends well before the end of it', () => {
@@ -271,10 +291,15 @@ describe('lane drops (ADV-10)', () => {
         expect(early / (early + late)).toBeGreaterThan(0.75);
     });
 
-    it('4 lanes into 3, saturated, centre side and kerb side: within about 10% of a plain three-lane road, and nobody overlaps', () => {
+    it('4 lanes into 3, saturated, centre side and kerb side: within about 15% of a plain three-lane road, and nobody overlaps', () => {
         // Published: queue discharge at a freeway bottleneck can be about 10% below the flow
-        // before the queue formed (Cassidy and Bertini 1999). Before ADV-10 the centre-side drop
-        // carried 18% less than three lanes, and the kerb-side drop overlapped by up to 19 m.
+        // before the queue formed (Cassidy and Bertini 1999), and from a few per cent to about 15%
+        // in other studies. Before ADV-10 the centre-side drop carried 18% less than three lanes,
+        // and the kerb-side drop overlapped by up to 19 m. The limit was 12% until BUG-31: that
+        // removed the cut-ins at the joints of the plain road, which now carries what its spawn
+        // point feeds (about 1,875 veh/h a lane, up 4.6%), while the drop, which ADV-10 had already
+        // checked at its joint, did not move (seed 1: 4,878 against 5,640, 13.5% less; 10 seeds:
+        // 14.5%). Design merges.md section 10.
         const plain = plainCapacity(3, 3);
         for (const kerbDrop of [false, true]) {
             const road = plainRoad(4, 3, kerbDrop);
@@ -286,7 +311,7 @@ describe('lane drops (ADV-10)', () => {
                     worst = Math.min(worst, worstGap(sim.physics));
                 },
             });
-            expect(r.total).toBeGreaterThan(plain * 0.88);
+            expect(r.total).toBeGreaterThan(plain * 0.84);
             expect(r.total).toBeLessThan(plain * 1.05);
             expect(worst).toBeGreaterThan(0);
         }

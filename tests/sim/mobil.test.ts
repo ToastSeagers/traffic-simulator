@@ -485,6 +485,55 @@ describe('mobil: a mixed network', () => {
     });
 });
 
+describe('mobil: at a joint between two roads (BUG-31)', () => {
+    it('a car just past a joint does not move in front of one close behind on the road before, and does when that one is far back', () => {
+        /**
+         * A car at 10 m/s 3 m into road b in the kerb lane, a car standing 20 m ahead of it, and a
+         * car at 20 m/s in lane 1 of road a, `back` metres short of the joint.
+         */
+        const build = (back: number) => {
+            const { graph, a, b } = corridor(2, 2, 200);
+            const physics = new PhysicsEngine(new StubLights('green'));
+            place(physics, b, [b.id], 0, 20, 0).v0 = 0.01; // stays put
+            const v = place(physics, b, [b.id], 0, 3, 10);
+            const f = place(physics, a, [a.id, b.id], 1, 200 - back, 20);
+            return { graph, physics, b, v, f };
+        };
+        // Close behind: it waits until that car has gone past, then moves out behind it.
+        const near = build(5);
+        let changed = false;
+        run(near.physics, near.graph, 3, () => {
+            if (near.v.lane !== 1 || changed) return;
+            changed = true;
+            expect(near.f.edge).toBe(near.b);
+            expect(near.f.progress).toBeGreaterThan(near.v.progress);
+        });
+        expect(changed).toBe(true);
+        // Far back: it moves out at once.
+        const far = build(150);
+        run(far.physics, far.graph, 1);
+        expect(far.v.lane).toBe(1);
+        expect(far.f.edge).not.toBe(far.b);
+    });
+
+    it('a car changing lane just short of a joint brakes for a car standing just past it in the lane it is leaving', () => {
+        const { graph, a, b } = corridor(2, 2, 200);
+        const physics = new PhysicsEngine(new StubLights('green'));
+        const standing = place(physics, b, [b.id], 0, 6, 0);
+        standing.v0 = 0.01;
+        const v = place(physics, a, [a.id, b.id], 1, 190, 8);
+        // Half way across from the kerb lane: it still takes up room there.
+        v.laneFrom = 0;
+        v.laneT = 0.5;
+        physics.changing.push(v);
+        run(physics, graph, 0.1);
+        const leader = physics.leaderOf(v);
+        expect(leader.vehicle).toBe(standing);
+        const toJoint = physics.getEdgeLength(a) - v.progress;
+        expect(leader.gap).toBeCloseTo(toJoint + standing.progress - standing.length, 5);
+    });
+});
+
 describe('mobil: no flip-flopping', () => {
     // The two-junctions map with its six Main Road roads at two lanes, every trip on the Cape Town
     // typical mix, the default seed, 10 minutes. Before the two extra rules (lanes.md 12.7) this
