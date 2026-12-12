@@ -217,7 +217,7 @@
  ],
  "OSM-02": [
   "done",
-  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/43. \"Import roads from OpenStreetMap\" in the Edit panel imports the roads in view (warn above 2 kmÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â², refuse above 4 kmÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â²), replaces the map as one undoable step, caches responses for 7 days, and saves the ODbL credit and source (map file version 6). Real import not tested: on 11 Dec 2026 overpass.private.coffee returned a server error page and overpass-api.de was at capacity; tested with the saved Kenilworth response instead."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/43. \"Import roads from OpenStreetMap\" in the Edit panel imports the roads in view (warn above 2 km\u00c3\u0192\u00c6\u2019\u00c3\u2020\u00e2\u20ac\u2122\u00c3\u0192\u00c2\u00a2\u00c3\u00a2\u00e2\u20ac\u0161\u00c2\u00ac\u00c3\u2026\u00c2\u00a1\u00c3\u0192\u00c6\u2019\u00c3\u00a2\u00e2\u201a\u00ac\u00c5\u00a1\u00c3\u0192\u00e2\u20ac\u0161\u00c3\u201a\u00c2\u00b2, refuse above 4 km\u00c3\u0192\u00c6\u2019\u00c3\u2020\u00e2\u20ac\u2122\u00c3\u0192\u00c2\u00a2\u00c3\u00a2\u00e2\u20ac\u0161\u00c2\u00ac\u00c3\u2026\u00c2\u00a1\u00c3\u0192\u00c6\u2019\u00c3\u00a2\u00e2\u201a\u00ac\u00c5\u00a1\u00c3\u0192\u00e2\u20ac\u0161\u00c3\u201a\u00c2\u00b2), replaces the map as one undoable step, caches responses for 7 days, and saves the ODbL credit and source (map file version 6). Real import not tested: on 11 Dec 2026 overpass.private.coffee returned a server error page and overpass-api.de was at capacity; tested with the saved Kenilworth response instead."
  ],
  "CORE-16": [
   "done",
@@ -485,7 +485,7 @@
  ],
  "CORE-18": [
   "done",
-  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/110. Investigated, not changed: side roads pass 18 to 42% fewer cars than the HCM formula at main flows of 400 to 800 because a side car also waits about 2.3 s for the main car ahead to clear (shortest gap taken 7.5 s against 6.2 s) and the model's main stream has almost no headways under 1.6 s. Closing it would make 8 to 11% of main cars brake harder than 3 m/s², so the rule stays and pages 10 and 40 explain it (decisions.md). Write-up and reproducible script in docs/review and scripts/."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/110. Investigated, not changed: side roads pass 18 to 42% fewer cars than the HCM formula at main flows of 400 to 800 because a side car also waits about 2.3 s for the main car ahead to clear (shortest gap taken 7.5 s against 6.2 s) and the model's main stream has almost no headways under 1.6 s. Closing it would make 8 to 11% of main cars brake harder than 3 m/s\u00c2\u00b2, so the rule stays and pages 10 and 40 explain it (decisions.md). Write-up and reproducible script in docs/review and scripts/."
  ],
  "BUG-27": [
   "done",
@@ -501,10 +501,10 @@
  ],
  "BUG-28": [
   "done",
-  "Merged (task/BUG-28-dashboard-and-page-34-shots). Added 12 Dec 2026 from DOC-11. The dashboard's Worst approach row was cut off with an ellipsis, hiding the delay (\"Light 3, from East (41...\"). It now reads \"40.9 s: Light 3, from East\" and wraps on a phone instead of cutting off. Also captured page 34's three screenshots with the capture script and redid the dashboard shot."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/111. Added 12 Dec 2026 from DOC-11. The dashboard's Worst approach row was cut off with an ellipsis, hiding the delay (\"Light 3, from East (41...\"). It now reads \"40.9 s: Light 3, from East\" and wraps on a phone instead of cutting off. Also captured page 34's three screenshots with the capture script and redid the dashboard shot."
  ],
  "ADV-08": [
-  "doing",
-  "Scope decided on Toast's behalf 12 Dec 2026 (docs/decisions.md): illustrative study of the morning inbound peak, 10% less traffic and one lane closed, published figures only, write-up in docs/case-studies, not on the website until Toast reviews it."
+  "done",
+  "Merged (task/ADV-08-hospital-bend). Done with the finding \"the model is not ready for this\", which the scope allowed. Inbound carriageway imported (12 roads, edits listed), demand from the City's 7,000 veh/h with a stated split. At an unmarked merge one road gives way on a 6.2 s gap, so at peak the M3 is starved (about 1 of 2,800 veh/h served) and throughput is 55% of offered; scenarios are defined but not reported. Free-flow times within 14% and single-road capacity are sound. What the model needs (zip merges, side-by-side lane joins, 5+ lanes, acceleration lanes) is now ADV-09."
  ]
 }
