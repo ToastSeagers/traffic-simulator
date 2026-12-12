@@ -44,12 +44,13 @@ export function formatPerHour(perHour: number | null): string {
     return perHour === null ? NONE : `${Math.round(perHour).toLocaleString('en-ZA')} veh/h`;
 }
 
-/** The worst approach as "Murray Road, from North (41.2 s)", or "None yet". */
+/**
+ * The worst approach as "41.2 s: Murray Road, from North", or "None yet". The delay comes first so
+ * it is never the part a narrow panel cuts off.
+ */
 export function formatWorst(metrics: SimMetrics): string {
     const { bottleneck } = metrics;
-    return bottleneck === null
-        ? NONE
-        : `${bottleneck.label} (${bottleneck.meanDelay.toFixed(1)} s)`;
+    return bottleneck === null ? NONE : `${bottleneck.meanDelay.toFixed(1)} s: ${bottleneck.label}`;
 }
 
 /**

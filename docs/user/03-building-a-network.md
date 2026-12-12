@@ -90,7 +90,7 @@ Click a junction with the Select tool. The small **?** beside **Type**, **Where 
 
 | Setting | What it does |
 |---|---|
-| **Name** | A label. New junctions are "Intersection 0", "Intersection 1" and so on. Names appear in the trip list and in the dashboard's "Worst approach". <!-- verified: src/sim/graph.ts:153 --> <!-- verified: src/app/ui/metricsText.ts:48 --> |
+| **Name** | A label. New junctions are "Intersection 0", "Intersection 1" and so on. Names appear in the trip list and in the dashboard's "Worst approach". <!-- verified: src/sim/graph.ts:153 --> <!-- verified: src/app/ui/metricsText.ts:51 --> |
 | **Type** | **None**, **Traffic Light**, **4-Way Stop** or **Spawn/Exit Point**. <!-- verified: index.html#node-type --> |
 
 The type decides what the rest of the panel shows:

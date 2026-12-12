@@ -290,6 +290,14 @@ Most of these touch `ui.js` and `graph.js`. If several agents work in parallel t
 - **Suggested model:** sonnet
 - **Depends on:** none
 
+### BUG-28 Dashboard cut off the worst delay (added)
+- **What to change:** Found by DOC-11 on 12 December 2026. The dashboard's Worst approach row was cut off with an ellipsis ("Light 3, from East (41..."), hiding the delay. Put the delay first and let the value wrap.
+- **Files:** `src/app/ui/metricsText.ts`, `index.css`, tests, pages 03 to 05, `img/05-dashboard.webp`
+- **Done when:** the row reads "40.9 s: Light 3, from East" and the delay is visible at 375 px and on the desktop.
+- **Size:** S
+- **Suggested model:** sonnet
+- **Depends on:** none
+
 ## Tasks from the list that I checked
 - All ten tasks BUG-01 to BUG-10 are real and still needed. Two changes to the list: BUG-08 is an M, not an S, and BUG-10 should depend on BUG-08.
 - Two review items are deliberately not here because other tasks own them: vehicle size in metres (UX-04) and the render loop doing a full redraw every frame (UX-03).

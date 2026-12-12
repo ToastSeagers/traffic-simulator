@@ -49,6 +49,7 @@ Decided:
 
 - **Sharing: build it as briefed.** Save and open a project file, and a "Copy link" that packs the map into the part of the address after `#`, which browsers never send to the server. It asks before replacing your map, and above 8,000 characters it says to download the file instead.
 - **Hospital Bend case study: yes, later, labelled as illustrative.** It waits until the guide and the deploy are done. It uses the OpenStreetMap import and published figures (about 7,000 vehicles an hour at peak), and every page says plainly that the flows are estimates, not counts. Local knowledge from Toast would improve it but does not block it.
+- **Hospital Bend scope (ADV-08, decided 12 December 2026 once the guide was done):** (a) go ahead; the question is how much 10% less morning inbound traffic shortens travel time and the queue through the bend, and what closing one inbound lane costs; (b) no local knowledge yet, so every page says illustrative; (c) published figures only, with the split between entries stated as an assumption; (d) no contact with the City; (e) the write-up lives in `docs/case-studies/`, without Toast's name, and goes on the website only through WEB-04, which he reviews. If the model cannot represent a freeway merge and weave sensibly, saying so is an acceptable result.
 
 ## Website (WEB-01, WEB-02, WEB-04)
 
