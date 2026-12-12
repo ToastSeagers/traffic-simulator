@@ -97,7 +97,7 @@ This is one real import, made on 12 December 2026, so your numbers will differ a
 - 1 traffic light, 1 all-way stop and 6 stop signs.
 - Two things to check: the guessed speeds, and the traffic light's default timings.
 
-Adding it to an existing map of 5 junctions and 4 roads gave a map of 47 junctions and 48 roads. The preview counted 21 junctions but the merge line said 25 new ones. The two lines count junctions a little differently, so do not expect them to match. <!-- verified: src/app/osmImport.ts:106-135, src/osm/merge.ts:200 -->
+Adding it to an existing map of 5 junctions and 4 roads gave a map of 47 junctions and 48 roads. The preview counted 21 junctions but the merge line said 25 new ones, because at the time the first line left out dead ends. Both lines now count every point that is not a boundary point, bends and dead ends included, and say so. On an empty map they give the same number. When you add to a map, the second can be lower, because points that join your junctions are not new. <!-- verified: src/app/osmImport.ts:107-136, src/app/osmMerge.ts:38, src/osm/merge.ts:200 -->
 
 ## Cleaning up afterwards
 

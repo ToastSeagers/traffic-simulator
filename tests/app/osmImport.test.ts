@@ -67,7 +67,9 @@ describe('app: import roads', () => {
     it('describes the result and says how to start traffic', async () => {
         const { summary } = await prepareImport(KENILWORTH_BOX, { fetchRoads: fixture() });
         const lines = describeImport(summary);
-        expect(lines[0]).toMatch(/roads, .* junctions and .* boundary points imported\./);
+        expect(lines[0]).toMatch(
+            /roads, .* junctions \(counting bends and dead ends\) and .* boundary points imported\./
+        );
         expect(lines.some((l) => l.startsWith('Left out:'))).toBe(true);
         expect(lines[lines.length - 1]).toBe(TRIPS_HINT);
     });

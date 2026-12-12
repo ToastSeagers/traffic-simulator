@@ -104,9 +104,10 @@ export interface ImportSummary {
     };
     nodes: number;
     edges: number;
-    /** Nodes that are neither boundary points nor dead ends. */
+    /** Nodes that are not boundary points: where roads meet, bends and dead ends (so dead ends are counted here too). */
     junctions: number;
     boundaryNodes: number;
+    /** How many of `junctions` are dead ends. */
     deadEnds: number;
     oneWayEdges: number;
     twoWayRoads: number;
