@@ -217,7 +217,7 @@
  ],
  "OSM-02": [
   "done",
-  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/43. \"Import roads from OpenStreetMap\" in the Edit panel imports the roads in view (warn above 2 km\u00c3\u0192\u00c6\u2019\u00c3\u2020\u00e2\u20ac\u2122\u00c3\u0192\u00c2\u00a2\u00c3\u00a2\u00e2\u20ac\u0161\u00c2\u00ac\u00c3\u2026\u00c2\u00a1\u00c3\u0192\u00c6\u2019\u00c3\u00a2\u00e2\u201a\u00ac\u00c5\u00a1\u00c3\u0192\u00e2\u20ac\u0161\u00c3\u201a\u00c2\u00b2, refuse above 4 km\u00c3\u0192\u00c6\u2019\u00c3\u2020\u00e2\u20ac\u2122\u00c3\u0192\u00c2\u00a2\u00c3\u00a2\u00e2\u20ac\u0161\u00c2\u00ac\u00c3\u2026\u00c2\u00a1\u00c3\u0192\u00c6\u2019\u00c3\u00a2\u00e2\u201a\u00ac\u00c5\u00a1\u00c3\u0192\u00e2\u20ac\u0161\u00c3\u201a\u00c2\u00b2), replaces the map as one undoable step, caches responses for 7 days, and saves the ODbL credit and source (map file version 6). Real import not tested: on 11 Dec 2026 overpass.private.coffee returned a server error page and overpass-api.de was at capacity; tested with the saved Kenilworth response instead."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/43. \"Import roads from OpenStreetMap\" in the Edit panel imports the roads in view (warn above 2 kmÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â², refuse above 4 kmÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â²), replaces the map as one undoable step, caches responses for 7 days, and saves the ODbL credit and source (map file version 6). Real import not tested: on 11 Dec 2026 overpass.private.coffee returned a server error page and overpass-api.de was at capacity; tested with the saved Kenilworth response instead."
  ],
  "CORE-16": [
   "done",
@@ -316,8 +316,8 @@
   "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/66. The import now snaps bus stops (highway=bus_stop; bus platforms without one nearby) and taxi ranks (amenity=taxi nodes and areas, by centre) to the nearest imported road within 25 m, on the direction whose kerb they are on (keep left), as ADV-05 stops with the OSM name; bus_bay makes a bay; stops within 8 m merge; others are reported as skipped. Add to my map keeps existing stops. Help says informal minibus stops are not in OpenStreetMap. No map version change (optional name only). The Kenilworth fixture gained 6 hand-made stop elements (ids 9000001 to 9000006, not real OSM data). Browser: Kenilworth import with the fixture: 3 bus stops and 1 taxi rank, 1 skipped; the two Kenilworth Centre stops on opposite directions, one a bay; an existing stop kept; Undo one step."
  ],
  "ADV-09": [
-  "done",
-  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/67. Added 11 Dec 2026, a gap left by ADV-03. The light panel offers lane buttons (\"Green for\") under each movement that two or more lanes may make, only for those lanes; the last lane cannot be switched off; the movement reads \"right, lane 3 only\" and a note says which lanes cars use. Browser testing found a deadlock from ADV-03: with a right turn green for one lane only, cars still queued in the other lane for ever, and the zip merge made the green lane wait behind them (1 right turn in 10 min). Fixed: lane choice now counts only lanes that get green for the movement in some phase, and a car at a red in another lane no longer holds up the merge. Rerun: 35 right turns, all from lane 3, none on red, no jam. Plans without lane groups unchanged (golden and bench 7add7ff8)."
+  "todo",
+  "Added 12 Dec 2026 from ADV-08: zip merges, side-by-side lane joins, five or more lanes, acceleration lanes. A deliberate core change for its own planned session; the bench digest will change."
  ],
  "BUG-15": [
   "done",
@@ -485,7 +485,7 @@
  ],
  "CORE-18": [
   "done",
-  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/110. Investigated, not changed: side roads pass 18 to 42% fewer cars than the HCM formula at main flows of 400 to 800 because a side car also waits about 2.3 s for the main car ahead to clear (shortest gap taken 7.5 s against 6.2 s) and the model's main stream has almost no headways under 1.6 s. Closing it would make 8 to 11% of main cars brake harder than 3 m/s\u00c2\u00b2, so the rule stays and pages 10 and 40 explain it (decisions.md). Write-up and reproducible script in docs/review and scripts/."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/110. Investigated, not changed: side roads pass 18 to 42% fewer cars than the HCM formula at main flows of 400 to 800 because a side car also waits about 2.3 s for the main car ahead to clear (shortest gap taken 7.5 s against 6.2 s) and the model's main stream has almost no headways under 1.6 s. Closing it would make 8 to 11% of main cars brake harder than 3 m/sÂ², so the rule stays and pages 10 and 40 explain it (decisions.md). Write-up and reproducible script in docs/review and scripts/."
  ],
  "BUG-27": [
   "done",

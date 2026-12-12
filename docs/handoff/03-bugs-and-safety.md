@@ -298,6 +298,14 @@ Most of these touch `ui.js` and `graph.js`. If several agents work in parallel t
 - **Suggested model:** sonnet
 - **Depends on:** none
 
+### BUG-29 Two approaches from the same side had the same label (added)
+- **What to change:** Found by ADV-08 on 12 December 2026. Approach labels were "<junction>, from <compass side>", so two roads into one junction from the same side (Rhodes Drive and Settlers Way at Hospital Bend) read the same in every figure. Add the road name, or a number, only when labels clash.
+- **Files:** `src/sim/metrics.ts`, `src/app/ui/optimiseText.ts`, tests, page 05
+- **Done when:** clashing approaches read "Light 2, from South (Rhodes Drive)" or "..., road 1"; unique labels, the golden snapshot and the bench digest are unchanged.
+- **Size:** S
+- **Suggested model:** sonnet
+- **Depends on:** none
+
 ## Tasks from the list that I checked
 - All ten tasks BUG-01 to BUG-10 are real and still needed. Two changes to the list: BUG-08 is an M, not an S, and BUG-10 should depend on BUG-08.
 - Two review items are deliberately not here because other tasks own them: vehicle size in metres (UX-04) and the render loop doing a full redraw every frame (UX-03).
