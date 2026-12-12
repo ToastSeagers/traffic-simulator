@@ -410,5 +410,9 @@
  "UX-18": [
   "todo",
   "Added 12 Dec 2026: each mode should open with its own tools; today Edit Tools and Simulation Controls sit below the help, file and analysis sections. After UX-11 (done)."
+ ],
+ "DOC-14": [
+  "done",
+  "Merged with DOC-17 (task/DOC-14-17-sheets-and-data). Count, signal timing, and queue and travel-time sheets as printable appendix pages: each sheet prints on its own A4 page (checked as PDF in headless Chrome), labels approaches by their names on the map, and ends with how to type it into the CSV. Blank CSV templates in docs/user/examples/."
  ]
 }
