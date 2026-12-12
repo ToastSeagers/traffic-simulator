@@ -66,6 +66,12 @@ Decided:
 - **Kenilworth example overload:** the example map's demand is more than the junction can carry (flow ratio Y of 1 or more). **Lower its demand** so that it runs below capacity, with a note that raising it shows the junction failing.
 - **Imported light positions (OSM-04), import clean-up target (OSM-03), "Longest queue" on an overloaded map (EXP-03), print and Excel output:** accepted as they are. Each has a note in the tracker, and none is wrong, only unchecked by eye. They are listed under "Known issues" in the guide.
 
+## Worked example and screenshots (DOC-07, DOC-11)
+
+- **Worked example junction: Main Road at Murray Road, Kenilworth** (a T-junction with a light). It is public and well known, it was the brief's own suggestion, and it is the junction in the app's Kenilworth example map. (This line first said Kenilworth Road, the nearby junction DOC-21 imported for page 14; the example map, and so page 34, use Murray Road.) Pass 1 uses clearly labelled invented counts; the simulation results on the page are real outputs from those inputs. To change it, pick another junction and redo page 34.
+- **Real counts for pass 2:** wait for Toast or a volunteer (see "Still needs Toast", item 4). Nothing else in the guide depends on them.
+- **Screenshots: a small capture script, no new dependency if possible.** `npm run docs:capture` drives headless Chrome through its debugging protocol and saves WebP at 1440 x 900, so screenshots can be redone after a visual change instead of going stale. Numbered-arrow overlays are skipped unless a page refers to numbers. To undo, delete the script; the images stay.
+
 ## Still needs Toast
 
 Only actions that need his accounts:

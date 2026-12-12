@@ -217,7 +217,7 @@
  ],
  "OSM-02": [
   "done",
-  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/43. \"Import roads from OpenStreetMap\" in the Edit panel imports the roads in view (warn above 2 kmÃƒâ€šÃ‚Â², refuse above 4 kmÃƒâ€šÃ‚Â²), replaces the map as one undoable step, caches responses for 7 days, and saves the ODbL credit and source (map file version 6). Real import not tested: on 11 Dec 2026 overpass.private.coffee returned a server error page and overpass-api.de was at capacity; tested with the saved Kenilworth response instead."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/43. \"Import roads from OpenStreetMap\" in the Edit panel imports the roads in view (warn above 2 km\u00c3\u0192\u00c6\u2019\u00c3\u00a2\u00e2\u201a\u00ac\u00c5\u00a1\u00c3\u0192\u00e2\u20ac\u0161\u00c3\u201a\u00c2\u00b2, refuse above 4 km\u00c3\u0192\u00c6\u2019\u00c3\u00a2\u00e2\u201a\u00ac\u00c5\u00a1\u00c3\u0192\u00e2\u20ac\u0161\u00c3\u201a\u00c2\u00b2), replaces the map as one undoable step, caches responses for 7 days, and saves the ODbL credit and source (map file version 6). Real import not tested: on 11 Dec 2026 overpass.private.coffee returned a server error page and overpass-api.de was at capacity; tested with the saved Kenilworth response instead."
  ],
  "CORE-16": [
   "done",
@@ -469,7 +469,7 @@
  ],
  "BUG-26": [
   "done",
-  "Merged (task/BUG-25-26-export-name-and-optimiser-warnings). Merged with BUG-25 (task/BUG-25-26-export-name-and-optimiser-warnings), both found by DOC-20. The optimiser result now warns, under \"Check before you use this plan\", when an approach's delay is clearly worse by Compare's own verdict (\"Cars from the south at Light 2 wait 30 s instead of 11 s...\") and when a new cycle lands on a light with an offset or in a group (re-run Suggest offsets). Search and scoring unchanged. Export Map now saves traffic-sim-<map name>.json, or traffic_map.json when the box is empty."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/103. Merged with BUG-25 (task/BUG-25-26-export-name-and-optimiser-warnings), both found by DOC-20. The optimiser result now warns, under \"Check before you use this plan\", when an approach's delay is clearly worse by Compare's own verdict (\"Cars from the south at Light 2 wait 30 s instead of 11 s...\") and when a new cycle lands on a light with an offset or in a group (re-run Suggest offsets). Search and scoring unchanged. Export Map now saves traffic-sim-<map name>.json, or traffic_map.json when the box is empty."
  ],
  "BUG-23": [
   "done",
@@ -480,15 +480,15 @@
   "Merged with BUG-26 (task/BUG-25-26-export-name-and-optimiser-warnings). Export Map saves traffic-sim-<map name>.json, or traffic_map.json when the box is empty."
  ],
  "DOC-09": [
-  "doing",
-  "Written (90 glossary terms, 32 FAQ questions, 12 troubleshooting entries reproduced in the app where possible); merging next."
+  "done",
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/106. Glossary: all 90 terms defined with South African examples, anchors unchanged. FAQ: 32 questions in five groups (including share links and privacy, Fit demand, the optimiser and side roads, OpenStreetMap, the 95% range). Troubleshooting: 12 symptom-cause-fix entries, each with a \"Checked\" line; most reproduced in the app with the Corridor and crafted files, gridlock and real network failure marked as not reproduced. Found BUG-27 (stale optimiser message)."
  ],
  "CORE-18": [
   "todo",
   "Added 12 Dec 2026 from DOC-16: side roads pass 18 to 42% fewer cars than the HCM gap formula with the model's own gaps. Find the cause first."
  ],
  "BUG-27": [
-  "doing",
-  "Added 12 Dec 2026 from DOC-09: the optimiser message survives loading another map."
+  "done",
+  "Merged (task/BUG-27-stale-optimiser-message). Added 12 Dec 2026 from DOC-09. The optimiser panel ignored map replacements ('import' changes), so its message, result and warnings survived loading another map. It now resets on 'import' or when the list of lights changes, cancels a running search, and ignores a search that finishes after the map changed. Tested in the browser: Corridor result, then the loop example, cleared."
  ]
 }
