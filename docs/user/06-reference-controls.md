@@ -119,7 +119,7 @@ A scenario is a named set of changes on top of the base map. See [scenarios](glo
 | `scenario-name` | The scenario name. | Up to 60 characters. | A name already in use is refused. <!-- verified: src/app/ui/scenarioPanel.ts:136, src/sim/scenario.ts:37 --> |
 | `btn-scenario-cancel` | Closes the name form. | None. | |
 | `scenario-name-error` | Shows why a name was refused. | Text. | |
-| `scenario-hint` | A line saying what a scenario can change. | Text. | A scenario changes light timings, speed limits, lanes, trips and closed roads. Roads and junctions change only in the Base map. <!-- verified: src/sim/scenario.ts:49 --> |
+| `scenario-hint` | A line saying what a scenario can change. | Text. | A scenario changes light timings and plans, speed limits, lanes and turn arrows, banned turns, stops, trips, driver settings and closed roads. Roads and junctions change only in the Base map. <!-- verified: src/sim/types.ts:276-320, src/app/ui/scenarioPanel.ts:13 --> |
 | `scenario-changes` | The "what is different" box. | None. | |
 | `scenario-changes-summary` | Its summary line. | Text. | |
 

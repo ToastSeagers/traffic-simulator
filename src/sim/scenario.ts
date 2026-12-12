@@ -47,7 +47,7 @@ export const DEFAULT_SCENARIO_RUN: ScenarioRun = {
 
 /** Shown when the user tries to change the layout while a scenario is open. */
 export const LAYOUT_LOCKED_MESSAGE =
-    'Roads and junctions can only be changed in the Base map. In a scenario you can change light timings, speed limits, lanes and trips, and close roads.';
+    'Roads and junctions can only be changed in the Base map. In a scenario you can change lights, speed limits, lanes and turn arrows, banned turns, stops, trips and driver settings, and close roads.';
 
 const isObject = (v: unknown): v is Record<string, unknown> =>
     v !== null && typeof v === 'object' && !Array.isArray(v);

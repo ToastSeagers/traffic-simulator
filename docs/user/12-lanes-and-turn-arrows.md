@@ -127,7 +127,8 @@ Throughput rose only 4%. This is probably because the map was not at capacity, s
 
 Then try the arrows. Select the west road into Junction A, remove **Through** from lane 2 so it is a right-turn lane, and run again. Through traffic now has one lane only, so watch what happens to the queue. (We tested that the picker works. We did not measure the effect on delay.)
 
-<!-- TODO screenshot: ![Selection panel for a two-lane road, with the Turn arrows picker](img/12-turn-arrows-picker.png) -->
+<!-- TODO screenshot -->
+![Selection panel for a two-lane road, with the Turn arrows picker](img/12-turn-arrows-picker.png)
 
 ## What the simulator does not do
 

@@ -101,7 +101,8 @@ Press **Time-space diagram** in the group box. It draws what the lights and cars
 - Each blue line is a car. A line that runs straight through the green bars did not stop. A flat stretch is a car waiting.
 - A dashed green line, shown for **Along the route**, is a car that left the first light as its green began and drove at the speed limit. <!-- verified: src/app/ui/coordinationPanel.ts:494 -->
 
-<!-- TODO screenshot: ![Time-space diagram of three lights with a green wave](img/15-time-space-diagram.png) -->
+<!-- TODO screenshot -->
+![Time-space diagram of three lights with a green wave](img/15-time-space-diagram.png)
 
 The diagram is drawn from a short run on a copy of your map, using the run number in the box. It leaves out the first 60 s, then draws four cycles, or 180 s if that is longer. <!-- verified: src/sim/timeSpace.ts:75, src/sim/timeSpace.ts:76, src/app/ui/coordinationPanel.ts:482 -->
 An actuated light shows the greens it really gave. <!-- verified: src/sim/timeSpace.ts:11 -->
