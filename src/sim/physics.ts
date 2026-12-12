@@ -764,6 +764,11 @@ export class PhysicsEngine {
             return this.allWayStopDistance(v, distanceToLine, movement, junction);
         }
         if (junction.control === 'signal' && (!lightFree || movement.rank === 1)) return null;
+        // A stop sign on this road only (CORE-17): halt at the line first, then wait for a gap below.
+        if (movement.sign === 'stop') {
+            const held = this.stopLineDistance(v, distanceToLine);
+            if (held !== null) return held;
+        }
         const { decisionMargin, commitDistance } = DEFAULT_PARAMS.junction;
         const stopping = (v.speed * v.speed) / (2 * v.b);
         if (distanceToLine > stopping + decisionMargin) return null;
@@ -809,6 +814,27 @@ export class PhysicsEngine {
             v.committed = true;
         }
         return null;
+    }
+
+    /**
+     * A stop sign on one road (CORE-17), the first half of it: the front vehicle treats the line
+     * as a stopped obstacle until it has stopped there and held for `holdTime`, as at an all-way
+     * stop. Once the hold is complete it returns null and the vehicle waits for a gap exactly as a
+     * give-way vehicle does (`giveWayDistance`). `stopHoldStart` stays set until the next road.
+     */
+    private stopLineDistance(v: Vehicle, distanceToLine: number): number | null {
+        const rule = DEFAULT_PARAMS.stopSign;
+        if (distanceToLine > DEFAULT_PARAMS.lookAhead) return null;
+        const now = this.nowMs / 1000;
+        if (v.stopHoldStart !== null && now - v.stopHoldStart >= rule.holdTime - 1e-6) return null;
+        if (v.speed < rule.stopSpeed && distanceToLine <= rule.stopWithin) {
+            v.stopHoldStart ??= now;
+        } else {
+            v.stopHoldStart = null;
+        }
+        if (v.stopHoldStart !== null && now - v.stopHoldStart >= rule.holdTime - 1e-6) return null;
+        // IDM rests `s0` behind an obstacle: put it beyond the line so the vehicle rests `stopTarget` short.
+        return distanceToLine + Math.max(0, v.s0 - rule.stopTarget);
     }
 
     /**

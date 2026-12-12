@@ -25,6 +25,7 @@ export interface Palette {
     lightGreen: string;
     lightIdle: string;
     stopSign: string;
+    giveWay: string;
     laneDivider: string;
     vehicleEdge: string;
     /** Vehicle type id to colour. */
@@ -51,6 +52,7 @@ export const PALETTE_VARS: Record<Exclude<keyof Palette, 'vehicles'>, string> = 
     lightGreen: '--map-light-green',
     lightIdle: '--map-light-idle',
     stopSign: '--map-stop-sign',
+    giveWay: '--map-give-way',
     laneDivider: '--lane-divider',
     vehicleEdge: '--vehicle-edge',
 };
