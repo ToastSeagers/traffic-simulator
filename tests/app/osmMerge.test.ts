@@ -3,6 +3,7 @@ import { Graph } from '../../src/sim';
 import { GraphHistory } from '../../src/app/history';
 import { ScenarioController } from '../../src/app/scenarios';
 import { describeMerge, mergeIntoProject } from '../../src/app/osmMerge';
+import { describeImport } from '../../src/app/osmImport';
 import { importOverpass } from '../../src/osm';
 import { junctionGraph, must } from '../sim/helpers';
 import { options, overpass } from '../osm/helpers';
@@ -150,5 +151,54 @@ describe('adding roads to the open project', () => {
         expect(lines[0]).toMatch(/^Adding 1 new road, /);
         expect(lines.some((l) => /joined up with your map/.test(l))).toBe(true);
         expect(lines.join(' ')).not.toContain('\u2014');
+    });
+});
+
+describe('junction counts in the import preview', () => {
+    // A three-way junction (node 2), a bend (node 5, tagged so it stays) and dead ends at 1, 4 and 6.
+    function tee() {
+        const lng = 18.4995;
+        const json = overpass({
+            nodes: [
+                [1, -34 + 10 / M_PER_LAT, lng - 0.0006],
+                [2, -34 + 10 / M_PER_LAT, lng],
+                [3, -34 + 10 / M_PER_LAT, lng + 0.0006],
+                [4, -34 + 80 / M_PER_LAT, lng],
+                [5, -34 + 130 / M_PER_LAT, lng + 0.0003, { highway: 'crossing' }],
+                [6, -34 + 160 / M_PER_LAT, lng + 0.0006],
+            ],
+            ways: [
+                [1, [1, 2, 3], { highway: 'residential', name: 'Main Road' }],
+                [2, [2, 4], { highway: 'residential', name: 'Side Street' }],
+                [3, [4, 5, 6], { highway: 'residential', name: 'Bend Lane' }],
+            ],
+        });
+        return importOverpass(json, options({ box: BOX, simplify: {} }));
+    }
+
+    it('both lines count the same thing: every point that is not a boundary point', () => {
+        const { graph, summary } = tee();
+        const nonBoundary = [...graph.nodes.values()].filter((n) => n.type !== 'inflow_outflow');
+        expect(summary.junctions).toBe(nonBoundary.length);
+        expect(summary.deadEnds).toBeGreaterThan(0);
+        expect(summary.junctions).toBeGreaterThan(summary.deadEnds);
+
+        const empty = new Graph().toJSON();
+        const merged = mergeIntoProject(empty, graph).summary;
+        expect(merged.nodesAdded - merged.boundaryAdded).toBe(summary.junctions);
+    });
+
+    it('both lines give the same number and say what it counts', () => {
+        const { graph, summary } = tee();
+        const merged = mergeIntoProject(new Graph().toJSON(), graph).summary;
+        const first = describeImport(summary, 'preview')[0];
+        const second = describeMerge(merged)[0];
+        const n = summary.junctions;
+        expect(first).toContain(
+            `${n} ${n === 1 ? 'junction' : 'junctions'} (counting bends and dead ends)`
+        );
+        expect(second).toContain(
+            `${n} new ${n === 1 ? 'junction' : 'junctions'} (counting bends and dead ends)`
+        );
     });
 });

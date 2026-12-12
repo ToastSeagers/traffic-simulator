@@ -111,7 +111,7 @@ export function describeImport(
     const lines: string[] = [];
     const roads = summary.twoWayRoads + summary.oneWayEdges;
     lines.push(
-        `${plural(roads, 'road', 'roads')}, ${plural(summary.junctions, 'junction', 'junctions')} and ${plural(summary.boundaryNodes, 'boundary point', 'boundary points')} ${mode === 'preview' ? 'found' : 'imported'}.`
+        `${plural(roads, 'road', 'roads')}, ${plural(summary.junctions, 'junction', 'junctions')} (counting bends and dead ends) and ${plural(summary.boundaryNodes, 'boundary point', 'boundary points')} ${mode === 'preview' ? 'found' : 'imported'}.`
     );
     const skipped = summary.ways.skipped;
     const left: string[] = [];

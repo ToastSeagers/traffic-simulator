@@ -39,7 +39,7 @@ export function describeMerge(m: MergeSummary): string[] {
     const lines: string[] = [];
     const junctions = m.nodesAdded - m.boundaryAdded;
     lines.push(
-        `Adding ${plural(m.roadsAdded, 'new road', 'new roads')}, ${plural(junctions, 'new junction', 'new junctions')} and ${plural(m.boundaryAdded, 'new boundary point', 'new boundary points')}.`
+        `Adding ${plural(m.roadsAdded, 'new road', 'new roads')}, ${plural(junctions, 'new junction', 'new junctions')} (counting bends and dead ends) and ${plural(m.boundaryAdded, 'new boundary point', 'new boundary points')}.`
     );
     if (m.nodesJoined > 0) {
         const cut =
