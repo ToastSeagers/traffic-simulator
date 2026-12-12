@@ -190,12 +190,14 @@ function loop() {
     });
 }
 
-/** Two one-way roads joining into one. */
+/** Two one-way roads joining into one, side by side (a merge). */
 function merge() {
     const m = new MapBuilder();
     const north = m.node('North entry', -180, 60, 'inflow_outflow', 12);
     const south = m.node('South entry', -180, -60, 'inflow_outflow', 12);
     const join = m.node('Merge point', 0, 0);
+    // Marked as a merge (ADV-09): the roads take turns instead of one giving way.
+    m.nodes.find((n) => n.id === join).merge = true;
     const exit = m.node('Exit', 220, 0, 'inflow_outflow', 0);
     m.road(north, join, 60, [[-90, 30]]);
     m.road(south, join, 60, [[-90, -30]]);
@@ -203,7 +205,7 @@ function merge() {
     return m.toFile({
         title: 'Merge',
         description:
-            'Two one-way roads joining into one. The north road is the main road: cars from the south road wait for a gap in its traffic before they join.',
+            'Two one-way roads joining into one, side by side: the two roads take turns, and nobody gives way. Untick Roads join side by side on the junction to see the south road wait for gaps in the north road instead.',
     });
 }
 

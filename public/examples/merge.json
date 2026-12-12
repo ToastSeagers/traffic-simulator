@@ -23,7 +23,8 @@
       "lng": 18.4732,
       "name": "Merge point",
       "type": "none",
-      "phaseTimings": {}
+      "phaseTimings": {},
+      "merge": true
     },
     {
       "id": "node_3",
@@ -89,6 +90,6 @@
   ],
   "meta": {
     "title": "Merge",
-    "description": "Two one-way roads joining into one. The north road is the main road: cars from the south road wait for a gap in its traffic before they join."
+    "description": "Two one-way roads joining into one, side by side: the two roads take turns, and nobody gives way. Untick Roads join side by side on the junction to see the south road wait for gaps in the north road instead."
   }
 }
