@@ -348,8 +348,8 @@
   "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/74. Decided 12 Dec 2026 (docs/decisions.md): phones view and run; editing sits behind \"Edit anyway\". Under 700 px the panel is a bottom sheet (Hide panel / Show panel, 45% of the height), and maps are framed in the part above it without changing the saved view. With a touch screen the road-drawing tools are hidden until Edit anyway; Select, Undo, the Selection forms and Simulation Mode stay. Pointer Events for dragging (one finger drags, two pinch), bigger touch targets, Add curve point and Finish road buttons. Tablet (700 to 999 px): 300 px side panel, everything works. Browser at 375x812 and 768x1024 on the two-junction map."
  ],
  "OPS-01": [
-  "doing",
-  "Merged with OPS-02 (task/OPS-02-deploy). docs/hosting.md records what was checked from outside on 12 Dec 2026: DNS A record to 41.185.8.132 (1-grid, ns1/ns2.hostserv.co.za, BitNinja WAF), Let's Encrypt certificate valid to 26 Jan 2027, live app still the April build, http not redirected. Waiting on Toast for the panel facts (subdomain folder, a separate FTP account, FTPS, backups); the steps are listed in docs/hosting.md."
+  "done",
+  "Merged (fix/deploy-smoke-test-bundle). First deploy done on 12 Dec 2026: traffic.seagers.co.za now serves the current main (commit c533b4a). Toast made a deploy-only FTP account; FTP_HOST must be srv32.hostserv.co.za (ftp.seagers.co.za fails the certificate check). Fixed on the way: an empty .gitkeep broke the FTPS upload (PR 116) and the smoke test looked for the wrong bundle. npm run check:live 12 of 12, all 106 files answer 200, the Corridor runs with no console errors. docs/hosting.md has the details; the panel questions on certificate renewal, force-HTTPS and backups are still for Toast."
  ],
  "OPS-03": [
   "done",
