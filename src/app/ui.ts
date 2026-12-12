@@ -8,8 +8,6 @@ import { ShareLink } from './ui/shareLink';
 import { appBuild, mapFileName } from './export/meta';
 import { savedMapName } from './export/context';
 import { ScenarioPanel } from './ui/scenarioPanel';
-import { FastRunPanel } from './ui/fastRun';
-import { ImportRoadsPanel } from './ui/importRoads';
 import { describeWarnings, exportMap, importMap } from './io/mapFile';
 import type { MapManager } from './map';
 import type { Renderer } from './renderer';
@@ -125,27 +123,11 @@ export class UIManager {
         graph.onChange(() => this.refreshUnsaved());
         this.inspector.scenarioName = () => this.scenarios.active?.name ?? null;
         new ScenarioPanel(this.scenarios, (message) => this.afterScenarioSwitch(message));
-        new FastRunPanel(this.scenarios, graph);
         new MapNameField();
         new ShareLink(() => {
             this.graph.view = mapManager.getView();
             return this.scenarios.toProjectText();
         }, appBuild().appVersion);
-        new ImportRoadsPanel({
-            getBounds: () => mapManager.getVisibleBounds(),
-            onViewChanged: (fn) => mapManager.map.on('moveend', fn),
-            hasContent: () => graph.nodes.size > 0 || this.scenarios.scenarios.length > 0,
-            hasScenarios: () => this.scenarios.scenarios.length > 0,
-            getProjectText: () => this.scenarios.toProjectText(),
-            showPreview: (preview) => this.renderer.setImportPreview(preview),
-            // The view stays where it is: the box that was imported is the box on screen.
-            apply: (text) =>
-                this.loadMapText(text, {
-                    view: mapManager.getView(),
-                    animate: false,
-                    message: null,
-                }),
-        });
 
         this.initEventListeners();
         // Phones: a bottom sheet, and road drawing behind "Edit anyway" (UX-05).
@@ -166,30 +148,56 @@ export class UIManager {
         // The heavier panels are not needed at first paint: load them once the page is idle.
         const idle = (window as { requestIdleCallback?: (fn: () => void) => number })
             .requestIdleCallback;
+        // Opening the import block before the idle load has run starts the load at once.
+        document
+            .getElementById('osm-import')
+            ?.addEventListener('click', () => void this.loadLatePanels(), { once: true });
         if (idle) idle(() => void this.loadLatePanels());
         else setTimeout(() => void this.loadLatePanels(), 200);
     }
 
     /**
-     * Builds the Compare, Signal timings, Green waves and Calibration panels (BUG-14). Their code
+     * Builds the Fast run, Import roads, Compare, Signal timings, Green waves and Calibration panels (BUG-14, OPS-07). Their code
      * is a separate chunk so the first load is smaller. Each panel reads the current map when it is
      * built, so building late loses nothing. Safe to call again: it loads once. Entering Sim Mode
      * calls it too, in case the user got there before the idle load ran.
      */
     private loadLatePanels(): Promise<void> {
         this.latePanels ??= (async () => {
-            const [compare, optimise, coordination, calibration] = await Promise.all([
-                import('./ui/comparePanel'),
-                import('./ui/optimisePanel'),
-                import('./ui/coordinationPanel'),
-                import('./ui/calibrationPanel'),
-            ]);
+            const [compare, optimise, coordination, calibration, fastRun, importRoads] =
+                await Promise.all([
+                    import('./ui/comparePanel'),
+                    import('./ui/optimisePanel'),
+                    import('./ui/coordinationPanel'),
+                    import('./ui/calibrationPanel'),
+                    // OPS-07: the Fast run and OpenStreetMap import panels (and the whole src/osm code
+                    // behind the import) are not needed to draw or edit, so they load with the rest.
+                    import('./ui/fastRun'),
+                    import('./ui/importRoads'),
+                ]);
+            const mapManager = this.mapManager;
             new compare.ComparePanel(this.scenarios, this.graph);
             new optimise.OptimisePanel(this.scenarios, this.graph, (message) =>
                 this.afterScenarioSwitch(message)
             );
             new coordination.CoordinationPanel(this.scenarios, this.graph, this.renderer);
             new calibration.CalibrationPanel(this.scenarios, this.graph);
+            new fastRun.FastRunPanel(this.scenarios, this.graph);
+            new importRoads.ImportRoadsPanel({
+                getBounds: () => mapManager.getVisibleBounds(),
+                onViewChanged: (fn) => mapManager.map.on('moveend', fn),
+                hasContent: () => this.graph.nodes.size > 0 || this.scenarios.scenarios.length > 0,
+                hasScenarios: () => this.scenarios.scenarios.length > 0,
+                getProjectText: () => this.scenarios.toProjectText(),
+                showPreview: (preview) => this.renderer.setImportPreview(preview),
+                // The view stays where it is: the box that was imported is the box on screen.
+                apply: (text) =>
+                    this.loadMapText(text, {
+                        view: mapManager.getView(),
+                        animate: false,
+                        message: null,
+                    }),
+            });
             this.latePanelsReady = true;
         })().catch(() => {
             // Most likely offline after a new version was uploaded: a reload fetches the new chunks.

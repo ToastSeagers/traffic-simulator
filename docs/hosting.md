@@ -70,6 +70,10 @@ To re-check: `nslookup traffic.seagers.co.za`, `nslookup -type=NS seagers.co.za`
 - **Redirect:** the HTTPS redirect is written in `.htaccess` because the panel toggle seems to be off. If the redirect loops after a deploy, see `docs/handoff/02-hosting-and-deploy.md`, OPS-03 pitfalls.
 - **Deploy order:** `assets/` first, then other files, then `index.html`, then `.htaccess` last. A bad `.htaccess` returns 500 for the whole subdomain: delete the remote `.htaccess` by FTP and run `npm run deploy -- --full`.
 
+## First download size (OPS-07)
+
+The entry bundle (the script `index.html` loads) must stay under 500,000 bytes, the point where Vite warns. It was 504 KB before OPS-07 and is about 421 KB now: the Fast run and Import roads panels (with all of `src/osm/`) load as lazy chunks, like the analysis panels. `npm run check:bundle` (`scripts/check-bundle-size.mjs`) checks it after a build, and CI runs it after the build step. If it fails, move code that is not needed to draw or edit the map into a dynamic `import()`; do not raise `chunkSizeWarningLimit`.
+
 ## Rollback
 
 The April build that is live today is reproducible from the repository:
