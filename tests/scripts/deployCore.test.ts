@@ -5,6 +5,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import {
     checkRemoteFolder,
     diffManifests,
+    entryBundle,
     hashBytes,
     hashFile,
     isExcluded,
@@ -146,5 +147,17 @@ describe('remote folder safety check', () => {
     it('refuses a non-empty folder with neither index.html nor assets/', () => {
         expect(checkRemoteFolder(['cgi-bin', 'photos'])).toHaveLength(1);
         expect(checkRemoteFolder(['cgi-bin'], { allowEmpty: true })).toEqual([]);
+    });
+});
+
+describe('entryBundle', () => {
+    it('finds the script the page loads, not a lazily loaded panel', () => {
+        const html =
+            '<link rel="stylesheet" href="/assets/index-aV.css">' +
+            '<script type="module" crossorigin src="/assets/index-Cd0Aawv8.js"></script>';
+        expect(entryBundle(html)).toBe('assets/index-Cd0Aawv8.js');
+    });
+    it('returns null when the page loads no bundle', () => {
+        expect(entryBundle('<p>No scripts</p>')).toBeNull();
     });
 });

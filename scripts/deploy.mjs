@@ -44,6 +44,7 @@ import {
     MANIFEST_NAME,
     checkRemoteFolder,
     diffManifests,
+    entryBundle,
     formatSize,
     hashFile,
     listLocalFiles,
@@ -181,9 +182,9 @@ function printPlan(localFiles, toUpload, removed, sizeOf, note) {
         console.log('\nWould delete:\n' + removed.map((f) => `  ${f}`).join('\n'));
 }
 
-async function smokeTest(stamp, localFiles) {
+async function smokeTest(stamp) {
     console.log('\nSmoke test: waiting for the new version to show on the live site...');
-    const bundle = localFiles.find((f) => /^assets\/.*\.js$/.test(f));
+    const bundle = entryBundle(readFileSync(path.join(DIST, 'index.html'), 'utf8'));
     const deadline = Date.now() + 30_000;
     let problem;
     do {
@@ -351,7 +352,7 @@ async function main() {
         client.close();
     }
 
-    if (!(await smokeTest(stamp, localFiles))) {
+    if (!(await smokeTest(stamp))) {
         process.exit(1);
     }
 }

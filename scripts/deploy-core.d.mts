@@ -17,3 +17,4 @@ export function checkRemoteFolder(
     options?: { allowEmpty?: boolean }
 ): string[];
 export function formatSize(bytes: number): string;
+export function entryBundle(html: string): string | null;
