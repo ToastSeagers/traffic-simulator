@@ -217,7 +217,7 @@
  ],
  "OSM-02": [
   "done",
-  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/43. \"Import roads from OpenStreetMap\" in the Edit panel imports the roads in view (warn above 2 km\u00b2, refuse above 4 km\u00b2), replaces the map as one undoable step, caches responses for 7 days, and saves the ODbL credit and source (map file version 6). Real import not tested: on 11 Dec 2026 overpass.private.coffee returned a server error page and overpass-api.de was at capacity; tested with the saved Kenilworth response instead."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/43. \"Import roads from OpenStreetMap\" in the Edit panel imports the roads in view (warn above 2 km², refuse above 4 km²), replaces the map as one undoable step, caches responses for 7 days, and saves the ODbL credit and source (map file version 6). Real import not tested: on 11 Dec 2026 overpass.private.coffee returned a server error page and overpass-api.de was at capacity; tested with the saved Kenilworth response instead."
  ],
  "CORE-16": [
   "done",
@@ -402,5 +402,13 @@
  "BUG-19": [
   "done",
   "Merged (task/BUG-19-example-framing). Added 12 Dec 2026 from the UX-11 browser check: generated examples saved their view at the first junction at zoom 17, so the 1.5 km Corridor opened off to the right (Kenilworth's view was off-centre too). Examples now save no view and the app fits the network on any screen, above the bottom sheet on phones. Checked at 1280x800 and 375x812 with the Corridor (three lights) and T-junction."
+ ],
+ "CORE-17": [
+  "todo",
+  "Added 12 Dec 2026 from BUG-17: stop and give-way signs on one road are imported and saved but the simulation ignores them; only all-way stops work."
+ ],
+ "UX-18": [
+  "todo",
+  "Added 12 Dec 2026: each mode should open with its own tools; today Edit Tools and Simulation Controls sit below the help, file and analysis sections. After UX-11 (done)."
  ]
 }

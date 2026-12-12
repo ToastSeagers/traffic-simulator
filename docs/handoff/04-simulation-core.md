@@ -244,3 +244,14 @@ Finding from checking the numbers: with the **current** IDM parameters a free-mo
 - **Suggested model:** sonnet
 - **Depends on:** CORE-13
 - **Notes / pitfalls:** Added after CORE-13. Every result changes (more cars get through lights and side roads), so the example map descriptions and the Kenilworth numbers in docs may need a refresh. Re-run the browser check on the two-junction map: no overlaps over 600 s, and no gridlock. CORE-14 (turn speeds) lowers junction flows again afterwards; do not tune parameters to hit targets here, only remove the three defects.
+
+### CORE-17 Stop and give-way signs on one road (added)
+- **What to change:** Found by BUG-17 on 12 December 2026. The OpenStreetMap import reads `stop` and `give_way` signs into each road's `endControl`, and saving, loading, merging and splitting keep it, but nothing in the simulation reads it. Only all-way stops (the `stop_sign` junction type) have an effect, so an imported side road with a stop sign behaves as an ordinary minor road.
+  - In `junctions.ts`, give a movement from a signed road its own rank, so it gives way to every conflicting movement. `give_way` is close to today's minor-road rule.
+  - In `physics.ts`, make a `stop` approach halt at the line first, reusing the all-way-stop code (`allWayStopDistance`), then wait for a gap as a give-way does.
+  - Show the sign on the map, and let the road panel set or clear it.
+- **Files:** `src/sim/junctions.ts`, `src/sim/physics.ts`, the road panel, the renderer, tests, `docs/user/` (reference and limits pages)
+- **Done when:** on a T-junction whose side road has a stop sign, every side-road vehicle comes to a halt at the line, then enters only in a gap; with a give-way sign it slows but need not stop. The golden snapshot and the bench digest do not change, because neither uses signs.
+- **Size:** M
+- **Suggested model:** opus
+- **Depends on:** CORE-06, CORE-07
