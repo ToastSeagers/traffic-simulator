@@ -155,11 +155,15 @@ Every term used in the guide, in plain words, with a South African example where
 
 ## Seed
 
+## Service request
+
 ## Spawn and exit point
 
 ## Start-up lost time
 
 ## Steady state
+
+## Subcouncil
 
 ## Throughput
 
@@ -184,3 +188,4 @@ Every term used in the guide, in plain words, with a South African example where
 ## Warm-up
 
 ## Webster's formula
+## Ward councillor
