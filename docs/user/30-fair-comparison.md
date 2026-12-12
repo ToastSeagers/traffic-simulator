@@ -97,8 +97,7 @@ This is a real run, made on 12 December 2026 in version 0.5.0, so you can compar
 3. Set East/West green to 30 s and North/South green to 20 s. The cycle stays 60 s. The change list reads "1 change from the Base map".
 4. Under **Compare scenarios**, keep the scenario ticked. Leave **Runs** at 10, **Warm-up** at 5 and **Length** at 30. Press **Run comparison**.
 
-<!-- TODO screenshot -->
-![The Compare scenarios box with the Corridor example, one scenario ticked, 10 runs, 5 minutes warm-up and 30 minutes length](img/30-compare-box-corridor.png)
+![The Compare scenarios box with the Corridor example, one scenario ticked, 10 runs, 5 minutes warm-up and 30 minutes length](img/30-compare-box-corridor.webp)
 
 The dialog opened after about three seconds. The headline figures were:
 

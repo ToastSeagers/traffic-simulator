@@ -117,8 +117,7 @@ Load **Corridor with three lights** from **Example maps**. Press **Start** and *
 3. Open **Charts** and watch **Queues over time**. See whether the queues clear each cycle.
 4. Now run **Fast run** with the default 5 and 30. Compare its figures with what you saw.
 
-<!-- TODO screenshot -->
-![The dashboard after the warm-up, showing mean delay, worst approach, queues and throughput](img/05-dashboard.png)
+![The dashboard after the warm-up, showing mean delay, worst approach, queues and throughput](img/05-dashboard.webp)
 
 ## If something looks wrong
 

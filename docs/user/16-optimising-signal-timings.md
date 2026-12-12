@@ -66,8 +66,7 @@ This is a real run, made on 12 December 2026 in version 0.5.0.
 3. A progress line shows the plans tried and the best so far. **Cancel** stops it and changes nothing. <!-- verified: src/app/ui/optimiseText.ts:47-63, src/app/ui/optimisePanel.ts:265-276 -->
 4. When it finishes, a dialog titled **Signal timing results** opens. **Show results** opens it again. <!-- verified: index.html#optimise-title-dialog, index.html#btn-optimise-show -->
 
-<!-- TODO screenshot -->
-![The Signal timings results dialog for Light 2 on the Corridor map, with three timing strips and the table of green times](img/16-optimiser-results.png)
+![The Signal timings results dialog for Light 2 on the Corridor map, with three timing strips and the table of green times](img/16-optimiser-results.webp)
 
 The search took about 14 seconds on a laptop and tried 24 plans. Light 2 carries the main road (East/West) and a side road (North/South).
 

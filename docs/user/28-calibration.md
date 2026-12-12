@@ -70,8 +70,7 @@ The calibration works on the map that is open: the Base map, or a scenario. <!--
 8. Press **Apply to the map** (one Undo step) or **Add as a scenario**. <!-- verified: src/app/ui/calibrationPanel.ts:563, src/app/ui/calibrationPanel.ts:567 --> Calibrated driver values are saved in the map file. <!-- verified: public/help.md:223 -->
 9. **Measure discharge rate** shows how fast a queue of cars leaves a green light with the open map's drivers. <!-- verified: public/help.md:225 --> The default cars give about 1,680 cars an hour per lane, a little under the 1,800 to 1,900 usually assumed for real lights. <!-- verified: public/help.md:225, src/sim/discharge.ts:51 --> The check uses a 30 s green. If a green is too short for it to time any cars past the first 4 (under about 14 s), it says so and gives the length it needs, instead of a figure. <!-- verified: src/sim/discharge.ts:70, src/app/ui/calibrationText.ts:239 -->
 
-<!-- TODO screenshot -->
-![The Calibration window after Compare now, showing observed and simulated figures side by side](img/28-calibration-compare.png)
+![The Calibration window after Compare now, showing observed and simulated figures side by side](img/28-calibration-compare.webp)
 
 ## Read the results
 
