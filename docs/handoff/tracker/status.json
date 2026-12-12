@@ -316,8 +316,8 @@
   "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/66. The import now snaps bus stops (highway=bus_stop; bus platforms without one nearby) and taxi ranks (amenity=taxi nodes and areas, by centre) to the nearest imported road within 25 m, on the direction whose kerb they are on (keep left), as ADV-05 stops with the OSM name; bus_bay makes a bay; stops within 8 m merge; others are reported as skipped. Add to my map keeps existing stops. Help says informal minibus stops are not in OpenStreetMap. No map version change (optional name only). The Kenilworth fixture gained 6 hand-made stop elements (ids 9000001 to 9000006, not real OSM data). Browser: Kenilworth import with the fixture: 3 bus stops and 1 taxi rank, 1 skipped; the two Kenilworth Centre stops on opposite directions, one a bay; an existing stop kept; Undo one step."
  ],
  "ADV-09": [
-  "doing",
-  "Started 12 Dec 2026 on branch task/ADV-09-merges-and-weaves. Design note docs/design/merges.md: merges marked on the junction (and by the OSM import on motorways), lanes join side by side, zip where lanes share a target, kerb-side lane drop for acceleration lanes, weave lane choice up to 1,000 m before the split, up to 6 lanes."
+  "done",
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/123. Junctions can be marked \"Roads join side by side\" (the OSM import marks motorway and trunk merges): no give-way, lanes join side by side kerb first, the seam lanes zip. Kerb-side lane drop for acceleration lanes, weave lane choice up to 1,000 m before the split, split lane blocks side by side, up to 6 lanes, file version 15. Unmarked maps bit-identical: bench digest 7add7ff8 and golden unchanged. Weave test within 15% of HCM 2,400/VR. Hospital Bend rerun: M3 1,518 veh/h at peak (was about 1), N2 3,032, throughput 4,425 veh/h, within 5% of HCM weaving capacity; both ADV-08 scenarios reported. Found, not fixed: taxis hailed at 80 km/h can overlap (pre-existing); a lane drop costs about 18% capacity in the model."
  ],
  "BUG-15": [
   "done",
