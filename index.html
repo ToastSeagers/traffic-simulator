@@ -98,300 +98,6 @@
                             </button>
                             <button id="btn-sim-mode" aria-pressed="false">Simulation Mode</button>
                         </div>
-                        <div class="scenarios" id="scenarios">
-                            <label for="scenario-select" class="example-label">Scenario</label>
-                            <select id="scenario-select" class="dropdown-input">
-                                <option value="">Base map</option>
-                            </select>
-                            <div
-                                class="scenario-actions"
-                                role="group"
-                                aria-label="Manage scenarios"
-                            >
-                                <button id="btn-scenario-new" type="button">New</button>
-                                <button id="btn-scenario-duplicate" type="button" disabled>
-                                    Duplicate
-                                </button>
-                                <button id="btn-scenario-rename" type="button" disabled>
-                                    Rename
-                                </button>
-                                <button id="btn-scenario-delete" type="button" disabled>
-                                    Delete
-                                </button>
-                            </div>
-                            <form id="scenario-name-form" class="scenario-name-form" hidden>
-                                <label for="scenario-name" class="visually-hidden"
-                                    >Scenario name</label
-                                >
-                                <div class="example-row">
-                                    <input type="text" id="scenario-name" maxlength="60" />
-                                    <button type="submit">Save</button>
-                                    <button type="button" id="btn-scenario-cancel">Cancel</button>
-                                </div>
-                                <p id="scenario-name-error" class="scenario-error" role="alert"></p>
-                            </form>
-                            <p id="scenario-hint" class="scenario-hint"></p>
-                            <details id="scenario-changes" class="scenario-changes" open hidden>
-                                <summary id="scenario-changes-summary">No changes yet</summary>
-                                <ul id="scenario-changes-list"></ul>
-                            </details>
-                        </div>
-                        <div class="fast-run" id="fast-run">
-                            <h2 class="fast-run-title">Fast run</h2>
-                            <div class="fast-run-fields">
-                                <div>
-                                    <label for="fast-warmup" class="example-label">
-                                        Warm-up (min)
-                                    </label>
-                                    <input
-                                        type="number"
-                                        id="fast-warmup"
-                                        min="0"
-                                        max="1440"
-                                        step="1"
-                                        value="5"
-                                    />
-                                </div>
-                                <div>
-                                    <label for="fast-duration" class="example-label">
-                                        Run length (min)
-                                    </label>
-                                    <input
-                                        type="number"
-                                        id="fast-duration"
-                                        min="1"
-                                        max="1440"
-                                        step="1"
-                                        value="30"
-                                    />
-                                </div>
-                            </div>
-                            <div class="fast-run-actions">
-                                <button id="btn-fast-run" class="btn-primary" type="button">
-                                    Run now (fast)
-                                </button>
-                                <button id="btn-fast-cancel" type="button" hidden>Cancel</button>
-                            </div>
-                            <progress
-                                id="fast-progress"
-                                class="fast-progress"
-                                max="1"
-                                value="0"
-                                aria-label="Fast run progress"
-                                hidden
-                            ></progress>
-                            <p id="fast-message" class="fast-message" role="status"></p>
-                            <dl id="fast-result" class="fast-result" hidden></dl>
-                            <details id="fast-charts-box" class="fast-charts" hidden>
-                                <summary>Charts for this run</summary>
-                                <div id="fast-charts"></div>
-                            </details>
-                            <div id="fast-export" class="export-actions" hidden>
-                                <button id="btn-fast-csv" type="button">
-                                    Download figures (CSV)
-                                </button>
-                                <button id="btn-fast-csv-series" type="button">
-                                    Download minute by minute (CSV)
-                                </button>
-                                <button id="btn-fast-print" type="button">Print report</button>
-                            </div>
-                            <details id="fast-trace" class="trace" hidden>
-                                <summary>Details and how to repeat this run</summary>
-                                <dl id="fast-trace-list" class="trace-list"></dl>
-                                <p id="fast-trace-note" class="trace-note"></p>
-                                <div class="export-actions">
-                                    <button id="btn-fast-rerun" type="button">Re-run this</button>
-                                    <button id="btn-fast-map" type="button">
-                                        Save the map as it was
-                                    </button>
-                                </div>
-                            </details>
-                        </div>
-                        <div class="compare-run" id="compare-run">
-                            <h2 class="compare-title">Compare scenarios</h2>
-                            <p id="compare-hint" class="compare-hint"></p>
-                            <fieldset id="compare-choices" class="compare-choices">
-                                <legend class="example-label">Compare with the Base map</legend>
-                                <div id="compare-list" class="compare-list"></div>
-                            </fieldset>
-                            <div class="fast-run-fields">
-                                <div>
-                                    <label for="compare-seeds" class="example-label">Runs</label>
-                                    <input
-                                        type="number"
-                                        id="compare-seeds"
-                                        min="3"
-                                        max="50"
-                                        step="1"
-                                        value="10"
-                                    />
-                                </div>
-                                <div>
-                                    <label for="compare-warmup" class="example-label">
-                                        Warm-up (min)
-                                    </label>
-                                    <input
-                                        type="number"
-                                        id="compare-warmup"
-                                        min="0"
-                                        max="1440"
-                                        step="1"
-                                        value="5"
-                                    />
-                                </div>
-                                <div>
-                                    <label for="compare-duration" class="example-label">
-                                        Length (min)
-                                    </label>
-                                    <input
-                                        type="number"
-                                        id="compare-duration"
-                                        min="1"
-                                        max="1440"
-                                        step="1"
-                                        value="30"
-                                    />
-                                </div>
-                            </div>
-                            <div class="fast-run-actions">
-                                <button id="btn-compare-run" class="btn-primary" type="button">
-                                    Run comparison
-                                </button>
-                                <button id="btn-compare-cancel" type="button" hidden>Cancel</button>
-                                <button id="btn-compare-show" type="button" hidden>
-                                    Show results
-                                </button>
-                            </div>
-                            <progress
-                                id="compare-progress"
-                                class="fast-progress"
-                                max="1"
-                                value="0"
-                                aria-label="Comparison progress"
-                                hidden
-                            ></progress>
-                            <p id="compare-message" class="fast-message" role="status"></p>
-                        </div>
-                        <div class="optimise-run" id="optimise-run">
-                            <h2 class="compare-title">Signal timings</h2>
-                            <p id="optimise-hint" class="compare-hint"></p>
-                            <div id="optimise-fields" class="optimise-fields">
-                                <label for="optimise-scope" class="example-label">Light</label>
-                                <select id="optimise-scope" class="dropdown-input"></select>
-                                <p id="optimise-source" class="optimise-source"></p>
-                            </div>
-                            <div class="fast-run-actions">
-                                <button id="btn-optimise-run" class="btn-primary" type="button">
-                                    Find better timings
-                                </button>
-                                <button id="btn-optimise-cancel" type="button" hidden>
-                                    Cancel
-                                </button>
-                            </div>
-                            <progress
-                                id="optimise-progress"
-                                class="fast-progress"
-                                max="1"
-                                value="0"
-                                aria-label="Signal timing search progress"
-                                hidden
-                            ></progress>
-                            <p id="optimise-message" class="fast-message" role="status"></p>
-                            <div id="optimise-summary" class="optimise-summary" hidden></div>
-                            <div class="fast-run-actions" id="optimise-result-actions" hidden>
-                                <button id="btn-optimise-show" type="button">Show results</button>
-                                <button id="btn-optimise-open" type="button" hidden>
-                                    Open the scenario
-                                </button>
-                            </div>
-                            <p class="optimise-caveat" id="optimise-caveat"></p>
-                        </div>
-                        <div class="optimise-run coordination-run" id="coordination-run">
-                            <h2 class="compare-title">Green waves</h2>
-                            <p id="coordination-hint" class="compare-hint"></p>
-                            <div id="coordination-body" class="coordination-body"></div>
-                            <p id="coordination-message" class="fast-message" role="status"></p>
-                        </div>
-                        <div class="optimise-run calibration-run" id="calibration-run">
-                            <h2 class="compare-title">Calibration</h2>
-                            <p class="compare-hint">
-                                Compare the simulation with real counts, queues and travel times,
-                                then fit the trips and the drivers to them.
-                            </p>
-                            <p id="calibration-panel-status" class="optimise-source"></p>
-                            <div class="fast-run-actions">
-                                <button id="btn-calibration-load" type="button">
-                                    Load observations
-                                </button>
-                                <button
-                                    id="btn-calibration-open"
-                                    type="button"
-                                    aria-haspopup="dialog"
-                                >
-                                    Open calibration
-                                </button>
-                                <input
-                                    type="file"
-                                    id="calibration-file"
-                                    accept=".csv,text/csv"
-                                    class="hidden"
-                                />
-                            </div>
-                        </div>
-                        <div class="export-name" id="export-name-box">
-                            <label for="export-map-name" class="example-label">
-                                Map name for downloads and reports
-                            </label>
-                            <input
-                                id="export-map-name"
-                                type="text"
-                                maxlength="80"
-                                autocomplete="off"
-                                placeholder="Untitled map"
-                            />
-                            <p class="compare-hint">
-                                Used in the file names and at the top of printed reports. Kept in
-                                this browser, not in the map file.
-                            </p>
-                        </div>
-                        <div class="file-actions">
-                            <button id="btn-export">Export Map</button>
-                            <span id="unsaved-marker" class="unsaved-marker" hidden
-                                >Unsaved changes</span
-                            >
-                            <button id="btn-import-trigger">Import Map</button>
-                            <input type="file" id="file-import" accept=".json" class="hidden" />
-                            <button id="btn-share-link" type="button">Copy link</button>
-                        </div>
-                        <p id="share-hint" class="compare-hint share-hint" role="status">
-                            Copy link holds your whole map and every scenario inside the link.
-                            Nothing is stored on a server, and anyone with the link can see all of
-                            it.
-                        </p>
-                        <input
-                            id="share-link-text"
-                            class="share-link-text"
-                            type="text"
-                            readonly
-                            hidden
-                            aria-label="Link to copy"
-                        />
-                        <div class="example-actions">
-                            <label for="example-select" class="example-label">Example maps</label>
-                            <div class="example-row">
-                                <select id="example-select" class="dropdown-input" disabled>
-                                    <option value="">Loading examples...</option>
-                                </select>
-                                <button id="btn-example-load" type="button" disabled>Load</button>
-                            </div>
-                        </div>
-                        <div class="help-actions">
-                            <button id="btn-readme" class="btn-help" aria-haspopup="dialog">
-                                Read Me / Help
-                            </button>
-                            <button id="btn-shortcuts" aria-haspopup="dialog">Shortcuts</button>
-                            <button id="btn-welcome" aria-haspopup="dialog">Welcome</button>
-                        </div>
                     </section>
 
                     <div id="status" class="status" role="status" aria-live="polite" hidden></div>
@@ -743,6 +449,311 @@
                                 <summary>Charts</summary>
                                 <div id="live-charts-body"></div>
                             </details>
+                        </div>
+                    </section>
+
+                    <!-- UX-18: the mode's own tools come first (Edit Tools or Simulation Controls),
+                         then the scenario, the analysis panels, and one group for files and help. -->
+                    <section class="panel-more" aria-label="Scenarios, analysis, files and help">
+                        <div class="scenarios" id="scenarios">
+                            <label for="scenario-select" class="example-label">Scenario</label>
+                            <select id="scenario-select" class="dropdown-input">
+                                <option value="">Base map</option>
+                            </select>
+                            <div
+                                class="scenario-actions"
+                                role="group"
+                                aria-label="Manage scenarios"
+                            >
+                                <button id="btn-scenario-new" type="button">New</button>
+                                <button id="btn-scenario-duplicate" type="button" disabled>
+                                    Duplicate
+                                </button>
+                                <button id="btn-scenario-rename" type="button" disabled>
+                                    Rename
+                                </button>
+                                <button id="btn-scenario-delete" type="button" disabled>
+                                    Delete
+                                </button>
+                            </div>
+                            <form id="scenario-name-form" class="scenario-name-form" hidden>
+                                <label for="scenario-name" class="visually-hidden"
+                                    >Scenario name</label
+                                >
+                                <div class="example-row">
+                                    <input type="text" id="scenario-name" maxlength="60" />
+                                    <button type="submit">Save</button>
+                                    <button type="button" id="btn-scenario-cancel">Cancel</button>
+                                </div>
+                                <p id="scenario-name-error" class="scenario-error" role="alert"></p>
+                            </form>
+                            <p id="scenario-hint" class="scenario-hint"></p>
+                            <details id="scenario-changes" class="scenario-changes" open hidden>
+                                <summary id="scenario-changes-summary">No changes yet</summary>
+                                <ul id="scenario-changes-list"></ul>
+                            </details>
+                        </div>
+                        <div class="fast-run" id="fast-run">
+                            <h2 class="fast-run-title">Fast run</h2>
+                            <div class="fast-run-fields">
+                                <div>
+                                    <label for="fast-warmup" class="example-label">
+                                        Warm-up (min)
+                                    </label>
+                                    <input
+                                        type="number"
+                                        id="fast-warmup"
+                                        min="0"
+                                        max="1440"
+                                        step="1"
+                                        value="5"
+                                    />
+                                </div>
+                                <div>
+                                    <label for="fast-duration" class="example-label">
+                                        Run length (min)
+                                    </label>
+                                    <input
+                                        type="number"
+                                        id="fast-duration"
+                                        min="1"
+                                        max="1440"
+                                        step="1"
+                                        value="30"
+                                    />
+                                </div>
+                            </div>
+                            <div class="fast-run-actions">
+                                <button id="btn-fast-run" class="btn-primary" type="button">
+                                    Run now (fast)
+                                </button>
+                                <button id="btn-fast-cancel" type="button" hidden>Cancel</button>
+                            </div>
+                            <progress
+                                id="fast-progress"
+                                class="fast-progress"
+                                max="1"
+                                value="0"
+                                aria-label="Fast run progress"
+                                hidden
+                            ></progress>
+                            <p id="fast-message" class="fast-message" role="status"></p>
+                            <dl id="fast-result" class="fast-result" hidden></dl>
+                            <details id="fast-charts-box" class="fast-charts" hidden>
+                                <summary>Charts for this run</summary>
+                                <div id="fast-charts"></div>
+                            </details>
+                            <div id="fast-export" class="export-actions" hidden>
+                                <button id="btn-fast-csv" type="button">
+                                    Download figures (CSV)
+                                </button>
+                                <button id="btn-fast-csv-series" type="button">
+                                    Download minute by minute (CSV)
+                                </button>
+                                <button id="btn-fast-print" type="button">Print report</button>
+                            </div>
+                            <details id="fast-trace" class="trace" hidden>
+                                <summary>Details and how to repeat this run</summary>
+                                <dl id="fast-trace-list" class="trace-list"></dl>
+                                <p id="fast-trace-note" class="trace-note"></p>
+                                <div class="export-actions">
+                                    <button id="btn-fast-rerun" type="button">Re-run this</button>
+                                    <button id="btn-fast-map" type="button">
+                                        Save the map as it was
+                                    </button>
+                                </div>
+                            </details>
+                        </div>
+                        <div class="compare-run" id="compare-run">
+                            <h2 class="compare-title">Compare scenarios</h2>
+                            <p id="compare-hint" class="compare-hint"></p>
+                            <fieldset id="compare-choices" class="compare-choices">
+                                <legend class="example-label">Compare with the Base map</legend>
+                                <div id="compare-list" class="compare-list"></div>
+                            </fieldset>
+                            <div class="fast-run-fields">
+                                <div>
+                                    <label for="compare-seeds" class="example-label">Runs</label>
+                                    <input
+                                        type="number"
+                                        id="compare-seeds"
+                                        min="3"
+                                        max="50"
+                                        step="1"
+                                        value="10"
+                                    />
+                                </div>
+                                <div>
+                                    <label for="compare-warmup" class="example-label">
+                                        Warm-up (min)
+                                    </label>
+                                    <input
+                                        type="number"
+                                        id="compare-warmup"
+                                        min="0"
+                                        max="1440"
+                                        step="1"
+                                        value="5"
+                                    />
+                                </div>
+                                <div>
+                                    <label for="compare-duration" class="example-label">
+                                        Length (min)
+                                    </label>
+                                    <input
+                                        type="number"
+                                        id="compare-duration"
+                                        min="1"
+                                        max="1440"
+                                        step="1"
+                                        value="30"
+                                    />
+                                </div>
+                            </div>
+                            <div class="fast-run-actions">
+                                <button id="btn-compare-run" class="btn-primary" type="button">
+                                    Run comparison
+                                </button>
+                                <button id="btn-compare-cancel" type="button" hidden>Cancel</button>
+                                <button id="btn-compare-show" type="button" hidden>
+                                    Show results
+                                </button>
+                            </div>
+                            <progress
+                                id="compare-progress"
+                                class="fast-progress"
+                                max="1"
+                                value="0"
+                                aria-label="Comparison progress"
+                                hidden
+                            ></progress>
+                            <p id="compare-message" class="fast-message" role="status"></p>
+                        </div>
+                        <div class="optimise-run" id="optimise-run">
+                            <h2 class="compare-title">Signal timings</h2>
+                            <p id="optimise-hint" class="compare-hint"></p>
+                            <div id="optimise-fields" class="optimise-fields">
+                                <label for="optimise-scope" class="example-label">Light</label>
+                                <select id="optimise-scope" class="dropdown-input"></select>
+                                <p id="optimise-source" class="optimise-source"></p>
+                            </div>
+                            <div class="fast-run-actions">
+                                <button id="btn-optimise-run" class="btn-primary" type="button">
+                                    Find better timings
+                                </button>
+                                <button id="btn-optimise-cancel" type="button" hidden>
+                                    Cancel
+                                </button>
+                            </div>
+                            <progress
+                                id="optimise-progress"
+                                class="fast-progress"
+                                max="1"
+                                value="0"
+                                aria-label="Signal timing search progress"
+                                hidden
+                            ></progress>
+                            <p id="optimise-message" class="fast-message" role="status"></p>
+                            <div id="optimise-summary" class="optimise-summary" hidden></div>
+                            <div class="fast-run-actions" id="optimise-result-actions" hidden>
+                                <button id="btn-optimise-show" type="button">Show results</button>
+                                <button id="btn-optimise-open" type="button" hidden>
+                                    Open the scenario
+                                </button>
+                            </div>
+                            <p class="optimise-caveat" id="optimise-caveat"></p>
+                        </div>
+                        <div class="optimise-run coordination-run" id="coordination-run">
+                            <h2 class="compare-title">Green waves</h2>
+                            <p id="coordination-hint" class="compare-hint"></p>
+                            <div id="coordination-body" class="coordination-body"></div>
+                            <p id="coordination-message" class="fast-message" role="status"></p>
+                        </div>
+                        <div class="optimise-run calibration-run" id="calibration-run">
+                            <h2 class="compare-title">Calibration</h2>
+                            <p class="compare-hint">
+                                Compare the simulation with real counts, queues and travel times,
+                                then fit the trips and the drivers to them.
+                            </p>
+                            <p id="calibration-panel-status" class="optimise-source"></p>
+                            <div class="fast-run-actions">
+                                <button id="btn-calibration-load" type="button">
+                                    Load observations
+                                </button>
+                                <button
+                                    id="btn-calibration-open"
+                                    type="button"
+                                    aria-haspopup="dialog"
+                                >
+                                    Open calibration
+                                </button>
+                                <input
+                                    type="file"
+                                    id="calibration-file"
+                                    accept=".csv,text/csv"
+                                    class="hidden"
+                                />
+                            </div>
+                        </div>
+                        <div class="panel-files" role="group" aria-label="Files, examples and help">
+                            <div class="export-name" id="export-name-box">
+                                <label for="export-map-name" class="example-label">
+                                    Map name for downloads and reports
+                                </label>
+                                <input
+                                    id="export-map-name"
+                                    type="text"
+                                    maxlength="80"
+                                    autocomplete="off"
+                                    placeholder="Untitled map"
+                                />
+                                <p class="compare-hint">
+                                    Used in the file names and at the top of printed reports. Kept
+                                    in this browser, not in the map file.
+                                </p>
+                            </div>
+                            <div class="file-actions">
+                                <button id="btn-export">Export Map</button>
+                                <span id="unsaved-marker" class="unsaved-marker" hidden
+                                    >Unsaved changes</span
+                                >
+                                <button id="btn-import-trigger">Import Map</button>
+                                <input type="file" id="file-import" accept=".json" class="hidden" />
+                                <button id="btn-share-link" type="button">Copy link</button>
+                            </div>
+                            <p id="share-hint" class="compare-hint share-hint" role="status">
+                                Copy link holds your whole map and every scenario inside the link.
+                                Nothing is stored on a server, and anyone with the link can see all
+                                of it.
+                            </p>
+                            <input
+                                id="share-link-text"
+                                class="share-link-text"
+                                type="text"
+                                readonly
+                                hidden
+                                aria-label="Link to copy"
+                            />
+                            <div class="example-actions">
+                                <label for="example-select" class="example-label"
+                                    >Example maps</label
+                                >
+                                <div class="example-row">
+                                    <select id="example-select" class="dropdown-input" disabled>
+                                        <option value="">Loading examples...</option>
+                                    </select>
+                                    <button id="btn-example-load" type="button" disabled>
+                                        Load
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="help-actions">
+                                <button id="btn-readme" class="btn-help" aria-haspopup="dialog">
+                                    Read Me / Help
+                                </button>
+                                <button id="btn-shortcuts" aria-haspopup="dialog">Shortcuts</button>
+                                <button id="btn-welcome" aria-haspopup="dialog">Welcome</button>
+                            </div>
                         </div>
                     </section>
 
