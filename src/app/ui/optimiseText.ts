@@ -25,6 +25,19 @@ export function scopeChoices(
     return out;
 }
 
+/**
+ * Whether the panel must forget its message, result and warnings (BUG-27): the map was replaced
+ * (New, Open, Import, an example, a share link, autosave restore) or the list of lights changed.
+ * An ordinary edit that leaves the lights alone keeps them.
+ */
+export function shouldResetOptimise(
+    reason: 'edit' | 'import' | null,
+    previousSignature: string,
+    nextSignature: string
+): boolean {
+    return reason === 'import' || previousSignature !== nextSignature;
+}
+
 /** Minutes and seconds, "1:05". */
 export function clockText(ms: number): string {
     const total = Math.max(0, Math.round(ms / 1000));
