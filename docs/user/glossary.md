@@ -143,9 +143,13 @@ Every term used in the guide, in plain words, with a South African example where
 
 ## Seed
 
+## Service request
+
 ## Spawn and exit point
 
 ## Steady state
+
+## Subcouncil
 
 ## Throughput
 
@@ -168,3 +172,5 @@ Every term used in the guide, in plain words, with a South African example where
 ## Volume
 
 ## Warm-up
+
+## Ward councillor
