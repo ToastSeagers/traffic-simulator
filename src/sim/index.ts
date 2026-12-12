@@ -257,8 +257,17 @@ export type {
     WorkerRequest,
     WorkerResponse,
 } from './runner';
-export { mean, sampleSd, summarise, pairedDifference, verdictFor, tQuantile975 } from './stats';
-export type { Summary, PairedDifference, Verdict, Direction } from './stats';
+export {
+    mean,
+    sampleSd,
+    summarise,
+    pairedDifference,
+    verdictFor,
+    minimumEffect,
+    MIN_EFFECT,
+    tQuantile975,
+} from './stats';
+export type { Summary, PairedDifference, Verdict, Direction, FigureKind, MinEffect } from './stats';
 export {
     compareRuns,
     runProblem,

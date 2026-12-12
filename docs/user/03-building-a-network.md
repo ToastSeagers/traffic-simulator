@@ -18,7 +18,7 @@ A network is made of two things. A [node](glossary.md#node) is a junction or the
 ## Choose a place to work
 
 - Use **Search for a place** and then zoom in until you can see single streets. See Step 2 of the [quick start](01-quick-start.md#step-2-find-your-own-street). <!-- verified: src/app/ui/searchBox.ts:66 -->
-- Or skip drawing: **Import roads from OpenStreetMap** brings in the real roads of the part of the map you can see. It is in the Edit Tools. See [Importing from OpenStreetMap](14-importing-from-openstreetmap.md). <!-- verified: index.html:374 -->
+- Or skip drawing: **Import roads from OpenStreetMap** brings in the real roads of the part of the map you can see. It is in the Edit Tools. See [Importing from OpenStreetMap](14-importing-from-openstreetmap.md). <!-- verified: index.html#osm-import -->
 - A good first area is small: one junction and a few hundred metres of road on each arm. Smaller maps run faster and are easier to understand.
 
 ## The three tools
@@ -57,7 +57,7 @@ Use the **Select** tool.
 - **Move a junction:** drag it. The roads follow. <!-- verified: src/app/ui/mapInput.ts:249 -->
 - **Bend a road:** click the road so it is selected. Blue dots (bend points) and small plus signs appear on it. Drag a plus sign to add a bend point and shape the road in one go. Drag a blue dot to move it. <!-- verified: src/app/ui/mapInput.ts:254 --> <!-- verified: src/app/renderer.ts:97 -->
 - **Add a bend point** by double-clicking the selected road. <!-- verified: src/app/ui/mapInput.ts:328 -->
-- **Remove a bend point:** double-click it, or select it and press **Delete** or **Remove bend point**. <!-- verified: src/app/ui/mapInput.ts:304 --> <!-- verified: index.html:507 -->
+- **Remove a bend point:** double-click it, or select it and press **Delete** or **Remove bend point**. <!-- verified: src/app/ui/mapInput.ts:304 --> <!-- verified: index.html#btn-remove-point -->
 - **Delete a junction or road:** select it and press **Delete** or **Backspace**, or press the red button in the Selection box. Deleting a junction deletes the roads that meet it. <!-- verified: src/app/ui/shortcuts.ts:123 --> <!-- verified: src/sim/graph.ts:358 -->
 
 You are not asked to confirm a delete, because **Undo** brings the junction or road back. <!-- verified: src/app/ui/inspector.ts:397 -->
@@ -70,12 +70,12 @@ Click a road with the Select tool. Scroll the side panel to **Selection**.
 
 | Setting | What it does |
 |---|---|
-| **Speed Limit (km/h)** | The speed cars aim for. 10 to 120. New roads start at 60. <!-- verified: src/sim/validate.ts:30 --> <!-- verified: index.html:483 --> |
-| **Direction** | **One-Way** or **Two-Way**. <!-- verified: index.html:485 --> |
-| **Lanes this way** | 1 to 4 lanes in the direction the road was drawn. <!-- verified: index.html:489 --> |
-| **Lanes the other way** | 1 to 4. Only shown for a two-way road. <!-- verified: index.html:496 --> |
-| **Turn arrows** | Which of left, through and right each lane may do. Only shown for a road with two or more lanes. See [Lanes and turn arrows](12-lanes-and-turn-arrows.md). <!-- verified: index.html:505 --> |
-| **Stops** | Taxi and bus stops on this road. <!-- verified: index.html:506 --> |
+| **Speed Limit (km/h)** | The speed cars aim for. 10 to 120. New roads start at 60. <!-- verified: src/sim/validate.ts:30 --> <!-- verified: index.html#speed-limit --> |
+| **Direction** | **One-Way** or **Two-Way**. <!-- verified: index.html#edge-direction --> |
+| **Lanes this way** | 1 to 4 lanes in the direction the road was drawn. <!-- verified: index.html#edge-lanes --> |
+| **Lanes the other way** | 1 to 4. Only shown for a two-way road. <!-- verified: index.html#edge-lanes-back --> |
+| **Turn arrows** | Which of left, through and right each lane may do. Only shown for a road with two or more lanes. See [Lanes and turn arrows](12-lanes-and-turn-arrows.md). <!-- verified: index.html#edge-arrows --> |
+| **Stops** | Taxi and bus stops on this road. <!-- verified: index.html#edge-stops --> |
 
 Every change saves as soon as you make it. A message "Saved: ..." confirms it, and each change is one step for Undo. <!-- verified: src/app/ui/status.ts:6 -->
 
@@ -90,7 +90,7 @@ Click a junction with the Select tool.
 | Setting | What it does |
 |---|---|
 | **Name** | A label. New junctions are "Intersection 0", "Intersection 1" and so on. Names appear in the trip list and in the dashboard's "Worst approach". <!-- verified: src/sim/graph.ts:153 --> <!-- verified: src/app/ui/metricsText.ts:48 --> |
-| **Type** | **None**, **Traffic Light**, **4-Way Stop** or **Spawn/Exit Point**. <!-- verified: index.html:464 --> |
+| **Type** | **None**, **Traffic Light**, **4-Way Stop** or **Spawn/Exit Point**. <!-- verified: index.html#node-type --> |
 
 The type decides what the rest of the panel shows:
 

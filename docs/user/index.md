@@ -17,7 +17,7 @@ The Traffic Simulator is a free tool that runs in your browser. You draw roads o
 
 - A map you can draw on. You search for your suburb or street, then draw roads and junctions over the real streets. <!-- verified: src/app/ui/searchBox.ts:66 -->
 - A traffic light (robot) maker. You set the green times and watch what they do to the queues. <!-- verified: src/app/ui/phases.ts:288 -->
-- A way of asking "what if?". You can try a longer green, a different speed limit or a banned turn without losing your original map. <!-- verified: index.html:74 -->
+- A way of asking "what if?". You can try a longer green, a different speed limit or a banned turn without losing your original map. <!-- verified: index.html#scenarios -->
 - Free, and nothing is stored on a server. Your map stays in your browser unless you export it or share a link. <!-- verified: src/app/autosave.ts:15 -->
 
 ## What it is for

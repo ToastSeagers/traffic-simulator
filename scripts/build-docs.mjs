@@ -172,12 +172,19 @@ async function renderMarkdown(body, state) {
         .use(guidePlugin(state))
         .use(remarkHtml, { sanitize: false })
         .process(body);
-    return String(result)
-        .replace(
-            /<table>/g,
-            '<div class="table-wrap" role="region" tabindex="0" aria-label="Table, scrolls sideways"><table>'
-        )
-        .replace(/<\/table>/g, '</table></div>');
+    return wrapTables(String(result));
+}
+
+/**
+ * Puts each Markdown table (a bare `<table>`) in a box that scrolls sideways on a phone. Raw HTML
+ * tables written with attributes, such as the printable sheets, are left as they are: wrapping
+ * only their closing tag used to leave a stray `</div>`.
+ */
+export function wrapTables(html) {
+    return html.replace(
+        /<table>([\s\S]*?)<\/table>/g,
+        '<div class="table-wrap" role="region" tabindex="0" aria-label="Table, scrolls sideways"><table>$1</table></div>'
+    );
 }
 
 function pageHtml({ page, order, index, groups, bodyHtml, appVersion, hashes }) {

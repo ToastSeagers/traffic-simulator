@@ -91,7 +91,7 @@ In this model, with these trips, over run numbers 1 to 10, the mean delay at jun
 - **It is not the size of the gain on the street.** The "±" and the range come only from the random draws in the model. They do not include mistakes in your counts, in the timings you entered or in the model itself. <!-- verified: src/app/ui/compareResults.ts:168, src/app/ui/compareResults.ts:173 -->
 - **It is not a promise.** It is what the model's rules gave with the trips you entered. Say "in this model".
 - **It is not "12 s better" or any other number you want it to be.** The percentage depends on which figure you pick: -6% on the whole-map mean delay, but -24% on one approach.
-- **It is not necessarily big.** A clear verdict is about certainty, not size. In our run the approach "Light 1, from West" showed a difference of 0.0 s (0%) and still said "Better". The real difference was less than a thousandth of a second. When a difference rounds to nothing, ignore the verdict.
+- **It is not necessarily big.** A clear verdict needs two things: the range must sit on one side of zero, and the difference must be big enough to notice, at least 0.5 s or 1% for times, 0.05 stops, 1 vehicle an hour or half a car in a queue. Anything smaller reads "No clear difference", even when the runs agree closely. So "Better" means "better by at least that much", not "a lot better". Look at the size and decide whether it matters to you. <!-- verified: src/sim/stats.ts:185-217 -->
 
 ## When results are too close to call
 

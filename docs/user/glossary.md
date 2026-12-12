@@ -65,6 +65,8 @@ Every term used in the guide, in plain words, with a South African example where
 
 ## Gap-out
 
+## GEH statistic
+
 ## Give way
 
 ## Green
@@ -76,6 +78,8 @@ Every term used in the guide, in plain words, with a South African example where
 ## Hail
 
 ## Headway
+
+## Held-out rows
 
 ## Intelligent driver model
 
@@ -97,11 +101,15 @@ Every term used in the guide, in plain words, with a South African example where
 
 ## Node
 
+## Observation
+
 ## Offset
 
 ## Optimiser
 
 ## Origin-destination
+
+## Over-fitting
 
 ## Paired runs
 
