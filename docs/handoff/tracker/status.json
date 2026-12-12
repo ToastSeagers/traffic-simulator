@@ -349,7 +349,7 @@
  ],
  "OPS-01": [
   "done",
-  "Merged (fix/deploy-smoke-test-bundle). First deploy done on 12 Dec 2026: traffic.seagers.co.za now serves the current main (commit c533b4a). Toast made a deploy-only FTP account; FTP_HOST must be srv32.hostserv.co.za (ftp.seagers.co.za fails the certificate check). Fixed on the way: an empty .gitkeep broke the FTPS upload (PR 116) and the smoke test looked for the wrong bundle. npm run check:live 12 of 12, all 106 files answer 200, the Corridor runs with no console errors. docs/hosting.md has the details; the panel questions on certificate renewal, force-HTTPS and backups are still for Toast."
+  "Merged (docs/limits-live-version). First deploy done on 12 Dec 2026: traffic.seagers.co.za now serves the current main (commit c533b4a). Toast made a deploy-only FTP account; FTP_HOST must be srv32.hostserv.co.za (ftp.seagers.co.za fails the certificate check). Fixed on the way: an empty .gitkeep broke the FTPS upload (PR 116) and the smoke test looked for the wrong bundle. npm run check:live 12 of 12, all 106 files answer 200, the Corridor runs with no console errors. A second deploy (commit ed4f439) proved the fixed smoke test, and the limits page no longer says the web version may be older. docs/hosting.md has the details; the panel questions on certificate renewal, force-HTTPS and backups are still for Toast."
  ],
  "OPS-03": [
   "done",
