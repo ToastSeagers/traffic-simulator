@@ -1,4 +1,5 @@
 import type { Edge } from './graph';
+import { calculateIDM } from './idm';
 import { connectedLane } from './lanes';
 import type { MergeJoin } from './merges';
 import type { LightState } from './types';
@@ -124,6 +125,9 @@ export interface LeaderResult {
     vehicle: Vehicle | null;
 }
 
+/** m. The smallest gap handed to IDM (the same floor the step loop uses). */
+const MIN_GAP = 0.01;
+
 const NONE: LeaderResult = { gap: Infinity, speed: 0, kind: 'none', vehicle: null };
 
 /**
@@ -141,7 +145,8 @@ const NONE: LeaderResult = { gap: Infinity, speed: 0, kind: 'none', vehicle: nul
  * - `red`: a signal showing red at the end of a later road within reach. (The signal at the end
  *   of the vehicle's own road is the physics loop's job, because of the once-only amber decision.)
  * - `merge`: where lanes drop, a vehicle ahead in another lane that leads into the same lane
- *   (`zipLeader`).
+ *   (`zipLeader`). Of it and its own leader, the vehicle follows the one it must brake harder
+ *   for (its IDM acceleration behind each).
  *
  * @param v The vehicle looking ahead.
  * @param ctx Network and signal lookups.
@@ -162,7 +167,12 @@ export function findLeader(v: Vehicle, ctx: FollowingContext, lookAhead: number)
     const merge = ctx.special(v.edge)
         ? sharedLaneLeader(v, ctx, lookAhead, join)
         : zipLeader(v, ctx, lookAhead);
-    const best = merge !== null && merge.gap < own.gap ? merge : own;
+    // The one it must brake harder for, not simply the nearer: a near vehicle in the next lane at
+    // speed must not hide a slow one ahead in its own lane (BUG-30).
+    const best =
+        merge !== null && idmBehind(v, merge.gap, merge.speed) < idmBehind(v, own.gap, own.speed)
+            ? merge
+            : own;
     return ctx.changing.length === 0 && v.laneFrom < 0 ? best : changingLeader(v, ctx, best);
 }
 
@@ -170,27 +180,39 @@ export function findLeader(v: Vehicle, ctx: FollowingContext, lookAhead: number)
  * Lane changes (ADV-02): a vehicle that is changing counts as a leader in both its lanes. The
  * target lane's list already holds it; this finds the others. For `v`: a vehicle changing out of
  * `v`'s lane (still ahead of it there), and, when `v` is itself changing, the nearest vehicle ahead
- * in the lane it is leaving. Returns whichever is nearest, `best` when none is nearer.
+ * in the lane it is leaving. Returns whichever `v` must brake hardest for (its IDM acceleration
+ * behind each), `best` when none is tighter. Not simply the nearest: a vehicle changing behind a
+ * near one moving at its own speed must still brake for a slow one further on (BUG-30).
  */
 function changingLeader(v: Vehicle, ctx: FollowingContext, best: LeaderResult): LeaderResult {
     let result = best;
+    let worst = idmBehind(v, best.gap, best.speed);
+    const consider = (w: Vehicle): void => {
+        const gap = w.progress - w.length - v.progress;
+        const a = idmBehind(v, gap, w.speed);
+        if (a < worst) {
+            worst = a;
+            result = { gap, speed: w.speed, kind: 'vehicle', vehicle: w };
+        }
+    };
     const from = v.laneFrom;
     for (const c of ctx.changing) {
         if (c === v || c.edge !== v.edge || c.progress <= v.progress) continue;
         if (c.laneFrom !== v.lane && c.laneFrom !== from) continue;
-        const gap = c.progress - c.length - v.progress;
-        if (gap < result.gap) result = { gap, speed: c.speed, kind: 'vehicle', vehicle: c };
+        consider(c);
     }
     if (from >= 0) {
         // Nearest vehicle ahead in the lane being left: walk from its rear until one is ahead.
         let w = ctx.occupancy(v.edge)?.[from]?.last ?? null;
         while (w !== null && w.progress <= v.progress) w = w.ahead;
-        if (w !== null) {
-            const gap = w.progress - w.length - v.progress;
-            if (gap < result.gap) result = { gap, speed: w.speed, kind: 'vehicle', vehicle: w };
-        }
+        if (w !== null) consider(w);
     }
     return result;
+}
+
+/** IDM acceleration of `v` behind something `gap` metres ahead at `speed`, with the step loop's gap floor. */
+function idmBehind(v: Vehicle, gap: number, speed: number): number {
+    return calculateIDM(v, Math.max(gap, MIN_GAP), speed);
 }
 
 /**

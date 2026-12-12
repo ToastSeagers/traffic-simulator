@@ -237,6 +237,12 @@ export function evaluateLaneChange(
             ahead.gap > v.s0 + 0.5 * v.length && (n === null || gapN > n.s0 + 0.5 * v.length);
         // Safety (eq. 2): the new follower, with v now its leader, brakes no harder than the limit.
         let safe = room;
+        // A taxi or bus crossing to the kerb for a stop (ADV-05) checks its own braking too: the
+        // vehicle it would follow there may be slow or standing at the stop (BUG-30). A chosen
+        // change needs no such check, as its incentive already weighs the new leader.
+        if (safe && !discretionary && v.stop !== null && v.stop.phase === 'approach') {
+            safe = aNew >= -safeBraking;
+        }
         let dN = 0;
         if (safe && n) {
             const after = accel(n, ctx, gapN, v.speed);

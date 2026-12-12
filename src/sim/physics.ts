@@ -818,13 +818,20 @@ export class PhysicsEngine {
                 v.clearingUntil <= now &&
                 v.stopHoldStart === null;
             // A change needed only for a weave's split is urgent near that line, not this one (ADV-09).
-            const needBy =
-                v.hopWeaveExtra > 0 &&
-                v.hopEdge === v.edge &&
-                (v.stop === null || v.stop.phase !== 'approach') &&
-                !inWrongLane(v.hopOwnNeed, v.lane)
-                    ? toLine + v.hopWeaveExtra
-                    : toLine;
+            // One to reach a stop at the kerb is needed by the point where it could no longer brake
+            // for the stop, where `approachStop` gives the stop up (BUG-30).
+            const forStop = v.stop !== null && v.stop.phase === 'approach';
+            const needBy = forStop
+                ? Math.min(
+                      toLine,
+                      (v.stop?.s ?? 0) -
+                          v.progress -
+                          brakingDistance(v.speed, v.b) -
+                          DEFAULT_PARAMS.stops.hailLead
+                  )
+                : v.hopWeaveExtra > 0 && v.hopEdge === v.edge && !inWrongLane(v.hopOwnNeed, v.lane)
+                  ? toLine + v.hopWeaveExtra
+                  : toLine;
             const evaluation = evaluateLaneChange(
                 v,
                 this.followingContext,
@@ -834,11 +841,13 @@ export class PhysicsEngine {
                 needBy
             );
             v.passCap = evaluation.passCap;
-            // Slowing to find a gap is for a lane the turn needs (ADV-03). A car leaving a lane that
-            // ends, or moving over for a weave, keeps its speed and merges in turn (ADV-09).
+            // Slowing to find a gap is for a lane the turn needs (ADV-03) or a stop (BUG-30). A car
+            // leaving a lane that ends, or moving over for a weave, keeps its speed and merges in
+            // turn (ADV-09).
             v.seeking =
                 evaluation.seeking &&
-                (v.hopEdge !== v.edge ||
+                (forStop ||
+                    v.hopEdge !== v.edge ||
                     v.hopTurnNeed === v.hopRequired ||
                     inWrongLane(v.hopTurnNeed, v.lane));
             if (evaluation.lane !== null) this.startLaneChange(v, evaluation.lane, now);
