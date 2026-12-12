@@ -198,10 +198,11 @@ src/
 scripts/build-docs.mjs    builds the guide (DOC-13): `docs/user/*.md` to `dist/docs/*.html` with remark; pure helpers in scripts/docs/lib.mjs (tested in tests/scripts/), look and search in scripts/docs/assets/ (docs.css, docs.js)
 tsconfig.sim.json         compiles src/sim with no DOM lib, so browser APIs there fail to compile
 public/                   copied as is into the build (includes help.md, the in-app Help text)
-examples/                 kenilworth-murray-road.json, the map the golden test and boundary test run on
+examples/                 kenilworth-murray-road.json, the map the golden test and boundary test run on; hospital-bend.json (ADV-08, illustrative case study map, built from data/hospital-bend-osm-import.json by scripts/hospital-bend-build.mjs; not offered in the app because the merge rule starves one road, see docs/case-studies/hospital-bend.md; scripts/hospital-bend-study.mjs reruns its checks)
 public/examples/          the maps the app offers: index.json (file, title, description, teaches, featured), kenilworth.json (a copy of the test map plus view and meta), and single-light, t-junction, corridor (three lights, for green waves), loop, merge written by scripts/make-examples.mjs (anchor, metres east/north); each has an optional top-level meta {title, description} that the loader ignores
 tests/                    Vitest tests: sim/ (core, plus boundary.test.ts that runs it headless), app/, fixtures/ (small maps), golden.test.ts with __snapshots__/ (the golden snapshot)
 docs/handoff/, docs/review/   the plan (see above)
+docs/case-studies/        worked studies with limits (hospital-bend.md)
 ```
 
 The boundary is one-way: `src/app` imports `src/sim`, never the other way. `tsconfig.sim.json` and the ESLint rules for `src/sim/**` in `eslint.config.js` enforce it.
