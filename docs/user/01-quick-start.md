@@ -29,9 +29,9 @@ More on saving and sharing is in [Saving, sharing and exporting](17-saving-shari
 1. Open the Traffic Simulator. On your first visit a **Welcome** window opens. <!-- verified: src/app/ui/welcome.ts:13 -->
 2. Press **Start with a blank map**. <!-- verified: src/app/startup.ts:132 -->
 
-**You should see:** the map, with the **Draw Road** tool already switched on. <!-- verified: src/app/startup.ts:139 --> A hint at the bottom of the map says "Click the map to place an intersection." <!-- verified: index.html:840 -->
+**You should see:** the map, with the **Draw Road** tool already switched on. <!-- verified: src/app/startup.ts:139 --> A hint at the bottom of the map says "Click the map to place an intersection." <!-- verified: index.html#empty-hint -->
 
-**If you do not see the Welcome window:** you have been here before, so the app has restored your last map. <!-- verified: src/app/ui/welcome.ts:14 --> Look just under the **Edit Mode** and **Simulation Mode** buttons. A notice reads "Restored your map". Press **Start fresh** in it. <!-- verified: src/app/startup.ts:54 --> <!-- verified: index.html:106 -->
+**If you do not see the Welcome window:** you have been here before, so the app has restored your last map. <!-- verified: src/app/ui/welcome.ts:14 --> Look just under the **Edit Mode** and **Simulation Mode** buttons. A notice reads "Restored your map". Press **Start fresh** in it. <!-- verified: src/app/startup.ts:54 --> <!-- verified: index.html#notice -->
 
 ## Step 2: find your own street
 
@@ -60,7 +60,7 @@ You will draw one main road and one side road that joins it in the middle. Think
 
 **If a click does nothing:** check that **Draw Road** is lit in Edit Tools, or press **D**. <!-- verified: src/app/ui/shortcuts.ts:66 --> **If you placed a dot in the wrong spot:** press **Undo**.
 
-The Edit Tools (Undo, Select, Draw Road) are the first box under the mode buttons, so you do not need to scroll to reach them. <!-- verified: index.html:111 --> The keys **V** (Select) and **D** (Draw Road) do the same without the mouse. <!-- verified: src/app/ui/shortcuts.ts:58 -->
+The Edit Tools (Undo, Select, Draw Road) are the first box under the mode buttons, so you do not need to scroll to reach them. <!-- verified: index.html#edit-tools --> The keys **V** (Select) and **D** (Draw Road) do the same without the mouse. <!-- verified: src/app/ui/shortcuts.ts:58 -->
 
 ## Step 4: make the roads two-way
 
@@ -68,7 +68,7 @@ New roads are one-way, in the direction you clicked. <!-- verified: src/app/ui/i
 
 1. Press **V** to switch to the **Select** tool. <!-- verified: src/app/ui/shortcuts.ts:58 -->
 2. Click a road. It turns yellow.
-3. Look at **Selection**, just under the tools. Set **Direction** to **Two-Way**. <!-- verified: index.html:243 --> <!-- verified: src/app/ui/inspector.ts:356 -->
+3. Look at **Selection**, just under the tools. Set **Direction** to **Two-Way**. <!-- verified: index.html#edge-direction --> <!-- verified: src/app/ui/inspector.ts:356 -->
 4. Repeat for the other two roads.
 
 **You should see:** a message "Saved: Road from ... to ...", and each road drawn as two lines side by side, with cars keeping to the left. <!-- verified: src/app/ui/inspector.ts:357 --> <!-- verified: src/app/ui/roadScale.ts:4 -->
@@ -79,7 +79,7 @@ New roads are one-way, in the direction you clicked. <!-- verified: src/app/ui/i
 
 Cars need somewhere to come from and somewhere to go. A [spawn and exit point](glossary.md#spawn-and-exit-point) is a dot where cars enter the map and leave it. Make the west, east and south ends into spawn and exit points.
 
-1. Click the west dot. In **Selection**, set **Type** to **Spawn/Exit Point**. <!-- verified: index.html:252 -->
+1. Click the west dot. In **Selection**, set **Type** to **Spawn/Exit Point**. <!-- verified: index.html#node-type -->
 2. Do the same for the east dot and the south dot.
 3. Leave the middle dot alone for now.
 
@@ -87,7 +87,7 @@ Cars need somewhere to come from and somewhere to go. A [spawn and exit point](g
 
 ## Step 6: make the middle a traffic light and set the greens
 
-1. Click the middle dot. Set **Type** to **Traffic Light**. <!-- verified: index.html:252 -->
+1. Click the middle dot. Set **Type** to **Traffic Light**. <!-- verified: index.html#node-type -->
 2. Look at **Light phases**. A [phase](glossary.md#phase) is one turn to have green. You should see two: one for the side road, and one for the main road in both directions. <!-- verified: src/sim/signalPlan.ts:129 -->
 3. Each phase has **Green (s)**, **Amber (s)** and **All red (s)** boxes. The app fills in 15 s of green, 3 s of amber and 2 s of all red. <!-- verified: src/sim/phaseGroups.ts:10 --> <!-- verified: src/sim/signalPlan.ts:27 --> <!-- verified: src/sim/signalPlan.ts:28 -->
 4. Give the main road a longer green. Click its Green box, type `30`, then click somewhere else or press Tab. Give the side road `12`. <!-- verified: src/sim/validate.ts:28 -->
@@ -115,7 +115,7 @@ Each row is a [trip](glossary.md#trip): cars that start here and drive to one ot
 ## Step 8: run it
 
 1. Press **2**, or click **Simulation Mode** at the top of the panel. <!-- verified: src/app/ui/shortcuts.ts:82 -->
-2. **Simulation Controls** is the first box under the mode buttons. Press **Start**. <!-- verified: index.html:333 -->
+2. **Simulation Controls** is the first box under the mode buttons. Press **Start**. <!-- verified: index.html#sim-tools -->
 3. Press **20x** or **Max** under **Speed**. At 1x, the figures take five real minutes to appear. <!-- verified: src/app/loop.ts:5 --> <!-- verified: src/sim/params.ts:258 -->
 
 Pressing **Space** also starts and pauses the run, so you do not have to scroll. <!-- verified: src/app/ui/shortcuts.ts:90 -->
@@ -159,11 +159,11 @@ Try this: stop the run, go back to Edit Mode, change the side road's green from 
 
 ## Or load an example
 
-Prefer to start from a finished map? Scroll to the bottom of the side panel, to **Example maps**, pick one and press **Load**. <!-- verified: index.html:737 --> The map jumps to it and a line says what it is good for. **Undo** brings your old map back. <!-- verified: src/app/ui/shortcuts.ts:100 -->
+Prefer to start from a finished map? Scroll to the bottom of the side panel, to **Example maps**, pick one and press **Load**. <!-- verified: index.html#example-select --> The map jumps to it and a line says what it is good for. **Undo** brings your old map back. <!-- verified: src/app/ui/shortcuts.ts:100 -->
 
 Good first choices are **T-junction with a light** and **Kenilworth, Murray Road**. Both already have trips, so go straight to Simulation Mode and press Start. <!-- verified: public/examples/t-junction.json:96 --> <!-- verified: public/examples/kenilworth.json:116 -->
 
-You can also open the Welcome window again with the **Welcome** button in the panel. <!-- verified: index.html:755 -->
+You can also open the Welcome window again with the **Welcome** button in the panel. <!-- verified: index.html#btn-welcome -->
 
 ## Where to go next
 

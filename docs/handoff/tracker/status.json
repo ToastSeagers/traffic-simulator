@@ -425,6 +425,10 @@
  ],
  "DOC-17": [
   "done",
-  "Merged (task/DOC-14-17-sheets-and-data). Pages 27 (entering your data) and 28 (calibration) written with DOC-14's sheets, done for real in the app on the T-junction example: an observations CSV of 16 rows (fit day and check day), trips from counts, a light plan that meets the targets on both sets, and a driver calibration the app rightly declined. A failing case (counts above capacity) shows what not meeting looks like. Found BUG-21 (rejected-row count, no warning when Fit demand worsens queues) and fixed a docs-build table bug."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/92. Pages 27 (entering your data) and 28 (calibration) written with DOC-14's sheets, done for real in the app on the T-junction example: an observations CSV of 16 rows (fit day and check day), trips from counts, a light plan that meets the targets on both sets, and a driver calibration the app rightly declined. A failing case (counts above capacity) shows what not meeting looks like. Found BUG-21 (rejected-row count, no warning when Fit demand worsens queues) and fixed a docs-build table bug."
+ ],
+ "DOC-18": [
+  "done",
+  "Merged (task/DOC-18-docs-checks). npm run docs:check (and a Vitest file) now checks every verified comment (file exists, line or range in the file, or index.html#id exists), glossary links and duplicate headings, em-dashes and arrows, and front matter; about 0.3 s. 78 comments in 15 pages re-derived: every index.html:N became index.html#id, plus stale AGENTS.md lines and two out-of-range ranges. One wrong claim removed (the old footer date). Not built: version-staleness and readability checks."
  ]
 }

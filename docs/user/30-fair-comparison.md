@@ -35,7 +35,7 @@ If you ask Compare for scenarios that were not run on the same run numbers, it r
 
 A run starts with an empty map. The first minutes, while the roads fill, are not typical, so the app leaves them out of every figure. This is the [warm-up](glossary.md#warm-up). <!-- verified: src/sim/metrics.ts:20, src/sim/compare.ts:56 -->
 
-The Compare box starts with a 5 minute warm-up and 30 minutes of measuring. <!-- verified: index.html:239, index.html:252 --> You may set the warm-up from 0 to 1,440 minutes and the length from 1 to 1,440 minutes. <!-- verified: src/app/ui/comparePanel.ts:187, src/app/ui/comparePanel.ts:191 -->
+The Compare box starts with a 5 minute warm-up and 30 minutes of measuring. <!-- verified: index.html#compare-warmup, index.html#compare-duration --> You may set the warm-up from 0 to 1,440 minutes and the length from 1 to 1,440 minutes. <!-- verified: src/app/ui/comparePanel.ts:187, src/app/ui/comparePanel.ts:191 -->
 
 Two rules of thumb. They are ours, not a standard.
 
