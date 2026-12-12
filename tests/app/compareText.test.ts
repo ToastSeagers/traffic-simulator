@@ -23,7 +23,7 @@ const cellFor = (base: number[], prop: number[]): ProposalCell => {
         summary: summarise(prop),
         excluded: 0,
         diff,
-        verdict: verdictFor(diff, 'lower'),
+        verdict: verdictFor(diff, 'lower', 'seconds'),
     };
 };
 const row = (cell: ProposalCell): ComparisonRow => ({

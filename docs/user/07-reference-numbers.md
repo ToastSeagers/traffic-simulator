@@ -108,7 +108,8 @@ The figures from a taxi or bus stop come from the stop counters: stops made, sto
 
 A comparison runs every scenario over the same run numbers, then takes the difference for each run number. <!-- verified: src/sim/compare.ts, src/sim/stats.ts -->
 
-- **95% interval**: from a t distribution on the differences. If it does not cross zero, the verdict is Better or Worse. If it does, "No clear difference". <!-- verified: src/sim/stats.ts, src/sim/compare.ts:58-126 -->
+- **95% interval**: from a t distribution on the differences. If it does not cross zero, and the average difference is also big enough to matter, the verdict is Better or Worse. Otherwise it is "No clear difference". <!-- verified: src/sim/stats.ts:185-217 -->
+- **Smallest difference that counts**: the larger of a fixed amount and 1% of the baseline average. The fixed amount is 0.5 s for times (delay and journey time), 0.05 stops for stops per car, 1 veh/h for flows (cars finishing, cars arriving) and 0.5 cars for queues and unfinished cars. A difference smaller than this is "No clear difference" even when the range leaves out zero. A difference that shows as zero on screen never counts. <!-- verified: src/sim/stats.ts:185-198 -->
 - **Unreliable**: a run ended in gridlock, or at least 10 cars were still waiting and they were over 25 per cent of those generated. That run is left out and the reason is shown. <!-- verified: src/sim/compare.ts (gridlock, backlog) -->
 - **Few runs**: a warning under 10 runs. <!-- verified: src/app/ui/compareText.ts:24 -->
 - Percentages are given only when the baseline mean is large enough to divide by. <!-- verified: src/sim/compare.ts:58-126 -->

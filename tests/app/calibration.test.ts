@@ -27,7 +27,9 @@ import {
     lineErrorText,
     matchText,
     meetsGuideline,
+    FIT_WORSE_WARNING,
     observationsSummary,
+    rejectedRowCount,
     setSummaryLines,
 } from '../../src/app/ui/calibrationText';
 
@@ -85,6 +87,35 @@ describe('the example observations', () => {
     });
 });
 
+describe('the rejected-row count', () => {
+    it('counts rows rejected while reading and when matched to the map, and reads only used rows', () => {
+        const graph = new Graph();
+        graph.fromJSON(read('corridor.json'));
+        const csv = [
+            'kind,site,from,to,class,date,start,end,value,set',
+            'count,Light 1,Main road west,Light 2,,2026-12-01,07:00,07:15,128,fit',
+            'queue,Light 1,Main road west,,,2026-12-01,07:00,,12,fit',
+            'travel,Main road eastbound,Main road west,Main road east,,2026-12-01,07:00,,255,fit',
+            // Rejected while reading: a negative value, an unknown kind, a bad time.
+            'count,Light 1,Main road west,Light 2,,2026-12-01,07:15,07:30,-5,fit',
+            'bicycle,Light 1,Main road west,Light 2,,2026-12-01,07:15,07:30,5,fit',
+            'count,Light 1,Main road west,Light 2,,2026-12-01,noon,07:30,5,fit',
+            // Rejected when matched to the map: a junction that is not on it.
+            'queue,Nowhere Junction,Main road west,,,2026-12-01,07:00,,3,fit',
+        ].join('\n');
+        const parsed = parseObservations(csv);
+        expect(parsed.errors).toHaveLength(3);
+        const resolved = resolveObservations(parsed.rows, graph);
+        expect(resolved.errors).toHaveLength(1);
+        expect(rejectedRowCount(parsed, resolved)).toBe(4);
+        expect(observationsSummary(parsed, resolved)).toBe(
+            '3 rows read: 1 count, 1 queue, 1 travel time. 4 rows were rejected.'
+        );
+        // Before the file is tied to the map only the first stage is known.
+        expect(observationsSummary(parsed)).toContain('3 rows were rejected');
+    });
+});
+
 describe('calibration words', () => {
     const row = (over: Partial<MeasureRow>): MeasureRow => ({
         id: 'c1',
@@ -99,6 +130,13 @@ describe('calibration words', () => {
         meets: true,
         scaled: 0.2,
         ...over,
+    });
+
+    it('words the Fit demand warning without blame or jargon', () => {
+        expect(FIT_WORSE_WARNING).toBe(
+            'The counts now match, but queues and journey times are further from what you measured. Check that the counts cover every way in, and that the light timings are right.'
+        );
+        expect(FIT_WORSE_WARNING).not.toContain('\u2014');
     });
 
     it('describes each measure', () => {

@@ -22,8 +22,16 @@ import {
     sanitiseOverrides,
     summariseSet,
     tripsFromCounts,
+    worsenedByFit,
 } from '../../src/sim';
-import type { Behaviour, GraphJSON, Measure, RunRequest } from '../../src/sim';
+import type {
+    Behaviour,
+    Evaluation,
+    GraphJSON,
+    Measure,
+    MeasureRow,
+    RunRequest,
+} from '../../src/sim';
 import { inlineHooks, makeCalibrationMap } from './calibrationMap';
 
 /*
@@ -465,6 +473,45 @@ describe('calibrate: the behaviour search', () => {
                 inlineHooks()
             )
         ).rejects.toThrow(CalibrationError);
+    });
+});
+
+describe('calibrate: Fit demand warning', () => {
+    const row = (id: string, kind: MeasureRow['kind'], scaled: number): MeasureRow => ({
+        id,
+        kind,
+        label: id,
+        set: 'fit',
+        observed: 10,
+        simulated: 10,
+        spread: null,
+        geh: null,
+        error: 0,
+        meets: scaled <= 1,
+        scaled,
+    });
+    const evaluation = (rows: MeasureRow[]): Evaluation => ({ rows }) as unknown as Evaluation;
+
+    it('flags a queue and a travel time that got clearly worse, not a count or a small drift', () => {
+        const before = evaluation([
+            row('c1', 'count', 3),
+            row('q1', 'queue', 0.3),
+            row('t1', 'travel', 2.1),
+            row('q2', 'queue', 0.5),
+        ]);
+        const after = evaluation([
+            row('c1', 'count', 9),
+            row('q1', 'queue', 8),
+            row('t1', 'travel', 10),
+            row('q2', 'queue', 1.2),
+        ]);
+        expect(worsenedByFit(before, after).map((r) => r.id)).toEqual(['q1', 't1']);
+    });
+
+    it('stays quiet when queues and travel times improve or hold', () => {
+        const before = evaluation([row('q1', 'queue', 4), row('t1', 'travel', 2)]);
+        const after = evaluation([row('q1', 'queue', 1), row('t1', 'travel', 2.4)]);
+        expect(worsenedByFit(before, after)).toEqual([]);
     });
 });
 

@@ -21,7 +21,7 @@ The numbers on this page come from `tests/fixtures/two-junctions.json`. It has a
 
 At full demand the map is overloaded. So we also ran it at 35% of every trip (about 1,090 veh/h), which it carries comfortably, and at 50% (about 1,560 veh/h), which is close to its limit.
 
-Unless we say otherwise: ten runs (run numbers 1 to 10), a 5-minute warm-up and 30 minutes measured. These are the Fast run and Compare box defaults. <!-- verified: index.html:111, src/app/compareRun.ts:14 -->
+Unless we say otherwise: ten runs (run numbers 1 to 10), a 5-minute warm-up and 30 minutes measured. These are the Fast run and Compare box defaults. <!-- verified: index.html#fast-warmup, index.html#fast-duration, index.html#compare-seeds, src/app/compareRun.ts:14 -->
 
 ## What you may say
 
@@ -150,7 +150,7 @@ The simulator does not judge by eye. It pairs the runs. In each pair, the base a
 So the rule is:
 
 1. Do not compare two averages by eye. At 10% more trips, single runs overlap: 11.6 to 15.8 s for the base and 12.4 to 21.2 s for the new case. Yet the paired test says "Worse" clearly.
-2. Use the verdict the app gives. It is "Better" or "Worse" only when the 95% range of the paired difference leaves out zero.
+2. Use the verdict the app gives. It is "Better" or "Worse" only when the 95% range of the paired difference leaves out zero and the average difference is big enough to matter: at least 0.5 s for a time, 0.05 stops, 0.5 cars in a queue, or 1% of the baseline, whichever is larger. A tiny difference with a tight range, such as 0.0002 s, is "No clear difference". <!-- verified: src/sim/stats.ts:185-217 -->
 3. If the verdict is "No clear difference", say that. Do not read the size of the mean difference as a result.
 4. If you need to tell a small difference from noise, run more times. The range narrows slowly: four times as many runs make it about half as wide.
 

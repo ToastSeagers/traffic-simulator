@@ -217,7 +217,7 @@
  ],
  "OSM-02": [
   "done",
-  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/43. \"Import roads from OpenStreetMap\" in the Edit panel imports the roads in view (warn above 2 km\u00c2\u00b2, refuse above 4 km\u00c2\u00b2), replaces the map as one undoable step, caches responses for 7 days, and saves the ODbL credit and source (map file version 6). Real import not tested: on 11 Dec 2026 overpass.private.coffee returned a server error page and overpass-api.de was at capacity; tested with the saved Kenilworth response instead."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/43. \"Import roads from OpenStreetMap\" in the Edit panel imports the roads in view (warn above 2 km\u00c3\u201a\u00c2\u00b2, refuse above 4 km\u00c3\u201a\u00c2\u00b2), replaces the map as one undoable step, caches responses for 7 days, and saves the ODbL credit and source (map file version 6). Real import not tested: on 11 Dec 2026 overpass.private.coffee returned a server error page and overpass-api.de was at capacity; tested with the saved Kenilworth response instead."
  ],
  "CORE-16": [
   "done",
@@ -405,7 +405,7 @@
  ],
  "CORE-17": [
   "done",
-  "Merged (task/CORE-17-one-road-signs). Stop and give-way signs on one road now work at junctions with no light or all-way stop: a signed approach gives way to every unsigned conflicting one, and a stop approach halts (below 0.3 m/s, 1 s) before taking the normal gap. Road panel \"Sign at the end\" (None, Stop, Give way), map markers, scenario overrides. 10 new tests (stop tests fail with the stop branch removed); golden and bench unchanged. Known: on a two-way road the panel sets the clicked direction with no hint which."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/90. Stop and give-way signs on one road now work at junctions with no light or all-way stop: a signed approach gives way to every unsigned conflicting one, and a stop approach halts (below 0.3 m/s, 1 s) before taking the normal gap. Road panel \"Sign at the end\" (None, Stop, Give way), map markers, scenario overrides. 10 new tests (stop tests fail with the stop branch removed); golden and bench unchanged. Known: on a two-way road the panel sets the clicked direction with no hint which."
  ],
  "UX-18": [
   "done",
@@ -414,5 +414,29 @@
  "DOC-06": [
   "done",
   "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/89. Pages 29 (changing one thing), 30 (fair comparison) and 31 (reading results) written, with a worked example on the Corridor (three lights): 5 s more main-road green at Light 2 cut mean delay 34.9 to 32.7 s over 10 paired runs, but side roads lost about 3 s each, and 3 runs gave a range twice as wide. Figures reproduced outside the app with runSimulation and compareRuns. Found BUG-20 (a 0.0 s difference called Better)."
+ ],
+ "BUG-20": [
+  "done",
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/91. Added 12 Dec 2026 from DOC-06: Compare called a 0.0 s difference (true -0.0002 s) \"Better\" because a verdict had no minimum size. Now better or worse needs the 95% range clear of zero and a difference of at least max(floor, 1% of the base): 0.5 s, 0.05 stops, 1 veh/h, 0.5 cars, and never one that rounds to zero on screen. The optimiser follows the same rule through Compare's delay verdict. Golden and bench unchanged."
+ ],
+ "DOC-14": [
+  "done",
+  "Merged with DOC-17 (task/DOC-14-17-sheets-and-data). Count, signal timing, and queue and travel-time sheets as printable appendix pages: each sheet prints on its own A4 page (checked as PDF in headless Chrome), labels approaches by their names on the map, and ends with how to type it into the CSV. Blank CSV templates in docs/user/examples/."
+ ],
+ "DOC-17": [
+  "done",
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/92. Pages 27 (entering your data) and 28 (calibration) written with DOC-14's sheets, done for real in the app on the T-junction example: an observations CSV of 16 rows (fit day and check day), trips from counts, a light plan that meets the targets on both sets, and a driver calibration the app rightly declined. A failing case (counts above capacity) shows what not meeting looks like. Found BUG-21 (rejected-row count, no warning when Fit demand worsens queues) and fixed a docs-build table bug."
+ ],
+ "DOC-18": [
+  "done",
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/93. npm run docs:check (and a Vitest file) now checks every verified comment (file exists, line or range in the file, or index.html#id exists), glossary links and duplicate headings, em-dashes and arrows, and front matter; about 0.3 s. 78 comments in 15 pages re-derived: every index.html:N became index.html#id, plus stale AGENTS.md lines and two out-of-range ranges. One wrong claim removed (the old footer date). Not built: version-staleness and readability checks."
+ ],
+ "DOC-10": [
+  "done",
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/94. Help now renders help.md properly (headings, lists, tables, code, safe links only, no innerHTML) from a small lazy-loaded reader (5.4 kB chunk) with a contents list. \"?\" links next to junction type, light phases, trips, speed limit and the dashboard open the matching guide section at docs/ (relative, so they work on any path); a test checks every link against real headings. npm run dev builds the guide first. Main chunk 495.7 kB, about 4 kB under the warning limit."
+ ],
+ "BUG-21": [
+  "done",
+  "Merged (task/BUG-21-calibration-messages). Added 12 Dec 2026 from DOC-17: the observations summary counted only rows rejected while reading the file (it said 3 rejected above a list of 4) and counted later-rejected rows as read; now both stages count once and only used rows count as read. Fit demand now warns when a queue or travel time ends at least one whole tolerance further from the measurement (\"The counts now match, but queues and journey times are further from what you measured...\"). Page 28 mentions it."
  ]
 }

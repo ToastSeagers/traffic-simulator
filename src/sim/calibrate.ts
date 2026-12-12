@@ -893,6 +893,29 @@ export interface FitDemandResult {
     after: Evaluation;
 }
 
+/**
+ * How much worse (in scaled-error units, see the header) a queue or travel time must get after
+ * Fit demand before the result warns about it. One unit is one whole tolerance (15% of the
+ * observed time, or 25% of the observed queue, at least one vehicle), so a measure that was
+ * already within tolerance has to leave it by a clear margin, and one already outside has to be
+ * a full tolerance further out. Smaller drifts are run-to-run noise and are not worth a warning.
+ */
+export const FIT_WORSE_BY = 1;
+
+/**
+ * The queue and travel-time measures (fitting or held out) whose error is clearly worse after
+ * Fit demand than before. Fit demand only targets counts, so it can match the flows while these
+ * get worse. A measure with no simulated figure counts as the maximum error (MISSING_ERROR).
+ */
+export function worsenedByFit(before: Evaluation, after: Evaluation): MeasureRow[] {
+    const earlier = new Map(before.rows.map((r) => [r.id, r]));
+    return after.rows.filter((r) => {
+        if (r.kind === 'count') return false;
+        const was = earlier.get(r.id);
+        return was !== undefined && r.scaled - was.scaled >= FIT_WORSE_BY;
+    });
+}
+
 /** Scales the trips until the simulated flows at the fitting counts match (see the header). */
 export async function fitDemand(
     request: FitDemandRequest,

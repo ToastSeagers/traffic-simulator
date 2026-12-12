@@ -33,7 +33,7 @@ Pausing stops the counting. <!-- verified: src/sim/clock.ts:6 -->
 
 Chance plays a part: when each car arrives, how fast each driver likes to go and what type of vehicle it is. The chance comes from a seeded random number generator, never from the computer's clock. <!-- verified: src/sim/rng.ts:4 -->
 
-The app calls the [seed](glossary.md#seed) the "run number". <!-- verified: index.html:571 -->
+The app calls the [seed](glossary.md#seed) the "run number". <!-- verified: index.html#seed-input -->
 The same map with the same run number gives exactly the same run, every time, on every computer. A different run number gives different arrivals and different drivers. <!-- verified: src/sim/rng.ts:2, src/sim/simulation.ts:100 -->
 
 We checked this on the two-junction test map (`tests/fixtures/two-junctions.json`). Two runs with run number 1 gave identical results: 796 cars finished and a mean delay of 170.4 s, both times.
@@ -312,7 +312,7 @@ The hail rate and the dwell times are guesses to be tuned by calibration. <!-- v
 A run starts with an empty map. The first part of it, while the roads fill up, is not typical. The simulator leaves this part out of every average. This is the [warm-up](glossary.md#warm-up). <!-- verified: src/sim/metrics.ts:20 -->
 
 When you set no warm-up, it is 10% of the run length, and never more than 300 s (5 minutes). When the length is not known, as in a live run you watch, it is 300 s. <!-- verified: src/sim/metrics.ts:83, src/sim/params.ts:260 -->
-The Fast run box starts with a 5-minute warm-up and a 30-minute run. <!-- verified: index.html:111, index.html:124 -->
+The Fast run box starts with a 5-minute warm-up and a 30-minute run. <!-- verified: index.html#fast-warmup, index.html#fast-duration -->
 
 A warm-up does not cure an overloaded map. If more cars arrive than a junction can pass, queues keep growing and there is no steady state to wait for. See [what the numbers mean](11-what-the-numbers-mean.md#warm-up-and-run-length).
 
@@ -337,7 +337,7 @@ The Compare box runs the base map and the scenarios you tick, each on run number
 
 Every scenario gets the same run numbers. So run 4 of the base map and run 4 of a proposal have the same arrival times and the same drivers. They are [paired runs](glossary.md#paired-runs), so a difference between them comes from the change you made, not from luck. <!-- verified: src/sim/stats.ts:4, src/app/ui/compareText.ts:132 -->
 
-For each figure the app takes the difference for each run number. It averages those differences and works out a 95% range. It says "Better" or "Worse" only when that range is wholly on one side of zero. Otherwise it says "No clear difference". <!-- verified: src/sim/stats.ts:159, src/app/ui/compareText.ts:19 -->
+For each figure the app takes the difference for each run number. It averages those differences and works out a 95% range. It says "Better" or "Worse" only when that range is wholly on one side of zero and the average difference is big enough to matter (for example at least 0.5 s for a delay, or 1% of the baseline). Otherwise it says "No clear difference". <!-- verified: src/sim/stats.ts:185-217, src/app/ui/compareText.ts:19 -->
 
 A run that [gridlocked](glossary.md#gridlock), or that ended with a large queue still waiting to enter the map, is left out of the averages. A figure that needs it shows "Unreliable". <!-- verified: src/sim/compare.ts:26, src/app/ui/compareText.ts:20 -->
 

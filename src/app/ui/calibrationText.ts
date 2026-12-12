@@ -29,22 +29,52 @@ import type {
 const plural = (n: number, one: string, many = `${one}s`): string =>
     `${n.toLocaleString('en-ZA')} ${n === 1 ? one : many}`;
 
-/** "12 rows read: 8 counts, 2 queues, 2 travel times. 1 row was rejected." */
-export function observationsSummary(parsed: ParsedObservations): string {
-    const counts = parsed.rows.filter((r) => r.kind === 'count').length;
-    const queues = parsed.rows.filter((r) => r.kind === 'queue').length;
-    const travels = parsed.rows.filter((r) => r.kind === 'travel').length;
+/**
+ * The line numbers of rows the map rejected (a junction not on the map, a repeated interval).
+ * Every rejected row is counted once, however many messages it has.
+ */
+function resolveRejectedLines(resolved: ResolvedObservations | null | undefined): Set<number> {
+    return new Set((resolved?.errors ?? []).map((e) => e.line));
+}
+
+/** How many rows were rejected in all: while reading the file and when matched to the map. */
+export function rejectedRowCount(
+    parsed: ParsedObservations,
+    resolved?: ResolvedObservations | null
+): number {
+    return parsed.errors.length + resolveRejectedLines(resolved).size;
+}
+
+/**
+ * "12 rows read: 8 counts, 2 queues, 2 travel times. 1 row was rejected." Only rows that are
+ * used are counted as read; rows rejected at either stage are counted as rejected. Pass the
+ * resolved observations once the file is tied to the map.
+ */
+export function observationsSummary(
+    parsed: ParsedObservations,
+    resolved?: ResolvedObservations | null
+): string {
+    const bad = resolveRejectedLines(resolved);
+    const used = parsed.rows.filter((r) => !bad.has(r.line));
+    const counts = used.filter((r) => r.kind === 'count').length;
+    const queues = used.filter((r) => r.kind === 'queue').length;
+    const travels = used.filter((r) => r.kind === 'travel').length;
     const parts = [
         plural(counts, 'count'),
         plural(queues, 'queue'),
         plural(travels, 'travel time'),
     ];
-    let text = `${plural(parsed.rows.length, 'row')} read: ${parts.join(', ')}.`;
-    if (parsed.errors.length > 0) {
-        text += ` ${plural(parsed.errors.length, 'row was', 'rows were')} rejected.`;
+    let text = `${plural(used.length, 'row')} read: ${parts.join(', ')}.`;
+    const rejected = rejectedRowCount(parsed, resolved);
+    if (rejected > 0) {
+        text += ` ${plural(rejected, 'row was', 'rows were')} rejected.`;
     }
     return text;
 }
+
+/** Said under the Fit demand result when queues or journey times got clearly worse. */
+export const FIT_WORSE_WARNING =
+    'The counts now match, but queues and journey times are further from what you measured. Check that the counts cover every way in, and that the light timings are right.';
 
 /** What the measures are and how the check set was chosen. */
 export function measuresSummary(resolved: ResolvedObservations): string {

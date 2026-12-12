@@ -64,7 +64,18 @@ After every factual claim about how the app behaves, add an invisible Markdown c
 A new car waits 0.3 s before it moves off. <!-- verified: src/physics.ts:251 -->
 ```
 
-Agents use these to find the pages a code change affects. DOC-12 and DOC-18 check them. Update the comment when the line moves.
+Agents use these to find the pages a code change affects. `npm run docs:check` (and the test in `tests/docs/docsChecks.test.ts`) read every one. Write the reference in one of these forms:
+
+| Form | Use it for | What the check confirms |
+|---|---|---|
+| `path:12` or `path:12-30` | Source files in `src/` and docs files | The file exists and the line (or the last line of the range) is inside it |
+| `index.html#element-id` | **Anything in `index.html`** | The file has an element with that `id` |
+| `path:SymbolName` | A constant or function whose line moves | The file contains that text |
+| `path` or `path (note)` | A whole file | The file exists |
+
+Why the id form for `index.html`: lines in that file move whenever a panel gains a box, and a stale line number still looks valid. An id does not move. Pick the id of the control the sentence is about (for example `index.html#fast-warmup` for the Fast run warm-up box). Never write `index.html:N`.
+
+A comment can hold several references, separated by commas: `<!-- verified: src/sim/params.ts:12, index.html#seed-input -->`. A line number only proves the line exists, so read the line again when you move a sentence or change the code it describes. The check cannot tell that for you.
 
 ## Source map
 
@@ -91,6 +102,6 @@ Add each new term to `glossary.md` as a heading in alphabetical order, with a pl
 
 ## Checking your work
 
-- No em-dashes and no arrows: search the page for them.
+- Run `npm run docs:check`. It fails on em-dashes and arrows, bad front matter, broken verified comments, duplicate glossary headings and glossary links that do not resolve.
 - Every number and behaviour claim has a verification comment.
 - `npm run format:check` passes. Markdown is excluded from Prettier (`*.md` in `.prettierignore`), so check front matter by eye.
