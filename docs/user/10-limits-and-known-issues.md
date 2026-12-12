@@ -25,7 +25,7 @@ Each table has four columns: the limit, what you will see, its status and a work
 
 <!-- verified: docs/decisions.md:67 -->
 
-On this page, "traffic light (robot)" means the signal at a junction, and "taxi" means a [minibus taxi](glossary.md#minibus-taxi). The page describes the code of version 0.5 on 12 December 2026. The version running on the web may be older until the first release of this version, so check the version in the Details box of a result. <!-- verified: docs/decisions.md:55 -->
+On this page, "traffic light (robot)" means the signal at a junction, and "taxi" means a [minibus taxi](glossary.md#minibus-taxi). The page describes version 0.5, which has been running on the web since 12 December 2026. If you are not sure which version produced a result, check the version in its Details box. <!-- verified: docs/hosting.md:14 -->
 
 The terms are in the [glossary](glossary.md). How each part works is in [how the simulation works](09-how-it-works.md). For help with a problem, see [troubleshooting](troubleshooting.md).
 
