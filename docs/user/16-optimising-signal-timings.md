@@ -31,7 +31,7 @@ The **Light** list holds each traffic light that has roads going in and out, the
 
 "All lights, one shared cycle" means every light gets the same cycle length. The greens are then split light by light. <!-- verified: src/sim/optimise.ts:33, src/sim/optimise.ts:477-485 --> Use it when the lights are close together and you want a [green wave](glossary.md#green-wave). Leave the offsets alone at first, because the optimiser does not change them. If the plan changes the cycle of a light that has an offset or is in a coordination group, the result now warns you that the green wave may no longer line up. Run **Suggest offsets** again after you use the plan. <!-- verified: src/app/ui/optimiseText.ts:98-125 -->
 
-The box says "Starts from:" and names the open scenario, or the Base map. The search begins from that plan. <!-- verified: src/app/ui/optimisePanel.ts:222-223 -->
+The box says "Starts from:" and names the open scenario, or the Base map. The search begins from that plan. <!-- verified: src/app/ui/optimisePanel.ts:222-223 --> When you load a different map, or add or remove a light, the box clears its last message and result.
 
 ## How it searches
 
@@ -66,8 +66,7 @@ This is a real run, made on 12 December 2026 in version 0.5.0.
 3. A progress line shows the plans tried and the best so far. **Cancel** stops it and changes nothing. <!-- verified: src/app/ui/optimiseText.ts:47-63, src/app/ui/optimisePanel.ts:265-276 -->
 4. When it finishes, a dialog titled **Signal timing results** opens. **Show results** opens it again. <!-- verified: index.html#optimise-title-dialog, index.html#btn-optimise-show -->
 
-<!-- TODO screenshot -->
-![The Signal timings results dialog for Light 2 on the Corridor map, with three timing strips and the table of green times](img/16-optimiser-results.png)
+![The Signal timings results dialog for Light 2 on the Corridor map, with three timing strips and the table of green times](img/16-optimiser-results.webp)
 
 The search took about 14 seconds on a laptop and tried 24 plans. Light 2 carries the main road (East/West) and a side road (North/South).
 

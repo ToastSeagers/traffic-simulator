@@ -80,8 +80,7 @@ Use the averages from your [signal timing sheet](appendix-signal-timing-sheet.md
 6. For a light that reacts to traffic, choose **Actuated (detectors)** and enter the shortest and longest green you saw. See [actuated lights](15-actuated-lights-and-green-waves.md).
 7. If two lights are close, type each one's start time in **Starts this far into the cycle**. <!-- verified: public/help.md:137 -->
 
-<!-- TODO screenshot -->
-![The traffic light panel with green, amber and all red boxes for two phases and the cycle length shown above them](img/27-light-panel.png)
+![The traffic light panel with green, amber and all red boxes for two phases and the cycle length shown above them](img/27-light-panel.webp)
 
 The panel adds up the cycle for you, for example "A cycle takes 68 s." <!-- verified: src/app/ui/phases.ts:227 --> The cycle is every green, amber and all red added together. <!-- verified: src/sim/signalPlan.ts:173 --> That total should be within a second or two of the cycle on your sheet. If it is not, one of the numbers is wrong.
 

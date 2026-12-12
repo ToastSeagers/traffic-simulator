@@ -1,0 +1,52 @@
+# ILLUSTRATIVE figures, invented to show the method. They are not counts of the real junction.
+# Main Road at Murray Road, Kenilworth. Day 1 (Tuesday 17 November 2026) fits, day 2 (Thursday 19 November 2026) checks.
+# One row for each movement and quarter hour, 07:00 to 08:00, all vehicles.
+kind,site,from,to,class,date,start,end,value,set
+count,Main Road at Murray Road,Main Road south,Main Road north,,2026-11-17,07:00,07:15,80,fit
+count,Main Road at Murray Road,Main Road south,Main Road north,,2026-11-17,07:15,07:30,95,fit
+count,Main Road at Murray Road,Main Road south,Main Road north,,2026-11-17,07:30,07:45,100,fit
+count,Main Road at Murray Road,Main Road south,Main Road north,,2026-11-17,07:45,08:00,75,fit
+count,Main Road at Murray Road,Main Road south,Murray Road east,,2026-11-17,07:00,07:15,22,fit
+count,Main Road at Murray Road,Main Road south,Murray Road east,,2026-11-17,07:15,07:30,26,fit
+count,Main Road at Murray Road,Main Road south,Murray Road east,,2026-11-17,07:30,07:45,28,fit
+count,Main Road at Murray Road,Main Road south,Murray Road east,,2026-11-17,07:45,08:00,24,fit
+count,Main Road at Murray Road,Main Road north,Main Road south,,2026-11-17,07:00,07:15,58,fit
+count,Main Road at Murray Road,Main Road north,Main Road south,,2026-11-17,07:15,07:30,64,fit
+count,Main Road at Murray Road,Main Road north,Main Road south,,2026-11-17,07:30,07:45,66,fit
+count,Main Road at Murray Road,Main Road north,Main Road south,,2026-11-17,07:45,08:00,62,fit
+count,Main Road at Murray Road,Main Road north,Murray Road east,,2026-11-17,07:00,07:15,11,fit
+count,Main Road at Murray Road,Main Road north,Murray Road east,,2026-11-17,07:15,07:30,13,fit
+count,Main Road at Murray Road,Main Road north,Murray Road east,,2026-11-17,07:30,07:45,14,fit
+count,Main Road at Murray Road,Main Road north,Murray Road east,,2026-11-17,07:45,08:00,12,fit
+count,Main Road at Murray Road,Murray Road east,Main Road north,,2026-11-17,07:00,07:15,46,fit
+count,Main Road at Murray Road,Murray Road east,Main Road north,,2026-11-17,07:15,07:30,52,fit
+count,Main Road at Murray Road,Murray Road east,Main Road north,,2026-11-17,07:30,07:45,54,fit
+count,Main Road at Murray Road,Murray Road east,Main Road north,,2026-11-17,07:45,08:00,48,fit
+count,Main Road at Murray Road,Murray Road east,Main Road south,,2026-11-17,07:00,07:15,34,fit
+count,Main Road at Murray Road,Murray Road east,Main Road south,,2026-11-17,07:15,07:30,38,fit
+count,Main Road at Murray Road,Murray Road east,Main Road south,,2026-11-17,07:30,07:45,40,fit
+count,Main Road at Murray Road,Murray Road east,Main Road south,,2026-11-17,07:45,08:00,38,fit
+count,Main Road at Murray Road,Main Road south,Main Road north,,2026-11-19,07:00,07:15,78,check
+count,Main Road at Murray Road,Main Road south,Main Road north,,2026-11-19,07:15,07:30,92,check
+count,Main Road at Murray Road,Main Road south,Main Road north,,2026-11-19,07:30,07:45,98,check
+count,Main Road at Murray Road,Main Road south,Main Road north,,2026-11-19,07:45,08:00,72,check
+count,Main Road at Murray Road,Main Road south,Murray Road east,,2026-11-19,07:00,07:15,24,check
+count,Main Road at Murray Road,Main Road south,Murray Road east,,2026-11-19,07:15,07:30,27,check
+count,Main Road at Murray Road,Main Road south,Murray Road east,,2026-11-19,07:30,07:45,29,check
+count,Main Road at Murray Road,Main Road south,Murray Road east,,2026-11-19,07:45,08:00,25,check
+count,Main Road at Murray Road,Main Road north,Main Road south,,2026-11-19,07:00,07:15,60,check
+count,Main Road at Murray Road,Main Road north,Main Road south,,2026-11-19,07:15,07:30,66,check
+count,Main Road at Murray Road,Main Road north,Main Road south,,2026-11-19,07:30,07:45,70,check
+count,Main Road at Murray Road,Main Road north,Main Road south,,2026-11-19,07:45,08:00,64,check
+count,Main Road at Murray Road,Main Road north,Murray Road east,,2026-11-19,07:00,07:15,10,check
+count,Main Road at Murray Road,Main Road north,Murray Road east,,2026-11-19,07:15,07:30,12,check
+count,Main Road at Murray Road,Main Road north,Murray Road east,,2026-11-19,07:30,07:45,13,check
+count,Main Road at Murray Road,Main Road north,Murray Road east,,2026-11-19,07:45,08:00,10,check
+count,Main Road at Murray Road,Murray Road east,Main Road north,,2026-11-19,07:00,07:15,43,check
+count,Main Road at Murray Road,Murray Road east,Main Road north,,2026-11-19,07:15,07:30,50,check
+count,Main Road at Murray Road,Murray Road east,Main Road north,,2026-11-19,07:30,07:45,52,check
+count,Main Road at Murray Road,Murray Road east,Main Road north,,2026-11-19,07:45,08:00,45,check
+count,Main Road at Murray Road,Murray Road east,Main Road south,,2026-11-19,07:00,07:15,36,check
+count,Main Road at Murray Road,Murray Road east,Main Road south,,2026-11-19,07:15,07:30,40,check
+count,Main Road at Murray Road,Murray Road east,Main Road south,,2026-11-19,07:30,07:45,45,check
+count,Main Road at Murray Road,Murray Road east,Main Road south,,2026-11-19,07:45,08:00,39,check

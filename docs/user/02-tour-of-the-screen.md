@@ -13,8 +13,7 @@ needs: []
 
 A walk through every part of the screen, from the map on the right to the panel on the left. Use it to find a box or a button by its name. The full list of settings and their limits is in [Reference: controls](06-reference-controls.md).
 
-<!-- TODO screenshot -->
-![The whole screen: the side panel on the left, the map on the right, the search box top left of the map and the zoom buttons bottom right](img/02-screen-overview.png)
+![The whole screen: the side panel on the left, the map on the right, the search box top left of the map and the zoom buttons bottom right](img/02-screen-overview.webp)
 
 ## The two halves
 

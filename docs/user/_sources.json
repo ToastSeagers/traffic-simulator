@@ -14,15 +14,17 @@
     "26-sanity-checks.md",
     "27-entering-your-data.md",
     "28-calibration.md",
+    "34-worked-example-kenilworth.md",
     "40-learning-traffic-engineering.md",
-    "glossary.md",
-    "faq.md"
+    "faq.md",
+    "glossary.md"
   ],
   "docs/decisions.md": [
     "09-how-it-works.md",
     "10-limits-and-known-issues.md",
-    "glossary.md",
-    "faq.md"
+    "34-worked-example-kenilworth.md",
+    "faq.md",
+    "glossary.md"
   ],
   "docs/design/osm-import.md": ["10-limits-and-known-issues.md"],
   "docs/design/physics-validation.md": [
@@ -38,6 +40,9 @@
   "docs/user/12-lanes-and-turn-arrows.md": ["glossary.md"],
   "docs/user/13-vehicle-types-and-stops.md": ["glossary.md"],
   "docs/user/appendix-count-sheet.md": ["33-talking-to-the-city.md", "faq.md"],
+  "docs/user/examples/kenilworth-count-sheet.csv": ["34-worked-example-kenilworth.md"],
+  "docs/user/examples/kenilworth-junction.json": ["34-worked-example-kenilworth.md"],
+  "docs/user/examples/kenilworth-observations.csv": ["34-worked-example-kenilworth.md"],
   "external: Boyles, University of Texas at Austin, CE 391F class 19 gap acceptance (https://sboyles.github.io/teaching/ce391f/class19.pdf, checked 2026-12-12)": [
     "40-learning-traffic-engineering.md"
   ],
@@ -138,10 +143,15 @@
     "21-study-area-and-period.md",
     "32-writing-it-up.md",
     "40-learning-traffic-engineering.md",
-    "glossary.md",
     "faq.md",
+    "glossary.md",
     "troubleshooting.md"
   ],
+  "index.html#btn-calibration-compare": ["34-worked-example-kenilworth.md"],
+  "index.html#btn-calibration-load": ["34-worked-example-kenilworth.md"],
+  "index.html#compare-duration": ["34-worked-example-kenilworth.md"],
+  "index.html#compare-warmup": ["34-worked-example-kenilworth.md"],
+  "index.html#node-name": ["34-worked-example-kenilworth.md"],
   "metric: mean delay": ["07-reference-numbers.md"],
   "metric: queue": ["07-reference-numbers.md"],
   "metric: stops per car": ["07-reference-numbers.md"],
@@ -152,8 +162,10 @@
     "04-junctions-and-lights.md",
     "17-saving-sharing-and-exporting.md",
     "30-fair-comparison.md",
+    "34-worked-example-kenilworth.md",
     "faq.md"
   ],
+  "public/examples/kenilworth.json": ["34-worked-example-kenilworth.md"],
   "public/examples/observations-corridor.csv": ["27-entering-your-data.md"],
   "public/help.md": [
     "23-counting-vehicles.md",
@@ -161,6 +173,7 @@
     "25-queues-and-travel-times.md",
     "27-entering-your-data.md",
     "28-calibration.md",
+    "34-worked-example-kenilworth.md",
     "appendix-signal-timing-sheet.md"
   ],
   "scripts/build-docs.mjs": ["troubleshooting.md"],
@@ -168,8 +181,8 @@
   "src/app/autosave.ts": [
     "01-quick-start.md",
     "17-saving-sharing-and-exporting.md",
-    "index.md",
     "faq.md",
+    "index.md",
     "troubleshooting.md"
   ],
   "src/app/compareRun.ts": [
@@ -177,7 +190,8 @@
     "11-what-the-numbers-mean.md",
     "20-from-annoyance-to-question.md",
     "29-changing-one-thing.md",
-    "30-fair-comparison.md"
+    "30-fair-comparison.md",
+    "34-worked-example-kenilworth.md"
   ],
   "src/app/export/comparisonExport.ts": [
     "17-saving-sharing-and-exporting.md",
@@ -226,10 +240,11 @@
   "src/app/ui/calibrationPanel.ts": [
     "27-entering-your-data.md",
     "28-calibration.md",
+    "34-worked-example-kenilworth.md",
     "40-learning-traffic-engineering.md",
     "troubleshooting.md"
   ],
-  "src/app/ui/calibrationText.ts": ["28-calibration.md"],
+  "src/app/ui/calibrationText.ts": ["28-calibration.md", "34-worked-example-kenilworth.md"],
   "src/app/ui/chartData.ts": ["glossary.md"],
   "src/app/ui/comparePanel.ts": [
     "29-changing-one-thing.md",
@@ -239,13 +254,15 @@
   "src/app/ui/compareResults.ts": [
     "30-fair-comparison.md",
     "31-reading-results.md",
-    "32-writing-it-up.md"
+    "32-writing-it-up.md",
+    "34-worked-example-kenilworth.md"
   ],
   "src/app/ui/compareText.ts": [
     "09-how-it-works.md",
     "11-what-the-numbers-mean.md",
     "30-fair-comparison.md",
-    "31-reading-results.md"
+    "31-reading-results.md",
+    "34-worked-example-kenilworth.md"
   ],
   "src/app/ui/coordinationPanel.ts": ["15-actuated-lights-and-green-waves.md", "glossary.md"],
   "src/app/ui/demand.ts": [
@@ -283,10 +300,15 @@
     "12-lanes-and-turn-arrows.md",
     "15-actuated-lights-and-green-waves.md",
     "27-entering-your-data.md",
+    "34-worked-example-kenilworth.md",
     "glossary.md"
   ],
   "src/app/ui/phoneLayout.ts": ["faq.md", "troubleshooting.md"],
-  "src/app/ui/scenarioPanel.ts": ["29-changing-one-thing.md", "30-fair-comparison.md"],
+  "src/app/ui/scenarioPanel.ts": [
+    "29-changing-one-thing.md",
+    "30-fair-comparison.md",
+    "34-worked-example-kenilworth.md"
+  ],
   "src/app/ui/searchBox.ts": ["01-quick-start.md", "02-tour-of-the-screen.md"],
   "src/app/ui/shareLink.ts": ["17-saving-sharing-and-exporting.md"],
   "src/app/ui/shortcuts.ts": ["06-reference-controls.md", "13-vehicle-types-and-stops.md"],
@@ -324,8 +346,9 @@
     "11-what-the-numbers-mean.md",
     "27-entering-your-data.md",
     "28-calibration.md",
-    "glossary.md",
-    "faq.md"
+    "34-worked-example-kenilworth.md",
+    "faq.md",
+    "glossary.md"
   ],
   "src/sim/clock.ts": ["09-how-it-works.md", "10-limits-and-known-issues.md", "glossary.md"],
   "src/sim/compare.ts": [
@@ -337,6 +360,7 @@
     "30-fair-comparison.md",
     "31-reading-results.md",
     "32-writing-it-up.md",
+    "34-worked-example-kenilworth.md",
     "troubleshooting.md"
   ],
   "src/sim/coordination.ts": [
@@ -350,6 +374,7 @@
     "21-study-area-and-period.md",
     "27-entering-your-data.md",
     "28-calibration.md",
+    "34-worked-example-kenilworth.md",
     "glossary.md"
   ],
   "src/sim/detectors.ts": [
@@ -379,8 +404,8 @@
     "09-how-it-works.md",
     "10-limits-and-known-issues.md",
     "40-learning-traffic-engineering.md",
-    "glossary.md",
-    "faq.md"
+    "faq.md",
+    "glossary.md"
   ],
   "src/sim/laneConnections.ts": ["09-how-it-works.md", "12-lanes-and-turn-arrows.md"],
   "src/sim/laneGroups.ts": ["12-lanes-and-turn-arrows.md"],
@@ -401,6 +426,7 @@
     "25-queues-and-travel-times.md",
     "30-fair-comparison.md",
     "31-reading-results.md",
+    "34-worked-example-kenilworth.md",
     "40-learning-traffic-engineering.md",
     "glossary.md"
   ],
@@ -416,6 +442,7 @@
     "25-queues-and-travel-times.md",
     "27-entering-your-data.md",
     "28-calibration.md",
+    "34-worked-example-kenilworth.md",
     "appendix-count-sheet.md",
     "appendix-queue-and-travel-time-sheet.md",
     "appendix-signal-timing-sheet.md",
@@ -427,8 +454,8 @@
     "09-how-it-works.md",
     "11-what-the-numbers-mean.md",
     "16-optimising-signal-timings.md",
-    "glossary.md",
     "faq.md",
+    "glossary.md",
     "troubleshooting.md"
   ],
   "src/sim/params.ts": [
@@ -462,7 +489,11 @@
     "glossary.md"
   ],
   "src/sim/provenance.ts": ["11-what-the-numbers-mean.md"],
-  "src/sim/rng.ts": ["09-how-it-works.md", "11-what-the-numbers-mean.md"],
+  "src/sim/rng.ts": [
+    "09-how-it-works.md",
+    "11-what-the-numbers-mean.md",
+    "34-worked-example-kenilworth.md"
+  ],
   "src/sim/routing.ts": ["09-how-it-works.md"],
   "src/sim/runner.ts": [
     "05-running-a-simulation.md",
@@ -492,8 +523,8 @@
     "27-entering-your-data.md",
     "40-learning-traffic-engineering.md",
     "appendix-signal-timing-sheet.md",
-    "glossary.md",
-    "faq.md"
+    "faq.md",
+    "glossary.md"
   ],
   "src/sim/signals.ts": [
     "09-how-it-works.md",
@@ -501,15 +532,15 @@
     "12-lanes-and-turn-arrows.md",
     "15-actuated-lights-and-green-waves.md",
     "40-learning-traffic-engineering.md",
-    "glossary.md",
-    "faq.md"
+    "faq.md",
+    "glossary.md"
   ],
   "src/sim/simulation.ts": [
     "09-how-it-works.md",
     "10-limits-and-known-issues.md",
     "11-what-the-numbers-mean.md",
-    "glossary.md",
-    "faq.md"
+    "faq.md",
+    "glossary.md"
   ],
   "src/sim/stats.ts": [
     "09-how-it-works.md",
@@ -518,8 +549,9 @@
     "30-fair-comparison.md",
     "31-reading-results.md",
     "32-writing-it-up.md",
-    "glossary.md",
+    "34-worked-example-kenilworth.md",
     "faq.md",
+    "glossary.md",
     "troubleshooting.md"
   ],
   "src/sim/stops.ts": [
@@ -539,6 +571,7 @@
     "24-timing-the-lights.md",
     "27-entering-your-data.md",
     "28-calibration.md",
+    "34-worked-example-kenilworth.md",
     "40-learning-traffic-engineering.md",
     "appendix-signal-timing-sheet.md"
   ],

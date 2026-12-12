@@ -64,8 +64,7 @@ Two examples, the crossing and the T-junction, have more trips than their light 
 3. The other person opens it. A box titled **Open shared project?** says what the link holds, for example "This link holds 11 junctions, 20 road sections and 2 scenarios (made in version 0.5.0)." <!-- verified: src/app/ui/shareLink.ts:113-114, index.html#share-open-title -->
 4. They press **Open project**, or **Keep my map** to refuse. <!-- verified: index.html#btn-share-open, index.html#btn-share-cancel -->
 
-<!-- TODO screenshot -->
-![The Open shared project dialog, saying what the link holds, with the Open project and Keep my map buttons](img/17-open-shared-project.png)
+![The Open shared project dialog, saying what the link holds, with the Open project and Keep my map buttons](img/17-open-shared-project.webp)
 
 This was tested on 12 December 2026. The link for the Corridor map with two scenarios was 2,057 characters long. Opened in a new tab, it asked first, then loaded the map and both scenarios. The app said "Shared project opened. Undo brings your old map back." <!-- verified: src/app/startup.ts:151-158 --> The address was cleared afterwards, so a refresh does not ask again. <!-- verified: src/app/ui/shareLink.ts:97 -->
 
@@ -122,8 +121,7 @@ A report holds:
 - **How to repeat this result**, with a fingerprint; <!-- verified: src/app/export/reportData.ts:96-107 -->
 - three notes on what the numbers mean. <!-- verified: src/app/export/reportData.ts:67-71 -->
 
-<!-- TODO screenshot -->
-![The first page of a printed comparison report, with the facts, the Read this first box and a table of figures](img/17-printed-report.png)
+![The first page of a printed comparison report, with the facts, the Read this first box and a table of figures](img/17-printed-report.webp)
 
 The report uses the same words as the screen. Attach it, with the map file, to anything you send to the city. See [writing it up](32-writing-it-up.md).
 
