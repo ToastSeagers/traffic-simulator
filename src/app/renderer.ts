@@ -1,5 +1,5 @@
 import { byId } from './dom';
-import { BAY_OFFSET_LANES, VEHICLE_TYPES, effectiveArrows, positionAlongEdge } from '../sim';
+import { BAY_OFFSET_LANES, effectiveArrows, positionAlongEdge } from '../sim';
 import type { LaneArrow } from '../sim';
 import type { Edge, Graph, LatLng, Node, PhysicsEngine, TrafficLightSystem, Vehicle } from '../sim';
 import { controlSegmentMidpoint, controlSegmentOfPath, edgePath } from '../sim';
@@ -24,6 +24,9 @@ import {
     nodeHitRadius,
     roadHitReach,
 } from './ui/touchTargets';
+import { MISSING_COLOUR, readPagePalette } from './ui/palette';
+import type { Palette } from './ui/palette';
+import { THEME_EVENT } from './ui/theme';
 import {
     carSizePx,
     laneCentrePx,
@@ -33,16 +36,12 @@ import {
     roadStyle,
 } from './ui/roadScale';
 
-/** Used only if index.css has no --vehicle-* colour for a type. */
-const UNKNOWN_VEHICLE_COLOUR = '#888888';
 /** Turn arrows are drawn only when a lane is at least this wide on screen (pixels). */
 const MIN_ARROW_LANE_PX = 9;
 /** m. How far before the stop line the turn arrows are painted, and how long they are. */
 const ARROW_FROM_LINE_M = 9;
 const ARROW_LENGTH_M = 5;
 
-/** Used only if index.css has no --lane-divider colour. */
-const FALLBACK_DIVIDER_COLOUR = 'rgba(255, 255, 255, 0.75)';
 /** Metres of paint and of gap in a dashed lane line (drawn, never below a few pixels). */
 const DIVIDER_DASH_M = 3;
 const DIVIDER_GAP_M = 6;
@@ -91,18 +90,14 @@ export class Renderer {
     /** The roads an import would bring in, drawn over the map (OSM-07), or null. Set through setImportPreview. */
     private importPreview: Graph | null = null;
 
-    // Colors
+    /**
+     * Every colour the canvas uses, read from the --map-* and --vehicle-* variables in index.css.
+     * Read at start and after each theme change (never per frame): see refreshPalette.
+     */
+    palette: Palette;
+
     NODE_RADIUS = 8;
-    NODE_COLOR = '#ffffff';
-    NODE_SELECTED_COLOR = '#ffeb3b'; // Yellow
-
-    EDGE_COLOR = '#888888';
-    EDGE_SELECTED_COLOR = '#ffeb3b'; // Yellow
-    /** Roads an import would add. Matches --preview-colour in index.css, which the legend swatch uses. */
-    IMPORT_PREVIEW_COLOR = '#ff8a3d';
-
     CP_RADIUS = 5;
-    CP_COLOR = '#03a9f4'; // Blue
     CP_SELECTED_RADIUS = 8;
     HANDLE_RADIUS = 4;
 
@@ -134,6 +129,8 @@ export class Renderer {
         this.graph = graph;
         this.physics = physics;
         this.trafficLights = trafficLights;
+        this.palette = readPagePalette();
+        document.addEventListener(THEME_EVENT, () => this.refreshPalette());
 
         this.scheduler = new DrawScheduler(
             (cb) => requestAnimationFrame(cb),
@@ -254,6 +251,12 @@ export class Renderer {
         this.requestDraw();
     }
 
+    /** Reads the colours again after a theme change and draws once with them. */
+    refreshPalette(): void {
+        this.palette = readPagePalette();
+        this.requestDraw();
+    }
+
     /** The roads of the import preview as one line each (a two-way road once), with its boundary points as rings. */
     private drawImportPreview(): void {
         const preview = this.importPreview;
@@ -261,7 +264,7 @@ export class Renderer {
         const ctx = this.ctx;
         const width = Math.max(3, roadStyle(this.mapManager.pixelsPerMetre(), true).width);
         ctx.save();
-        ctx.strokeStyle = this.IMPORT_PREVIEW_COLOR;
+        ctx.strokeStyle = this.palette.preview;
         ctx.lineWidth = width;
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
@@ -271,7 +274,7 @@ export class Renderer {
             ctx.stroke();
         }
         // The bus stops and taxi ranks it would add (OSM-08): a small dot for a bus stop, a square for a taxi rank.
-        ctx.fillStyle = this.IMPORT_PREVIEW_COLOR;
+        ctx.fillStyle = this.palette.preview;
         for (const edge of preview.edges.values()) {
             for (const stop of edge.stops ?? []) {
                 const where = positionAlongEdge(edge, stop.s);
@@ -280,12 +283,12 @@ export class Renderer {
                 if (stop.kind === 'bus') ctx.arc(at.x, at.y, 4, 0, Math.PI * 2);
                 else ctx.rect(at.x - 4, at.y - 4, 8, 8);
                 ctx.fill();
-                ctx.strokeStyle = '#ffffff';
+                ctx.strokeStyle = this.palette.ring;
                 ctx.lineWidth = 1.5;
                 ctx.stroke();
             }
         }
-        ctx.strokeStyle = this.IMPORT_PREVIEW_COLOR;
+        ctx.strokeStyle = this.palette.preview;
         ctx.lineWidth = 2;
         for (const node of preview.nodes.values()) {
             if (node.type !== 'inflow_outflow') continue;
@@ -359,11 +362,11 @@ export class Renderer {
             ctx.lineTo(end.x, end.y);
             ctx.lineCap = 'round';
             // A dark line under the dashes keeps them readable on any map tile.
-            ctx.strokeStyle = 'rgba(0, 0, 0, 0.55)';
+            ctx.strokeStyle = this.palette.halo;
             ctx.lineWidth = 5;
             ctx.stroke();
             ctx.setLineDash([9, 7]);
-            ctx.strokeStyle = this.NODE_SELECTED_COLOR;
+            ctx.strokeStyle = this.palette.nodeSelect;
             ctx.lineWidth = 3;
             ctx.stroke();
             ctx.restore();
@@ -371,7 +374,7 @@ export class Renderer {
 
         ctx.save();
         ctx.lineWidth = 3;
-        ctx.strokeStyle = '#00ffff';
+        ctx.strokeStyle = this.palette.hover;
         if (target.kind === 'node') {
             ctx.beginPath();
             ctx.arc(end.x, end.y, this.NODE_RADIUS + 4, 0, 2 * Math.PI);
@@ -380,17 +383,17 @@ export class Renderer {
             // The side road will start here: a junction is made on the road at this point.
             ctx.beginPath();
             ctx.arc(end.x, end.y, this.NODE_RADIUS - 1, 0, 2 * Math.PI);
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+            ctx.fillStyle = this.palette.ghostStrong;
             ctx.fill();
             ctx.stroke();
         } else if (preview.from) {
             // A ghost of the junction a click would place.
             ctx.beginPath();
             ctx.arc(end.x, end.y, this.NODE_RADIUS, 0, 2 * Math.PI);
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+            ctx.fillStyle = this.palette.ghost;
             ctx.fill();
             ctx.lineWidth = 1.5;
-            ctx.strokeStyle = 'rgba(0, 0, 0, 0.7)';
+            ctx.strokeStyle = this.palette.ghostOutline;
             ctx.stroke();
         }
         ctx.restore();
@@ -402,9 +405,9 @@ export class Renderer {
         this.ctx.beginPath();
         this.ctx.arc(x, y, this.NODE_RADIUS, 0, 2 * Math.PI);
         this.ctx.fillStyle =
-            node === this.selection.highlightedNode ? this.NODE_SELECTED_COLOR : this.NODE_COLOR;
+            node === this.selection.highlightedNode ? this.palette.nodeSelect : this.palette.node;
         this.ctx.fill();
-        this.ctx.strokeStyle = '#000000';
+        this.ctx.strokeStyle = this.palette.nodeOutline;
         this.ctx.lineWidth = 1.5;
         this.ctx.stroke();
 
@@ -416,9 +419,9 @@ export class Renderer {
             if (controller) {
                 for (const edge of controller.incomingEdges) {
                     const state = controller.getStateForEdge(edge);
-                    let color = '#f44336'; // red
-                    if (state === 'green') color = '#4caf50';
-                    else if (state === 'amber') color = '#ff9800';
+                    let color = this.palette.lightRed;
+                    if (state === 'green') color = this.palette.lightGreen;
+                    else if (state === 'amber') color = this.palette.lightAmber;
 
                     // Find angle from node TO the incoming road
                     const path = edgePath(edge);
@@ -435,19 +438,19 @@ export class Renderer {
                     this.ctx.lineTo(x, y);
                     this.ctx.fill();
 
-                    this.ctx.strokeStyle = '#000000';
+                    this.ctx.strokeStyle = this.palette.nodeOutline;
                     this.ctx.lineWidth = 0.5;
                     this.ctx.stroke();
                 }
             } else {
                 // Fallback grey dot if uninitialized (e.g., in edit mode before start)
-                this.ctx.fillStyle = '#9e9e9e';
+                this.ctx.fillStyle = this.palette.lightIdle;
                 this.ctx.beginPath();
                 this.ctx.arc(x, y, this.NODE_RADIUS - 3, 0, 2 * Math.PI);
                 this.ctx.fill();
             }
         } else if (node.type === 'stop_sign') {
-            this.ctx.fillStyle = '#e91e63'; // Pinkish/Red for stop
+            this.ctx.fillStyle = this.palette.stopSign;
             // Draw a small octagon-like shape or just a square
             this.ctx.fillRect(x - 3, y - 3, 6, 6);
         }
@@ -462,10 +465,7 @@ export class Renderer {
     private drawStops(): void {
         const ppm = this.mapManager.pixelsPerMetre();
         const twoWay = this.twoWayCache ?? this.twoWayIds();
-        const style = getComputedStyle(document.documentElement);
-        const colour = (kind: 'taxi' | 'bus'): string =>
-            style.getPropertyValue(kind === 'taxi' ? '--vehicle-taxi' : '--vehicle-bus').trim() ||
-            UNKNOWN_VEHICLE_COLOUR;
+        const colour = (kind: 'taxi' | 'bus'): string => this.palette.vehicles[kind];
         const ctx = this.ctx;
         for (const edge of this.graph.edges.values()) {
             if (!edge.stops || edge.stops.length === 0) continue;
@@ -500,7 +500,7 @@ export class Renderer {
                     ctx.stroke();
                 }
                 if (selected) {
-                    ctx.strokeStyle = '#ffffff';
+                    ctx.strokeStyle = this.palette.ring;
                     ctx.lineWidth = 2;
                     ctx.strokeRect(-long - 2, -wide / 2 - 2, long + 4, wide + 4);
                 }
@@ -509,20 +509,8 @@ export class Renderer {
         }
     }
 
-    /** Colours of the vehicle types by id, read from the --vehicle-* variables the first time one is drawn. */
-    private vehicleColours: Map<string, string> | null = null;
-
     private vehicleColour(vehicle: Vehicle): string {
-        if (this.vehicleColours === null) {
-            const style = getComputedStyle(document.documentElement);
-            this.vehicleColours = new Map(
-                VEHICLE_TYPES.map((t) => [
-                    t.id,
-                    style.getPropertyValue(t.colourVar).trim() || UNKNOWN_VEHICLE_COLOUR,
-                ])
-            );
-        }
-        return this.vehicleColours.get(vehicle.type.id) ?? UNKNOWN_VEHICLE_COLOUR;
+        return this.palette.vehicles[vehicle.type.id] ?? MISSING_COLOUR;
     }
 
     drawVehicle(vehicle: Vehicle): void {
@@ -557,7 +545,7 @@ export class Renderer {
         this.ctx.fillStyle = this.vehicleColour(vehicle);
         this.ctx.fillRect(-size.length / 2, -size.width / 2, size.length, size.width);
         if (size.width >= 4) {
-            this.ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+            this.ctx.strokeStyle = this.palette.vehicleEdge;
             this.ctx.lineWidth = 0.75;
             this.ctx.strokeRect(-size.length / 2, -size.width / 2, size.length, size.width);
         }
@@ -581,21 +569,15 @@ export class Renderer {
             .width;
     }
 
-    /** The colour of the dashed lines between lanes, read from --lane-divider the first time. */
-    private dividerColour: string | null = null;
-
     /** Dashed lines between the lanes of a road with more than one (ADV-01), when wide enough to see. */
     private drawLaneDividers(edge: Edge, twoWay: Set<string>): void {
         const ppm = this.mapManager.pixelsPerMetre();
         const dividers = laneDividersPx(ppm, twoWay.has(edge.id), edge.laneCount);
         if (dividers.length === 0) return;
-        this.dividerColour ??=
-            getComputedStyle(document.documentElement).getPropertyValue('--lane-divider').trim() ||
-            FALLBACK_DIVIDER_COLOUR;
         const centre = this.centrePixels(edge);
         const ctx = this.ctx;
         ctx.save();
-        ctx.strokeStyle = this.dividerColour;
+        ctx.strokeStyle = this.palette.laneDivider;
         ctx.lineWidth = 1;
         ctx.setLineDash([Math.max(3, DIVIDER_DASH_M * ppm), Math.max(4, DIVIDER_GAP_M * ppm)]);
         for (const offset of dividers) {
@@ -639,7 +621,7 @@ export class Renderer {
             ctx.save();
             ctx.translate(p.x, p.y);
             ctx.rotate(-at.heading);
-            ctx.strokeStyle = this.dividerColour ?? FALLBACK_DIVIDER_COLOUR;
+            ctx.strokeStyle = this.palette.laneDivider;
             ctx.lineWidth = Math.max(1, size / 4);
             ctx.lineCap = 'round';
             ctx.lineJoin = 'round';
@@ -686,7 +668,7 @@ export class Renderer {
         const selected = this.isSelectedRoad(edge);
 
         this.tracePath(points);
-        this.ctx.strokeStyle = selected ? this.EDGE_SELECTED_COLOR : this.EDGE_COLOR;
+        this.ctx.strokeStyle = selected ? this.palette.select : this.palette.road;
         this.ctx.lineWidth = this.roadWidth(edge, twoWay);
         this.ctx.stroke();
         this.drawLaneDividers(edge, twoWay);
@@ -711,9 +693,9 @@ export class Renderer {
                     0,
                     2 * Math.PI
                 );
-                this.ctx.fillStyle = chosen ? this.NODE_SELECTED_COLOR : this.CP_COLOR;
+                this.ctx.fillStyle = chosen ? this.palette.nodeSelect : this.palette.bend;
                 this.ctx.fill();
-                this.ctx.strokeStyle = chosen ? '#000000' : '#fff';
+                this.ctx.strokeStyle = this.palette.nodeOutline;
                 this.ctx.lineWidth = chosen ? 2 : 1;
                 this.ctx.stroke();
             }
@@ -725,9 +707,9 @@ export class Renderer {
         const r = this.HANDLE_RADIUS;
         this.ctx.beginPath();
         this.ctx.arc(x, y, r + 2, 0, 2 * Math.PI);
-        this.ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+        this.ctx.fillStyle = this.palette.ghostStrong;
         this.ctx.fill();
-        this.ctx.strokeStyle = this.CP_COLOR;
+        this.ctx.strokeStyle = this.palette.select;
         this.ctx.lineWidth = 1.5;
         this.ctx.stroke();
         this.ctx.beginPath();
@@ -823,7 +805,7 @@ export class Renderer {
         this.tracePath(this.edgePixels(edge, twoWay));
 
         this.ctx.save();
-        this.ctx.strokeStyle = '#00ffff'; // Cyan highlight
+        this.ctx.strokeStyle = this.palette.hover;
         this.ctx.lineWidth = this.roadWidth(edge, twoWay) + 6;
         this.ctx.globalAlpha = 0.6;
         this.ctx.stroke();

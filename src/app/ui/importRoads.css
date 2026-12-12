@@ -1,16 +1,16 @@
 /* The "Import roads from OpenStreetMap" block in the Edit panel (OSM-02). Colours come from index.css. */
 
 .osm-import {
-    margin-bottom: 15px;
+    margin-bottom: var(--space-3);
     padding: 10px;
     border: 1px solid var(--border-colour);
-    border-left: 3px solid var(--accent-colour);
-    border-radius: 4px;
+    border-left: 3px solid var(--stripe);
+    border-radius: var(--radius-1);
 }
 
 .osm-import > summary {
     cursor: pointer;
-    font-size: 0.95rem;
+    font-size: var(--fs-3);
     font-weight: 600;
 }
 
@@ -21,7 +21,7 @@
 .osm-import-help,
 .osm-size {
     margin-bottom: 8px;
-    font-size: 0.85rem;
+    font-size: var(--fs-2);
 }
 
 .osm-size:empty {
@@ -41,12 +41,12 @@
     margin-top: 10px;
     padding: 8px;
     border: 1px solid var(--border-colour);
-    border-radius: 4px;
+    border-radius: var(--radius-1);
 }
 
 .osm-box p {
     margin-bottom: 8px;
-    font-size: 0.85rem;
+    font-size: var(--fs-2);
 }
 
 .osm-box.is-error p,
@@ -62,7 +62,7 @@
 .osm-actions button,
 .osm-box > button {
     padding: 6px 8px;
-    font-size: 0.8rem;
+    font-size: var(--fs-2);
     min-width: 0;
 }
 
@@ -78,21 +78,21 @@
 
 .osm-lines li {
     margin-bottom: 6px;
-    font-size: 0.85rem;
+    font-size: var(--fs-2);
     line-height: 1.4;
-    color: #bbb;
+    color: var(--text-3);
 }
 
 .osm-warnings > summary {
     cursor: pointer;
-    font-size: 0.85rem;
+    font-size: var(--fs-2);
     margin: 4px 0 6px;
 }
 
 .osm-credit {
     margin: 10px 0 0;
-    font-size: 0.8rem;
-    color: #bbb;
+    font-size: var(--fs-2);
+    color: var(--text-3);
 }
 
 .osm-credit a {
@@ -110,7 +110,7 @@
 .osm-kinds legend {
     margin-bottom: 6px;
     padding: 0;
-    font-size: 0.85rem;
+    font-size: var(--fs-2);
     font-weight: 600;
 }
 
@@ -130,7 +130,7 @@
 
 .osm-kind-name {
     display: block;
-    font-size: 0.85rem;
+    font-size: var(--fs-2);
     color: var(--text-colour);
 }
 
@@ -138,11 +138,11 @@
     display: block;
     font-size: 0.78rem;
     line-height: 1.35;
-    color: #bbb;
+    color: var(--text-3);
 }
 
 .osm-area-label {
-    font-size: 0.85rem;
+    font-size: var(--fs-2);
 }
 
 .osm-import select.dropdown-input {
@@ -152,7 +152,7 @@
 /* The preview: what would come in, and the choice. */
 .osm-preview-title {
     margin-bottom: 6px;
-    font-size: 0.9rem;
+    font-size: var(--fs-3);
 }
 
 .osm-legend {
@@ -166,7 +166,7 @@
     width: 22px;
     height: 4px;
     border-radius: 2px;
-    background: var(--preview-colour);
+    background: var(--map-preview);
 }
 
 .osm-subhead {
@@ -185,7 +185,7 @@
 .osm-choices .osm-merge {
     background-color: var(--accent-fill);
     border-color: var(--accent-fill);
-    color: #fff;
+    color: var(--accent-on);
 }
 
 .osm-choices .osm-merge:hover {

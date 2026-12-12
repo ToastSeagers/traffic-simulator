@@ -7,9 +7,9 @@
 .calibration-intro {
     margin: 0 0 12px;
     max-width: 72ch;
-    font-size: 0.9rem;
+    font-size: var(--fs-3);
     line-height: 1.5;
-    color: #ddd;
+    color: var(--text-2);
 }
 
 .calibration-intro a {
@@ -36,16 +36,16 @@
 
 .calibration-step h3 {
     margin: 0 0 6px;
-    font-size: 1.05rem;
+    font-size: var(--fs-4);
     color: var(--accent-colour);
 }
 
 .calibration-note {
     margin: 0 0 8px;
     max-width: 72ch;
-    font-size: 0.85rem;
+    font-size: var(--fs-2);
     line-height: 1.45;
-    color: #bbb;
+    color: var(--text-3);
 }
 
 .calibration-note.is-error {
@@ -54,13 +54,13 @@
 
 .calibration-example {
     align-self: center;
-    font-size: 0.85rem;
+    font-size: var(--fs-2);
     color: var(--accent-colour);
 }
 
 .calibration-errors {
     margin: 0 0 8px;
-    font-size: 0.85rem;
+    font-size: var(--fs-2);
 }
 
 .calibration-errors summary {
@@ -80,13 +80,13 @@
     margin: 0 0 6px;
     padding: 6px 10px 8px;
     border: 1px solid var(--border-colour);
-    border-radius: 4px;
+    border-radius: var(--radius-1);
 }
 
 .calibration-keys legend {
     padding: 0 4px;
-    font-size: 0.85rem;
-    color: #ccc;
+    font-size: var(--fs-2);
+    color: var(--text-2);
 }
 
 .calibration-scroll {
@@ -97,7 +97,7 @@
     padding-top: 12px;
     text-align: left;
     font-weight: 600;
-    color: #ccc;
+    color: var(--text-2);
 }
 
 .calibration-table td.calibration-match,
@@ -134,16 +134,16 @@
 }
 
 .calibration-fill.is-good {
-    background: var(--accent-colour);
+    background: var(--go-colour);
 }
 
 .calibration-match-text {
-    font-size: 0.75rem;
+    font-size: var(--fs-1);
     color: var(--warn-colour);
 }
 
 .calibration-match-text.is-good {
-    color: var(--accent-colour);
+    color: var(--go-colour);
 }
 
 .calibration-summary {
@@ -153,7 +153,7 @@
 .calibration-summary-title {
     margin: 0 0 4px;
     font-weight: 600;
-    font-size: 0.9rem;
+    font-size: var(--fs-3);
 }
 
 .calibration-summary-grid {
@@ -164,13 +164,13 @@
 
 .calibration-summary-col h4 {
     margin: 0 0 4px;
-    font-size: 0.85rem;
-    color: #ccc;
+    font-size: var(--fs-2);
+    color: var(--text-2);
 }
 
 .calibration-summary-col p {
     margin: 0 0 3px;
-    font-size: 0.85rem;
+    font-size: var(--fs-2);
     line-height: 1.4;
 }
 
@@ -190,18 +190,18 @@
 .calibration-result > p {
     margin: 0 0 8px;
     max-width: 72ch;
-    font-size: 0.9rem;
+    font-size: var(--fs-3);
     line-height: 1.45;
 }
 
 .calibration-result tr.is-fixed th,
 .calibration-result tr.is-fixed td {
-    color: #aaa;
+    color: var(--text-3);
 }
 
 .calibration-trips {
     margin: 6px 0 8px;
-    font-size: 0.85rem;
+    font-size: var(--fs-2);
 }
 
 .calibration-trips summary {
@@ -219,7 +219,7 @@
 
 .calibration-figure {
     margin: 0 0 4px;
-    font-size: 0.95rem;
+    font-size: var(--fs-3);
 }
 
 .calibration-figure strong {

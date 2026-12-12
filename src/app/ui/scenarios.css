@@ -4,8 +4,8 @@
     margin-top: 10px;
     padding: 10px;
     border: 1px solid var(--border-colour);
-    border-left: 3px solid var(--accent-colour);
-    border-radius: 4px;
+    border-left: 3px solid var(--stripe);
+    border-radius: var(--radius-1);
 }
 
 .scenarios select.dropdown-input {
@@ -20,7 +20,7 @@
 .scenario-actions button,
 .scenario-reopen {
     padding: 6px 4px;
-    font-size: 0.8rem;
+    font-size: var(--fs-2);
     min-width: 0;
 }
 
@@ -41,7 +41,7 @@
 
 .scenario-error {
     margin: 4px 0 0;
-    font-size: 0.8rem;
+    font-size: var(--fs-2);
     color: var(--warn-colour);
 }
 
@@ -51,14 +51,14 @@
 
 .scenario-hint {
     margin: 8px 0 0;
-    font-size: 0.8rem;
+    font-size: var(--fs-2);
     line-height: 1.4;
-    color: #bbb;
+    color: var(--text-3);
 }
 
 .scenario-changes {
     margin-top: 8px;
-    font-size: 0.85rem;
+    font-size: var(--fs-2);
 }
 
 .scenario-changes summary {

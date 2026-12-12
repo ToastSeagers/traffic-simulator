@@ -26,6 +26,7 @@ Two words to know. A traffic light (robot) is called a [traffic light](glossary.
 
 | Control | What it does | Range and default | Gotcha |
 |---|---|---|---|
+| `btn-theme` | Switches between the dark and light look. Its label names the look a press switches to. | Dark by default. A first visit follows your device's setting. | The choice is kept in this browser only. <!-- verified: src/app/ui/theme.ts:1-5, src/app/ui/theme.ts:26-29 --> |
 | `btn-edit-mode` | Shows the editing tools and pauses a running simulation. | Key 1. | Entering Edit Mode always pauses. <!-- verified: src/app/main.ts:66 --> |
 | `btn-sim-mode` | Shows the run tools, the dashboard and the analysis panels. | Key 2. | The analysis panels load the first time you enter, with the message "Loading the analysis tools...". <!-- verified: src/app/ui.ts (lazy panels) --> |
 | `edit-tools` | The group holding the tools below. | Edit Mode only. | Not a control by itself. |

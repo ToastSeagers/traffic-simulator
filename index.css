@@ -1,35 +1,168 @@
+/* ------------------------------------------------------------------------------------------
+   Design tokens (UX-11). Every colour, size and space in the app comes from here.
+
+   The look is the hybrid of docs/decisions.md: a neutral, compact, map-first panel, with
+   seagers.co.za's "Showman" navy and gold only in the header, the primary buttons and accents.
+   Dark is the default; light is <html data-theme="light">, set by src/app/ui/theme.ts and by the
+   inline script in index.html before first paint. To add a colour: give it a name here, in BOTH
+   blocks, and use var(--name). The map reads the --map-* and --vehicle-* names through
+   src/app/ui/theme.ts (readPalette), so a new map colour is also added there. Every text and
+   control pair is checked in tests/app/contrast.test.ts.
+   ------------------------------------------------------------------------------------------ */
+
+/* Fraunces 600, latin only (18 KB, SIL OFL, public/fonts). Used for the title and dialog headings. */
+@font-face {
+    font-family: 'Fraunces';
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    src: url('/fonts/fraunces-latin-600-normal.woff2') format('woff2');
+}
+
 :root {
-    --bg-colour: #121212;
-    --panel-bg: #1e1e1e;
-    --text-colour: #e0e0e0;
-    --accent-colour: #4caf50; /* green text and lines on the dark panel (6.0:1) */
-    --accent-fill: #2e7d32; /* green behind white text (5.1:1); #4caf50 gave only 2.8:1 */
-    --accent-hover: #1b5e20;
-    --help-fill: #1565c0; /* white text 5.7:1 */
-    --danger-fill: #c62828; /* white text 5.6:1 */
+    /* Showman, the same in both themes: the header is always navy. */
+    --brand-navy: #0d1326;
+    --brand-gold: #f2b63c;
+    --brand-cream: #f6efe0;
+    --brand-line: rgba(246, 239, 224, 0.45); /* outline of a button on the navy */
+    --brand-wash: rgba(246, 239, 224, 0.14);
+
+    /* Type scale (rem), one step up each time. */
+    --fs-1: 0.75rem;
+    --fs-2: 0.8125rem;
+    --fs-3: 0.9rem;
+    --fs-4: 1rem;
+    --fs-5: 1.2rem;
+    --fs-6: 1.5rem;
+    --font-family: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+
+    /* Space scale: 4, 8, 12, 16, 24 px. */
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-5: 1.5rem;
+    --radius-1: 4px;
+    --radius-2: 6px;
+    --radius-3: 8px;
+
+    /* Dark (default). Neutral blue-grey surfaces; the gold is the only warm colour. */
+    color-scheme: dark;
+    --bg-colour: #0f1117;
+    --panel-bg: #181b22;
+    --surface: #22262f; /* fields, cards, hover rows */
+    --surface-2: #2c313c; /* buttons */
+    --surface-3: #373d4a; /* hovered buttons */
+    --border-colour: #2e333e;
+    --stripe: #596073; /* the left edge of a tool box; quiet, so the coloured ones (warning, error) stand out */
+    --control-border: #7a8191; /* the edge of a box you type in: 3.9:1 on the field */
+    --text-colour: #eceef3;
+    --text-2: #c9ced9;
+    --text-3: #9aa1b1;
+    --accent-colour: #f2b63c; /* gold headings, numbers and focus rings on the dark panel */
+    --accent-fill: #f2b63c; /* primary buttons and the pressed state */
+    --accent-on: #0d1326; /* text on --accent-fill */
+    --accent-hover: #ffd27a;
+    --go-colour: #66bb6a; /* "good" and "green light" text and bars */
+    --go-fill: #2e7d32;
+    --go-on: #ffffff;
+    --help-fill: #2f3b66;
+    --help-on: #ffffff;
+    --danger-fill: #c62828;
     --danger-hover: #b71c1c;
-    --border-colour: #333333;
-    --control-border: #777777; /* edges of boxes you type in: 3.2:1 on the field, 1.1:1 before */
+    --danger-on: #ffffff;
+    --danger-text: #ff8a80;
+    --danger-border: #ef5350;
     --warn-colour: #ffb74d;
-    /* Vehicle types on the map and in its legend (ADV-04). The canvas reads these by name. */
+    --warn-on: #181b22; /* text on --warn-colour */
+    --warn-wash: rgba(255, 183, 77, 0.1);
+    --link-colour: #8ab4ff;
+    --focus-inset: #eceef3; /* focus ring drawn inside a button */
+    --shadow-colour: rgba(0, 0, 0, 0.5);
+    --backdrop: rgba(0, 0, 0, 0.7);
+    --swatch-edge: rgba(255, 255, 255, 0.6);
+    /* Chart lines on the panel: blue, orange, aqua, yellow. CVD-safe in this order. Lines also
+       differ by dash pattern. */
+    --chart-1: #338ced;
+    --chart-2: #e76624;
+    --chart-3: #00a888;
+    --chart-4: #d28e05;
+    --chart-grid: #3a404c;
+    --chart-text: #b3b9c7;
+
+    /* The map. The tiles are the same pale OpenStreetMap in both themes, so these are chosen to
+       read on them: the road is a mid grey-blue, the selection a strong blue, cars have a pale edge. */
+    --map-road: #59616f;
+    --map-select: #1769ff; /* a selected road, the + handles */
+    --map-node: #ffffff;
+    --map-node-outline: #0d1326;
+    --map-node-select: #ffc83d;
+    --map-bend: #ffffff; /* bend points on a selected road */
+    --map-hover: #00b4d8;
+    --map-preview: #e8590c; /* roads an import would add; the legend swatch uses it too */
+    --map-ring: #ffffff;
+    --map-halo: rgba(13, 19, 38, 0.55); /* dark line under the Draw Road dashes */
+    --map-ghost: rgba(255, 255, 255, 0.55);
+    --map-ghost-strong: rgba(255, 255, 255, 0.85);
+    --map-ghost-outline: rgba(13, 19, 38, 0.7);
+    --map-light-red: #f44336;
+    --map-light-amber: #ff9800;
+    --map-light-green: #4caf50;
+    --map-light-idle: #9e9e9e;
+    --map-stop-sign: #e91e63;
+    --lane-divider: rgba(255, 255, 255, 0.75); /* dashed lines between lanes (ADV-01) */
+    --vehicle-edge: rgba(255, 255, 255, 0.8);
+    /* Vehicle types on the map and in its legend (ADV-04). */
     --vehicle-car: #ff5722;
     --vehicle-taxi: #fbc02d;
     --vehicle-bus: #1e88e5;
     --vehicle-articulated-bus: #8e24aa;
     --vehicle-light-truck: #6d4c41;
-    --vehicle-heavy-truck: #37474f;
-    --preview-colour: #ff8a3d; /* roads an import would add; the canvas uses the same value */
-    --lane-divider: rgba(255, 255, 255, 0.75); /* dashed lines between lanes on the map (ADV-01) */
-    /* Chart lines on the panel: blue, orange, aqua, yellow. CVD-safe in this order (checked with the
-       dataviz validator against #1e1e1e). Lines also differ by dash pattern. */
-    --chart-1: #338ced;
-    --chart-2: #e76624;
-    --chart-3: #00a888;
-    --chart-4: #d28e05;
-    --chart-grid: #3a3a3a;
-    --chart-text: #b8b8b8;
+    --vehicle-heavy-truck: #263238;
+}
 
-    --font-family: 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+:root[data-theme='light'] {
+    color-scheme: light;
+    --bg-colour: #e4e7ed;
+    --panel-bg: #f7f8fa;
+    --surface: #ffffff;
+    --surface-2: #eceef3;
+    --surface-3: #dde1ea;
+    --border-colour: #d3d7e0;
+    --stripe: #a9b0c1;
+    --control-border: #7b8394; /* 3.7:1 on white */
+    --text-colour: #151a2b;
+    --text-2: #3a4056;
+    --text-3: #565d73;
+    --accent-colour: #1f2d5c; /* navy for headings, numbers and focus rings on light; red is kept for danger */
+    --accent-fill: #f2b63c;
+    --accent-on: #0d1326;
+    --accent-hover: #e3a52b;
+    --go-colour: #1b6e20;
+    --go-fill: #2e7d32;
+    --go-on: #ffffff;
+    --help-fill: #1f2d5c;
+    --help-on: #ffffff;
+    --danger-fill: #c62828;
+    --danger-hover: #b71c1c;
+    --danger-on: #ffffff;
+    --danger-text: #b3261e;
+    --danger-border: #c62828;
+    --warn-colour: #8a5300;
+    --warn-on: #ffffff;
+    --warn-wash: rgba(138, 83, 0, 0.1);
+    --link-colour: #0b57b0;
+    --focus-inset: #151a2b;
+    --shadow-colour: rgba(21, 26, 43, 0.28);
+    --backdrop: rgba(13, 19, 38, 0.55);
+    --swatch-edge: rgba(255, 255, 255, 0.9);
+    --chart-1: #0b4f9c;
+    --chart-2: #b3470a;
+    --chart-3: #00695c;
+    --chart-4: #7a5a00;
+    --chart-grid: #d3d7e0;
+    --chart-text: #4a5068;
 }
 
 * {
@@ -60,17 +193,17 @@ body {
     display: flex;
     flex-direction: column;
     z-index: 1000; /* Keep above map */
-    box-shadow: 2px 0 10px rgba(0, 0, 0, 0.5);
+    box-shadow: 2px 0 10px var(--shadow-colour);
     overflow-y: auto;
 }
 
 .panel-footer {
     margin-top: auto;
-    padding: 15px 20px;
+    padding: var(--space-3) var(--space-4);
     border-top: 1px solid var(--border-colour);
     text-align: center;
-    font-size: 0.75rem;
-    color: #888;
+    font-size: var(--fs-1);
+    color: var(--text-3);
     line-height: 1.6;
 }
 
@@ -79,7 +212,7 @@ body {
 }
 
 .panel-footer a {
-    color: #64b5f6;
+    color: var(--link-colour);
     text-decoration: none;
 }
 
@@ -90,40 +223,86 @@ body {
 .panel-footer .copyright {
     margin-top: 6px;
     font-weight: 600;
-    color: #aaa;
+    color: var(--text-3);
 }
 
-header {
-    padding: 20px;
-    border-bottom: 1px solid var(--border-colour);
+/* The Showman header: navy in both themes, the title in Fraunces, one row of marquee bulbs under it. */
+.panel-header {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-4) calc(var(--space-4) + 4px);
+    background-color: var(--brand-navy);
+    color: var(--brand-cream);
 }
 
-header h1 {
-    font-size: 1.5rem;
+.panel-header::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 6px;
+    background: radial-gradient(circle, var(--brand-gold) 0 1.8px, transparent 2.4px) 0 0 / 14px 6px;
+    pointer-events: none;
+}
+
+.panel-header h1 {
+    font-family: var(--font-display);
+    font-size: var(--fs-5);
     font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+    color: var(--brand-cream);
+}
+
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.header-actions button {
+    flex: none;
+    background-color: transparent;
+    color: var(--brand-cream);
+    border-color: var(--brand-line);
+    padding: 5px 10px;
+    font-size: var(--fs-2);
+}
+
+.header-actions button:hover {
+    background-color: var(--brand-wash);
+}
+
+.header-actions button:focus-visible {
+    outline-color: var(--brand-gold);
 }
 
 section {
-    padding: 20px;
+    padding: var(--space-4);
     border-bottom: 1px solid var(--border-colour);
 }
 
 h2 {
-    font-size: 1.2rem;
-    margin-bottom: 15px;
-    color: var(--accent-colour);
+    font-size: var(--fs-4);
+    font-weight: 600;
+    margin-bottom: var(--space-3);
+    color: var(--text-colour);
 }
 
 h3 {
-    font-size: 1rem;
+    font-size: var(--fs-4);
     margin-bottom: 10px;
 }
 
 p {
-    font-size: 0.9rem;
-    line-height: 1.4;
-    margin-bottom: 15px;
-    color: #aaa;
+    font-size: var(--fs-3);
+    line-height: 1.45;
+    margin-bottom: var(--space-3);
+    color: var(--text-3);
 }
 
 /* Controls & Buttons */
@@ -133,26 +312,43 @@ p {
 }
 
 button {
-    background-color: #333;
+    background-color: var(--surface-2);
     color: var(--text-colour);
     border: 1px solid var(--border-colour);
-    padding: 8px 12px;
-    border-radius: 4px;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-1);
     cursor: pointer;
     font-family: var(--font-family);
-    font-size: 0.9rem;
-    transition: all 0.2s;
+    font-size: var(--fs-3);
+    transition:
+        background-color 0.15s,
+        border-color 0.15s;
     flex: 1;
 }
 
 button:hover {
-    background-color: #444;
+    background-color: var(--surface-3);
 }
 
 button.active {
     background-color: var(--accent-fill);
-    color: #fff;
+    color: var(--accent-on);
     border-color: var(--accent-fill);
+    font-weight: 600;
+}
+
+/* The one main action of a group (Start, the welcome buttons): the same gold as a pressed toggle. */
+.btn-primary,
+.btn-primary:hover {
+    background-color: var(--accent-fill);
+    border-color: var(--accent-fill);
+    color: var(--accent-on);
+    font-weight: 600;
+}
+
+.btn-primary:hover {
+    background-color: var(--accent-hover);
+    border-color: var(--accent-hover);
 }
 
 /* Keyboard focus: one visible ring for every control. Mouse clicks do not show it. */
@@ -185,7 +381,7 @@ button.active {
 .history-actions {
     display: flex;
     gap: 10px;
-    margin-bottom: 15px;
+    margin-bottom: var(--space-3);
 }
 
 button:disabled {
@@ -194,14 +390,14 @@ button:disabled {
 }
 
 button:disabled:hover {
-    background-color: #333;
+    background-color: var(--surface-2);
 }
 
 .sub-mode-toggle {
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
-    margin-bottom: 15px;
+    margin-bottom: var(--space-3);
 }
 
 /* Blue so the Help button stands out from the grey ones; stays blue on hover. */
@@ -209,7 +405,7 @@ button:disabled:hover {
 .btn-help:hover {
     background-color: var(--help-fill);
     border-color: var(--help-fill);
-    color: #fff;
+    color: var(--help-on);
 }
 
 #btn-delete-edge {
@@ -219,25 +415,25 @@ button:disabled:hover {
 .sim-actions {
     display: flex;
     gap: 10px;
-    margin-bottom: 20px;
+    margin-bottom: var(--space-4);
 }
 
 /* Speed control: a small segmented control under Start, Pause and Reset */
 .speed-control {
-    margin-bottom: 20px;
+    margin-bottom: var(--space-4);
 }
 
 .speed-label {
     display: block;
-    font-size: 0.85rem;
+    font-size: var(--fs-2);
     margin-bottom: 5px;
-    color: #ccc;
+    color: var(--text-2);
 }
 
 .speed-buttons {
     display: flex;
     border: 1px solid var(--border-colour);
-    border-radius: 4px;
+    border-radius: var(--radius-1);
     overflow: hidden;
 }
 
@@ -254,11 +450,11 @@ button:disabled:hover {
 
 .speed-btn[aria-pressed='true'] {
     background-color: var(--accent-fill);
-    color: #fff;
+    color: var(--accent-on);
 }
 
 .speed-btn:focus-visible {
-    outline: 2px solid #fff;
+    outline: 2px solid var(--focus-inset);
     outline-offset: -3px;
 }
 
@@ -266,8 +462,8 @@ button:disabled:hover {
     display: block;
     min-height: 1.2em;
     margin-top: 6px;
-    font-size: 0.8rem;
-    color: #aaa;
+    font-size: var(--fs-2);
+    color: var(--text-3);
     font-variant-numeric: tabular-nums;
 }
 
@@ -277,14 +473,14 @@ button:disabled:hover {
 
 /* Run number: a text box and a button on one row, under the speed control */
 .seed-control {
-    margin-bottom: 20px;
+    margin-bottom: var(--space-4);
 }
 
 .seed-label {
     display: block;
-    font-size: 0.85rem;
+    font-size: var(--fs-2);
     margin-bottom: 5px;
-    color: #ccc;
+    color: var(--text-2);
 }
 
 .seed-row {
@@ -302,11 +498,11 @@ button:disabled:hover {
 .seed-btn {
     flex: 0 0 auto;
     padding: 6px 10px;
-    font-size: 0.85rem;
+    font-size: var(--fs-2);
 }
 
 .seed-btn:focus-visible {
-    outline: 2px solid #fff;
+    outline: 2px solid var(--focus-inset);
     outline-offset: -3px;
 }
 
@@ -314,26 +510,26 @@ button:disabled:hover {
     display: block;
     min-height: 1.2em;
     margin-top: 6px;
-    font-size: 0.8rem;
+    font-size: var(--fs-2);
     color: var(--warn-colour);
 }
 
 /* Input Fields */
 label {
     display: block;
-    font-size: 0.85rem;
+    font-size: var(--fs-2);
     margin-bottom: 5px;
-    color: #ccc;
+    color: var(--text-2);
 }
 
 input[type='number'] {
     width: 100%;
-    background-color: #2a2a2a;
+    background-color: var(--surface);
     border: 1px solid var(--control-border);
     color: var(--text-colour);
     padding: 8px;
-    border-radius: 4px;
-    margin-bottom: 15px;
+    border-radius: var(--radius-1);
+    margin-bottom: var(--space-3);
     font-family: var(--font-family);
 }
 
@@ -346,12 +542,12 @@ select.dropdown-input:focus {
 input[type='text'],
 select.dropdown-input {
     width: 100%;
-    background-color: #2a2a2a;
+    background-color: var(--surface);
     border: 1px solid var(--control-border);
     color: var(--text-colour);
     padding: 8px;
-    border-radius: 4px;
-    margin-bottom: 15px;
+    border-radius: var(--radius-1);
+    margin-bottom: var(--space-3);
     font-family: var(--font-family);
 }
 
@@ -359,7 +555,7 @@ select.dropdown-input {
     width: 100%;
     background-color: var(--danger-fill);
     border-color: var(--danger-fill);
-    color: white;
+    color: var(--danger-on);
 }
 .btn-danger:hover {
     background-color: var(--danger-hover);
@@ -369,7 +565,7 @@ select.dropdown-input {
     width: 100%;
     background-color: var(--accent-fill);
     border-color: var(--accent-fill);
-    color: white;
+    color: var(--accent-on);
 }
 #btn-update-edge:hover {
     background-color: var(--accent-hover);
@@ -387,33 +583,33 @@ select.dropdown-input {
 
 /* Dashboard */
 .dashboard {
-    background-color: #2a2a2a;
-    padding: 15px;
-    border-radius: 6px;
+    background-color: var(--surface);
+    padding: var(--space-3);
+    border-radius: var(--radius-2);
 }
 
 .metric {
     display: flex;
     justify-content: space-between;
     margin-bottom: 8px;
-    font-size: 0.9rem;
+    font-size: var(--fs-3);
 }
 
 /* What the figures cover: warming up, or the measuring period. Quiet, so the numbers stay the focus. */
 .metric-status {
     margin-bottom: 10px;
-    font-size: 0.8rem;
-    color: #ccc;
+    font-size: var(--fs-2);
+    color: var(--text-2);
 }
 
 /* Gridlock: the same red as the other warnings of this panel, white text 5.6:1. */
 .metric-gridlock {
     margin-bottom: 10px;
     padding: 8px 10px;
-    border-radius: 4px;
+    border-radius: var(--radius-1);
     background-color: var(--danger-fill);
-    color: white;
-    font-size: 0.85rem;
+    color: var(--danger-on);
+    font-size: var(--fs-2);
     font-weight: bold;
 }
 
@@ -436,12 +632,12 @@ select.dropdown-input {
     margin-top: 12px;
     padding-top: 10px;
     border-top: 1px solid var(--border-colour);
-    font-size: 0.8rem;
+    font-size: var(--fs-2);
 }
 
 .metric-types h4 {
     margin-bottom: 6px;
-    font-size: 0.85rem;
+    font-size: var(--fs-2);
 }
 
 .metric-types table {
@@ -464,7 +660,7 @@ select.dropdown-input {
 }
 
 .metric-types th {
-    color: #ccc;
+    color: var(--text-2);
     font-weight: normal;
 }
 
@@ -490,10 +686,10 @@ select.dropdown-input {
     background-color: var(--panel-bg);
     color: var(--text-colour);
     border: 1px solid var(--border-colour);
-    border-radius: 4px;
-    font-size: 0.8rem;
+    border-radius: var(--radius-1);
+    font-size: var(--fs-2);
     line-height: 1.6;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+    box-shadow: 0 2px 8px var(--shadow-colour);
     pointer-events: none;
 }
 
@@ -508,13 +704,13 @@ select.dropdown-input {
     width: 14px;
     height: 8px;
     border-radius: 1px;
-    border: 1px solid rgba(255, 255, 255, 0.6);
+    border: 1px solid var(--swatch-edge);
 }
 
 .vehicle-legend .vehicle-size {
     margin-left: auto;
     padding-left: 10px;
-    color: #bbb;
+    color: var(--text-3);
 }
 
 /* Map & Canvas Area */
@@ -553,11 +749,11 @@ select.dropdown-input {
     background-color: var(--panel-bg);
     color: var(--text-colour);
     border: 1px solid var(--border-colour);
-    border-left: 3px solid var(--accent-colour);
-    border-radius: 4px;
-    font-size: 0.85rem;
+    border-left: 3px solid var(--stripe);
+    border-radius: var(--radius-1);
+    font-size: var(--fs-2);
     line-height: 1.4;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+    box-shadow: 0 2px 8px var(--shadow-colour);
     pointer-events: none;
 }
 
@@ -571,9 +767,9 @@ select.dropdown-input {
     background-color: var(--panel-bg);
     color: var(--text-colour);
     border: 1px solid var(--border-colour);
-    border-left: 3px solid var(--accent-colour);
-    border-radius: 4px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+    border-left: 3px solid var(--stripe);
+    border-radius: var(--radius-1);
+    box-shadow: 0 2px 8px var(--shadow-colour);
 }
 
 .place-search-row {
@@ -585,13 +781,13 @@ select.dropdown-input {
 .place-search input[type='search'] {
     flex: 1;
     min-width: 0;
-    background-color: #2a2a2a;
+    background-color: var(--surface);
     border: 1px solid var(--control-border);
     color: var(--text-colour);
     padding: 7px 8px;
-    border-radius: 4px;
+    border-radius: var(--radius-1);
     font-family: var(--font-family);
-    font-size: 0.9rem;
+    font-size: var(--fs-3);
 }
 
 .place-search input[type='search']:focus {
@@ -602,7 +798,7 @@ select.dropdown-input {
     flex: 0 0 auto;
     background-color: var(--accent-fill);
     border-color: var(--accent-fill);
-    color: #fff;
+    color: var(--accent-on);
 }
 
 .place-search-row button:hover {
@@ -612,7 +808,7 @@ select.dropdown-input {
 .place-search-status {
     margin: 0;
     padding: 4px 10px;
-    font-size: 0.85rem;
+    font-size: var(--fs-2);
     line-height: 1.4;
 }
 
@@ -636,7 +832,7 @@ select.dropdown-input {
     border-bottom: 1px solid var(--border-colour);
     border-radius: 0;
     padding: 8px 10px;
-    font-size: 0.85rem;
+    font-size: var(--fs-2);
     line-height: 1.35;
 }
 
@@ -646,18 +842,18 @@ select.dropdown-input {
 
 .place-search-results button:hover,
 .place-search-results button:focus-visible {
-    background-color: #333;
+    background-color: var(--surface-2);
 }
 
 .place-search-credit {
     margin: 0;
     padding: 2px 10px 6px;
-    font-size: 0.72rem;
-    color: #aaa;
+    font-size: var(--fs-1);
+    color: var(--text-3);
 }
 
 .place-search-credit a {
-    color: #bbb;
+    color: var(--text-3);
 }
 
 .visually-hidden {
@@ -682,12 +878,12 @@ select.dropdown-input {
     background-color: var(--panel-bg);
     color: var(--text-colour);
     border: 1px solid var(--border-colour);
-    border-radius: 8px;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+    border-radius: var(--radius-3);
+    box-shadow: 0 4px 20px var(--shadow-colour);
 }
 
 .help-dialog::backdrop {
-    background-color: rgba(0, 0, 0, 0.7);
+    background-color: var(--backdrop);
 }
 
 .modal-content {
@@ -698,7 +894,11 @@ select.dropdown-input {
 }
 
 .modal-title {
-    margin: 0 40px 10px 0;
+    margin: 0 40px var(--space-3) 0;
+    font-family: var(--font-display);
+    font-size: var(--fs-6);
+    font-weight: 600;
+    letter-spacing: -0.01em;
     color: var(--text-colour);
 }
 
@@ -714,39 +914,39 @@ select.dropdown-input {
     line-height: 1;
     background: transparent;
     border-color: transparent;
-    color: #aaa;
+    color: var(--text-3);
 }
 
 .close-button:hover {
-    background: #333;
-    color: #fff;
+    background: var(--surface-2);
+    color: var(--text-colour);
 }
 
 .markdown-body h1,
 .markdown-body h2,
 .markdown-body h3 {
     color: var(--accent-colour);
-    margin-top: 20px;
+    margin-top: var(--space-4);
     margin-bottom: 10px;
 }
 
 .markdown-body p {
-    margin-bottom: 15px;
-    color: #ddd;
-    font-size: 0.95rem;
+    margin-bottom: var(--space-3);
+    color: var(--text-2);
+    font-size: var(--fs-3);
     line-height: 1.5;
 }
 
 .markdown-body ul,
 .markdown-body ol {
-    margin-bottom: 15px;
+    margin-bottom: var(--space-3);
     padding-left: 20px;
-    color: #ddd;
+    color: var(--text-2);
 }
 
 .markdown-body li {
     margin-bottom: 5px;
-    font-size: 0.95rem;
+    font-size: var(--fs-3);
     line-height: 1.5;
 }
 
@@ -758,27 +958,27 @@ select.dropdown-input {
 
 /* Inline code in the Help dialog. */
 .markdown-body code {
-    background: #333;
+    background: var(--surface-2);
     padding: 2px 4px;
     border-radius: 3px;
-    color: #eee;
+    color: var(--text-2);
 }
 
 /* The light plan editor in the node form (CORE-10): one block per phase. */
 .plan-title {
-    font-size: 0.95rem;
+    font-size: var(--fs-3);
     margin: 4px 0 6px;
 }
 
 .plan-intro {
     margin-bottom: 10px;
-    font-size: 0.85rem;
+    font-size: var(--fs-2);
 }
 
 .plan-phase {
     border: 1px solid var(--border-colour);
-    border-left: 3px solid var(--accent-colour);
-    border-radius: 4px;
+    border-left: 3px solid var(--stripe);
+    border-radius: var(--radius-1);
     padding: 8px;
     margin-bottom: 10px;
     min-width: 0;
@@ -801,7 +1001,7 @@ input[type='text'].plan-name {
 .plan-btn {
     flex: 0 0 auto;
     padding: 4px 7px;
-    font-size: 0.8rem;
+    font-size: var(--fs-2);
 }
 
 .plan-times {
@@ -813,7 +1013,7 @@ input[type='text'].plan-name {
 
 .plan-field label {
     display: block;
-    font-size: 0.8rem;
+    font-size: var(--fs-2);
     margin-bottom: 2px;
     color: var(--chart-text);
 }
@@ -823,7 +1023,7 @@ input[type='number'].plan-number {
 }
 
 .plan-field .field-error {
-    font-size: 0.8rem;
+    font-size: var(--fs-2);
     margin: 2px 0 0;
 }
 
@@ -839,7 +1039,7 @@ input[type='number'].plan-number {
     align-items: center;
     padding: 3px 0;
     border-top: 1px solid var(--border-colour);
-    font-size: 0.85rem;
+    font-size: var(--fs-2);
 }
 
 .plan-move-name {
@@ -857,14 +1057,14 @@ input[type='number'].plan-number {
 }
 
 .plan-lanes-label {
-    font-size: 0.8rem;
+    font-size: var(--fs-2);
     color: var(--chart-text);
     margin-right: 2px;
 }
 
 .plan-lanes-note {
     flex: 1 0 100%;
-    font-size: 0.8rem;
+    font-size: var(--fs-2);
     color: var(--chart-text);
 }
 
@@ -873,20 +1073,20 @@ input[type='number'].plan-number {
 }
 
 .plan-none {
-    font-size: 0.85rem;
+    font-size: var(--fs-2);
     color: var(--chart-text);
 }
 
 select.plan-select {
     flex: 0 0 auto;
     max-width: 110px;
-    background-color: #2a2a2a;
+    background-color: var(--surface);
     border: 1px solid var(--control-border);
     color: var(--text-colour);
-    border-radius: 4px;
+    border-radius: var(--radius-1);
     padding: 3px 4px;
     font-family: var(--font-family);
-    font-size: 0.8rem;
+    font-size: var(--fs-2);
 }
 
 select.plan-add {
@@ -914,9 +1114,9 @@ select.plan-add {
     margin-bottom: 12px;
     padding: 8px;
     border: 1px solid var(--warn-colour);
-    border-radius: 4px;
+    border-radius: var(--radius-1);
     color: var(--warn-colour);
-    font-size: 0.85rem;
+    font-size: var(--fs-2);
     line-height: 1.4;
 }
 
@@ -939,7 +1139,7 @@ select.plan-add {
 }
 
 .demand-row label {
-    margin-bottom: 15px;
+    margin-bottom: var(--space-3);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -953,11 +1153,11 @@ select.plan-add {
 /* A destination no road leads to: the same red as a refused field. */
 .demand-blocked label,
 .demand-note {
-    color: #ff8a80;
+    color: var(--danger-text);
 }
 
 .demand-blocked input[type='number'] {
-    border-color: #ef5350;
+    border-color: var(--danger-border);
 }
 
 .demand-note {
@@ -967,7 +1167,7 @@ select.plan-add {
 
 .demand-empty,
 .demand-hint {
-    color: #aaa;
+    color: var(--text-3);
 }
 
 /* The vehicle mix of one trip (ADV-04): folded away under the rate. */
@@ -979,7 +1179,7 @@ select.plan-add {
 
 .mix-editor summary {
     cursor: pointer;
-    color: #bbb;
+    color: var(--text-3);
 }
 
 .mix-grid {
@@ -1045,8 +1245,8 @@ select.plan-add {
 }
 
 .shortcut-label {
-    color: #ddd;
-    font-size: 0.95rem;
+    color: var(--text-2);
+    font-size: var(--fs-3);
     line-height: 1.4;
 }
 
@@ -1062,36 +1262,36 @@ select.plan-add {
 .shortcut-keys kbd {
     min-width: 26px;
     padding: 2px 7px;
-    background: #333;
-    color: #eee;
+    background: var(--surface-2);
+    color: var(--text-2);
     border: 1px solid var(--control-border);
     border-bottom-width: 2px;
-    border-radius: 4px;
+    border-radius: var(--radius-1);
     font-family: var(--font-family);
-    font-size: 0.8rem;
+    font-size: var(--fs-2);
     text-align: center;
 }
 
 .key-joiner {
-    color: #aaa;
-    font-size: 0.8rem;
+    color: var(--text-3);
+    font-size: var(--fs-2);
 }
 
 /* Message under a number field that was refused. */
 input[aria-invalid='true'] {
-    border-color: #ef5350;
+    border-color: var(--danger-border);
 }
 
 /* Messages from the app (saved, deleted, import problems). Plain colours, one stripe says the kind. */
 .status {
-    margin: 15px 20px 0;
+    margin: var(--space-3) var(--space-4) 0;
     padding: 8px 12px;
-    background-color: #2a2a2a;
+    background-color: var(--surface);
     color: var(--text-colour);
     border: 1px solid var(--border-colour);
-    border-left: 4px solid var(--accent-colour);
-    border-radius: 4px;
-    font-size: 0.85rem;
+    border-left: 4px solid var(--stripe);
+    border-radius: var(--radius-1);
+    font-size: var(--fs-2);
     line-height: 1.4;
 }
 
@@ -1100,7 +1300,7 @@ input[aria-invalid='true'] {
 }
 
 .status.error {
-    border-left-color: #ef5350;
+    border-left-color: var(--danger-border);
 }
 
 /* The map takes keyboard focus for arrow-key panning; the ring sits inside so it is not clipped. */
@@ -1108,27 +1308,27 @@ input[aria-invalid='true'] {
     outline-offset: -3px;
 }
 .field-error {
-    color: #ff8a80;
+    color: var(--danger-text);
     font-size: 0.85em;
     margin: -8px 0 12px;
 }
 
 /* "Map contents": a collapsible list of every junction and road. */
 .map-contents {
-    margin-top: 20px;
+    margin-top: var(--space-4);
     border-top: 1px solid var(--border-colour);
     padding-top: 12px;
 }
 
 .map-contents summary {
     cursor: pointer;
-    font-size: 1rem;
+    font-size: var(--fs-4);
     font-weight: 600;
     margin-bottom: 10px;
 }
 
 .map-contents h4 {
-    font-size: 0.9rem;
+    font-size: var(--fs-3);
     margin: 12px 0 6px;
 }
 
@@ -1137,7 +1337,7 @@ input[aria-invalid='true'] {
     max-height: 220px;
     overflow-y: auto;
     border: 1px solid var(--border-colour);
-    border-radius: 4px;
+    border-radius: var(--radius-1);
 }
 
 .map-contents-list li + li {
@@ -1152,16 +1352,16 @@ button.map-contents-item {
     border-radius: 0;
     background: transparent;
     padding: 6px 10px;
-    font-size: 0.85rem;
+    font-size: var(--fs-2);
 }
 
 button.map-contents-item:hover {
-    background-color: #2a2a2a;
+    background-color: var(--surface);
 }
 
 button.map-contents-item[aria-current='true'] {
     background-color: var(--accent-fill);
-    color: #fff;
+    color: var(--accent-on);
 }
 
 .map-contents-list:focus-within {
@@ -1185,7 +1385,7 @@ button.map-contents-item:focus-visible {
     margin: 0 0 10px;
     padding: 6px 8px 8px;
     border: 1px solid var(--control-border);
-    border-radius: 4px;
+    border-radius: var(--radius-1);
 }
 
 .stop-row legend {
@@ -1239,7 +1439,7 @@ button.map-contents-item:focus-visible {
 .arrow-lane {
     flex: 1 1 auto;
     font-size: 0.85em;
-    color: #ccc;
+    color: var(--text-2);
 }
 
 .arrow-btn {
@@ -1255,11 +1455,11 @@ button.map-contents-item:focus-visible {
 .arrow-btn[aria-pressed='true'] {
     background-color: var(--accent-fill);
     border-color: var(--accent-fill);
-    color: #fff;
+    color: var(--accent-on);
 }
 
 .arrow-btn:focus-visible {
-    outline: 2px solid #fff;
+    outline: 2px solid var(--focus-inset);
     outline-offset: 1px;
 }
 
@@ -1278,12 +1478,12 @@ button.map-contents-item:focus-visible {
 }
 
 .edit-gate {
-    margin-bottom: 15px;
+    margin-bottom: var(--space-3);
     padding: 10px 12px;
-    background-color: #2a2a2a;
+    background-color: var(--surface);
     border: 1px solid var(--border-colour);
     border-left: 4px solid var(--warn-colour);
-    border-radius: 4px;
+    border-radius: var(--radius-1);
 }
 
 .edit-gate p {
@@ -1319,7 +1519,7 @@ button.map-contents-item:focus-visible {
         border-right: 0;
         border-top: 1px solid var(--border-colour);
         border-radius: 14px 14px 0 0;
-        box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.5);
+        box-shadow: 0 -4px 14px var(--shadow-colour);
         overscroll-behavior: contain; /* scrolling the sheet must not scroll the page behind it */
     }
 
@@ -1332,33 +1532,26 @@ button.map-contents-item:focus-visible {
         position: sticky;
         top: 0;
         z-index: 2;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
         min-height: 56px;
         padding: 6px 12px 6px 16px;
-        background-color: var(--panel-bg);
     }
 
     .panel-header h1 {
-        font-size: 1.1rem;
+        font-size: var(--fs-4);
+    }
+
+    .header-actions button {
+        min-height: 44px;
+        padding: 8px 12px;
     }
 
     .sheet-toggle {
         display: inline-flex;
         align-items: center;
-        flex: none;
-        min-height: 44px;
-        padding: 8px 16px;
-    }
-
-    .panel section {
-        padding: 16px;
     }
 
     .status {
-        margin: 12px 16px 0;
+        margin: var(--space-3) var(--space-4) 0;
     }
 
     /* Everything that sits low on the map moves up to clear the sheet. */

@@ -5,7 +5,7 @@
 }
 
 .chart-title {
-    font-size: 0.85rem;
+    font-size: var(--fs-2);
     font-weight: 600;
     margin-bottom: 4px;
 }
@@ -16,7 +16,7 @@
     gap: 2px 12px;
     list-style: none;
     margin-bottom: 2px;
-    font-size: 0.75rem;
+    font-size: var(--fs-1);
 }
 
 .chart-legend li {
@@ -93,14 +93,14 @@
 
 .chart-readout {
     margin-top: 2px;
-    font-size: 0.75rem;
+    font-size: var(--fs-1);
     min-height: 1.2em;
     font-variant-numeric: tabular-nums;
 }
 
 .chart-details {
     margin-top: 4px;
-    font-size: 0.75rem;
+    font-size: var(--fs-1);
 }
 
 .chart-details summary {
@@ -138,7 +138,7 @@
 .live-charts > summary {
     cursor: pointer;
     font-weight: 600;
-    font-size: 0.9rem;
+    font-size: var(--fs-3);
 }
 
 .fast-charts {
