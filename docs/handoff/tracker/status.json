@@ -493,6 +493,10 @@
  ],
  "DOC-07": [
   "done",
-  "Merged (task/DOC-07-kenilworth-example). Pass 1 of page 34, a whole study of Main Road at Murray Road, Kenilworth, with clearly labelled invented counts and real app results: calibration meets every flow but misses the queue (said plainly), the proposal (Murray Road green 14 to 18 s) cuts Murray Road delay by 30.7 s and whole-map delay by 4.6 s while Main Road from the south gets 10.2 s worse. Map, count sheet and observations files load and are tested. Pass 2 waits for real counts."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/108. Pass 1 of page 34, a whole study of Main Road at Murray Road, Kenilworth, with clearly labelled invented counts and real app results: calibration meets every flow but misses the queue (said plainly), the proposal (Murray Road green 14 to 18 s) cuts Murray Road delay by 30.7 s and whole-map delay by 4.6 s while Main Road from the south gets 10.2 s worse. Map, count sheet and observations files load and are tested. Pass 2 waits for real counts."
+ ],
+ "DOC-11": [
+  "done",
+  "Merged (task/DOC-11-screenshots). All 13 screenshot placeholders filled (WebP, 1440 x 900, 1.45 MB in all, mostly the Corridor in the light theme with the OSM credit), each looked at and several redone. npm run docs:capture drives headless Chrome over the DevTools Protocol with no new dependency, one named recipe per shot (scripts/capture-docs.md). Not done: page 34's three new placeholders (written after), clips, arrow overlays (no page needs them). Found: the dashboard cuts off \"Worst approach\"."
  ]
 }
