@@ -50,10 +50,11 @@ Run from the repo root. Needs Node.js 22.12 or newer in the 22 line, or Node.js 
 | `npm run deploy:dry` | Builds, then lists every file a first deploy would upload (`scripts/deploy.mjs --dry-run`). **Never connects and needs no credentials.** Add `-- --remote` to also connect read-only and compare with the server's manifest |
 | `npm run deploy` | Tests, type check, build, writes `dist/version.json`, uploads only changed files to 1-grid over FTPS, then runs a smoke test. **Only with Toast's go-ahead.** Flags: `--no-build`, `--full`, `--prune`, `--allow-empty`, `--skip-checks`, `--allow-dirty` |
 | `npm run check:live` | Only HTTP requests to https://traffic.seagers.co.za: the http to https redirect, the security headers, cache headers, `/help.md`, `/favicon.ico` and that `/.deploy-manifest.json` is hidden. Prints one line per check, exits 1 if any fail. Run at the end of `npm run deploy`. Against the April build it fails on the missing headers, which is expected until the first deploy |
+| `npm run check:bundle` | Fails if the entry bundle named in `dist/index.html` is over 500,000 bytes (OPS-07, `scripts/check-bundle-size.mjs`). Run after `npm run build`; CI runs it too |
 
 Only the commands marked as existing are real: do not claim others run.
 
-**CI** (`.github/workflows/ci.yml`, REPO-08) runs on pushes to `main` and on pull requests: `npm ci`, lint, format:check, typecheck, test and build on Node 24, then uploads `dist/` for 7 days. It never deploys. On pull requests a separate job prints a warning (it never fails) when `src/` changed without any change under `docs/`. Run the same five checks locally before pushing. Dependabot opens weekly update pull requests (`.github/dependabot.yml`).
+**CI** (`.github/workflows/ci.yml`, REPO-08) runs on pushes to `main` and on pull requests: `npm ci`, lint, format:check, typecheck, test, build and `check:bundle` on Node 24, then uploads `dist/` for 7 days. It never deploys. On pull requests a separate job prints a warning (it never fails) when `src/` changed without any change under `docs/`. Run the same five checks locally before pushing. Dependabot opens weekly update pull requests (`.github/dependabot.yml`).
 
 **Tooling notes:** typescript-eslint needs the TypeScript JS API that TypeScript 7 lacks, so `eslint.config.js` redirects it to `@typescript/typescript6`, and `.npmrc` sets `legacy-peer-deps=true`. Once typescript-eslint supports TypeScript 7, remove both. After cloning, run `git config blame.ignoreRevsFile .git-blame-ignore-revs` so `git blame` skips the Prettier reformat.
 

@@ -528,8 +528,8 @@
   "Checked 12 Dec 2026: description, homepage, topics, Issues on, Wiki and Projects off, head branches auto-deleted, Dependabot alerts and security updates, secret scanning and push protection all on. No branch rule (docs/decisions.md). Email: Toast ticked \"Block command line pushes that expose my email\"; both repos now commit as the GitHub noreply address. No history rewrite."
  ],
  "OPS-07": [
-  "todo",
-  "Added 12 Dec 2026: Vite warns the entry bundle is 504 KB since ADV-09."
+  "done",
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/127. Entry bundle 504,177 to 421,223 bytes: the Fast run and Import roads panels (and src/osm) load with the late panels, their CSS stays up front. npm run check:bundle fails over 500,000 bytes and runs in CI. Checked in a vite preview: Fast run unchanged (Merge example 1,498 veh/h). Not deployed."
  ],
  "BUG-30": [
   "todo",

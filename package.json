@@ -36,7 +36,8 @@
     "bench": "node scripts/bench.mjs",
     "deploy:dry": "node scripts/deploy.mjs --dry-run",
     "deploy": "node scripts/deploy.mjs",
-    "check:live": "node scripts/check-live.mjs"
+    "check:live": "node scripts/check-live.mjs",
+    "check:bundle": "node scripts/check-bundle-size.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
