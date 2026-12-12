@@ -209,6 +209,14 @@ Today the build is uploaded by hand, nobody can say what is live without compari
   Recommended: Cloudflare, because it is already in place. Pick GoatCounter instead only if he wants to count how often people start a simulation.
 - **Notes / pitfalls:** No consent banner is needed for a cookie-free counter, but the privacy paragraph above is. Do not add Google Analytics (the main site removed it in November 2026). The beacon request is third-party: it is the only external script after REPO-06, so mention it in the README's "what leaves your browser" line if one exists.
 
+### OPS-07 Keep the app's first download under 500 KB (added)
+- **What to change:** Since ADV-09 the main bundle (`dist/assets/index-*.js`) is 504 KB and Vite warns on every build. Split off code that is not needed to draw the map and edit it (for example the OpenStreetMap import, the scenario and results code, or the help renderer) with dynamic `import()`, as the analysis panels already are. Then add a check to CI that fails if the entry bundle passes 500 KB, so it cannot creep back.
+- **Files:** `src/app/*` (the imports), `vite.config.ts`, a small script under `scripts/`, `.github/workflows/`, `docs/hosting.md`
+- **Done when:** the build shows no size warning, the entry bundle is clearly under 500 KB, the app works with the split parts (load an example, Fast run, import, help), and CI fails on a bundle over the limit.
+- **Size:** S
+- **Suggested model:** sonnet
+- **Depends on:** none
+
 ## Findings outside this brief (for the other briefs)
 - **Tile URL and policy (UX-12):** `src/map.js:18` uses the `{s}` subdomain form and the attribution is only `© OpenStreetMap`. OpenStreetMap's tile usage policy asks for proper attribution (a link to https://www.openstreetmap.org/copyright), a descriptive `Referer` (the page's own URL is fine) and no heavy use; a public simulator that gets popular may need a different tile provider. UX-12 should read https://operations.osmfoundation.org/policies/tiles/ first. OPS-03's CSP tile hosts must follow whatever it picks.
 - **Version label (`index.html:112`):** the footer says `v0.5 · Last updated: 28 April 2026`, hard-coded. After OPS-02 writes `version.json`, the footer could show the real version and date (Vite `define` or a runtime fetch). Belongs to a UX or DOC task.

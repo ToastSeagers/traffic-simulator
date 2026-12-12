@@ -177,6 +177,14 @@ IDM and MOBIL values below are **starting values to verify**, taken from the lit
 - **Suggested model:** opus
 - **Depends on:** ADV-08, CORE-18
 
+### ADV-10 A lane drop costs too much capacity (added)
+- **What to change:** Found by ADV-09 on 12 December 2026 (`docs/design/merges.md`, section 10). Four lanes narrowing to three carry about 18% less than a plain three-lane road (4,280 against 5,232 veh/h), against a published drop of up to 10%. Find out why (cars in the ending lane braking to a stop at the end instead of merging earlier, too-cautious gaps for a forced change, or the lane-change rate limit), and tune or fix it with a source for each value. Check both the centre-side drop and the kerb-side drop (acceleration lane).
+- **Files:** `src/sim/physics.ts`, `src/sim/mobil.ts`, `src/sim/params.ts`, `tests/sim/merges.test.ts`, `docs/design/merges.md`, What's new
+- **Done when:** the 4-to-3 test carries within about 10% of a plain three-lane road, or the PR explains with sources why more is right; maps without a lane drop are unchanged (bench digest); Hospital Bend is rerun and its figures updated if they move.
+- **Size:** M
+- **Suggested model:** opus
+- **Depends on:** ADV-09
+
 ## Audit notes (things the review and task list miss)
 - **ADV-04 and ADV-05 touch the same file as the core rework and should not be started until CORE-04 has landed**, or they will conflict on `Vehicle` and `spawn`.
 - **A decision about vehicle width.** `renderer.js:129-142` draws cars 4 m wide (a half-width mistake). UX-04 fixes it; ADV-04 depends on it for taxis and buses to look right. Added to the pitfalls above; no new task.

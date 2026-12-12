@@ -306,6 +306,14 @@ Most of these touch `ui.js` and `graph.js`. If several agents work in parallel t
 - **Suggested model:** sonnet
 - **Depends on:** none
 
+### BUG-30 Taxis stopping at speed can overlap the car ahead (added)
+- **What to change:** Found by ADV-09 on 12 December 2026; it predates ADV-09. A minibus taxi hailed on an 80 km/h road changes into the kerb lane to reach its stop, and can end up overlapping a car in that lane (up to 15.7 m on a plain 4-lane 80 km/h road with the Cape Town mix, seeds 2 and 3, no merge involved). The needed lane change on a stop approach checks the new follower's braking but not the changer's own braking behind the vehicle it lands behind, which may be a taxi dwelling at the stop (`evaluateLaneChange` in `src/sim/mobil.ts`; `requiredLanes` in `src/sim/physics.ts` returns only the kerb lane on the approach). Make the changer check its own safe braking too, and if it cannot get in, slow down and wait for a gap or miss the stop, as a car misses a turn.
+- **Files:** `src/sim/mobil.ts`, `src/sim/physics.ts`, tests (a regression test for the 4-lane 80 km/h case), `docs/user/10-limits-and-known-issues.md`
+- **Done when:** no overlap in that case over 10 seeds; the overlap check runs in a test; maps without stops give the same results (bench digest unchanged, or changed deliberately with the reason in the PR); the limits page no longer lists it.
+- **Size:** M
+- **Suggested model:** opus
+- **Depends on:** ADV-09
+
 ## Tasks from the list that I checked
 - All ten tasks BUG-01 to BUG-10 are real and still needed. Two changes to the list: BUG-08 is an M, not an S, and BUG-10 should depend on BUG-08.
 - Two review items are deliberately not here because other tasks own them: vehicle size in metres (UX-04) and the render loop doing a full redraw every frame (UX-03).
