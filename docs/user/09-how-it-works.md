@@ -23,7 +23,7 @@ The simulator is a model. It shows what these rules produce on your map, not wha
 
 The simulation moves forward in small, equal [time steps](glossary.md#time-step) of 0.1 s. <!-- verified: src/sim/clock.ts:2 -->
 
-In each step the traffic lights move on first. Then new cars appear. Then every car decides how hard to speed up or brake. Then every car moves. <!-- verified: src/sim/simulation.ts:75, src/sim/physics.ts:372, src/sim/physics.ts:373 -->
+In each step the traffic lights move on first. Then new cars appear. Then every car decides how hard to speed up or brake. Then every car moves. <!-- verified: src/sim/simulation.ts:75, src/sim/physics.ts:409, src/sim/physics.ts:410 -->
 
 Time is counted in steps, never by your watch. <!-- verified: src/sim/clock.ts:14 -->
 The speed buttons (1, 5 and 20 times real time, and Max) change only how many steps are done each time the screen redraws. They do not change the result. <!-- verified: src/app/loop.ts:47 -->
@@ -75,7 +75,7 @@ So free-flowing traffic is a spread of speeds, not a stream of identical cars.
 
 ### Starting from a stop
 
-A driver who has been stopped waits 0.3 s after the space ahead opens before they move. <!-- verified: src/sim/params.ts:155, src/sim/physics.ts:516 -->
+A driver who has been stopped waits 0.3 s after the space ahead opens before they move. <!-- verified: src/sim/params.ts:155, src/sim/physics.ts:553 -->
 This happens one car after another down a queue, so a queue leaving a traffic light spreads out as a wave. The first cars lose about 2 to 2.5 s at the start of green. <!-- verified: docs/design/physics-validation.md:89 -->
 
 In the model's own discharge check, a queue leaves a 30 s green at about 1,680 veh/h per lane. <!-- verified: docs/calibration.md:194 -->
@@ -110,7 +110,7 @@ with the wanted gap `s* = s0 + v * T + v * dv / (2 * sqrt(A * B))`. <!-- verifie
 - At a steady 50 km/h (13.9 m/s) the wanted gap is about 2 + 1.2 x 13.9 = 19 m.
 - Braking is never harder than 9 m/s squared. <!-- verified: src/sim/idm.ts:37 -->
 - The turn speeds in the table are joined by straight lines between the points. A bend inside a road is taken at the square root of (2 x the radius), in m/s. <!-- verified: src/sim/params.ts:127 -->
-- The step is explicit: speed changes by acceleration times 0.1 s, then position by speed times 0.1 s. <!-- verified: src/sim/physics.ts:1288 -->
+- The step is explicit: speed changes by acceleration times 0.1 s, then position by speed times 0.1 s. <!-- verified: src/sim/physics.ts:1346 -->
 - Calibration can change the car's time gap `T`, its acceleration `A`, the mean speed factor and the start-up reaction for one map. See [calibration](28-calibration.md). <!-- verified: src/sim/behaviour.ts:39, src/sim/behaviour.ts:47 -->
 
 ## Trips, routes and arrivals
@@ -123,14 +123,14 @@ The penalties are 1 s for a left turn and 2 s for a right turn. A U-turn is allo
 
 Two things follow, and both matter:
 
-- Cars do not change route when a road is jammed. They keep the route they were given. <!-- verified: src/sim/physics.ts:422, src/sim/physics.ts:430 -->
+- Cars do not change route when a road is jammed. They keep the route they were given. <!-- verified: src/sim/physics.ts:459, src/sim/physics.ts:467 -->
 - Every car on one trip takes the same route. There is no split between two roads.
 
-A car leaves the map only at its own exit point, never at an exit it happens to pass. <!-- verified: src/sim/physics.ts:1317 -->
+A car leaves the map only at its own exit point, never at an exit it happens to pass. <!-- verified: src/sim/physics.ts:1375 -->
 
 ### Waiting to enter
 
-If the entry road is full, a new car waits in a queue outside the map. The dashboard shows it as "waiting to enter". It is not counted as delay at a junction, but it is counted in journey time. <!-- verified: src/sim/physics.ts:447, src/sim/metrics.ts:33, src/sim/metrics.ts:141 -->
+If the entry road is full, a new car waits in a queue outside the map. The dashboard shows it as "waiting to enter". It is not counted as delay at a junction, but it is counted in journey time. <!-- verified: src/sim/physics.ts:484, src/sim/metrics.ts:33, src/sim/metrics.ts:141 -->
 
 A waiting car is let in when there is room for it to enter at a sensible speed, no more than 80% of the limit. A fully fed lane carries about 1,700 veh/h. Rates above that build a queue outside the map. <!-- verified: src/sim/params.ts:99, docs/design/physics-validation.md:92 -->
 
@@ -179,11 +179,11 @@ Cars that do not cross paths go together. <!-- verified: src/sim/junctions.ts:78
 
 A sign at the end of one road (set in the road panel, or imported from OpenStreetMap) makes that road give way to every other road at the junction that has no sign, whatever the speed limits say. Between two roads that both have signs, and when every road has one, the usual main-road rules decide. <!-- verified: src/sim/junctions.ts:548 --> <!-- verified: src/sim/junctions.ts:380 -->
 
-A **give way** car slows and waits for a gap as a side road does, and does not have to stop if the gap is there. A **stop** car must first come to a halt at the line (below 0.3 m/s, within 1 m of the line) and hold for 1 s, as at an all-way stop. It then waits for a gap exactly as a give way car does. <!-- verified: src/sim/physics.ts:825 --> <!-- verified: src/sim/params.ts:65 --> A sign is ignored at a traffic light and at a 4-Way Stop, and where the road meets nothing that conflicts with it.
+A **give way** car slows and waits for a gap as a side road does, and does not have to stop if the gap is there. A **stop** car must first come to a halt at the line (below 0.3 m/s, within 1 m of the line) and hold for 1 s, as at an all-way stop. It then waits for a gap exactly as a give way car does. <!-- verified: src/sim/physics.ts:879 --> <!-- verified: src/sim/params.ts:65 --> A sign is ignored at a traffic light and at a 4-Way Stop, and where the road meets nothing that conflicts with it.
 
 ### Right turns at a traffic light
 
-At a signalised junction a right turn on green gives way to oncoming straight and left-turning cars. When the green ends, up to two right-turners at the head of the queue may finish their turn on amber and all-red, if no oncoming car has chosen to go. <!-- verified: src/sim/params.ts:164, src/sim/physics.ts:855 -->
+At a signalised junction a right turn on green gives way to oncoming straight and left-turning cars. When the green ends, up to two right-turners at the head of the queue may finish their turn on amber and all-red, if no oncoming car has chosen to go. <!-- verified: src/sim/params.ts:164, src/sim/physics.ts:912 -->
 A right turn in its own protected phase, with no oncoming traffic, goes at once.
 
 ### For the curious: ranks
@@ -204,9 +204,9 @@ A plan can also have an [offset](glossary.md#offset), which starts the cycle par
 
 ### Red, amber and green for a car
 
-- On red, a car treats the line as a stopped car and stops behind it. <!-- verified: src/sim/physics.ts:1238 -->
-- On amber, a driver decides once. If they can stop before the line by braking at no more than 3.7 m/s squared, they stop. Otherwise they go through. <!-- verified: src/sim/physics.ts:503, src/sim/params.ts:149 -->
-- A driver who decided to go on amber carries on through the red that follows. <!-- verified: src/sim/physics.ts:1235 -->
+- On red, a car treats the line as a stopped car and stops behind it. <!-- verified: src/sim/physics.ts:1296 -->
+- On amber, a driver decides once. If they can stop before the line by braking at no more than 3.7 m/s squared, they stop. Otherwise they go through. <!-- verified: src/sim/physics.ts:540, src/sim/params.ts:149 -->
+- A driver who decided to go on amber carries on through the red that follows. <!-- verified: src/sim/physics.ts:1293 -->
 - Lights work per move, so a protected right-turn arrow can be green while through traffic on the same road is red. <!-- verified: src/sim/signals.ts:91 -->
 
 ### Actuated lights
@@ -222,7 +222,7 @@ A [green wave](glossary.md#green-wave) is a group of lights on one cycle. The si
 ### For the curious: lights
 
 - Greens are stored in seconds and the state machine runs in milliseconds. <!-- verified: src/sim/signals.ts:179 -->
-- The amber decision is: stop if `v^2 / (2 x 3.7)` is no more than the distance to the line minus 0.75 m. <!-- verified: src/sim/physics.ts:505, src/sim/params.ts:157 -->
+- The amber decision is: stop if `v^2 / (2 x 3.7)` is no more than the distance to the line minus 0.75 m. <!-- verified: src/sim/physics.ts:542, src/sim/params.ts:157 -->
 - The 3.7 m/s squared figure is the one the South African Road Traffic Signs Manual (Volume 3) uses to set yellow times. <!-- verified: src/sim/params.ts:145 -->
 - Detectors are 4 m long and are occupied while any part of a car is over them. <!-- verified: src/sim/detectors.ts:7 -->
 - A recall setting can force a phase to be served or held (none, min or max). <!-- verified: src/sim/signals.ts:332 -->
@@ -232,13 +232,13 @@ A [green wave](glossary.md#green-wave) is a group of lights on one cycle. The si
 
 A road can have one to six lanes in each direction, each 3.5 m wide. Lane 1 is the kerb lane, on the left. <!-- verified: src/sim/lanes.ts:15, src/sim/lanes.ts:21 -->
 
-A new car takes the lane that suits its next turn and has the most room. <!-- verified: src/sim/physics.ts:462, src/sim/physics.ts:468 -->
+A new car takes the lane that suits its next turn and has the most room. <!-- verified: src/sim/physics.ts:499, src/sim/physics.ts:505 -->
 
 ### Turn arrows
 
 Each lane has turn arrows. If you do not set them, the kerb lane is left or straight, middle lanes are straight only and the right-hand lane is straight or right. A single lane takes every move. The arrows are cut down to the turns the junction really has. <!-- verified: src/sim/lanes.ts:103, src/sim/laneConnections.ts:70 -->
 
-A car in a lane that cannot make its next turn does not go through. It treats the stop line as a stopped car and waits for a gap to move across. <!-- verified: src/sim/physics.ts:1244 -->
+A car in a lane that cannot make its next turn does not go through. It treats the stop line as a stopped car and waits for a gap to move across. <!-- verified: src/sim/physics.ts:1302 -->
 
 ### Lane groups
 
@@ -252,9 +252,9 @@ The roads in are laid side by side across the road out, kerb side first. With tr
 
 If the road out has fewer lanes than all the roads in together, the kerb-side road keeps its lanes and the other roads shift towards the kerb. The two lanes either side of the seam then lead into the same lane. Cars in lanes that lead into the same lane take turns, one from each, which is a zip. <!-- verified: src/sim/lanes.ts:111, src/sim/following.ts:315 -->
 
-An **acceleration lane** is a lane that ends on the kerb side. Set **Where a lane ends** to **Kerb side** on the road out of a merge and the kerb lanes squeeze into the kerb lane of the next road. <!-- verified: src/sim/lanes.ts:104-105, index.html#edge-lane-drop --> A car in the ending lane moves over without slowing down to look for a gap, so it joins in turn at speed. <!-- verified: src/sim/physics.ts:837-841 -->
+An **acceleration lane** is a lane that ends on the kerb side. Set **Where a lane ends** to **Kerb side** on the road out of a merge and the kerb lanes squeeze into the kerb lane of the next road. <!-- verified: src/sim/lanes.ts:104-105, index.html#edge-lane-drop --> A car in the ending lane moves over without slowing down to look for a gap, and only where it need not brake hard itself, so it joins in turn at speed. <!-- verified: src/sim/physics.ts:891-909 -->
 
-**Weaving** is cars changing lane to get to the lane they need at the next split. On the roads after a merge, up to the next junction with two or more roads out, cars look up to 1,000 m ahead for the lane they need there and change early. <!-- verified: src/sim/params.ts:204, src/sim/physics.ts:690-696 --> At such a split, each exit's block of lanes leads into that exit side by side. <!-- verified: src/sim/lanes.ts:106-108 -->
+**Weaving** is cars changing lane to get to the lane they need at the next split. On the roads after a merge, up to the next junction with two or more roads out, cars look up to 1,000 m ahead for the lane they need there and change early. <!-- verified: src/sim/params.ts:204, src/sim/physics.ts:744-750 --> At such a split, each exit's block of lanes leads into that exit side by side. <!-- verified: src/sim/lanes.ts:106-108 -->
 
 A map with no merge marked gives exactly the same results as before. <!-- verified: src/sim/merges.ts:88-97 -->
 
@@ -268,13 +268,13 @@ A car considers a lane change every 0.5 s. It uses a rule called [MOBIL](glossar
 
 <!-- verified: src/sim/params.ts:205, src/sim/params.ts:207, src/sim/mobil.ts:155 -->
 
-Cars keep left and pass on the right. A car may not pass on the left (undertake) unless the lane ahead is moving slowly. <!-- verified: src/sim/mobil.ts:205, src/sim/mobil.ts:109 -->
+Cars keep left and pass on the right. A car may not pass on the left (undertake) unless the lane ahead is moving slowly. <!-- verified: src/sim/mobil.ts:209, src/sim/mobil.ts:109 -->
 Nobody changes lane for a small gain when moving below 2 m/s, so cars do not hop between queues. A change takes 2 s. <!-- verified: src/sim/params.ts:220, src/sim/params.ts:209 -->
-A car that must change to reach its turn does so one lane at a time. It accepts tighter gaps within 50 m of the line. <!-- verified: src/sim/mobil.ts:187, src/sim/params.ts:230 -->
+A car that must change to reach its turn does so one lane at a time. It accepts tighter gaps within 50 m of the line. <!-- verified: src/sim/mobil.ts:191, src/sim/params.ts:230 -->
 
 While it changes lane, a car counts as a car in front for both lanes. <!-- verified: src/sim/following.ts:147 -->
 
-Where two lanes become one, cars take turns like a zip. <!-- verified: src/sim/following.ts:218 -->
+Where a road simply carries on with fewer lanes, cars in a lane that ends move over early if they can do it without hard braking, for themselves or the car behind. The rest take turns at the end like a zip. <!-- verified: src/sim/physics.ts:696-708, src/sim/mobil.ts:260-265, src/sim/following.ts:218 --> Just after a lane drop or a merge, a car changing lane also checks a car that is still on the road before. <!-- verified: src/sim/mobil.ts:244-250 -->
 
 ### For the curious: lane changing
 
@@ -309,8 +309,8 @@ The "Cape Town typical" mix in the app is 80% cars, 12% taxis, 1% buses, 4% ligh
 You can mark taxi stops and bus stops on a road. A bus stops at every bus stop. A taxi stops at a marked stop half the time. It also stops for hails on any road that is not a motorway: on average 1.5 hails for every kilometre driven. <!-- verified: src/sim/params.ts:274, src/sim/params.ts:278, src/sim/stops.ts:169 -->
 A stopped vehicle waits, on average, 15 s (taxi) or 25 s (bus). The wait is never under 5 s. <!-- verified: src/sim/params.ts:280, src/sim/params.ts:284 -->
 
-A stop in the lane blocks the kerb lane. The cars behind queue, or pass on the right if there is a second lane. A stop in a bay lets the vehicle pull out of the lane and rejoin when there is a safe gap. <!-- verified: src/sim/physics.ts:1123, src/sim/physics.ts:1165 -->
-A vehicle only stops where the kerb lane suits its route. <!-- verified: src/sim/physics.ts:1019 -->
+A stop in the lane blocks the kerb lane. The cars behind queue, or pass on the right if there is a second lane. A stop in a bay lets the vehicle pull out of the lane and rejoin when there is a safe gap. <!-- verified: src/sim/physics.ts:1181, src/sim/physics.ts:1223 -->
+A vehicle only stops where the kerb lane suits its route. <!-- verified: src/sim/physics.ts:1077 -->
 
 The hail rate and the dwell times are guesses to be tuned by calibration. <!-- verified: src/sim/params.ts:268 -->
 
@@ -319,7 +319,7 @@ The hail rate and the dwell times are guesses to be tuned by calibration. <!-- v
 - The dwell is the larger of 5 s and a normal random number with the mean above and a spread of 40% of the mean. <!-- verified: src/sim/params.ts:285 -->
 - A driver decides about a marked stop when it is within 150 m of it. <!-- verified: src/sim/params.ts:287 -->
 - A stop closer than 12 m to the start of a road, or 15 m to its end, is not used. <!-- verified: src/sim/params.ts:289, src/sim/params.ts:291 -->
-- Hails and stop chances come from a vehicle's own random stream, so they do not move other cars' arrivals. <!-- verified: src/sim/physics.ts:924 -->
+- Hails and stop chances come from a vehicle's own random stream, so they do not move other cars' arrivals. <!-- verified: src/sim/physics.ts:982 -->
 
 ## Warm-up
 

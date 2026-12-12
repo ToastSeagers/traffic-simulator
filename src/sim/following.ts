@@ -107,6 +107,12 @@ export interface FollowingContext {
      * change lane and is nobody's zip leader.
      */
     serves(edge: Edge, lane: number, next: Edge): boolean;
+    /**
+     * The vehicle still on a road before `edge` that will next enter lane `lane` of it, nearest the
+     * joint, with how far its front is short of the start of `edge` in metres (ADV-10). Only for a
+     * road that starts where lanes end or roads merge; null elsewhere or when there is none.
+     */
+    followerBefore(edge: Edge, lane: number): { vehicle: Vehicle; back: number } | null;
 }
 
 export interface LeaderResult {

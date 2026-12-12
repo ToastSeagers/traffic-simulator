@@ -151,7 +151,7 @@ Try this: stop the run, go back to Edit Mode, change the side road's green from 
 
 ## What the first run will and will not show
 
-- Cars follow each other and do not drive through one another. They slow for turns and tight bends. <!-- verified: src/sim/following.ts:6 --> <!-- verified: src/sim/physics.ts:557 -->
+- Cars follow each other and do not drive through one another. They slow for turns and tight bends. <!-- verified: src/sim/following.ts:6 --> <!-- verified: src/sim/physics.ts:594 -->
 - Right turns at a light give way to oncoming cars that also have green. <!-- verified: src/sim/junctions.ts:104 -->
 - People on foot and parked cars are not modelled, and there is no cyclist vehicle type. See [Limits and known issues](10-limits-and-known-issues.md). <!-- verified: src/app/export/reportData.ts:69 --> <!-- verified: src/sim/vehicleTypes.ts:71 -->
 - The traffic lights run on a fixed timing you set. They do not react to cars unless you choose **Actuated** (see [Actuated lights and green waves](15-actuated-lights-and-green-waves.md)). <!-- verified: src/app/ui/phases.ts:85 -->

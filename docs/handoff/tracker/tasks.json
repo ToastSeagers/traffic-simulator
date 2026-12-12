@@ -127,7 +127,9 @@
    ["ADV-07","Calibrate against real counts","L","opus",["CORE-11"],false],
    ["ADV-08","Hospital Bend case study","L","opus",["ADV-02","OSM-03"],true],
    ["ADV-09","Freeway merges and weaves","L","opus",["ADV-08","CORE-18"],false],
-   ["ADV-10","A lane drop costs too much capacity","M","opus",["ADV-09"],false]
+   ["ADV-10","A lane drop costs too much capacity","M","opus",["ADV-09"],false],
+   ["ADV-11","Explain the Hospital Bend lane closure result","M","opus",["ADV-10"],false],
+   ["ADV-12","A zip lane carries about 20% less than a plain lane","M","opus",["ADV-10"],false]
   ]},
   {"id":"09","file":"09-user-documentation.md","title":"User documentation","goal":"Thorough documentation that teaches people to use the simulator and to get real, defensible answers from it.","tasks":[
    ["DOC-01","Documentation plan and where it lives","S","opus",[],true],

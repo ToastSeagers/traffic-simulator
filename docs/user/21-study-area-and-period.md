@@ -35,7 +35,7 @@ Put each edge far enough away that your queue never reaches it. A queue that rea
 
 Choose the edge where traffic is steady. Do not put it in the middle of a busy junction, or where a side road joins.
 
-If more cars arrive than an entry road can hold, the extra ones wait outside the map. The dashboard shows them as "waiting to enter". <!-- verified: src/sim/physics.ts:447, src/sim/metrics.ts:33 --> A large number there means the map is overloaded, or the entry is too short. See [what the numbers mean](11-what-the-numbers-mean.md).
+If more cars arrive than an entry road can hold, the extra ones wait outside the map. The dashboard shows them as "waiting to enter". <!-- verified: src/sim/physics.ts:484, src/sim/metrics.ts:33 --> A large number there means the map is overloaded, or the entry is too short. See [what the numbers mean](11-what-the-numbers-mean.md).
 
 Count the traffic at each edge. Each trip goes from one entry point to one exit point at a stated rate in vehicles per hour (veh/h), up to 10,000 for a trip. <!-- verified: src/sim/demand.ts:145, src/sim/params.ts:242 --> See [entering your data](27-entering-your-data.md).
 

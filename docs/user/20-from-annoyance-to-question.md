@@ -69,7 +69,7 @@ Good questions for this tool:
 | Can people cross in time? | It has no pedestrians or walk times. <!-- verified: src/sim/signalPlan.ts:20 --> |
 | What about cyclists and motorbikes? | Only six motor vehicle types exist: car, taxi, bus, articulated bus, light truck and heavy truck. <!-- verified: src/sim/vehicleTypes.ts:69 --> |
 | Is a new flyover or road worth building? | A scenario cannot add roads or move junctions, and it has no long-term change in how people travel. <!-- verified: src/sim/scenario.ts:31 --> |
-| Will drivers use a back street instead? | Every car takes its one quickest route and never changes it. <!-- verified: src/sim/physics.ts:422 --> |
+| Will drivers use a back street instead? | Every car takes its one quickest route and never changes it. <!-- verified: src/sim/physics.ts:459 --> |
 | What will happen next Tuesday? | It shows what its rules produce for the trips you entered. |
 | Is the City wrong? | It can show that a change looks worth a closer look. It cannot decide who is right. |
 

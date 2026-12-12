@@ -76,26 +76,26 @@ Stops are saved with scenarios, so you can test "what if we add a stop" without 
 ## Who stops, and when
 
 - A bus stops at every bus stop, with the stop's chance (100% to start). An articulated bus does the same. <!-- verified: src/sim/stops.ts:177, src/sim/params.ts:276 -->
-- A taxi stops at a marked taxi stop with the stop's chance (50% to start). <!-- verified: src/sim/params.ts:274, src/sim/physics.ts:991 -->
+- A taxi stops at a marked taxi stop with the stop's chance (50% to start). <!-- verified: src/sim/params.ts:274, src/sim/physics.ts:1049 -->
 - A car or truck never stops. <!-- verified: src/sim/stops.ts:175 -->
-- A driver decides once about each stop, when within 150 m of it. <!-- verified: src/sim/physics.ts:985 -->
+- A driver decides once about each stop, when within 150 m of it. <!-- verified: src/sim/physics.ts:1043 -->
 
 ### Hailing
 
-A taxi is also hailed. A [hail](glossary.md#hail) is a passenger flagging the taxi down at a random place. On average there are 1.5 hails for every kilometre a taxi drives, on any road that is not a motorway. <!-- verified: src/sim/params.ts:278, src/sim/stops.ts:170, src/sim/physics.ts:1038 -->
+A taxi is also hailed. A [hail](glossary.md#hail) is a passenger flagging the taxi down at a random place. On average there are 1.5 hails for every kilometre a taxi drives, on any road that is not a motorway. <!-- verified: src/sim/params.ts:278, src/sim/stops.ts:170, src/sim/physics.ts:1096 -->
 
-This happens on every map with taxis, even if you marked no stops. <!-- verified: src/sim/physics.ts:1010 -->
-A hailed taxi stops as soon as it can brake comfortably. It stops in the kerb lane and not in the last 15 m of a road. A hail is never in a bay. Buses are never hailed. <!-- verified: src/sim/physics.ts:1055, src/sim/physics.ts:1063, src/sim/physics.ts:1010 -->
-A taxi creeping along in a queue does not act on a hail until it is moving faster than 2 m/s. <!-- verified: src/sim/physics.ts:1047 -->
+This happens on every map with taxis, even if you marked no stops. <!-- verified: src/sim/physics.ts:1068 -->
+A hailed taxi stops as soon as it can brake comfortably. It stops in the kerb lane and not in the last 15 m of a road. A hail is never in a bay. Buses are never hailed. <!-- verified: src/sim/physics.ts:1113, src/sim/physics.ts:1121, src/sim/physics.ts:1068 -->
+A taxi creeping along in a queue does not act on a hail until it is moving faster than 2 m/s. <!-- verified: src/sim/physics.ts:1105 -->
 
-A vehicle only stops where the kerb lane suits its route. On a road with several lanes, a vehicle in another lane needs room to cross to the kerb. <!-- verified: src/sim/physics.ts:1019, src/sim/params.ts:311 --> It moves across only where it can brake safely behind the vehicle it would follow there, which may be standing at a stop itself. If there is no such gap it slows down to look for one, and if it still cannot get across in time it drives on and misses the stop, as a car can miss a turn. <!-- verified: src/sim/mobil.ts:244, src/sim/physics.ts:823, src/sim/physics.ts:1291 -->
+A vehicle only stops where the kerb lane suits its route. On a road with several lanes, a vehicle in another lane needs room to cross to the kerb. <!-- verified: src/sim/physics.ts:1077, src/sim/params.ts:311 --> It moves across only where it can brake safely behind the vehicle it would follow there, which may be standing at a stop itself. If there is no such gap it slows down to look for one, and if it still cannot get across in time it drives on and misses the stop, as a car can miss a turn. <!-- verified: src/sim/mobil.ts:265, src/sim/physics.ts:877, src/sim/physics.ts:1349 -->
 
 ## What a stop does to the traffic behind
 
 The vehicle waits for its [dwell time](glossary.md#dwell-time). The average is 15 s for a taxi and 25 s for a bus. The wait is never under 5 s, and it varies around the average. <!-- verified: src/sim/stops.ts:208, src/sim/params.ts:283 -->
 
-- **In the lane.** The stopped vehicle blocks the kerb lane. On a one-lane road everything behind waits. With two or more lanes, cars behind move over and pass on the right. <!-- verified: src/sim/stops.ts:202, src/sim/mobil.ts:218 -->
-- **In a bay.** The vehicle leaves the lane before it stops, so nobody waits for it. It rejoins when there is a safe gap. A bay costs the others nothing. <!-- verified: src/sim/physics.ts:1098, src/sim/physics.ts:1138, src/sim/stops.ts:204 -->
+- **In the lane.** The stopped vehicle blocks the kerb lane. On a one-lane road everything behind waits. With two or more lanes, cars behind move over and pass on the right. <!-- verified: src/sim/stops.ts:202, src/sim/mobil.ts:222 -->
+- **In a bay.** The vehicle leaves the lane before it stops, so nobody waits for it. It rejoins when there is a safe gap. A bay costs the others nothing. <!-- verified: src/sim/physics.ts:1156, src/sim/physics.ts:1196, src/sim/stops.ts:204 -->
 
 After a run you see three extra figures:
 
@@ -103,7 +103,7 @@ After a run you see three extra figures:
 - **Time taxis and buses stood at stops.**
 - **Delay caused by stopped taxis and buses**: the time other vehicles spent stopped behind a vehicle standing in the lane.
 
-<!-- verified: src/app/ui/metricsText.ts:125, src/sim/physics.ts:1203 -->
+<!-- verified: src/app/ui/metricsText.ts:125, src/sim/physics.ts:1261 -->
 
 The dashboard and the Fast run also show finished vehicles, journey time and delay for each type. The CSV files have matching rows. See [the numbers](07-reference-numbers.md). <!-- verified: src/app/export/runExport.ts -->
 
@@ -133,7 +133,7 @@ Next make three scenarios and use **Compare scenarios** with 10 runs:
 | No marked stops | 76.6 ± 10.5 s | No clear difference (-3.6 s) |
 | All cars | 52.3 ± 9.3 s | Better, by 27.9 s |
 
-So in this test the mix of vehicles moved the delay by far the most. Moving two stops into bays or removing them gave no clear difference with 10 runs. That does not prove there is none: more runs may show a small one. Hails and the slower heavy vehicles may explain much of this, but we did not separate them out. <!-- verified: src/sim/physics.ts:1010 -->
+So in this test the mix of vehicles moved the delay by far the most. Moving two stops into bays or removing them gave no clear difference with 10 runs. That does not prove there is none: more runs may show a small one. Hails and the slower heavy vehicles may explain much of this, but we did not separate them out. <!-- verified: src/sim/physics.ts:1068 -->
 
 Try it on a map where the stop sits on a busy one-lane road with no junction nearby. You should see a bigger gap between "in the lane" and "in a bay". (We did not test that case.)
 

@@ -185,6 +185,22 @@ IDM and MOBIL values below are **starting values to verify**, taken from the lit
 - **Suggested model:** opus
 - **Depends on:** ADV-09
 
+### ADV-11 Explain the Hospital Bend lane closure result (added)
+- **What to change:** Found by ADV-10 on 12 December 2026. After ADV-10, the "one lane fewer" scenario in `docs/case-studies/hospital-bend.md` completes about 209 more trips at peak instead of about 297 fewer: the N2 loses 536 veh/h and the M3 gains 425. A likely reading is that the closure meters N2 traffic before an overloaded weave (the sweep peaks at 5,000 offered, below the 7,000 peak), but it is not proven. Trace it (lane changes in the weave, queue positions, flows per lane over time) and either show the metering effect with evidence, or find the model fault behind it and fix it or open a task.
+- **Files:** `scripts/hospital-bend-study.mjs`, `docs/case-studies/hospital-bend.md`, `src/sim/*` only if a fault is found
+- **Done when:** the case study explains the result with traced evidence (or a fix is merged and the scenario rerun), and says plainly whether a reader can quote it.
+- **Size:** M
+- **Suggested model:** opus
+- **Depends on:** ADV-10
+
+### ADV-12 A zip lane carries about 20% less than a plain lane (added)
+- **What to change:** Found by ADV-10 on 12 December 2026 (`docs/design/merges.md`, section 10). Two lanes zipping into one carry about 1,500 veh/h against about 1,890 for one plain lane, and it did not change with a 10 to 100 m zip zone or a shorter zip headway. On narrow roads this is most of the remaining loss: 3 into 2 still costs 13 to 17% and the merge seam 14%. Find out what holds the zip back (the alternation rule, the following distance behind a vehicle that has just zipped in, or acceleration after the zip) and fix it, with a source for each value.
+- **Files:** `src/sim/following.ts`, `src/sim/merges.ts`, `src/sim/physics.ts`, `tests/sim/merges.test.ts`, `docs/design/merges.md`
+- **Done when:** a zip lane carries within about 10% of a plain lane, or the PR explains with sources why less is right; maps without lane drops or merges are unchanged (bench digest).
+- **Size:** M
+- **Suggested model:** opus
+- **Depends on:** ADV-10
+
 ## Audit notes (things the review and task list miss)
 - **ADV-04 and ADV-05 touch the same file as the core rework and should not be started until CORE-04 has landed**, or they will conflict on `Vehicle` and `spawn`.
 - **A decision about vehicle width.** `renderer.js:129-142` draws cars 4 m wide (a half-width mistake). UX-04 fixes it; ADV-04 depends on it for taxis and buses to look right. Added to the pitfalls above; no new task.
