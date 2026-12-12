@@ -51,6 +51,17 @@ describe('buildDocs', () => {
         expect(result.warnings.join('\n')).toContain('#start-here');
     });
 
+    it('copies images and examples but not hidden files such as .gitkeep', async () => {
+        writeFileSync(join(src, 'index.md'), FRONT('Start') + '# Start\n');
+        mkdirSync(join(src, 'img'));
+        writeFileSync(join(src, 'img', '.gitkeep'), '');
+        writeFileSync(join(src, 'img', '01-shot.webp'), 'x');
+        const result = await buildDocs({ srcDir: src, outDir: out });
+        expect(result.errors).toEqual([]);
+        expect(existsSync(join(out, 'img', '01-shot.webp'))).toBe(true);
+        expect(existsSync(join(out, 'img', '.gitkeep'))).toBe(false);
+    });
+
     it('fails on a broken page link and on missing front matter, and writes nothing', async () => {
         writeFileSync(join(src, 'index.md'), FRONT('Start') + 'A [bad](nowhere.md) link.\n');
         writeFileSync(join(src, 'faq.md'), '# No front matter\n');
