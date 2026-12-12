@@ -226,6 +226,22 @@ Most of these touch `ui.js` and `graph.js`. If several agents work in parallel t
 - **Suggested model:** sonnet
 - **Depends on:** BUG-18
 
+### BUG-20 Tiny differences were called better or worse (added)
+- **What to change:** Found by the DOC-06 worked example on 12 December 2026: Compare showed a 0.0 s difference (truly -0.0002 s) as "Better", because paired runs are so tight that the 95% range clears zero for any size of difference and `verdictFor` had no minimum. Require the mean difference to be at least the larger of a floor and 1% of the base (0.5 s, 0.05 stops, 1 veh/h, 0.5 cars), and never give a verdict to a difference that rounds to zero on screen.
+- **Files:** `src/sim/stats.ts`, `src/sim/compare.ts`, `tests/sim/stats.test.ts`, docs pages 07, 09, 11 and 31
+- **Done when:** the BUG-20 case reads "No clear difference"; a clear 5 s change still reads Better or Worse; the optimiser keeps a plan only for a gain of at least 0.5 s or 1%.
+- **Size:** S
+- **Suggested model:** sonnet
+- **Depends on:** none
+
+### BUG-21 Calibration messages: rejected rows and a Fit demand warning (added)
+- **What to change:** Found while writing DOC-17 on 12 December 2026. The observations summary counted only rows rejected while reading the file, so it could say "3 rows were rejected" above a list of 4, and it counted later-rejected rows as read. Fit demand could match the counts while making queues and journey times much worse, with no warning. Count rejected rows from both stages once, count only used rows as read, and warn after Fit demand when a queue or travel time ends a whole tolerance further out.
+- **Files:** `src/app/ui/calibrationText.ts`, `src/app/ui/calibrationPanel.ts`, `src/sim/calibrate.ts`, tests, `docs/user/28-calibration.md`
+- **Done when:** a CSV with both kinds of rejection reports the right count; the warning shows only when Fit demand makes queues or journey times clearly worse.
+- **Size:** S
+- **Suggested model:** sonnet
+- **Depends on:** none
+
 ## Tasks from the list that I checked
 - All ten tasks BUG-01 to BUG-10 are real and still needed. Two changes to the list: BUG-08 is an M, not an S, and BUG-10 should depend on BUG-08.
 - Two review items are deliberately not here because other tasks own them: vehicle size in metres (UX-04) and the render loop doing a full redraw every frame (UX-03).

@@ -1,4 +1,4 @@
-## Operating Modes
+## Operating modes
 
 The application operates in two distinct modes, toggled via the buttons on the left-hand control panel:
 - **Edit Mode:** Used for constructing and modifying your road network.
@@ -34,15 +34,15 @@ Type a suburb, town or street into **Search for a place** at the top left of the
 
 ---
 
-## Building the Road Network (Edit Mode)
+## Building the road network (Edit Mode)
 
 In **Edit Mode**, you interact directly with the map to draw your network.
 
-### Adding Intersections (Nodes)
+### Adding intersections (nodes)
 1. Select **Draw Road** from the Edit Tools panel.
 2. Click anywhere on the map to place a new Node. This acts as an intersection or an endpoint.
 
-### Connecting Roads (Edges)
+### Connecting roads (edges)
 1. While in the **Draw Road** tool, click on an existing Node to start drawing a road.
 2. Click on a second Node to connect them. This creates a directed road segment (Edge) between the two nodes.
 3. *Note: By default, drawing a road creates a one-way street. You can change this to two-way in the selection properties.*
@@ -50,7 +50,7 @@ In **Edit Mode**, you interact directly with the map to draw your network.
 5. **Side roads:** click on an existing road (it lights up) and the road is split there by a new junction, then carry on drawing from it. Both directions of a two-way road are split, and the speed limit and bends stay on the right halves. The split and the first side road are one undo step.
 6. **Finish a road:** double-click, press **Enter** or press **Esc**. The next click starts a new road.
 
-### Shaping Roads (Curves)
+### Shaping roads (curves)
 1. Switch to the **Select** tool.
 2. Click on a road to select it. You will see blue "Control Points" appear along the road.
 3. Drag a small **+** in the middle of any part of the road to add a bend point and shape the road in one move. Clicking a **+** adds a bend point right there. Double-clicking the road also adds one.
@@ -58,12 +58,13 @@ In **Edit Mode**, you interact directly with the map to draw your network.
 5. To remove a bend point, double-click it, or select it and press **Delete** or **Remove bend point**. On a two-way road, both directions change together. Undo (**Ctrl+Z**) puts it back.
 6. The road runs in a smooth curve through its bend points, not in straight lines between them. Cars follow the curve you see, and its length is the length the simulation uses. Gentle and ordinary bends round off at any length, and a right angle rounds off too. Only a bend so sharp that a smooth curve would swing far outside the corner (a hairpin or a zig-zag on short stretches) stays straight. Move the points further apart or add one more point to round it off.
 
-### Modifying Properties
+### Modifying properties
 Using the **Select** tool, you can click on Nodes or Roads to modify their properties in the left-hand panel.
 
 **Road (Edge) Properties:**
 - **Speed Limit:** Set the maximum speed limit (in km/h).
 - **Direction:** Toggle between **One-Way** and **Two-Way**. Setting it to two-way will automatically create a reverse road mirroring your curve control points. A two-way road is drawn as two lines side by side, one for each direction, with cars on the left of their own direction. Click either line to select the road; both light up. Cars are drawn to scale, so zoom in to see them at their real length.
+- **Sign at the end:** **None**, **Stop** or **Give way**, a sign where the road meets its end junction. At a junction with no light and no 4-Way Stop, a road with a sign gives way to every road without one, and a **Stop** car also halts at the line and holds for a second first. At a traffic light or a 4-Way Stop the sign has no effect.
 - **Lanes this way** and **Lanes the other way:** how many lanes the road has in each direction, 1 to 4. **Lanes the other way** only shows on a two-way road. Each lane is 3.5 m wide, the road is drawn that much wider, and once you zoom in far enough the lanes are split by dashed white lines. Each change is one undo step. See **What lanes do** below.
 
 #### What lanes do
@@ -79,7 +80,7 @@ Using the **Select** tool, you can click on Nodes or Roads to modify their prope
 
 **Intersection (Node) Properties:**
 - **Type:** Change the node type.
-  - *None:* A basic pass-through point.
+  - *None:* A plain junction with no light or all-way stop. The simulator picks a main road (the higher speed limit, then the straighter road). Cars on it do not stop, and cars on the other roads wait for a gap.
   - *Spawn/Exit Point (Inflow/Outflow):* Sets this node as a place where cars start and finish their trips. The form then asks **Where do cars from here go?** and lists every other spawn/exit point. Type how many cars an hour should drive to each one (fractions are fine, empty means none). Cars take the quickest road, work out when they start, and leave only at the place they were heading for, never at a spawn/exit point they just pass. A destination marked red has no road leading to it, so no cars start for it. Hover a row to see the road they will take.
   - *Traffic Light:* Converts the intersection into a controlled traffic light junction.
   - *4-Way Stop:* Every car stops at the line for a second, then cars take turns: the one that stopped first goes first, and if two stopped together the one on the right goes first. Cars whose paths do not cross can go together.
@@ -128,7 +129,7 @@ Made a mistake? Press **Undo** at the top of the Edit Tools (or **Ctrl+Z**, **Cm
 
 ---
 
-## Configuring Traffic Lights
+## Configuring traffic lights
 
 When you set a Node's type to **Traffic Light**, the simulator groups the incoming roads into opposite pairs, each pair a **phase** (for example north and south as one phase, east and west as another). You can leave that as it is or write your own plan.
 
@@ -167,7 +168,7 @@ Changes save as soon as you make them and are one step for Undo. A group is save
 
 ---
 
-## Running the Simulation
+## Running the simulation
 
 Once your network is built, click **Simulation Mode** in the top-left panel.
 
@@ -241,7 +242,7 @@ When a result is on screen you can keep it.
 
 **The report** opens your browser's print window with a plain black-on-white report: the map, the scenarios and what they change, the run numbers, warm-up and length, the figures (with the verdicts for a comparison), the charts for a Fast run, and a note on what the numbers mean. Choose **Save as PDF** as the printer to make a PDF. The report is simulated, not measured, and says so.
 
-### Dashboard Metrics
+### Dashboard metrics
 The dashboard updates four times a second while the simulation runs. It first says **Warming up**: the first 5 minutes (simulated time) of a run, while the empty roads fill with traffic, are left out of every average so the start does not flatter the figures. In a Fast run the warm-up is the one you set. After that the line says how long the figures cover.
 
 - **Cars on the map** and **Waiting to enter:** cars on the roads now, and cars whose trip has started but whose entry road is full. Both are counts right now, not averages.
@@ -260,7 +261,7 @@ Pausing changes none of these figures, because they run on simulated time only. 
 
 ---
 
-## Saving and Loading
+## Saving and loading
 
 You do not need to rebuild your network every time!
 - **Export Map:** Downloads your current road network (including nodes, road curves, speed limits, and traffic light timings) as a `traffic_map.json` file.
@@ -290,7 +291,7 @@ In Edit Mode, open **Import roads from OpenStreetMap** in the panel. It turns th
 
 The roads are tidied as they come in. A road that only changes its name in the data, not on the ground, becomes one road, and small bends that barely move a road are dropped. Two junctions less than 20 m apart, such as the two crossings of a dual carriageway, become one junction. Tiny dead ends under 15 m and small pieces of road that do not connect to the rest are left out. Roads with a different speed limit, lane count, name or one-way direction are never joined, and boundary points are never merged.
 
-What you get: two-way and one-way roads, roundabouts as one-way rings, road names, lanes, and speed limits from the map data. Lanes come from the map's lane tags, at most 4 each way; a road with no lane count in the data gets one lane each way, and the summary says how many roads have more than one lane, so check the main roads. Where there is no speed limit in the data, the simulator guesses (60 km/h in town, 30 km/h on service roads) and says so, so check the main roads. Service roads (parking aisles, driveways), footpaths and private roads are left out. Roads that run past the edge of the view stop at it, and the end becomes a **boundary point**, a Spawn/Exit Point. **No cars appear until you add trips**: select a boundary point and use "Where do cars from here go?". **Traffic lights and stop signs** are imported too. A signal on a junction, or on the road a short way (up to 40 m) before it, makes that junction a traffic light. A signal further from any junction is in the middle of a block, usually a pedestrian crossing, so it is left out, and the summary counts those. Two signalised junctions less than 30 m apart (the two halves of a crossing with a dividing island) become one light. Real timings are not in the map data, so every imported light gets the default plan, 15 s of green per road, 3 s amber and 2 s all red, no right-turn arrow and no offset between neighbouring lights: check the ones that matter and set their plans. A stop sign marks the road it is on; where every road into a junction has one, the junction becomes a 4-Way Stop. A give way sign is stored on its road but does nothing yet. **Bus stops and taxi ranks** come in too. Each bus stop on the map (and each bus platform that has no bus stop beside it) becomes a bus stop on the nearest road within 25 m, on the side of the road where it stands, and each taxi rank (a point or an outlined area on the map) becomes a taxi stop. They are the same stops the **Add stop** tool makes, so you can select the road and change or delete them. A stop the map marks as a bay is made a bay. Stops closer than 8 m on one road become one. Stops more than 25 m from any road you imported are left out, and the summary says how many. **Many informal minibus taxi stops are not on OpenStreetMap at all**: the taxi stops you get are only the formal ranks, so add the rest yourself with the **Add stop** tool. **Add to my map** keeps the stops you already have and adds the new ones.
+What you get: two-way and one-way roads, roundabouts as one-way rings, road names, lanes, and speed limits from the map data. Lanes come from the map's lane tags, at most 4 each way; a road with no lane count in the data gets one lane each way, and the summary says how many roads have more than one lane, so check the main roads. Where there is no speed limit in the data, the simulator guesses (60 km/h in town, 30 km/h on service roads) and says so, so check the main roads. Service roads (parking aisles, driveways), footpaths and private roads are left out. Roads that run past the edge of the view stop at it, and the end becomes a **boundary point**, a Spawn/Exit Point. **No cars appear until you add trips**: select a boundary point and use "Where do cars from here go?". **Traffic lights and stop signs** are imported too. A signal on a junction, or on the road a short way (up to 40 m) before it, makes that junction a traffic light. A signal further from any junction is in the middle of a block, usually a pedestrian crossing, so it is left out, and the summary counts those. Two signalised junctions less than 30 m apart (the two halves of a crossing with a dividing island) become one light. Real timings are not in the map data, so every imported light gets the default plan, 15 s of green per road, 3 s amber and 2 s all red, no right-turn arrow and no offset between neighbouring lights: check the ones that matter and set their plans. A stop sign marks the road it is on; where every road into a junction has one, the junction becomes a 4-Way Stop. A give way sign is stored on its road and works: that road gives way to the roads with no sign (see **Sign at the end** above). **Bus stops and taxi ranks** come in too. Each bus stop on the map (and each bus platform that has no bus stop beside it) becomes a bus stop on the nearest road within 25 m, on the side of the road where it stands, and each taxi rank (a point or an outlined area on the map) becomes a taxi stop. They are the same stops the **Add stop** tool makes, so you can select the road and change or delete them. A stop the map marks as a bay is made a bay. Stops closer than 8 m on one road become one. Stops more than 25 m from any road you imported are left out, and the summary says how many. **Many informal minibus taxi stops are not on OpenStreetMap at all**: the taxi stops you get are only the formal ranks, so add the rest yourself with the **Add stop** tool. **Add to my map** keeps the stops you already have and adds the new ones.
 
 #### Where the roads come from
 The roads come from **OpenStreetMap**, a map of the world that volunteers keep up to date. The data is © OpenStreetMap contributors and is shared under the Open Database Licence (ODbL), which is why the credit shows under the Import roads button and in the corner of the map once roads are imported. A saved map with imported roads carries that credit and where and when the data was fetched, and the simulator keeps it when you save. If you share such a map, keep the credit and share it under the same licence. Pictures and results from a run need the credit line but not the licence.
@@ -356,7 +357,7 @@ This site uses Cloudflare Web Analytics to count visits. It sets no cookies and 
 
 ---
 
-## Project Info
+## Project info
 
 - **Version:** 0.5
 - **Last Updated:** 28 April 2026
