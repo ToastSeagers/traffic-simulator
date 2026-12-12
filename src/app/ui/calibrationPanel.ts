@@ -21,6 +21,7 @@ import {
     resolveObservations,
     scenarioOverridesWith,
     tripsFromCounts,
+    worsenedByFit,
 } from '../../sim';
 import type {
     Behaviour,
@@ -54,6 +55,8 @@ import {
     measuresSummary,
     meetsGuideline,
     observationsSummary,
+    rejectedRowCount,
+    FIT_WORSE_WARNING,
     peakHourText,
     progressText,
     rangeText,
@@ -391,7 +394,7 @@ export class CalibrationPanel {
             this.obsErrors.hidden = true;
             return;
         }
-        const lines = [observationsSummary(parsed)];
+        const lines = [observationsSummary(parsed, this.resolved)];
         if (this.resolved) lines.push(measuresSummary(this.resolved));
         const peak = peakHour(parsed.rows);
         if (peak) {
@@ -403,11 +406,12 @@ export class CalibrationPanel {
         const errors = [...parsed.errors, ...(this.resolved?.errors ?? [])].sort(
             (a, b) => a.line - b.line
         );
+        const rejected = rejectedRowCount(parsed, this.resolved);
         const notes = parsed.notes;
         this.obsErrors.hidden = errors.length === 0 && notes.length === 0;
         this.obsErrorsSummary.textContent =
             errors.length > 0
-                ? `${errors.length} ${errors.length === 1 ? 'row was' : 'rows were'} left out (by line)`
+                ? `${rejected} ${rejected === 1 ? 'row was' : 'rows were'} left out (by line)`
                 : 'Notes';
         this.obsErrorList.replaceChildren(
             ...errors.map((e) => el('li', undefined, lineErrorText(e))),
@@ -683,6 +687,9 @@ export class CalibrationPanel {
                     measureTable(result.after.rows, 'Measures after Fit demand')
                 );
                 block.append(rows);
+                if (worsenedByFit(result.before, result.after).length > 0) {
+                    block.prepend(el('p', 'compare-warning', FIT_WORSE_WARNING));
+                }
                 this.demandResult.replaceChildren(block);
             }
         );

@@ -399,6 +399,7 @@ export {
     summariseSet,
     tripCounts,
     tripsFromCounts,
+    worsenedByFit,
 } from './calibrate';
 export type {
     CalibrateRequest,
