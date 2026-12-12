@@ -195,6 +195,14 @@ export const DEFAULT_PARAMS = {
          */
         zipZone: 30,
         /**
+         * m. In a weave zone after a marked merge (ADV-09; design merges.md section 7), a vehicle
+         * starts moving to the lanes its exit at the split needs once that split's line is this
+         * close to the start of the road it is on. About the longest weaving section the HCM
+         * treats as one (its L_max is roughly 1 to 1.7 km at typical weaving shares). Unsourced as
+         * a driver figure: to be checked against counts.
+         */
+        weaveReach: 1000,
+        /**
          * Lane changing (ADV-02, MOBIL; design lanes.md section 12). Kesting, Treiber and Helbing
          * (2007), Transportation Research Record 1999, table 1: threshold 0.1 m/s squared, safe
          * braking 4 m/s squared, bias 0.3 m/s squared. The per-driver figures (politeness,

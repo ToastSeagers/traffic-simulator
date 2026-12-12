@@ -46,8 +46,9 @@ describe('import: lane counts from OpenStreetMap', () => {
         ]);
     });
 
-    it("gives a one-way road its whole count, at most 4, and keeps OpenStreetMap's figure as a record", () => {
-        expect(imported({ oneway: 'yes', lanes: '6' }).counts).toEqual([[4, 6]]);
+    it("gives a one-way road its whole count, at most 6, and keeps OpenStreetMap's figure as a record", () => {
+        expect(imported({ oneway: 'yes', lanes: '6' }).counts).toEqual([[6, 6]]);
+        expect(imported({ oneway: 'yes', lanes: '5' }).counts).toEqual([[5, 5]]);
         expect(imported({ oneway: 'yes', lanes: '2' }).counts).toEqual([[2, 2]]);
     });
 

@@ -248,7 +248,7 @@ export function convertOverpass(
         duplicatesDropped: 0,
         loopsSplit: 0,
         speeds: { fromTag: 0, defaulted: 0, suspect: 0, clamped: 0 },
-        lanes: { tagged: 0, oddSplit: 0, multiLane: 0, turnArrows: 0 },
+        lanes: { tagged: 0, oddSplit: 0, multiLane: 0, turnArrows: 0, merges: 0 },
         needsConfirmation: false,
         controls: {
             signals: {

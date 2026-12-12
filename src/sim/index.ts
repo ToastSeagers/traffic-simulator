@@ -53,7 +53,8 @@ export {
     sortedArrows,
     trimArrows,
 } from './lanes';
-export type { LaneArrow } from './lanes';
+export type { LaneArrow, LaneBlock, LaneJoin } from './lanes';
+export { laneSpan } from './lanes';
 export {
     availableArrows,
     effectiveArrows,
@@ -176,6 +177,8 @@ export { DETECTOR_LENGTH, laneOccupied } from './detectors';
 export { traceCorridor } from './timeSpace';
 export type { CorridorTrace, TraceBar, TraceLight, TraceVehicle } from './timeSpace';
 export { buildJunctions } from './junctions';
+export { buildMerges, EMPTY_MERGES, mergeApplies, mergeOrder, mergeProblem } from './merges';
+export type { MergeJoin, MergeTable } from './merges';
 export { findRoute, RouteCache, classifyTurn } from './routing';
 export type { Route, TurnKind } from './routing';
 export { checkDemand, validateDemand, isValidRate, ArrivalGenerator } from './demand';

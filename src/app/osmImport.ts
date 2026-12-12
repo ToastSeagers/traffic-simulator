@@ -135,6 +135,11 @@ export function describeImport(
             `Turn lanes: ${plural(summary.lanes.turnArrows, 'road has', 'roads have')} arrows painted on ${summary.lanes.turnArrows === 1 ? 'its lanes' : 'their lanes'} that differ from the usual ones, as tagged on the map.`
         );
     }
+    if (summary.lanes.merges > 0) {
+        lines.push(
+            `Merges: ${plural(summary.lanes.merges, 'junction joins', 'junctions join')} motorway or trunk roads side by side, so cars merge in turn there instead of giving way.`
+        );
+    }
     const tidy = summary.simplify;
     if (tidy && (tidy.nodesAfter < tidy.nodesBefore || tidy.controlPointsDropped > 0)) {
         lines.push(

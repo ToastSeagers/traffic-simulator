@@ -8,7 +8,7 @@
  * (OSM-09): `[fromRoad, toRoad]` pairs that routing never uses. A file without them has none. Version 9
  * added the optional vehicle mix of a trip (ADV-04): shares of cars, taxis, buses and trucks. A trip
  * without one is all cars, so older files behave as they did. Version 10 added the optional lane count of a
- * road (ADV-01, `laneCount`, 1 to 4). A road without one has one lane, so older files (even imported ones
+ * road (ADV-01, `laneCount`, 1 to 4, 6 from version 15). A road without one has one lane, so older files (even imported ones
  * that carry OpenStreetMap's `lanes`) run as one lane everywhere, as they did. Version 11 added actuated
  * signals and coordination groups (ADV-06): a plan may carry `mode: 'actuated'`, detector positions
  * and per-phase `actuated` settings, and the map may carry `coordination` groups. A file without them
@@ -20,8 +20,10 @@
  * without it uses the default behaviour, as it did.
  * Version 14 added the optional taxi and bus stops of a road (ADV-05, `stops`); an older file has
  * none.
+ * Version 15 (ADV-09) added freeway merges: the optional `merge` of a junction and `laneDrop` of a
+ * road, and allows up to 6 lanes a direction (4 before). An older file has neither and runs as it did.
  */
-export const MAP_FILE_VERSION = 14;
+export const MAP_FILE_VERSION = 15;
 /** The credit every map with imported roads carries (ODbL needs it). */
 export const OSM_ATTRIBUTION = '\u00a9 OpenStreetMap contributors';
 export const OSM_LICENSE = 'ODbL 1.0';
@@ -138,6 +140,11 @@ export class Node {
     bannedTurns?: BannedTurn[];
     /** OpenStreetMap node ids this junction came from (imports only), sorted. */
     osmIds?: number[];
+    /**
+     * The roads in join side by side and take turns, with no giving way (ADV-09, merges.ts).
+     * Counts only at a junction of type `none` with two or more roads in and one road out.
+     */
+    merge?: boolean;
     /** Outgoing edges. */
     edges: Edge[];
 
@@ -176,7 +183,7 @@ export class Edge {
     /** Cached road length in metres; PhysicsEngine fills it in. null means recompute. */
     lengthMetres: number | null;
     /**
-     * Lanes the simulation drives in this direction, 1 to 4 (ADV-01; lanes.ts). Lane 0 is the kerb
+     * Lanes the simulation drives in this direction, 1 to 6 (ADV-01, ADV-09; lanes.ts). Lane 0 is the kerb
      * lane. Every lane is as long as the road's line.
      */
     laneCount = 1;
@@ -206,6 +213,11 @@ export class Edge {
     osmWayIds?: number[];
     /** A stop or give way sign where this road meets its end junction (OSM-04). Stored and drawn only. */
     endControl?: EndControl;
+    /**
+     * Where this road leads into a road with fewer lanes, the lanes that end (ADV-09): `kerb` for
+     * the kerb side, as at the end of an acceleration lane. Absent means the centre side.
+     */
+    laneDrop?: 'kerb';
 
     /**
      * @param id Unique identifier for the edge.
@@ -238,6 +250,8 @@ export function copyOsmFields(from: Edge, to: Edge): void {
     if (from.laneArrows !== undefined && to.endNode === from.endNode) {
         to.laneArrows = from.laneArrows.map((a) => (a === null ? null : [...a]));
     }
+    // So does where a lane ends (ADV-09): it is the junction at the end that has fewer lanes out.
+    if (from.laneDrop !== undefined && to.endNode === from.endNode) to.laneDrop = from.laneDrop;
     if (from.speedSource !== undefined) to.speedSource = from.speedSource;
     if (from.osmWayIds !== undefined) to.osmWayIds = [...from.osmWayIds];
 }
@@ -614,6 +628,7 @@ export class Graph {
                 out.bannedTurns = cloneBans(node.bannedTurns);
             }
             if (node.osmIds && node.osmIds.length > 0) out.osmIds = [...node.osmIds];
+            if (node.merge === true) out.merge = true;
             data.nodes.push(out);
         }
 
@@ -638,6 +653,7 @@ export class Graph {
             if (edge.speedSource !== undefined) out.speedSource = edge.speedSource;
             if (edge.osmWayIds && edge.osmWayIds.length > 0) out.osmWayIds = [...edge.osmWayIds];
             if (edge.endControl !== undefined) out.endControl = edge.endControl;
+            if (edge.laneDrop !== undefined) out.laneDrop = edge.laneDrop;
             data.edges.push(out);
         }
 
@@ -791,6 +807,9 @@ export class Graph {
                     );
                 }
             }
+            if (n.merge === true) node.merge = true;
+            else if (n.merge !== undefined && n.merge !== false)
+                warnings.push(`Node "${id}" had an unreadable merge setting, so it was dropped.`);
             if (n.signalPlan !== undefined && n.signalPlan !== null)
                 rawPlans.set(node.id, n.signalPlan);
             if (n.bannedTurns !== undefined && n.bannedTurns !== null)
@@ -856,6 +875,9 @@ export class Graph {
             }
             readLaneCount(e, edge, warnings);
             readLaneArrows(e, edge, warnings);
+            if (e.laneDrop === 'kerb') edge.laneDrop = 'kerb';
+            else if (e.laneDrop !== undefined && e.laneDrop !== 'centre')
+                warnings.push(`Road "${id}" had an unreadable lane drop side, so it was dropped.`);
             readStops(e, edge, warnings);
             readOsmEdgeFields(e, edge, warnings);
             pairClaims.set(edge.id, e.pairedEdgeId);
@@ -1110,7 +1132,7 @@ export class Graph {
 }
 
 /**
- * Reads a road's lane count (ADV-01, version 10). Absent: one lane. A number outside 1 to 4 is
+ * Reads a road's lane count (ADV-01, version 10). Absent: one lane. A number outside 1 to 6 is
  * clamped and anything else is dropped, each with a warning.
  */
 function readLaneCount(raw: Record<string, unknown>, edge: Edge, warnings: string[]): void {

@@ -1,0 +1,369 @@
+import { describe, expect, it } from 'vitest';
+import { Graph } from '../../src/sim/graph';
+import { buildJunctions } from '../../src/sim/junctions';
+import { laneSpan, lanesInto } from '../../src/sim/lanes';
+import { buildMerges, mergeOrder, mergeProblem } from '../../src/sim/merges';
+import { Simulation } from '../../src/sim/simulation';
+import type { PhysicsEngine } from '../../src/sim/physics';
+import type { GraphJSON } from '../../src/sim/types';
+import { CAPE_TOWN_TYPICAL_MIX } from '../../src/sim/vehicleTypes';
+import { markMerges } from '../../src/osm';
+import { makeGraph, must } from './helpers';
+import { measureFlows, mergeMap } from './mergeMaps';
+
+// Freeway merges and weaves (ADV-09; design docs/design/merges.md, section 9 lists these tests).
+
+const M_LAT = 1 / 111194.93; // degrees of latitude per metre
+
+/** A straight road north: `lanesA` lanes for 400 m, then `lanesB` lanes for 1 km, at 80 km/h. */
+function plainRoad(lanesA: number, lanesB: number) {
+    const made = makeGraph({
+        nodes: [
+            [0, 0],
+            [0, 400 * M_LAT],
+            [0, 1000 * M_LAT],
+            [0, 1400 * M_LAT],
+        ],
+        edges: [
+            [0, 1, 80],
+            [1, 2, 80],
+            [2, 3, 80],
+        ],
+        types: { 0: 'inflow_outflow', 3: 'inflow_outflow' },
+    });
+    must(made.edges[0]).laneCount = lanesA;
+    must(made.edges[1]).laneCount = lanesB;
+    must(made.edges[2]).laneCount = lanesB;
+    return { ...made, from: must(made.nodes[0]), to: must(made.nodes[3]) };
+}
+
+/** The saturated flow of a plain road: what the model's own lanes carry, for comparison. */
+function plainCapacity(lanesA: number, lanesB: number, seed = 1): number {
+    const road = plainRoad(lanesA, lanesB);
+    return measureFlows(road, [{ from: road.from, to: road.to, vehPerHour: 8000 }], {
+        seed,
+        seconds: 600,
+    }).total;
+}
+
+/** Every lane's list in order, bumper to bumper: the worst gap (negative means an overlap). */
+function worstGap(physics: PhysicsEngine): number {
+    let worst = Infinity;
+    for (const lanes of physics.occupancy.values())
+        for (const occ of lanes)
+            for (let v = occ.first; v?.behind; v = v.behind)
+                worst = Math.min(worst, v.progress - v.length - v.behind.progress);
+    return worst;
+}
+
+describe('merges: the layout', () => {
+    it('lays the roads in side by side, kerb side first, and only when the junction is marked', () => {
+        const m = mergeMap({ kerbLanes: 2, mainLanes: 2, outLanes: 4, marked: true });
+        expect(mergeOrder([m.main, m.kerb], m.out).map((e) => e.id)).toEqual([
+            m.kerb.id,
+            m.main.id,
+        ]);
+        // Driving on the right mirrors it.
+        expect(mergeOrder([m.main, m.kerb], m.out, 'right').map((e) => e.id)).toEqual([
+            m.main.id,
+            m.kerb.id,
+        ]);
+        const table = buildMerges(m.graph);
+        expect(table.joins.get(m.kerb.id)).toMatchObject({ offset: 0, total: 4 });
+        expect(table.joins.get(m.main.id)).toMatchObject({ offset: 2, total: 4 });
+        expect(table.weave.has(m.out.id)).toBe(true);
+        // Nobody gives way at a merge: it has no junction entry.
+        expect(buildJunctions(m.graph).junctions.has(m.nodes[2]?.id ?? '')).toBe(false);
+
+        const unmarked = mergeMap({ kerbLanes: 2, mainLanes: 2, outLanes: 4, marked: false });
+        expect(buildMerges(unmarked.graph).joins.size).toBe(0);
+        expect(buildJunctions(unmarked.graph).junctions.has(unmarked.nodes[2]?.id ?? '')).toBe(
+            true
+        );
+    });
+
+    it('says why a marked junction is not a merge', () => {
+        const m = mergeMap({ kerbLanes: 1, mainLanes: 1, outLanes: 2, marked: true });
+        const node = must(m.nodes[2]);
+        expect(mergeProblem(m.graph, node)).toBeNull();
+        node.type = 'traffic_light';
+        expect(mergeProblem(m.graph, node)).toMatch(/no light/);
+        const road = plainRoad(1, 1);
+        const mid = must(road.nodes[1]);
+        mid.merge = true;
+        expect(mergeProblem(road.graph, mid)).toMatch(/two or more roads/);
+        expect(buildMerges(road.graph).joins.size).toBe(0);
+    });
+
+    it('maps lanes across: side by side, a zip at the seam when lanes run out, a kerb-side drop and a block at a split', () => {
+        // 2 + 2 into 4: each lane has its own place; the last spreads over any spare lanes.
+        expect(laneSpan(1, 2, 4, { offset: 0, total: 4 })).toEqual([1, 1]);
+        expect(laneSpan(1, 2, 4, { offset: 2, total: 4 })).toEqual([3, 3]);
+        expect(laneSpan(1, 2, 4, { offset: 1, total: 3 })).toEqual([2, 3]);
+        // 2 + 2 into 3: the kerb road keeps its lanes, the other shifts down one, so the two
+        // lanes either side of the seam take turns in lane 1.
+        expect(laneSpan(1, 2, 3, { offset: 0, total: 4 })).toEqual([1, 1]);
+        expect(laneSpan(0, 2, 3, { offset: 2, total: 4 })).toEqual([1, 1]);
+        expect(laneSpan(1, 2, 3, { offset: 2, total: 4 })).toEqual([2, 2]);
+        // A kerb-side lane drop (an acceleration lane): 3 into 2, lanes 0 and 1 share lane 0.
+        expect(laneSpan(0, 3, 2, undefined, true)).toEqual([0, 0]);
+        expect(laneSpan(1, 3, 2, undefined, true)).toEqual([0, 0]);
+        expect(laneSpan(2, 3, 2, undefined, true)).toEqual([1, 1]);
+        // Without the setting a drop is on the centre side, as before.
+        expect(laneSpan(2, 3, 2)).toEqual(lanesInto(2, 3, 2));
+        // At a split, lanes 2 and 3 of four serve a two-lane exit side by side.
+        expect(laneSpan(2, 4, 2, undefined, false, { from: 2, size: 2 })).toEqual(
+            lanesInto(0, 2, 2)
+        );
+        expect(laneSpan(3, 4, 2, undefined, false, { from: 2, size: 2 })).toEqual(
+            lanesInto(1, 2, 2)
+        );
+    });
+});
+
+describe('merges: unchanged maps', () => {
+    it('a merge setting on a junction that is not a merge changes nothing', () => {
+        const run = (mark: boolean) => {
+            const road = plainRoad(2, 2);
+            if (mark) must(road.nodes[1]).merge = true;
+            road.graph.setDemand([{ from: road.from.id, to: road.to.id, vehPerHour: 2400 }]);
+            const sim = new Simulation(road.graph, { seed: 7 });
+            sim.init();
+            sim.runFor(180);
+            return sim.physics.vehicles.map((v) => `${v.id}:${v.edge.id}:${v.lane}:${v.progress}`);
+        };
+        expect(run(true)).toEqual(run(false));
+    });
+});
+
+describe('merges: capacity', () => {
+    it('unmarked, the kerb road gives way and is starved; marked, both roads are served', () => {
+        const trips = (m: ReturnType<typeof mergeMap>) => [
+            { from: m.kerbStart, to: must(m.exits[0]), vehPerHour: 1500 },
+            { from: m.mainStart, to: must(m.exits[0]), vehPerHour: 1500 },
+        ];
+        const before = mergeMap({ kerbLanes: 2, mainLanes: 2, outLanes: 4, marked: false });
+        const after = mergeMap({ kerbLanes: 2, mainLanes: 2, outLanes: 4, marked: true });
+        const b = measureFlows(before, trips(before), { seed: 1, seconds: 600 });
+        const a = measureFlows(after, trips(after), { seed: 1, seconds: 600 });
+        expect(b.byRoad.get(before.kerb.id) ?? 0).toBeLessThan(500);
+        expect(a.byRoad.get(after.kerb.id) ?? 0).toBeGreaterThan(1500 * 0.9);
+        expect(a.byRoad.get(after.main.id) ?? 0).toBeGreaterThan(1500 * 0.9);
+    });
+
+    it('2 + 2 lanes into 4, saturated: carries what a plain four-lane road carries, half from each road', () => {
+        const m = mergeMap({ kerbLanes: 2, mainLanes: 2, outLanes: 4, marked: true });
+        const r = measureFlows(
+            m,
+            [
+                { from: m.kerbStart, to: must(m.exits[0]), vehPerHour: 4000 },
+                { from: m.mainStart, to: must(m.exits[0]), vehPerHour: 4000 },
+            ],
+            { seed: 1, seconds: 600 }
+        );
+        const plain = plainCapacity(4, 4);
+        expect(r.total).toBeGreaterThan(plain * 0.9);
+        const share = (r.byRoad.get(m.kerb.id) ?? 0) / r.total;
+        expect(share).toBeGreaterThan(0.4);
+        expect(share).toBeLessThan(0.6);
+    });
+
+    it('2 + 2 lanes into 3, saturated: the roads take turns at the seam and carry what a plain 4-into-3 lane drop carries', () => {
+        const m = mergeMap({ kerbLanes: 2, mainLanes: 2, outLanes: 3, marked: true });
+        const r = measureFlows(
+            m,
+            [
+                { from: m.kerbStart, to: must(m.exits[0]), vehPerHour: 4000 },
+                { from: m.mainStart, to: must(m.exits[0]), vehPerHour: 4000 },
+            ],
+            { seed: 1, seconds: 600 }
+        );
+        const share = (r.byRoad.get(m.kerb.id) ?? 0) / r.total;
+        expect(share).toBeGreaterThan(0.4);
+        expect(share).toBeLessThan(0.6);
+        const drop = plainCapacity(4, 3);
+        expect(r.total).toBeGreaterThan(drop * 0.9);
+        // A lane drop costs capacity in this model (design section 10): more than the published
+        // queue-discharge drop of up to 10%, so the comparison is with the model's own lanes.
+        expect(r.total).toBeLessThan(plainCapacity(3, 3) * 1.05);
+    });
+
+    it('an on-ramp with an acceleration lane: the ramp joins instead of waiting for a 6 s gap', () => {
+        const build = (marked: boolean) =>
+            mergeMap({
+                kerbLanes: 1,
+                mainLanes: 2,
+                outLanes: 3,
+                outLength: 250,
+                endLanes: 2,
+                kerbDrop: true,
+                marked,
+            });
+        const trips = (m: ReturnType<typeof mergeMap>) => [
+            { from: m.kerbStart, to: must(m.exits[0]), vehPerHour: 800 },
+            { from: m.mainStart, to: must(m.exits[0]), vehPerHour: 2600 },
+        ];
+        const before = build(false);
+        const after = build(true);
+        const b = measureFlows(before, trips(before), { seed: 1, seconds: 600 });
+        const a = measureFlows(after, trips(after), { seed: 1, seconds: 600 });
+        expect(b.byRoad.get(before.kerb.id) ?? 0).toBeLessThan(400);
+        expect(a.byRoad.get(after.kerb.id) ?? 0).toBeGreaterThan(800 * 0.85);
+        expect(a.byRoad.get(after.main.id) ?? 0).toBeGreaterThan(2600 * 0.9);
+    });
+});
+
+describe('merges: a weave', () => {
+    it('a 600 m four-lane weave with half the traffic crossing, saturated: within 15% of the HCM limit of 2,400/VR, every trip served alike', () => {
+        // HCM weaving capacity limit for two weaving lanes c_W = 2,400 / VR; VR = 0.5 here, so
+        // 4,800 (design section 9).
+        const m = mergeMap({
+            kerbLanes: 2,
+            mainLanes: 2,
+            outLanes: 4,
+            marked: true,
+            split: { leftLanes: 2 },
+            outLength: 600,
+        });
+        const [left, through] = [must(m.exits[0]), must(m.exits[1])];
+        const r = measureFlows(
+            m,
+            [
+                { from: m.kerbStart, to: left, vehPerHour: 1800 },
+                { from: m.kerbStart, to: through, vehPerHour: 1800 },
+                { from: m.mainStart, to: left, vehPerHour: 1800 },
+                { from: m.mainStart, to: through, vehPerHour: 1800 },
+            ],
+            { seed: 1, seconds: 600 }
+        );
+        expect(r.total).toBeGreaterThan(4800 * 0.85);
+        expect(r.total).toBeLessThan(4800 * 1.15);
+        expect(r.byTrip.size).toBe(4);
+        for (const flow of r.byTrip.values()) {
+            expect(flow / r.total).toBeGreaterThan(0.2);
+            expect(flow / r.total).toBeLessThan(0.3);
+        }
+    });
+
+    it('10 minutes of the Cape Town mix through a merge and a split: no overlap, no gridlock, every lane where it should be', () => {
+        const m = mergeMap({
+            kerbLanes: 2,
+            mainLanes: 2,
+            outLanes: 4,
+            marked: true,
+            split: { leftLanes: 2 },
+            outLength: 400,
+        });
+        // Freeway roads: taxis do not stop for passengers on a motorway (ADV-05).
+        for (const e of m.graph.edges.values()) e.highway = 'motorway';
+        const [left, through] = [must(m.exits[0]), must(m.exits[1])];
+        const mix = { ...CAPE_TOWN_TYPICAL_MIX };
+        let worst = Infinity;
+        const r = measureFlows(
+            m,
+            [
+                { from: m.kerbStart, to: left, vehPerHour: 700, mix },
+                { from: m.kerbStart, to: through, vehPerHour: 500, mix },
+                { from: m.mainStart, to: left, vehPerHour: 500, mix },
+                { from: m.mainStart, to: through, vehPerHour: 900, mix },
+            ],
+            {
+                seed: 20261212,
+                warmup: 60,
+                seconds: 540,
+                onStep: (sim) => {
+                    worst = Math.min(worst, worstGap(sim.physics));
+                    for (const v of sim.physics.vehicles)
+                        expect(v.lane).toBeLessThan(v.edge.laneCount);
+                },
+            }
+        );
+        expect(worst).toBeGreaterThan(0);
+        expect(r.sim.getMetrics().gridlocked).toBe(false);
+        expect(r.total).toBeGreaterThan(2600 * 0.85);
+        expect(r.sim.physics.getVehiclesWaitingToEnter()).toBeLessThan(20);
+    });
+});
+
+describe('merges: files and import', () => {
+    it('saves and loads the merge setting, a kerb-side lane drop and six lanes; an older file loads as before', () => {
+        const m = mergeMap({
+            kerbLanes: 3,
+            mainLanes: 3,
+            outLanes: 6,
+            marked: true,
+            kerbDrop: true,
+        });
+        const text = m.graph.toJSON();
+        const file = JSON.parse(text) as GraphJSON;
+        expect(file.version).toBe(15);
+        expect(file.nodes.find((n) => n.id === m.nodes[2]?.id)?.merge).toBe(true);
+        expect(file.edges.find((e) => e.id === m.out.id)?.laneDrop).toBe('kerb');
+        const again = new Graph();
+        again.fromJSON(text);
+        expect(must(again.nodes.get(must(m.nodes[2]).id)).merge).toBe(true);
+        expect(must(again.edges.get(m.out.id)).laneDrop).toBe('kerb');
+        expect(must(again.edges.get(m.out.id)).laneCount).toBe(6);
+        // A plain map writes neither key.
+        const plain = JSON.parse(plainRoad(1, 1).graph.toJSON()) as GraphJSON;
+        expect(plain.nodes[0]).not.toHaveProperty('merge');
+        expect(plain.edges[0]).not.toHaveProperty('laneDrop');
+        // A version 14 file has neither and loads with no merge.
+        const old = JSON.parse(text) as GraphJSON;
+        old.version = 14;
+        for (const n of old.nodes) delete n.merge;
+        for (const e of old.edges) delete e.laneDrop;
+        const older = new Graph();
+        const { warnings } = older.fromJSON(JSON.stringify(old));
+        expect(warnings).toEqual([]);
+        expect(buildMerges(older).joins.size).toBe(0);
+    });
+
+    it('drops a merge or lane drop setting it cannot read, with a warning', () => {
+        const m = mergeMap({ kerbLanes: 1, mainLanes: 1, outLanes: 2, marked: true });
+        const file = JSON.parse(m.graph.toJSON()) as GraphJSON;
+        const node = must(file.nodes.find((n) => n.id === m.nodes[2]?.id));
+        (node as { merge?: unknown }).merge = 'yes';
+        (must(file.edges[2]) as { laneDrop?: unknown }).laneDrop = 'left';
+        const again = new Graph();
+        const { warnings } = again.fromJSON(JSON.stringify(file));
+        expect(warnings.join(' ')).toMatch(/unreadable merge setting/);
+        expect(warnings.join(' ')).toMatch(/unreadable lane drop side/);
+        expect(must(again.nodes.get(node.id)).merge).toBeUndefined();
+    });
+
+    it('splitting a road keeps a kerb-side lane drop on the piece that ends where the lane ends', () => {
+        const m = mergeMap({
+            kerbLanes: 1,
+            mainLanes: 2,
+            outLanes: 3,
+            endLanes: 2,
+            kerbDrop: true,
+            marked: true,
+        });
+        const end = m.out.endNode;
+        const mid = m.graph.splitEdge(
+            m.out,
+            (m.out.startNode.lat + end.lat) / 2,
+            (m.out.startNode.lng + end.lng) / 2
+        );
+        const pieces = [...m.graph.edges.values()].filter(
+            (e) => e.startNode === mid || e.endNode === mid
+        );
+        expect(pieces.find((e) => e.endNode === end)?.laneDrop).toBe('kerb');
+        expect(pieces.find((e) => e.endNode === mid)?.laneDrop).toBeUndefined();
+    });
+
+    it('the importer marks junctions where motorway or trunk roads join, and nothing else', () => {
+        const m = mergeMap({ kerbLanes: 1, mainLanes: 2, outLanes: 3, marked: false });
+        for (const e of m.graph.edges.values()) e.highway = 'motorway';
+        m.kerb.highway = 'motorway_link';
+        expect(markMerges(m.graph)).toBe(1);
+        expect(m.nodes[2]?.merge).toBe(true);
+
+        const street = mergeMap({ kerbLanes: 1, mainLanes: 1, outLanes: 1, marked: false });
+        for (const e of street.graph.edges.values()) e.highway = 'primary';
+        expect(markMerges(street.graph)).toBe(0);
+        expect(street.nodes[2]?.merge).toBeUndefined();
+    });
+});

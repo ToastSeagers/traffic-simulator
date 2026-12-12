@@ -14,8 +14,17 @@ import {
 } from './following';
 import type { EdgeOccupancy, FollowingContext, LeaderResult } from './following';
 import { calculateIDM, equilibriumGap } from './idm';
-import { connectedLane, highestLaneInto, maskHas } from './lanes';
-import { LaneConnections, inWrongLane, preferredLanes, requiredLane } from './laneConnections';
+import { allLanesMask, lanesInto, laneSpan, maskHas } from './lanes';
+import type { LaneBlock } from './lanes';
+import {
+    LaneConnections,
+    inWrongLane,
+    lanesLeadingInto,
+    preferredLanes,
+    requiredLane,
+} from './laneConnections';
+import { buildMerges, EMPTY_MERGES } from './merges';
+import type { MergeTable } from './merges';
 import { evaluateLaneChange, neighboursIn } from './mobil';
 import { MetricsCollector } from './metrics';
 import {
@@ -147,6 +156,8 @@ export class PhysicsEngine {
 
     /** The junctions with no signal and their movements, rebuilt when `graph.revision` changes (CORE-06). */
     junctions: JunctionTable = EMPTY_TABLE;
+    /** The marked freeway merges and their weave zones (ADV-09, merges.ts), rebuilt with `junctions`. */
+    merges: MergeTable = EMPTY_MERGES;
     private junctionGraph: Graph | null = null;
     /**
      * The run of vehicles that last went through each movement, close behind each other: when the
@@ -181,6 +192,7 @@ export class PhysicsEngine {
     ) {
         this.trafficLights = trafficLights;
         this.laneTable.planLanes = (edge, out) => this.trafficLights.greenLanes(edge, out);
+        this.laneTable.spanOf = (edge, lane, next) => this.spanOf(edge, lane, next);
         if (stops) Object.assign(this.stopSettings, stops);
         this.streams = streams;
         this.arrivals = new ArrivalGenerator(streams);
@@ -195,6 +207,13 @@ export class PhysicsEngine {
                 this.trafficLights.getState(edge, outEdgeId, lane),
             maxDecel: DEFAULT_PARAMS.vehicle.maxDecel,
             zipZone: DEFAULT_PARAMS.lanes.zipZone,
+            join: (edge) => this.merges.joins.get(edge.id),
+            span: (edge, lane, next) => this.spanOf(edge, lane, next),
+            special: (edge) => this.leadsOnSpecially(edge),
+            serves: (edge, lane, next) =>
+                !this.merges.splits.has(edge.id) ||
+                edge.laneCount === 1 ||
+                maskHas(this.laneTable.mask(edge, next), lane),
         };
         this.scanContext = {
             occupancy: (edge) => this.occupancy.get(edge.id),
@@ -265,8 +284,7 @@ export class PhysicsEngine {
     entryLaneOnto(v: Vehicle, next: Edge, fromLane: number = v.lane): number {
         const lanesOut = next.laneCount;
         if (lanesOut === 1) return 0;
-        const lo = connectedLane(fromLane, lanesOut);
-        const hi = highestLaneInto(fromLane, v.edge.laneCount, lanesOut);
+        const [lo, hi] = this.spanOf(v.edge, fromLane, next);
         // Among the lanes it may enter, those that suit the turn after (ADV-03), if any do.
         let allowed = ((1 << (hi + 1)) - 1) & ~((1 << lo) - 1);
         const afterId = v.route[v.routeIndex + 2];
@@ -277,6 +295,42 @@ export class PhysicsEngine {
         }
         if ((allowed & (allowed - 1)) === 0) return 31 - Math.clz32(allowed); // one lane to take
         return this.emptiestLane(next, allowed);
+    }
+
+    /**
+     * Does `edge` lead on by `laneSpan` (ADV-09): into a marked merge, with a lane ending on the
+     * kerb side, or as the last road of a weave zone into a split? Otherwise by `lanesInto`.
+     */
+    private leadsOnSpecially(edge: Edge): boolean {
+        return (
+            edge.laneDrop !== undefined ||
+            this.merges.joins.has(edge.id) ||
+            this.merges.splits.has(edge.id)
+        );
+    }
+
+    /**
+     * The lanes of `next` that lane `lane` of `edge` leads into, `[lo, hi]` (lanes.ts): `lanesInto`
+     * for every ordinary road, `laneSpan` at a marked merge, a kerb-side lane drop or a split at the
+     * end of a weave zone, where the lanes that serve each road out lead into it side by side
+     * (ADV-09; design merges.md sections 4, 6 and 7).
+     */
+    spanOf(edge: Edge, lane: number, next: Edge): [number, number] {
+        if (!this.leadsOnSpecially(edge)) return lanesInto(lane, edge.laneCount, next.laneCount);
+        let block: LaneBlock | undefined;
+        if (edge.laneCount > 1 && this.merges.splits.has(edge.id)) {
+            const mask = this.laneTable.mask(edge, next);
+            const from = 31 - Math.clz32(mask & -mask);
+            block = { from, size: 32 - Math.clz32(mask) - from };
+        }
+        return laneSpan(
+            lane,
+            edge.laneCount,
+            next.laneCount,
+            this.merges.joins.get(edge.id),
+            edge.laneDrop === 'kerb',
+            block
+        );
     }
 
     /**
@@ -580,13 +634,98 @@ export class PhysicsEngine {
         v.hopTurn = next ? limits.turn(v.edge, next) : Infinity;
         const afterId = v.route[v.routeIndex + 2];
         const after = afterId === undefined ? undefined : this.syncedGraph?.edges.get(afterId);
-        v.hopRequired = requiredLane(v, next, after, this.laneTable);
+        this.neededLanes(v, next, after);
         v.hopAllowed = requiredLane(v, next, undefined, this.laneTable);
         v.hopCurves = limits.curve(v.edge);
         v.hopEdge = v.edge;
         v.hopRoute = v.route;
         v.hopIndex = v.routeIndex;
         v.hopEpoch = limits.epoch;
+    }
+
+    /**
+     * Fills `hopRequired`, `hopOwnNeed` and `hopWeaveExtra` (part of `hop`): the lanes the next
+     * movements need (ADV-03), less the lanes that end on the kerb side, and, in a weave zone, the
+     * lanes the split ahead needs (ADV-09; design merges.md sections 6 and 7). Each extra need is
+     * dropped if it would leave no lane.
+     */
+    private neededLanes(v: Vehicle, next: Edge | undefined, after: Edge | undefined): void {
+        const edge = v.edge;
+        let own = requiredLane(v, next, after, this.laneTable);
+        v.hopTurnNeed = own;
+        v.hopWeaveExtra = 0;
+        if (edge.laneCount > 1 && next !== undefined) {
+            const all = allLanesMask(edge.laneCount);
+            if (
+                edge.laneDrop === 'kerb' &&
+                next.laneCount < edge.laneCount &&
+                !this.merges.joins.has(edge.id)
+            ) {
+                const ending = (1 << (edge.laneCount - next.laneCount)) - 1;
+                const keep = (own ?? all) & ~ending;
+                if (keep !== 0) own = keep === all ? null : keep;
+            }
+            v.hopOwnNeed = own;
+            const weave = this.merges.weave.has(edge.id) ? this.weaveLanes(v) : null;
+            if (weave !== null) {
+                const base = own ?? all;
+                const both = base & weave.mask;
+                if (both !== 0 && both !== base) {
+                    v.hopRequired = both;
+                    v.hopWeaveExtra = weave.extra;
+                    return;
+                }
+            }
+        } else {
+            v.hopOwnNeed = own;
+        }
+        v.hopRequired = own;
+    }
+
+    /**
+     * The lanes of its own road a vehicle in a weave zone needs for the split ahead (ADV-09; design
+     * merges.md section 7), and how far past the end of its road that split's line is. Follows its
+     * route through junctions with one road out to the road that ends at a split, takes the lanes
+     * its movement there needs and carries them back road by road. Null when there is no split
+     * within `weaveReach`, its own road ends at the split (the ordinary rule covers it), or the lanes
+     * cannot be reached.
+     */
+    private weaveLanes(v: Vehicle): { mask: number; extra: number } | null {
+        const graph = this.syncedGraph;
+        if (!graph) return null;
+        const reach = DEFAULT_PARAMS.lanes.weaveReach;
+        const roads: Edge[] = [v.edge];
+        let index = v.routeIndex;
+        let distance = this.getEdgeLength(v.edge);
+        let extra = 0;
+        for (;;) {
+            const road = roads[roads.length - 1];
+            if (road.endNode.edges.length !== 1) break;
+            const nextId = v.route[index + 1];
+            const next = nextId === undefined ? undefined : graph.edges.get(nextId);
+            if (next === undefined) return null;
+            roads.push(next);
+            index++;
+            const length = this.getEdgeLength(next);
+            distance += length;
+            extra += length;
+            if (distance > reach) return null;
+        }
+        if (roads.length === 1) return null;
+        const split = roads[roads.length - 1];
+        const outId = v.route[index + 1];
+        const out = outId === undefined ? undefined : graph.edges.get(outId);
+        if (out === undefined) return null;
+        const afterId = v.route[index + 2];
+        const after = afterId === undefined ? undefined : graph.edges.get(afterId);
+        let mask = preferredLanes(split, out, after, this.laneTable);
+        for (let k = roads.length - 2; k >= 0; k--) {
+            const road = roads[k];
+            const next = roads[k + 1];
+            mask = lanesLeadingInto(road, next, mask, (lane) => this.spanOf(road, lane, next));
+            if (mask === 0) return null;
+        }
+        return { mask, extra };
     }
 
     /**
@@ -678,9 +817,30 @@ export class PhysicsEngine {
                 !v.committed &&
                 v.clearingUntil <= now &&
                 v.stopHoldStart === null;
-            const evaluation = evaluateLaneChange(v, this.followingContext, required, allow, now);
+            // A change needed only for a weave's split is urgent near that line, not this one (ADV-09).
+            const needBy =
+                v.hopWeaveExtra > 0 &&
+                v.hopEdge === v.edge &&
+                (v.stop === null || v.stop.phase !== 'approach') &&
+                !inWrongLane(v.hopOwnNeed, v.lane)
+                    ? toLine + v.hopWeaveExtra
+                    : toLine;
+            const evaluation = evaluateLaneChange(
+                v,
+                this.followingContext,
+                required,
+                allow,
+                now,
+                needBy
+            );
             v.passCap = evaluation.passCap;
-            v.seeking = evaluation.seeking;
+            // Slowing to find a gap is for a lane the turn needs (ADV-03). A car leaving a lane that
+            // ends, or moving over for a weave, keeps its speed and merges in turn (ADV-09).
+            v.seeking =
+                evaluation.seeking &&
+                (v.hopEdge !== v.edge ||
+                    v.hopTurnNeed === v.hopRequired ||
+                    inWrongLane(v.hopTurnNeed, v.lane));
             if (evaluation.lane !== null) this.startLaneChange(v, evaluation.lane, now);
         }
     }
@@ -730,6 +890,7 @@ export class PhysicsEngine {
         }
         if (this.junctionGraph === graph && this.junctions.revision === graph.revision) return;
         this.junctions = buildJunctions(graph);
+        this.merges = buildMerges(graph);
         this.junctionGraph = graph;
         this.turnLimits.clear();
         this.laneTable.clear();
