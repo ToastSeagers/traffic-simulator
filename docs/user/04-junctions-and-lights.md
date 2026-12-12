@@ -97,7 +97,7 @@ The example **Corridor with three lights** is a main road with three lights, 300
 
 **What to watch:**
 
-- The dashboard names the **Worst approach**, such as "Light 1, from East". <!-- verified: src/app/ui/metricsText.ts:48 --> <!-- verified: public/examples/corridor.json:24 -->
+- The dashboard names the **Worst approach**, such as "40.9 s: Light 1, from East", with the delay first. <!-- verified: src/app/ui/metricsText.ts:51 --> <!-- verified: public/examples/corridor.json:24 -->
 - A queue at one light can back up towards the one before it. Each light has its own phases and its own queue, but the cars are the same cars.
 - Cars leave one light in a bunch. If the next light shows red when the bunch arrives, they stop again. The **Stops per car** figure counts this.
 

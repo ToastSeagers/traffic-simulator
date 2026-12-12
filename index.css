@@ -599,6 +599,7 @@ select.dropdown-input {
 .metric {
     display: flex;
     justify-content: space-between;
+    gap: 8px;
     margin-bottom: 8px;
     font-size: var(--fs-3);
 }
@@ -621,13 +622,11 @@ select.dropdown-input {
     font-weight: bold;
 }
 
-/* A long road name is cut short with an ellipsis instead of widening the panel. */
+/* A long road name wraps onto a second line instead of being cut off; the delay comes first in the text. */
 .metric .metric-bottleneck {
     text-align: right;
     max-width: 170px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
 }
 
 .metric span:last-child {
