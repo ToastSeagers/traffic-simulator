@@ -481,14 +481,14 @@
  ],
  "DOC-09": [
   "done",
-  "Merged (task/DOC-09-faq-glossary-troubleshooting). Glossary: all 90 terms defined with South African examples, anchors unchanged. FAQ: 32 questions in five groups (including share links and privacy, Fit demand, the optimiser and side roads, OpenStreetMap, the 95% range). Troubleshooting: 12 symptom-cause-fix entries, each with a \"Checked\" line; most reproduced in the app with the Corridor and crafted files, gridlock and real network failure marked as not reproduced. Found BUG-27 (stale optimiser message)."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/106. Glossary: all 90 terms defined with South African examples, anchors unchanged. FAQ: 32 questions in five groups (including share links and privacy, Fit demand, the optimiser and side roads, OpenStreetMap, the 95% range). Troubleshooting: 12 symptom-cause-fix entries, each with a \"Checked\" line; most reproduced in the app with the Corridor and crafted files, gridlock and real network failure marked as not reproduced. Found BUG-27 (stale optimiser message)."
  ],
  "CORE-18": [
   "todo",
   "Added 12 Dec 2026 from DOC-16: side roads pass 18 to 42% fewer cars than the HCM gap formula with the model's own gaps. Find the cause first."
  ],
  "BUG-27": [
-  "doing",
-  "Added 12 Dec 2026 from DOC-09: the optimiser message survives loading another map."
+  "done",
+  "Merged (task/BUG-27-stale-optimiser-message). Added 12 Dec 2026 from DOC-09. The optimiser panel ignored map replacements ('import' changes), so its message, result and warnings survived loading another map. It now resets on 'import' or when the list of lights changes, cancels a running search, and ignores a search that finishes after the map changed. Tested in the browser: Corridor result, then the loop example, cleared."
  ]
 }
