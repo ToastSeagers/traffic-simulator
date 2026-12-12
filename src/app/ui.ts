@@ -8,6 +8,10 @@ import { ShareLink } from './ui/shareLink';
 import { appBuild, mapFileName } from './export/meta';
 import { savedMapName } from './export/context';
 import { ScenarioPanel } from './ui/scenarioPanel';
+// The Fast run and Import roads panels load late (OPS-07), but their boxes are in the page from the
+// start, so their styles load with it: no unstyled flash before the panels arrive.
+import './ui/fastRun.css';
+import './ui/importRoads.css';
 import { describeWarnings, exportMap, importMap } from './io/mapFile';
 import type { MapManager } from './map';
 import type { Renderer } from './renderer';
