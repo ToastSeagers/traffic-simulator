@@ -1,4 +1,4 @@
-import { isLaneCount, isNodeType, LIMITS, sameMix } from '../../sim';
+import { isLaneCount, isNodeType, LIMITS, mergeProblem, sameMix } from '../../sim';
 import type { DemandEntry, Edge, Graph, Node } from '../../sim';
 import { byId } from '../dom';
 import { editBans, renderBannedTurns } from './bans';
@@ -38,6 +38,9 @@ export class Inspector {
     private readonly demandBox = byId('node-demand-container');
     private readonly phasesBox = byId('node-phases-container');
     private readonly bansBox = byId('node-bans-container');
+    private readonly mergeRow = byId('node-merge-row');
+    private readonly mergeBox = byId<HTMLInputElement>('node-merge');
+    private readonly mergeNote = byId('node-merge-note');
     private readonly edgeControls = byId('edge-controls');
     private readonly speedLimit = byId<HTMLInputElement>('speed-limit');
     private readonly edgeDirection = byId<HTMLSelectElement>('edge-direction');
@@ -45,6 +48,8 @@ export class Inspector {
     private readonly edgeLanesBack = byId<HTMLSelectElement>('edge-lanes-back');
     private readonly edgeLanesBackRow = byId('edge-lanes-back-row');
     private readonly edgeSign = byId<HTMLSelectElement>('edge-sign');
+    private readonly laneDropRow = byId('edge-lane-drop-row');
+    private readonly laneDrop = byId<HTMLSelectElement>('edge-lane-drop');
     private readonly edgeArrows = byId('edge-arrows');
     private readonly edgeStops = byId('edge-stops');
 
@@ -134,11 +139,38 @@ export class Inspector {
         if (type === 'traffic_light') {
             renderPhaseInputs(this.phasesBox, this.selection.node, this.graph, this.renderer);
         }
+        this.renderMerge();
         // Banned turns apply at every junction except a spawn/exit point.
         this.bansBox.classList.toggle('hidden', type === 'inflow_outflow');
         if (type !== 'inflow_outflow') {
             renderBannedTurns(this.bansBox, this.selection.node, this.graph);
         }
+    }
+
+    /**
+     * The merge setting (ADV-09): offered on a plain junction, or wherever it is already ticked, with
+     * a note when the junction is not one where roads can join side by side.
+     */
+    private renderMerge(): void {
+        const node = this.selection.node;
+        const merge = node?.merge === true;
+        this.mergeRow.classList.toggle(
+            'hidden',
+            !node || (this.nodeType.value !== 'none' && !merge)
+        );
+        this.mergeBox.checked = merge;
+        const problem = node ? mergeProblem(this.graph, node) : null;
+        this.mergeNote.textContent = problem ? `${problem} Until then cars give way here.` : '';
+        this.mergeNote.classList.toggle('hidden', problem === null);
+    }
+
+    private applyMerge(node: Node): void {
+        const merge = this.mergeBox.checked;
+        if ((node.merge === true) === merge) return;
+        if (merge) node.merge = true;
+        else delete node.merge;
+        this.commit(merge ? 'roads join side by side' : 'roads give way');
+        this.renderMerge();
     }
 
     /** Shows "Saved: ..." with any snapped-value notes in front, then tells the map it changed. */
@@ -154,6 +186,7 @@ export class Inspector {
         if (!(target instanceof HTMLElement) || !this.selection.node) return;
         if (target === this.nodeName) this.applyName(this.selection.node);
         else if (target === this.nodeType) this.applyType(this.selection.node);
+        else if (target === this.mergeBox) this.applyMerge(this.selection.node);
         else if (this.demandBox.contains(target)) this.applyDemand(this.selection.node);
         else if (this.phasesBox.contains(target) && !(target instanceof HTMLButtonElement))
             this.applyPhases(target);
@@ -261,6 +294,7 @@ export class Inspector {
         else if (target === this.edgeDirection) this.applyDirection(edge);
         else if (target === this.edgeLanes) this.applyLanes(edge, this.edgeLanes);
         else if (target === this.edgeSign) this.applySign(edge);
+        else if (target === this.laneDrop) this.applyLaneDrop(edge);
         else if (target === this.edgeLanesBack) {
             const back = this.reverseOf(edge);
             if (back) this.applyLanes(back, this.edgeLanesBack);
@@ -279,6 +313,24 @@ export class Inspector {
         this.edgeLanesBackRow.classList.toggle('hidden', back === undefined);
         if (back) this.edgeLanesBack.value = String(back.laneCount);
         this.renderArrows(edge);
+        this.renderLaneDrop(edge);
+    }
+
+    /** "Where a lane ends" (ADV-09): only a road of two or more lanes can drop one. */
+    private renderLaneDrop(edge: Edge): void {
+        this.laneDropRow.classList.toggle(
+            'hidden',
+            edge.laneCount < 2 && edge.laneDrop === undefined
+        );
+        this.laneDrop.value = edge.laneDrop ?? 'centre';
+    }
+
+    private applyLaneDrop(edge: Edge): void {
+        const kerb = this.laneDrop.value === 'kerb';
+        if ((edge.laneDrop === 'kerb') === kerb) return;
+        if (kerb) edge.laneDrop = 'kerb';
+        else delete edge.laneDrop;
+        this.commit(kerb ? 'a lane ends on the kerb side' : 'a lane ends on the centre side');
     }
 
     /** Fills the arrow picker for the selected direction (ADV-03). */
@@ -328,6 +380,7 @@ export class Inspector {
         }
         this.commit(count === 1 ? '1 lane' : `${count} lanes`);
         this.renderArrows(edge);
+        if (edge === this.selection.edge) this.renderLaneDrop(edge);
     }
 
     /** A sign chosen for the end of this direction of the road (CORE-17). One undo step. */

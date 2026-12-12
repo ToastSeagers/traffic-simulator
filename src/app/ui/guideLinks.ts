@@ -34,6 +34,11 @@ export const GUIDE_LINKS = {
         anchor: 'road-properties',
         about: 'speed limits',
     },
+    merges: {
+        page: '12-lanes-and-turn-arrows',
+        anchor: 'freeway-merges',
+        about: 'freeway merges and lane drops',
+    },
     dashboard: { page: '07-reference-numbers', anchor: 'the-dashboard', about: 'the dashboard' },
     delay: { page: '07-reference-numbers', anchor: 'delay', about: 'mean delay' },
     queues: { page: '07-reference-numbers', anchor: 'queue', about: 'queues' },

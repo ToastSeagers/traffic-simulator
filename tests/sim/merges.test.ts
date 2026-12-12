@@ -3,6 +3,7 @@ import { Graph } from '../../src/sim/graph';
 import { buildJunctions } from '../../src/sim/junctions';
 import { laneSpan, lanesInto } from '../../src/sim/lanes';
 import { buildMerges, mergeOrder, mergeProblem } from '../../src/sim/merges';
+import { diffAgainstBase } from '../../src/sim/scenario';
 import { Simulation } from '../../src/sim/simulation';
 import type { PhysicsEngine } from '../../src/sim/physics';
 import type { GraphJSON } from '../../src/sim/types';
@@ -330,6 +331,18 @@ describe('merges: files and import', () => {
         expect(warnings.join(' ')).toMatch(/unreadable merge setting/);
         expect(warnings.join(' ')).toMatch(/unreadable lane drop side/);
         expect(must(again.nodes.get(node.id)).merge).toBeUndefined();
+    });
+
+    it('a scenario cannot change a merge or a lane drop side: they are part of the layout', () => {
+        const m = mergeMap({ kerbLanes: 1, mainLanes: 2, outLanes: 3, marked: true });
+        const base = JSON.parse(m.graph.toJSON()) as GraphJSON;
+        const unmarked = structuredClone(base);
+        for (const n of unmarked.nodes) delete n.merge;
+        expect(diffAgainstBase(base, unmarked).ok).toBe(false);
+        const kerbDrop = structuredClone(base);
+        must(kerbDrop.edges.find((e) => e.id === m.out.id)).laneDrop = 'kerb';
+        expect(diffAgainstBase(base, kerbDrop).ok).toBe(false);
+        expect(diffAgainstBase(base, structuredClone(base)).ok).toBe(true);
     });
 
     it('splitting a road keeps a kerb-side lane drop on the piece that ends where the lane ends', () => {

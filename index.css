@@ -1578,6 +1578,15 @@ button.map-contents-item:focus-visible {
     width: auto;
 }
 
+/* Why a setting does nothing yet (a merge on a junction that is not one): the warning colour, small. */
+.field-note {
+    margin: 0 0 var(--space-3);
+    padding-left: 8px;
+    border-left: 3px solid var(--warn-colour);
+    font-size: var(--fs-2);
+    color: var(--text-colour);
+}
+
 .stop-row .btn-danger {
     margin-top: 2px;
 }
