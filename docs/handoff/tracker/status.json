@@ -368,8 +368,8 @@
   "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/76. npm run build now also builds the user guide: scripts/build-docs.mjs turns docs/user/*.md into dist/docs/ (44 pages, about 415 KB) with a contents list, heading anchors, banners from status, print styles, light and dark, previous and next links and a small search; works without JavaScript. npm run docs builds only the guide; npm run docs:serve previews it at localhost:4174/docs/. Broken page links or bad front matter fail the build. Assets carry a content hash; .htaccess caches /docs/assets/ for a year."
  ],
  "DOC-03": [
-  "doing",
-  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/77. Pages 06 (every control, grouped by panel, with shortcuts and gotchas), 07 (every number the app shows, with status chips) and 08 (the version-14 map and project file, field by field) are written and merged. A test checks every id in index.html is documented in 06 or 07, and another loads page 08's example through the loader. Still to do under DOC-03: pages 12 (lanes and turn arrows), 13 (vehicle types and stops) and 15 (actuated lights and green waves)."
+  "done",
+  "Merged (task/DOC-03-feature-pages). Finished 12 Dec 2026: pages 12 (lanes and turn arrows), 13 (vehicle types and stops) and 15 (actuated lights and green waves), each tested in the app on two- and three-junction maps (two lanes on Main Rd: delay 52 s to 28 s; actuated light: 52 s to 40 s; corridor green wave: 35 s to 23 s). The scenario messages now list everything a scenario keeps (plans, turn arrows, bans, stops, driver settings). Earlier part merged in PR 77 (reference pages 06, 07, 08)."
  ],
  "DOC-04": [
   "done",
@@ -389,6 +389,14 @@
  ],
  "UX-11": [
   "done",
-  "Merged (task/UX-11-visual-refresh). Decided 12 Dec 2026 (docs/decisions.md): C, the hybrid. Neutral compact panel; seagers.co.za's Showman navy, gold and Fraunces only in the header (with one row of marquee bulbs), primary buttons and accents. Dark by default with a Light/Dark toggle, remembered and following prefers-color-scheme on first visit. Every colour is a CSS token; the canvas reads its palette from them on theme change. Map colours tuned for pale OSM tiles (blue selected road, navy-outlined handles). Contrast test checks about 89 pairs per theme. Fraunces self-hosted (18 KB)."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/82. Decided 12 Dec 2026 (docs/decisions.md): C, the hybrid. Neutral compact panel; seagers.co.za's Showman navy, gold and Fraunces only in the header (with one row of marquee bulbs), primary buttons and accents. Dark by default with a Light/Dark toggle, remembered and following prefers-color-scheme on first visit. Every colour is a CSS token; the canvas reads its palette from them on theme change. Map colours tuned for pale OSM tiles (blue selected road, navy-outlined handles). Contrast test checks about 89 pairs per theme. Fraunces self-hosted (18 KB)."
+ ],
+ "DOC-05": [
+  "done",
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/83. Pages 23 to 26 written: counting vehicles (hand and video, peak hour and peak-hour factor with a worked example), timing the lights (stopwatch laps, all-red, actuated, load-shedding), queues and travel times (start-of-green and residual queues, floating car, calibration CSV rows), and sanity checks (typical-traffic maps, Google's terms). App sentences carry verified comments; rules of thumb are labelled; no TMH or SARTSM claims made because they could not be checked."
+ ],
+ "DOC-15": [
+  "done",
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/84. Pages 20, 21 and 22 written (study question, area and period with a 4-week plan, safety, permits and POPIA). Legal points cite POPIA s1, 6, 10, 11 and 14, the Information Regulator, the City's film permit page and SACAA's drone rules; where nothing official was found the page says \"check with\" and carries a not-legal-advice line. The 30-day video deletion is labelled our own rule of thumb."
  ]
 }

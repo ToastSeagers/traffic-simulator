@@ -25,6 +25,8 @@ Every term used in the guide, in plain words, with a South African example where
 
 ## Baseline
 
+## Bay
+
 ## Calibration
 
 ## Car following
@@ -43,6 +45,8 @@ Every term used in the guide, in plain words, with a South African example where
 
 ## Density
 
+## Detector
+
 ## Discharge
 
 ## Dwell time
@@ -57,6 +61,8 @@ Every term used in the guide, in plain words, with a South African example where
 
 ## Gap
 
+## Gap-out
+
 ## Give way
 
 ## Green
@@ -64,6 +70,8 @@ Every term used in the guide, in plain words, with a South African example where
 ## Green wave
 
 ## Gridlock
+
+## Hail
 
 ## Headway
 
@@ -101,7 +109,11 @@ Every term used in the guide, in plain words, with a South African example where
 
 ## Pedestrian phase
 
+## Personal information
+
 ## Phase
+
+## POPIA
 
 ## Protected turn
 
@@ -126,6 +138,8 @@ Every term used in the guide, in plain words, with a South African example where
 ## Throughput
 
 ## Time step
+
+## Time-space diagram
 
 ## Travel time
 
