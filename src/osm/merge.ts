@@ -351,6 +351,7 @@ export function mergeGraphs(base: Graph, incoming: Graph): MergeResult {
         node.type = inc.type;
         if (!DEFAULT_NAME.test(inc.name)) node.name = inc.name;
         if (inc.osmIds && inc.osmIds.length > 0) node.osmIds = [...inc.osmIds];
+        if (inc.merge === true) node.merge = true; // a freeway merge the import marked (ADV-09)
         placed.set(inc.id, node);
         summary.nodesAdded++;
         if (node.type === 'inflow_outflow') summary.boundaryAdded++;

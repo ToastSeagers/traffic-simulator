@@ -5,8 +5,8 @@ import type { GraphJSON } from '../../src/sim';
 
 /*
  * ADV-08: the Hospital Bend study map (illustrative, see docs/case-studies/hospital-bend.md) loads
- * and runs. This checks the file, not the traffic: the case study explains why the figures are not
- * to be trusted at the merge.
+ * and runs, with its two merges marked (ADV-09). This checks the file, not the traffic: the case
+ * study has the traffic results.
  */
 const text = readFileSync(new URL('../../examples/hospital-bend.json', import.meta.url), 'utf8');
 
@@ -16,6 +16,8 @@ describe('examples/hospital-bend.json', () => {
         const { warnings } = graph.fromJSON(text);
         expect(warnings).toEqual([]);
         expect(graph.edges.size).toBe(12);
+        const merges = [...graph.nodes.values()].filter((n) => n.merge).map((n) => n.id);
+        expect(merges.sort()).toEqual(['node_24', 'node_34']);
         const file = JSON.parse(text) as { attribution?: string; demand: { vehPerHour: number }[] };
         expect(file.attribution).toContain('OpenStreetMap');
         expect(file.demand.reduce((s, d) => s + d.vehPerHour, 0)).toBeGreaterThan(6900);
@@ -29,7 +31,7 @@ describe('examples/hospital-bend.json', () => {
             '10% less demand',
             'One inbound lane closed',
         ]);
-        expect(scenarios[1]?.overrides.lanes).toEqual({ edge_39: 3, edge_49: 3, edge_53: 3 });
+        expect(scenarios[1]?.overrides.lanes).toEqual({ edge_39: 3, edge_49: 4, edge_53: 4 });
     });
 
     it('runs the base map and both scenarios for a few simulated seconds', () => {

@@ -261,6 +261,8 @@ interface Approach {
 const { queueSpeed, queueGap, stopSpeed, restartSpeed, gridlockSeconds, bottleneckMinServed } =
     DEFAULT_PARAMS.metrics;
 
+const NO_MERGE_ROADS: ReadonlyMap<string, unknown> = new Map();
+
 export class MetricsCollector {
     private run: RunConfig;
     private warmup: number;
@@ -269,6 +271,7 @@ export class MetricsCollector {
     private syncedGraph: Graph | null = null;
     private syncedRevision = -1;
     private syncedJunctions: ReadonlyMap<string, unknown> | null = null;
+    private syncedMergeRoads: ReadonlyMap<string, unknown> | null = null;
 
     // Totals since the start
     private generated = 0;
@@ -321,6 +324,7 @@ export class MetricsCollector {
         this.syncedGraph = null;
         this.syncedRevision = -1;
         this.syncedJunctions = null;
+        this.syncedMergeRoads = null;
         this.generated = this.entered = this.completed = 0;
         this.wGenerated = this.wEntered = this.wCompleted = 0;
         this.travelSum = this.travelNetSum = this.stopsSum = this.laneChangesSum = 0;
@@ -345,26 +349,34 @@ export class MetricsCollector {
 
     /**
      * Finds the approaches of the map. Cheap when nothing changed. An approach is a road that ends
-     * at a traffic light, a stop sign, or a junction in the conflict table.
+     * at a traffic light, a stop sign, or a junction in the conflict table, or a road into a freeway
+     * merge (ADV-09; `mergeRoads`, by road id), where queues form too.
      */
-    sync(graph: Graph, junctions: ReadonlyMap<string, unknown>): void {
+    sync(
+        graph: Graph,
+        junctions: ReadonlyMap<string, unknown>,
+        mergeRoads: ReadonlyMap<string, unknown> = NO_MERGE_ROADS
+    ): void {
         if (
             this.syncedGraph === graph &&
             this.syncedRevision === graph.revision &&
-            this.syncedJunctions === junctions
+            this.syncedJunctions === junctions &&
+            this.syncedMergeRoads === mergeRoads
         ) {
             return;
         }
         this.syncedGraph = graph;
         this.syncedRevision = graph.revision;
         this.syncedJunctions = junctions;
+        this.syncedMergeRoads = mergeRoads;
         const next: Map<string, Approach> = new Map();
         for (const edge of graph.edges.values()) {
             const node = edge.endNode;
             const isApproach =
                 node.type === 'traffic_light' ||
                 node.type === 'stop_sign' ||
-                junctions.has(node.id);
+                junctions.has(node.id) ||
+                mergeRoads.has(edge.id);
             if (!isApproach) continue;
             const kept = this.approaches.get(edge.id);
             if (kept && kept.edge === edge) {

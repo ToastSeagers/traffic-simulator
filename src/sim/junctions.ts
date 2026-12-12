@@ -2,6 +2,7 @@ import type { EdgeOccupancy } from './following';
 import { cachedEdgeLength, edgeEndHeading, edgeStartHeading } from './geometry';
 import type { Edge, Graph, Node } from './graph';
 import type { EndControl } from './types';
+import { mergeApplies } from './merges';
 import { DEFAULT_PARAMS } from './params';
 import { classifyTurn } from './routing';
 import type { TurnKind } from './routing';
@@ -463,7 +464,7 @@ function buildJunction(
 
 /**
  * Builds the junction table for a map: every node where two or more roads come in and some
- * movements conflict (CORE-06), every `stop_sign` node (CORE-07, even with one road in) and every
+ * movements conflict (CORE-06) and that is not a marked merge (ADV-09), every `stop_sign` node (CORE-07, even with one road in) and every
  * `traffic_light` node (CORE-08, where only right turns ask). Cheap enough to rebuild whenever
  * `graph.revision` changes.
  */
@@ -483,6 +484,9 @@ export function buildJunctions(
                   ? 'signal'
                   : 'priority';
         if (incoming.length < (control === 'allWayStop' ? 1 : 2)) continue;
+        // A marked freeway merge (ADV-09): the roads join side by side and nobody gives way, so it
+        // is not a junction here. The lanes zip where they share a lane (following.ts).
+        if (mergeApplies(node, incoming.length)) continue;
         const junction = buildJunction(node, incoming, all, params, control);
         if (!junction) continue;
         junctions.set(node.id, junction);

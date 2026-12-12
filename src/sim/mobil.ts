@@ -151,18 +151,21 @@ function returnHeld(v: Vehicle, now: number): boolean {
  *   any (`requiredLane` in laneConnections.ts).
  * @param allowChange False during the cooldown: only the passing-rule cap is worked out.
  * @param now Sim seconds, for the hold on returning to the lane it just left.
+ * @param needBy Metres to the line by which a needed change must be made: the end of its road
+ *   (the default), or further on for a weave (ADV-09). Urgency and slowing to find a gap use it.
  */
 export function evaluateLaneChange(
     v: Vehicle,
     ctx: FollowingContext,
     required: number | null,
     allowChange = true,
-    now = 0
+    now = 0,
+    needBy?: number
 ): LaneEvaluation {
     const mobil = DEFAULT_PARAMS.lanes.mobil;
     const { p, deltaAth, bSafe } = v.type.mobil;
     const lanes = v.edge.laneCount;
-    const toLine = ctx.edgeLength(v.edge) - v.progress;
+    const toLine = needBy ?? ctx.edgeLength(v.edge) - v.progress;
     const vCrit = congestedSpeed(v);
 
     const lead = findLeader(v, ctx, DEFAULT_PARAMS.lookAhead);

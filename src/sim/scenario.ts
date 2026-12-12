@@ -173,7 +173,8 @@ export type DiffResult = { ok: true; overrides: ScenarioOverrides } | { ok: fals
 export function diffAgainstBase(base: GraphJSON, live: GraphJSON): DiffResult {
     const blocked: DiffResult = { ok: false, reason: LAYOUT_LOCKED_MESSAGE };
 
-    // Junctions: same ids, same place, name and type.
+    // Junctions: same ids, same place, name, type and merge setting (ADV-09: a merge is part of the
+    // layout, like the type).
     if (base.nodes.length !== live.nodes.length) return blocked;
     const baseNodes = new Map(base.nodes.map((n) => [n.id, n]));
     const lights: Record<string, PhaseTimings> = {};
@@ -186,7 +187,8 @@ export function diffAgainstBase(base: GraphJSON, live: GraphJSON): DiffResult {
             was.lat !== node.lat ||
             was.lng !== node.lng ||
             was.name !== node.name ||
-            was.type !== node.type
+            was.type !== node.type ||
+            (was.merge === true) !== (node.merge === true)
         ) {
             return blocked;
         }
@@ -197,7 +199,8 @@ export function diffAgainstBase(base: GraphJSON, live: GraphJSON): DiffResult {
         liveBans.set(node.id, node.bannedTurns ?? []);
     }
 
-    // Roads: every live road is a base road with the same shape; base roads that are gone are closed.
+    // Roads: every live road is a base road with the same shape and lane drop side; base roads that
+    // are gone are closed.
     const liveEdges = new Map(live.edges.map((e) => [e.id, e]));
     const closed: string[] = [];
     const speeds: Record<string, number> = {};
@@ -214,7 +217,8 @@ export function diffAgainstBase(base: GraphJSON, live: GraphJSON): DiffResult {
         if (
             now.startNodeId !== edge.startNodeId ||
             now.endNodeId !== edge.endNodeId ||
-            JSON.stringify(now.controlPoints) !== JSON.stringify(edge.controlPoints)
+            JSON.stringify(now.controlPoints) !== JSON.stringify(edge.controlPoints) ||
+            now.laneDrop !== edge.laneDrop
         ) {
             return blocked;
         }

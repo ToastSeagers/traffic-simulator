@@ -72,8 +72,9 @@ Click a road with the Select tool. Scroll the side panel to **Selection**.
 |---|---|
 | **Speed Limit (km/h)** | The speed cars aim for. 10 to 120. New roads start at 60. <!-- verified: src/sim/validate.ts:30 --> <!-- verified: index.html#speed-limit --> |
 | **Direction** | **One-Way** or **Two-Way**. <!-- verified: index.html#edge-direction --> |
-| **Lanes this way** | 1 to 4 lanes in the direction the road was drawn. <!-- verified: index.html#edge-lanes --> |
-| **Lanes the other way** | 1 to 4. Only shown for a two-way road. <!-- verified: index.html#edge-lanes-back --> |
+| **Lanes this way** | 1 to 6 lanes in the direction the road was drawn. <!-- verified: index.html#edge-lanes, src/sim/lanes.ts:21 --> |
+| **Lanes the other way** | 1 to 6. Only shown for a two-way road. <!-- verified: index.html#edge-lanes-back --> |
+| **Where a lane ends** | **Centre side** (the default) or **Kerb side (end of an on-ramp)**. Only shown for a road of two or more lanes. See [Freeway merges](12-lanes-and-turn-arrows.md#freeway-merges). <!-- verified: index.html#edge-lane-drop-row, src/app/ui/inspector.ts:321 --> |
 | **Sign at the end** | **None**, **Stop** or **Give way**: a sign where this road meets its end junction. It matters only at a junction with no light and no 4-Way Stop. See [Junctions and lights](04-junctions-and-lights.md). <!-- verified: index.html#edge-sign --> |
 | **Turn arrows** | Which of left, through and right each lane may do. Only shown for a road with two or more lanes. See [Lanes and turn arrows](12-lanes-and-turn-arrows.md). <!-- verified: index.html#edge-arrows --> |
 | **Stops** | Taxi and bus stops on this road. <!-- verified: index.html#edge-stops --> |
@@ -99,6 +100,8 @@ The type decides what the rest of the panel shows:
 - **Traffic Light** shows the light phases. See [Junctions and lights](04-junctions-and-lights.md).
 - **4-Way Stop** makes every road stop. See the same page.
 - **Spawn/Exit Point** shows **Where do cars from here go?**, the list of trips from this point. <!-- verified: src/app/ui/demand.ts:45 -->
+
+A plain junction (type **None**) also has a box **Roads join side by side**. Tick it to make the junction a freeway merge: nobody gives way and the roads in are laid side by side across the road out. <!-- verified: index.html#node-merge, src/app/ui/inspector.ts:154-165, src/sim/junctions.ts:489 --> It works only with two or more roads in and exactly one road out. If it cannot work, a note under the box says why and adds "Until then cars give way here." <!-- verified: index.html#node-merge-note, src/sim/merges.ts:49-58, src/app/ui/inspector.ts:162 --> See [Freeway merges](12-lanes-and-turn-arrows.md#freeway-merges).
 
 A junction also lists **Banned turns**. A banned turn tells the simulator that no car may make that turn here, so cars find another way round. Press **Allow** to let cars make it again. <!-- verified: src/app/ui/bans.ts:58 --> <!-- verified: src/app/ui/bans.ts:72 -->
 

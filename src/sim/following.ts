@@ -1,5 +1,6 @@
 import type { Edge } from './graph';
 import { connectedLane } from './lanes';
+import type { MergeJoin } from './merges';
 import type { LightState } from './types';
 import type { Vehicle } from './vehicle';
 
@@ -87,6 +88,24 @@ export interface FollowingContext {
      * close to the line; further back the gap is taken as longer by the extra distance.
      */
     zipZone: number;
+    /**
+     * The merge a road leads into (ADV-09, merges.ts), where its lanes sit among the lanes that
+     * arrive side by side; undefined for a road that does not end at a marked merge.
+     */
+    join(edge: Edge): MergeJoin | undefined;
+    /**
+     * The lanes of `next` that lane `lane` of `edge` leads into, `[lo, hi]` (lanes.ts `laneSpan`:
+     * `lanesInto` except at a marked merge, a kerb-side lane drop or a split after a merge).
+     */
+    span(edge: Edge, lane: number, next: Edge): [number, number];
+    /** Is `edge` a road whose lanes lead on by `laneSpan` rather than `lanesInto` (ADV-09)? */
+    special(edge: Edge): boolean;
+    /**
+     * Does lane `lane` of `edge` serve the road out `next`? False only at a split after a merge
+     * (ADV-09) for a lane its arrows do not let make that movement: a car standing there waits to
+     * change lane and is nobody's zip leader.
+     */
+    serves(edge: Edge, lane: number, next: Edge): boolean;
 }
 
 export interface LeaderResult {
@@ -137,8 +156,12 @@ export function findLeader(v: Vehicle, ctx: FollowingContext, lookAhead: number)
               vehicle: v.ahead,
           }
         : leaderAlongRoute(v, ctx, lookAhead, v.lane);
-    if (v.edge.laneCount === 1) return own; // one lane: nobody to merge with
-    const merge = zipLeader(v, ctx, lookAhead);
+    // One lane: nobody to merge with, unless the road joins others at a marked merge (ADV-09).
+    const join = ctx.join(v.edge);
+    if (v.edge.laneCount === 1 && join === undefined) return own;
+    const merge = ctx.special(v.edge)
+        ? sharedLaneLeader(v, ctx, lookAhead, join)
+        : zipLeader(v, ctx, lookAhead);
     const best = merge !== null && merge.gap < own.gap ? merge : own;
     return ctx.changing.length === 0 && v.laneFrom < 0 ? best : changingLeader(v, ctx, best);
 }
@@ -182,6 +205,7 @@ export function leaderAlongRoute(
 ): LeaderResult {
     let dist = ctx.edgeLength(v.edge) - v.progress;
     let lane = startLane;
+    let prev = v.edge;
     for (let idx = v.routeIndex + 1; dist < lookAhead; idx++) {
         const edgeId = v.route[idx];
         const edge = edgeId === undefined ? undefined : ctx.edgeById(edgeId);
@@ -190,7 +214,8 @@ export function leaderAlongRoute(
         lane =
             idx === v.routeIndex + 1
                 ? ctx.entryLane(v, edge, startLane)
-                : connectedLane(lane, edge.laneCount);
+                : laterLane(ctx, prev, lane, edge);
+        prev = edge;
         const last = ctx.rearInLane(edge, lane);
         if (last) {
             if (
@@ -212,6 +237,15 @@ export function leaderAlongRoute(
             return { gap: dist, speed: 0, kind: 'red', vehicle: null };
     }
     return NONE;
+}
+
+/**
+ * The lane of `edge` that lane `lane` of `prev`, the road before it, leads into, for the leader
+ * search beyond the next road: the connected lane (lanes.ts), or on a road that leads on by
+ * `laneSpan` (ADV-09) the lowest lane it gives.
+ */
+function laterLane(ctx: FollowingContext, prev: Edge, lane: number, edge: Edge): number {
+    return ctx.special(prev) ? ctx.span(prev, lane, edge)[0] : connectedLane(lane, edge.laneCount);
 }
 
 /**
@@ -262,6 +296,68 @@ export function zipLeader(
     if (best === null) return null;
     return {
         gap: bestRear - v.progress + Math.max(0, toLine - ctx.zipZone),
+        speed: best.speed,
+        kind: 'merge',
+        vehicle: best,
+    };
+}
+
+/**
+ * The zip where lanes share a lane of the next road, at a marked merge or at the end of a lane on
+ * the kerb side (ADV-09; design merges.md sections 5 and 6). `zipLeader` across every road into the
+ * merge: a vehicle in a lane that leads into one lane only also follows the nearest vehicle ahead of
+ * it, in any lane of any road in that leads into the same lane and takes the same next road. "Ahead"
+ * is nearer the line, then the lower position across the merge (kerb side first), so the order is
+ * total and two vehicles never wait for each other. The gap is measured as if they shared a lane,
+ * stretched beyond `ctx.zipZone` as `zipLeader` does.
+ * @returns The merge leader, or null when there is none.
+ */
+export function sharedLaneLeader(
+    v: Vehicle,
+    ctx: FollowingContext,
+    lookAhead: number,
+    join: MergeJoin | undefined
+): LeaderResult | null {
+    const toLine = ctx.edgeLength(v.edge) - v.progress;
+    if (toLine >= lookAhead) return null;
+    const nextId = v.route[v.routeIndex + 1];
+    const next = nextId === undefined ? undefined : ctx.edgeById(nextId);
+    if (!next) return null;
+    if (!ctx.serves(v.edge, v.lane, next)) return null; // held at the line until it changes lane
+    const [target, hi] = ctx.span(v.edge, v.lane, next);
+    if (target !== hi) return null; // a lane with a choice of lanes out shares none
+    const myPos = (join?.offset ?? 0) + v.lane;
+    const mine = ctx.lightState(v.edge, nextId, v.lane);
+    let best: Vehicle | null = null;
+    let bestRear = -Infinity; // metres from the line back to the rear of the best one
+    for (const road of join?.roads ?? [v.edge]) {
+        const lists = ctx.occupancy(road);
+        if (!lists) continue;
+        const roadJoin = road === v.edge ? join : ctx.join(road);
+        const length = ctx.edgeLength(road);
+        const top = Math.min(road.laneCount, lists.length);
+        for (let j = 0; j < top; j++) {
+            if (road === v.edge && j === v.lane) continue;
+            if (!ctx.serves(road, j, next)) continue;
+            const [lo, up] = ctx.span(road, j, next);
+            if (lo !== target || up !== target) continue;
+            if (mine !== 'red' && ctx.lightState(road, nextId, j) === 'red') continue;
+            const pos = (roadJoin?.offset ?? 0) + j;
+            for (let w = lists[j]?.first ?? null; w !== null; w = w.behind) {
+                const wToLine = length - w.progress;
+                const ahead = wToLine < toLine || (wToLine === toLine && pos < myPos);
+                if (!ahead) break;
+                const rear = wToLine + w.length;
+                if (w.route[w.routeIndex + 1] === nextId && rear > bestRear) {
+                    best = w;
+                    bestRear = rear;
+                }
+            }
+        }
+    }
+    if (best === null) return null;
+    return {
+        gap: toLine - bestRear + Math.max(0, toLine - ctx.zipZone),
         speed: best.speed,
         kind: 'merge',
         vehicle: best,

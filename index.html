@@ -260,6 +260,18 @@
                                     <option value="stop_sign">4-Way Stop</option>
                                     <option value="inflow_outflow">Spawn/Exit Point</option>
                                 </select>
+                                <div id="node-merge-row" class="hidden">
+                                    <div class="stop-field stop-check">
+                                        <label for="node-merge"
+                                            >Roads join side by side
+                                            <a class="guide-link" data-guide="merges" href="docs/"
+                                                >?</a
+                                            ></label
+                                        >
+                                        <input type="checkbox" id="node-merge" />
+                                    </div>
+                                    <p id="node-merge-note" class="field-note hidden"></p>
+                                </div>
                                 <div id="node-demand-container" class="hidden">
                                     <!-- Dynamic trip rows are injected here (ui/demand.ts) -->
                                 </div>
@@ -298,6 +310,8 @@
                                     <option value="2">2</option>
                                     <option value="3">3</option>
                                     <option value="4">4</option>
+                                    <option value="5">5</option>
+                                    <option value="6">6</option>
                                 </select>
                                 <div id="edge-lanes-back-row" class="hidden">
                                     <label for="edge-lanes-back">Lanes the other way:</label>
@@ -306,6 +320,20 @@
                                         <option value="2">2</option>
                                         <option value="3">3</option>
                                         <option value="4">4</option>
+                                        <option value="5">5</option>
+                                        <option value="6">6</option>
+                                    </select>
+                                </div>
+                                <div id="edge-lane-drop-row" class="hidden">
+                                    <label for="edge-lane-drop"
+                                        >Where a lane ends:
+                                        <a class="guide-link" data-guide="merges" href="docs/"
+                                            >?</a
+                                        ></label
+                                    >
+                                    <select id="edge-lane-drop" class="dropdown-input">
+                                        <option value="centre">Centre side</option>
+                                        <option value="kerb">Kerb side (end of an on-ramp)</option>
                                     </select>
                                 </div>
                                 <label for="edge-sign">Sign at the end:</label>

@@ -120,9 +120,16 @@ export interface ImportSummary {
      * `tagged`: directions with a `lanes` count; `oddSplit`: two-way ways with an odd total;
      * `multiLane`: roads (a two-way road once) the simulation drives with more than one lane in at
      * least one direction (ADV-01); `turnArrows`: roads (a two-way road once) where `turn:lanes`
-     * sets the arrows of a lane to something other than the default (ADV-03).
+     * sets the arrows of a lane to something other than the default (ADV-03); `merges`: junctions
+     * marked as freeway merges, where motorway or trunk roads join side by side (ADV-09).
      */
-    lanes: { tagged: number; oddSplit: number; multiLane: number; turnArrows: number };
+    lanes: {
+        tagged: number;
+        oddSplit: number;
+        multiLane: number;
+        turnArrows: number;
+        merges: number;
+    };
     needsConfirmation: boolean;
     /** What OSM-03 did. Absent when simplifying was switched off. */
     simplify?: {

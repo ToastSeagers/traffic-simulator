@@ -14,8 +14,11 @@ import type { TurnKind } from './routing';
  */
 export const LANE_WIDTH_METRES = 3.5;
 
-/** The most lanes a road may have in one direction (the editor offers 1 to 4). */
-export const MAX_LANES = 4;
+/**
+ * The most lanes a road may have in one direction (the editor offers 1 to 6). Four until ADV-09,
+ * which raised it for five-lane freeways such as Hospital Bend.
+ */
+export const MAX_LANES = 6;
 
 /** A lane count read from anywhere, made a whole number from 1 to `MAX_LANES`. */
 export function clampLaneCount(n: number): number {
@@ -67,6 +70,66 @@ export function connectedLane(lane: number, lanesOut: number): number {
 /** The highest lane of the next road a lane leads into (`lanesInto` without the array, for the step loop). */
 export function highestLaneInto(lane: number, lanesIn: number, lanesOut: number): number {
     return lanesOut > lanesIn && lane >= lanesIn - 1 ? lanesOut - 1 : Math.min(lane, lanesOut - 1);
+}
+
+/**
+ * Where a road's lanes sit among the lanes that arrive side by side at a merge (ADV-09, merges.ts):
+ * its lane 0 is position `offset`, and `total` lanes arrive in all.
+ */
+export interface LaneJoin {
+    offset: number;
+    total: number;
+}
+
+/**
+ * The lanes of a road that serve one road out of a split (ADV-09): lanes `from` to
+ * `from + size - 1`. They lead into the road out as if they were a road of `size` lanes of their own.
+ */
+export interface LaneBlock {
+    from: number;
+    size: number;
+}
+
+/**
+ * `lanesInto` for every road (ADV-09; design merges.md section 4): the lanes of the next road that
+ * lane `lane` of a road with `lanesIn` lanes leads into, `[lo, hi]`, both included.
+ *
+ * - With no `join` and no `kerbDrop` it is `lanesInto` itself.
+ * - `join`: the road is one of several that arrive side by side at a merge. Lane `i` is at position
+ *   `offset + i` of `total`. Same or more lanes out: position `p` leads into lane `p`, and the top
+ *   position may also use the extra lanes. Fewer lanes out (`d` fewer): the kerb-side road keeps
+ *   its positions and every other road moves down by `d`, so the lanes either side of the seam
+ *   lead into the same lanes and the two roads take turns there (a zip between the roads, not
+ *   within one); positions past the top lane out lead into the top lane.
+ * - `kerbDrop` (no join): where there are `d` fewer lanes out, the kerb lanes end, so lane `i` leads
+ *   into lane `max(0, i - d)` (the end of an acceleration lane).
+ * - `block` (no join; wins over `kerbDrop`): at a split, the lanes that serve this road out lead into
+ *   it side by side, as a road of `block.size` lanes would (`lanesInto`), so the three right-hand
+ *   lanes of a five-lane road become the three lanes of the exit, not one. A lane outside the block
+ *   counts as its nearest edge.
+ */
+export function laneSpan(
+    lane: number,
+    lanesIn: number,
+    lanesOut: number,
+    join?: LaneJoin,
+    kerbDrop = false,
+    block?: LaneBlock
+): [number, number] {
+    if (join === undefined) {
+        if (block !== undefined) {
+            const q = Math.min(block.size - 1, Math.max(0, lane - block.from));
+            return lanesInto(q, block.size, lanesOut);
+        }
+        if (!kerbDrop || lanesOut >= lanesIn) return lanesInto(lane, lanesIn, lanesOut);
+        const t = Math.max(0, lane - (lanesIn - lanesOut));
+        return [t, t];
+    }
+    const p = join.offset + lane;
+    if (join.total <= lanesOut) return [p, p === join.total - 1 ? lanesOut - 1 : p];
+    const shift = join.offset === 0 ? 0 : join.total - lanesOut;
+    const t = Math.min(lanesOut - 1, Math.max(0, p - shift));
+    return [t, t];
 }
 
 /**

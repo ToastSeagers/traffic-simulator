@@ -578,7 +578,7 @@ describe('stops: save, load and scenarios', () => {
         const { graph, a } = withStops();
         const text = graph.toJSON();
         const file = JSON.parse(text) as GraphJSON;
-        expect(file.version).toBe(14);
+        expect(file.version).toBe(15);
         const sorted = [...(a.stops ?? [])].sort((x, y) => x.s - y.s);
         expect(file.edges[0]?.stops).toHaveLength(2);
         const again = new Graph();

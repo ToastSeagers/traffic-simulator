@@ -139,6 +139,18 @@ export class Vehicle {
     hopRequired: number | null = null;
     /** The lanes that allow its next movement only (a mask), or null for any: the lane it must hold in at the line. */
     hopAllowed: number | null = null;
+    /**
+     * Lanes needed by the end of this road itself (the next movement, the end of a lane on the
+     * kerb side), as a mask, or null; `hopRequired` may add a weave's lanes to it (ADV-09).
+     */
+    hopOwnNeed: number | null = null;
+    /** The lanes its next movements need (ADV-03 alone, without ADV-09's additions), or null. */
+    hopTurnNeed: number | null = null;
+    /**
+     * Metres past the end of this road to the split a weave's lanes are needed for (ADV-09), 0 when
+     * there is no weave. A change for the weave alone is urgent only near that line.
+     */
+    hopWeaveExtra = 0;
     hopCurves: readonly CurveLimit[] = [];
 
     // Bookkeeping for the metrics (metrics.ts). It is only ever read there: it never changes how a car drives.

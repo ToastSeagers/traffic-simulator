@@ -94,7 +94,7 @@ describe('lanes: the lane maths (lanes.ts)', () => {
         });
         const edge = must(edges[0]);
         edge.laneCount = 3;
-        expect(clampLaneCount(9)).toBe(4);
+        expect(clampLaneCount(9)).toBe(6);
         expect(clampLaneCount(0)).toBe(1);
         expect(clampLaneCount(Number.NaN)).toBe(1);
     });
@@ -385,10 +385,10 @@ describe('lanes: saving and loading', () => {
         expect(back.edges.get(b.id)?.laneCount).toBe(1);
     });
 
-    it('clamps a lane count outside 1 to 4 and drops one it cannot read, with a warning', () => {
+    it('clamps a lane count outside 1 to 6 and drops one it cannot read, with a warning', () => {
         const g = new Graph();
         expect(g.fromJSON(file({ laneCount: 7 })).warnings).toHaveLength(1);
-        expect(g.edges.get('edge_0')?.laneCount).toBe(4);
+        expect(g.edges.get('edge_0')?.laneCount).toBe(6);
         expect(g.fromJSON(file({ laneCount: 'two' })).warnings).toHaveLength(1);
         expect(g.edges.get('edge_0')?.laneCount).toBe(1);
         expect(g.fromJSON(file({ laneCount: 2 })).warnings).toEqual([]);

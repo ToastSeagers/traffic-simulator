@@ -26,7 +26,7 @@ Hard limits, each of which refuses the whole file:
 - Larger than 5 MB of text. <!-- verified: src/sim/graph.ts:28 -->
 - More than 5000 nodes or 20000 roads. <!-- verified: src/sim/graph.ts:29-30, src/sim/graph.ts:697-700 -->
 - Not valid JSON, not an object, or `nodes` or `edges` is not a list. <!-- verified: src/sim/graph.ts:686-696 -->
-- `version` is not a number, or is above 14. The message says the map was "saved by a newer version of the simulator". <!-- verified: src/sim/graph.ts:707-711 -->
+- `version` is not a number, or is above 15. The message says the map was "saved by a newer version of the simulator". <!-- verified: src/sim/graph.ts:707-711 -->
 
 ## Version history
 
@@ -43,6 +43,7 @@ Hard limits, each of which refuses the whole file:
 | 12 | `laneArrows`, and `lanes` on plan movements |
 | 13 | `behaviour` |
 | 14 | `stops` |
+| 15 | `merge` on a junction, `laneDrop` on a road, and up to 6 lanes each way (it was 4) |
 
 <!-- verified: src/sim/graph.ts:1-23 -->
 
@@ -54,7 +55,7 @@ In the source, `src/sim/types.ts` says behaviour came in version 12 and stops in
 
 | Field | Type | Meaning | If missing or bad |
 |---|---|---|---|
-| `version` | number | File version, 14 now. | Missing is treated as old. Not a number refuses the file. |
+| `version` | number | File version, 15 now. Version 14 files open unchanged, with no merges. | Missing is treated as old. Not a number refuses the file. |
 | `nodes` | list | Junctions. | Required. |
 | `edges` | list | Roads. | Required. |
 | `nodeCounter`, `edgeCounter` | number | Next number for new ids. | Worked out again as the larger of the file value and the highest `node_N` or `edge_N` plus 1. <!-- verified: src/sim/graph.ts:1096-1107 --> |
@@ -84,6 +85,7 @@ The project file is the map file plus `scenarios` and `activeScenario`. They are
 | `phaseTimings` | `{ roadId: seconds }` | 5 to 120 each | Clamped. A road that does not enter the node is dropped with a warning. An old list form is accepted. |
 | `signalPlan` | object | See below. | An unusable plan means the automatic plan runs. |
 | `bannedTurns` | list of `[fromRoadId, toRoadId]` | | Bad pairs are dropped. |
+| `merge` | `true` | Only written when true. | Roads join side by side here (a [freeway merge](12-lanes-and-turn-arrows.md#freeway-merges)). An unreadable value is dropped with the warning "Node \"id\" had an unreadable merge setting, so it was dropped." It does nothing unless the junction is type `none` with two or more roads in and one out. <!-- verified: src/sim/graph.ts:810-812, src/sim/merges.ts:41-43 --> |
 
 `inflow_outflow` is the "Spawn/Exit Point". `stop_sign` is the "4-Way Stop".
 
@@ -122,9 +124,10 @@ The cycle length is the sum of green, amber and all-red over the phases. <!-- ve
 | `startNodeId`, `endNodeId` | string | Both must exist and differ. | The road is skipped. A second road between the same ordered pair is skipped. |
 | `speedLimit` | km/h | 10 to 120 | Default 60. Clamped with a warning. |
 | `controlPoints` | list of `{ lat, lng }` | | Unreadable points are dropped with a warning. |
-| `laneCount` | whole number | 1 to 4 | A non-number gives 1. Out of range is clamped. Both warn. |
+| `laneCount` | whole number | 1 to 6 | A non-number gives 1. Out of range is clamped. Both warn. |
 | `laneArrows` | list per lane | | A bad one is dropped with a warning. See [lanes](12-lanes-and-turn-arrows.md). |
 | `stops` | list | | See below. |
+| `laneDrop` | `kerb` | Only written when set. | Where the road ends a lane: on the kerb side, as at the end of an on-ramp. `centre` is the default and is not written. Anything else is dropped with an "unreadable lane drop side" warning. <!-- verified: src/sim/graph.ts:878-880 --> |
 | `pairedEdgeId` | string | Must be mutual and reversed. | Otherwise the road becomes one-way with a warning. |
 | `name`, `highway`, `lanes`, `turnLanes`, `speedSource`, `osmWayIds`, `endControl` | OpenStreetMap details | `lanes` 1 to 6, `endControl` is `stop` or `give_way` | A bad one is dropped with a warning. |
 
@@ -163,7 +166,7 @@ At most 50. A scenario with no `id`, or a repeated one, is skipped with a warnin
 | `run` | `{ seed, warmupSeconds, durationSeconds, runs }` | seed valid, warm-up 0 to 86400, duration 1 to 86400, runs 1 to 1000 | 1, 300, 1800, 10 |
 | `overrides` | The changes. | See below. | None |
 
-Override keys: `lights` (junction, then road, to green seconds, 5 to 120), `plans` (node to a plan, or null), `bans`, `speeds` (10 to 120), `lanes` (1 to 4), `arrows`, `stops`, `closed` (list of road ids), `demand` (a list of trips) and `behaviour` (an object, or null). Roads and junctions are not in this list: they change in the base map only.
+Override keys: `lights` (junction, then road, to green seconds, 5 to 120), `plans` (node to a plan, or null), `bans`, `speeds` (10 to 120), `lanes` (1 to 6), `arrows`, `stops`, `closed` (list of road ids), `demand` (a list of trips) and `behaviour` (an object, or null). Roads and junctions are not in this list: they change in the base map only.
 
 An override that does not fit the map or the limits is dropped. The scenario gets one warning with the count. A closed road cannot also have a speed, lane, arrow or stop change.
 
@@ -173,7 +176,7 @@ A west spawn point, a traffic light and an east exit, with 600 veh/h from west t
 
 ```json
 {
-  "version": 14,
+  "version": 15,
   "nodes": [
     { "id": "node_1", "lat": -33.9958, "lng": 18.474, "name": "West", "type": "inflow_outflow" },
     { "id": "node_2", "lat": -33.9958, "lng": 18.475, "name": "Main and Oak", "type": "traffic_light" },

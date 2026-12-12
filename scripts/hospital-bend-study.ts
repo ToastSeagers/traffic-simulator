@@ -260,3 +260,47 @@ if (mode === 'queue') {
     }
     for (const [k, v] of Object.entries(rows)) console.log(`${k}: ${fmt(summarise(v), 1)}`);
 }
+
+if (mode === 'scenarios') {
+    // ADV-08's two scenarios against the base, the same seeds each (paired), 30 minutes after a
+    // 5 minute warm-up, as their stored run settings say.
+    const ids: (string | null)[] = [null, 'scenario_1', 'scenario_2'];
+    const rows = new Map<string, Record<string, number[]>>();
+    for (const id of ids) {
+        const row: Record<string, number[]> = {};
+        const push = (k: string, v: number): void => void (row[k] ??= []).push(v);
+        for (const seed of SEEDS) {
+            const r = runSimulation({
+                projectText,
+                scenarioId: id,
+                seed,
+                warmupSeconds: 300,
+                durationSeconds: 1800,
+            });
+            const w = r.metrics.window;
+            const served = (e: string): number =>
+                ((r.metrics.approaches.find((a) => a.edgeId === e)?.served ?? 0) * 3600) /
+                w.seconds;
+            push('done/h', w.throughputPerHour ?? 0);
+            push('N2 line/h', served('edge_50'));
+            push('M3 line/h', served('edge_44'));
+            push('ramp line/h', served('edge_65'));
+            push('journey s', w.meanTravelTime ?? NaN);
+            push('delay s', w.meanDelay ?? NaN);
+            push('waiting at end', r.metrics.totals.waitingToEnter);
+            push('gridlocked', r.metrics.gridlocked ? 1 : 0);
+        }
+        rows.set(id ?? 'base', row);
+    }
+    const base = rows.get('base')!;
+    for (const [name, row] of rows) {
+        console.log(`== ${name}`);
+        for (const [k, v] of Object.entries(row)) {
+            const diff =
+                name === 'base'
+                    ? ''
+                    : `; minus base ${fmt(summarise(v.map((x, i) => x - base[k]![i]!)), 1)}`;
+            console.log(`  ${k}: ${fmt(summarise(v), 1)}${diff}`);
+        }
+    }
+}

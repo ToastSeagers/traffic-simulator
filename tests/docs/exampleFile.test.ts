@@ -40,15 +40,15 @@ describe('the example project in the file format page', () => {
         expect(parsed.scenarios[0].overrides.speeds).toEqual({ edge_1: 40 });
     });
 
-    it('writes version 14 back out', () => {
+    it('writes version 15 back out', () => {
         const graph = new Graph();
         graph.fromJSON(block);
-        expect(JSON.parse(graph.toJSON()).version).toBe(14);
+        expect(JSON.parse(graph.toJSON()).version).toBe(15);
     });
 
     it('behaves as the page says for bad files', () => {
         const parsed = JSON.parse(block) as Record<string, unknown>;
-        const newer = JSON.stringify({ ...parsed, version: 15 });
+        const newer = JSON.stringify({ ...parsed, version: 16 });
         expect(() => new Graph().fromJSON(newer)).toThrow(MapFileError);
         expect(() => new Graph().fromJSON('not json')).toThrow(MapFileError);
 

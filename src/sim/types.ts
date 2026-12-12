@@ -163,6 +163,12 @@ export interface NodeJSON {
     bannedTurns?: BannedTurn[];
     /** OpenStreetMap node ids this junction came from (imports only). */
     osmIds?: number[];
+    /**
+     * Added in version 15 (ADV-09): the roads in join side by side, a freeway merge with no giving
+     * way (merges.ts). Written only when true. Counts only at a plain junction with two or more
+     * roads in and one road out.
+     */
+    merge?: boolean;
 }
 
 /** One road in a saved map file. */
@@ -175,7 +181,8 @@ export interface EdgeJSON {
     controlPoints: LatLng[];
     pairedEdgeId: string | null;
     /**
-     * Lanes the simulation drives in this direction, 1 to 4 (ADV-01, version 10). Absent means 1,
+     * Lanes the simulation drives in this direction, 1 to 6 (ADV-01, version 10; 4 at most before
+     * version 15). Absent means 1,
      * and a one-lane road writes no field. Not the same as `lanes` below, OpenStreetMap's record.
      */
     laneCount?: number;
@@ -197,6 +204,11 @@ export interface EdgeJSON {
     osmWayIds?: number[];
     /** Added with OSM-04: a stop or give way sign at the end of this road. */
     endControl?: EndControl;
+    /**
+     * Added in version 15 (ADV-09): where this road leads into a road with fewer lanes, the lanes
+     * that end are on the kerb side (an acceleration lane). Absent means the centre side.
+     */
+    laneDrop?: 'kerb';
 }
 
 /**
@@ -292,7 +304,7 @@ export interface ScenarioOverrides {
     /** Per road id: a speed limit (km/h) that differs from the base. */
     speeds: Record<string, number>;
     /**
-     * Per road id: a lane count (1 to 4) that differs from the base (ADV-01). Absent in older
+     * Per road id: a lane count (1 to 6) that differs from the base (ADV-01). Absent in older
      * files and when nothing differs, so their override hashes do not change.
      */
     lanes?: Record<string, number>;

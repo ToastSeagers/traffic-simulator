@@ -93,6 +93,13 @@ export class LaneConnections {
      */
     planLanes: ((edge: Edge, out: Edge) => number | null) | null = null;
 
+    /**
+     * The lanes of `next` that lane `lane` of `edge` leads into, where that is not `lanesInto`: at
+     * a marked merge, a kerb-side lane drop or a split after a merge (ADV-09, lanes.ts `laneSpan`).
+     * Set by the engine; read live, not remembered, so it needs no `clear`.
+     */
+    spanOf: ((edge: Edge, lane: number, next: Edge) => [number, number]) | null = null;
+
     clear(): void {
         this.masks.clear();
     }
@@ -128,12 +135,18 @@ export function entryLanes(edge: Edge, next: Edge | undefined, table?: LaneConne
 
 /**
  * The lanes of `edge` whose connection onto `next` leads into one of the lanes in `target` (a mask
- * of lanes of `next`), by the rule of `lanesInto`.
+ * of lanes of `next`), by the rule of `lanesInto`, or of `span` where it differs (ADV-09:
+ * `LaneConnections.spanOf`).
  */
-export function lanesLeadingInto(edge: Edge, next: Edge, target: number): number {
+export function lanesLeadingInto(
+    edge: Edge,
+    next: Edge,
+    target: number,
+    span?: (lane: number) => [number, number]
+): number {
     let mask = 0;
     for (let lane = 0; lane < edge.laneCount; lane++) {
-        const [lo, hi] = lanesInto(lane, edge.laneCount, next.laneCount);
+        const [lo, hi] = span ? span(lane) : lanesInto(lane, edge.laneCount, next.laneCount);
         for (let out = lo; out <= hi; out++) {
             if (maskHas(target, out)) {
                 mask |= 1 << lane;
@@ -161,7 +174,9 @@ export function preferredLanes(
     if (next === undefined || after === undefined || edge.laneCount === 1) return now;
     const later =
         next.laneCount === 1 ? 1 : table ? table.mask(next, after) : laneMaskFor(next, after);
-    const both = now & lanesLeadingInto(edge, next, later);
+    const spanOf = table?.spanOf;
+    const span = spanOf ? (lane: number) => spanOf(edge, lane, next) : undefined;
+    const both = now & lanesLeadingInto(edge, next, later, span);
     return both !== 0 ? both : now;
 }
 

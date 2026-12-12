@@ -4,7 +4,7 @@
  * so this file stays pure.
  */
 import { arrowsFromTurnLanes, clampLaneCount } from '../sim';
-import type { Graph } from '../sim';
+import type { Edge, Graph } from '../sim';
 import { convertOverpass, validateResponse } from './convert';
 import { EDGE_CONFIRM, MAX_IMPORT_EDGES, MAX_IMPORT_NODES } from './config';
 import { applyControls } from './controls';
@@ -37,6 +37,39 @@ export type { ImportOptions, ImportResult, ImportSummary, ImportWarning, Bounds 
 export * from './config';
 
 /** Counts from the finished graph, the size checks, and the credit that must travel with it. */
+/** The road classes whose junctions with one road out are freeway merges (ADV-09). */
+const MERGE_CLASSES: ReadonlySet<string> = new Set([
+    'motorway',
+    'motorway_link',
+    'trunk',
+    'trunk_link',
+]);
+
+/**
+ * Marks the freeway merges of an import (ADV-09; design merges.md section 3): a plain junction
+ * with two or more roads in and one out, where every one of them is a motorway or trunk road (or
+ * their slip roads) and no road in has a stop or give way sign. Returns how many.
+ */
+export function markMerges(graph: Graph): number {
+    const roadsIn = new Map<string, Edge[]>();
+    for (const e of graph.edges.values()) {
+        const list = roadsIn.get(e.endNode.id);
+        if (list) list.push(e);
+        else roadsIn.set(e.endNode.id, [e]);
+    }
+    const freeway = (e: Edge) => e.highway !== undefined && MERGE_CLASSES.has(e.highway);
+    let count = 0;
+    for (const node of graph.nodes.values()) {
+        const list = roadsIn.get(node.id) ?? [];
+        if (node.type !== 'none' || list.length < 2 || node.edges.length !== 1) continue;
+        if (!freeway(node.edges[0]) || !list.every((e) => freeway(e) && e.endControl === undefined))
+            continue;
+        node.merge = true;
+        count++;
+    }
+    return count;
+}
+
 function finish(
     graph: Graph,
     _ctx: ImportContext,
@@ -51,7 +84,7 @@ function finish(
     summary.nodes = graph.nodes.size;
     summary.edges = graph.edges.size;
     // The lanes the simulation drives (ADV-01): OpenStreetMap's count for this direction, at most
-    // 4; one where it is not tagged (a guess of more would overstate what the road carries).
+    // 6 (4 before ADV-09); one where it is not tagged (a guess of more would overstate what the road carries).
     const multiLane = new Set<string>();
     const painted = new Set<string>();
     for (const edge of graph.edges.values()) {
@@ -69,6 +102,7 @@ function finish(
     }
     summary.lanes.multiLane = multiLane.size;
     summary.lanes.turnArrows = painted.size;
+    summary.lanes.merges = markMerges(graph);
     let boundaryNodes = 0;
     let deadEnds = 0;
     let oneWay = 0;

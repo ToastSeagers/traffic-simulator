@@ -50,7 +50,7 @@ This is why a [comparison](#fast-runs-and-comparing-scenarios) can give two scen
 
 ## The network: nodes and one-way roads
 
-The map is made of points (nodes) joined by one-way roads. A two-way street is two roads, one for each direction. Each road has a speed limit, a length, and one to four lanes. <!-- verified: src/sim/lanes.ts:18 -->
+The map is made of points (nodes) joined by one-way roads. A two-way street is two roads, one for each direction. Each road has a speed limit, a length, and one to six lanes. <!-- verified: src/sim/lanes.ts:18 -->
 
 A car's desired speed is the speed limit of the road it is on, times a personal factor (see the next section). So the speed limit is the speed a car drives at on an empty road, not a measured speed. <!-- verified: src/sim/vehicle.ts:31 -->
 
@@ -230,7 +230,7 @@ A [green wave](glossary.md#green-wave) is a group of lights on one cycle. The si
 
 ## Lanes, lane changing and turn arrows
 
-A road can have one to four lanes in each direction, each 3.5 m wide. Lane 1 is the kerb lane, on the left. <!-- verified: src/sim/lanes.ts:15, src/sim/lanes.ts:18 -->
+A road can have one to six lanes in each direction, each 3.5 m wide. Lane 1 is the kerb lane, on the left. <!-- verified: src/sim/lanes.ts:15, src/sim/lanes.ts:21 -->
 
 A new car takes the lane that suits its next turn and has the most room. <!-- verified: src/sim/physics.ts:462, src/sim/physics.ts:468 -->
 
@@ -243,6 +243,20 @@ A car in a lane that cannot make its next turn does not go through. It treats th
 ### Lane groups
 
 A phase can give green to a move for some lanes only. This is a [lane group](glossary.md#lane-group). A car in another lane of the same road sees red for that move. <!-- verified: src/sim/signals.ts:182 -->
+
+### Merges, acceleration lanes and weaving
+
+A junction ticked **Roads join side by side** is a [freeway merge](glossary.md#merge-freeway). Nobody gives way there. <!-- verified: src/sim/junctions.ts:489 --> It works only on a plain junction with two or more roads in and exactly one road out. <!-- verified: src/sim/merges.ts:41-43 -->
+
+The roads in are laid side by side across the road out, kerb side first. With traffic on the left, the road that turns most to the left onto the road out takes the kerb lanes. <!-- verified: src/sim/merges.ts:66-86 -->
+
+If the road out has fewer lanes than all the roads in together, the kerb-side road keeps its lanes and the other roads shift towards the kerb. The two lanes either side of the seam then lead into the same lane. Cars in lanes that lead into the same lane take turns, one from each, which is a zip. <!-- verified: src/sim/lanes.ts:111, src/sim/following.ts:315 -->
+
+An **acceleration lane** is a lane that ends on the kerb side. Set **Where a lane ends** to **Kerb side** on the road out of a merge and the kerb lanes squeeze into the kerb lane of the next road. <!-- verified: src/sim/lanes.ts:104-105, index.html#edge-lane-drop --> A car in the ending lane moves over without slowing down to look for a gap, so it joins in turn at speed. <!-- verified: src/sim/physics.ts:837-841 -->
+
+**Weaving** is cars changing lane to get to the lane they need at the next split. On the roads after a merge, up to the next junction with two or more roads out, cars look up to 1,000 m ahead for the lane they need there and change early. <!-- verified: src/sim/params.ts:204, src/sim/physics.ts:690-696 --> At such a split, each exit's block of lanes leads into that exit side by side. <!-- verified: src/sim/lanes.ts:106-108 -->
+
+A map with no merge marked gives exactly the same results as before. <!-- verified: src/sim/merges.ts:88-97 -->
 
 ### Changing lanes
 
