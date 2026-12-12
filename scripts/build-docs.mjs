@@ -26,7 +26,7 @@ import {
 } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
-import { extname, join, normalize, resolve, sep } from 'node:path';
+import { basename, extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { remark } from 'remark';
 import remarkGfm from 'remark-gfm';
@@ -372,7 +372,11 @@ export async function buildDocs({ srcDir = SRC_DIR, outDir = OUT_DIR } = {}) {
     writeFileSync(join(outDir, 'search-index.json'), searchIndex);
     for (const folder of ['img', 'examples']) {
         if (existsSync(join(srcDir, folder)))
-            cpSync(join(srcDir, folder), join(outDir, folder), { recursive: true });
+            // Skip hidden files such as .gitkeep: an empty file breaks the FTPS upload.
+            cpSync(join(srcDir, folder), join(outDir, folder), {
+                recursive: true,
+                filter: (from) => !basename(from).startsWith('.'),
+            });
     }
     return { pages: pages.length, bytes: dirSize(outDir), errors, warnings };
 }
