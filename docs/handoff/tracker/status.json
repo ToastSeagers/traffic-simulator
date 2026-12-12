@@ -369,7 +369,7 @@
  ],
  "DOC-03": [
   "done",
-  "Merged (task/DOC-03-feature-pages). Finished 12 Dec 2026: pages 12 (lanes and turn arrows), 13 (vehicle types and stops) and 15 (actuated lights and green waves), each tested in the app on two- and three-junction maps (two lanes on Main Rd: delay 52 s to 28 s; actuated light: 52 s to 40 s; corridor green wave: 35 s to 23 s). The scenario messages now list everything a scenario keeps (plans, turn arrows, bans, stops, driver settings). Earlier part merged in PR 77 (reference pages 06, 07, 08)."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/85. Finished 12 Dec 2026: pages 12 (lanes and turn arrows), 13 (vehicle types and stops) and 15 (actuated lights and green waves), each tested in the app on two- and three-junction maps (two lanes on Main Rd: delay 52 s to 28 s; actuated light: 52 s to 40 s; corridor green wave: 35 s to 23 s). The scenario messages now list everything a scenario keeps (plans, turn arrows, bans, stops, driver settings). Earlier part merged in PR 77 (reference pages 06, 07, 08)."
  ],
  "DOC-04": [
   "done",
@@ -398,5 +398,9 @@
  "DOC-15": [
   "done",
   "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/84. Pages 20, 21 and 22 written (study question, area and period with a 4-week plan, safety, permits and POPIA). Legal points cite POPIA s1, 6, 10, 11 and 14, the Information Regulator, the City's film permit page and SACAA's drone rules; where nothing official was found the page says \"check with\" and carries a not-legal-advice line. The 30-day video deletion is labelled our own rule of thumb."
+ ],
+ "BUG-19": [
+  "done",
+  "Merged (task/BUG-19-example-framing). Added 12 Dec 2026 from the UX-11 browser check: generated examples saved their view at the first junction at zoom 17, so the 1.5 km Corridor opened off to the right (Kenilworth's view was off-centre too). Examples now save no view and the app fits the network on any screen, above the bottom sheet on phones. Checked at 1280x800 and 375x812 with the Corridor (three lights) and T-junction."
  ]
 }
