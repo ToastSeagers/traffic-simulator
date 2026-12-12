@@ -19,6 +19,7 @@
     "node": "^22.12.0 || ^24.0.0"
   },
   "scripts": {
+    "predev": "node scripts/build-docs.mjs",
     "dev": "vite",
     "build": "vite build && node scripts/build-docs.mjs",
     "docs": "node scripts/build-docs.mjs",

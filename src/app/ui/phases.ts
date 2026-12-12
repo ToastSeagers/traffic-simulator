@@ -1,3 +1,4 @@
+import { guideLinkElement } from './guideLinks';
 import {
     LIMITS,
     MAX_PHASES,
@@ -205,7 +206,9 @@ export function renderPhaseInputs(
     const stored = node.signalPlan !== undefined && samePlan(plan, node.signalPlan);
 
     const actuated = isActuated(plan);
-    container.append(el('h4', 'plan-title', 'Light phases'));
+    const planTitle = el('h4', 'plan-title', 'Light phases ');
+    planTitle.append(guideLinkElement('phases'));
+    container.append(planTitle);
     const group = graph.coordination.find((g) => g.members.some((m) => m.nodeId === node.id));
     if (group) {
         container.append(

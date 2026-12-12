@@ -84,7 +84,7 @@ Nothing fires while a dialog is open. In a text box only Esc works. On a drop-do
 
 | Control | What it does | Range and default | Gotcha |
 |---|---|---|---|
-| `btn-readme` | Opens the Help dialog (`readme-modal`, `btn-close-modal`). | None. | Help is a separate text from this guide. |
+| `btn-readme` | Opens the Help dialog (`readme-modal`, `btn-close-modal`). | None. | Help is a shorter text than this guide. It has a contents list and a link to the full guide, and Esc closes it. <!-- verified: src/app/ui/help.ts, public/help.md --> |
 | `btn-shortcuts` | Opens the shortcut list (`shortcuts-modal`, `btn-close-shortcuts`). | Key ?. | Keys do nothing behind an open dialog. |
 | `btn-welcome` | Opens the welcome dialog again (`welcome-modal`, `btn-close-welcome`, `btn-welcome-blank`, `btn-welcome-help`). | None. | "Start with a blank map" asks nothing, but Undo brings your old map back. <!-- verified: src/app/startup.ts:131-138 --> |
 | `btn-export` | Saves the whole project as `traffic_map.json`. | Ctrl+S. | The file is the map plus scenarios and the view. See the [file format](08-reference-file-format.md). <!-- verified: src/app/ui.ts (export), src/app/scenarios.ts:160-200 --> |
@@ -103,6 +103,8 @@ Nothing fires while a dialog is open. In a text box only Esc works. On a drop-do
 | `notice` | A banner with buttons (`notice-text`, `notice-actions`). | Text. | Appears for "Restored your map" and "changed in another tab". <!-- verified: src/app/startup.ts:60-100 --> |
 
 Autosave keeps the map and view in the browser's storage half a second after the last edit. <!-- verified: src/app/autosave.ts:12-15 --> It is not a backup. The browser can clear it, so use Export to keep a map.
+
+The small **?** links in the panel have no ids of their own. Each one opens a page of this guide in a new tab: **Type** (junction properties), **Light phases** (reading a phase), **Where do cars from here go?** (trips), **Speed Limit** (road properties), the **Dashboard** heading (the dashboard table) and the Mean delay, Queues, Stops per car and Avg journey rows (the matching figure on the numbers page). <!-- verified: src/app/ui/guideLinks.ts:GUIDE_LINKS -->
 
 ## Scenarios
 

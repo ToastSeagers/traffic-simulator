@@ -41,7 +41,7 @@ function serveBuiltDocs(): Plugin {
     return {
         name: 'serve-built-docs',
         configureServer(server) {
-            server.middlewares.use('/docs', (req, res, next) => {
+            server.middlewares.use('/docs', (req, res) => {
                 let rel = decodeURIComponent((req.url ?? '/').split('?')[0]!).replace(/^\//, '');
                 if (rel === '' || rel.endsWith('/')) rel += 'index.html';
                 const file = normalize(join(docsDir, rel));
@@ -50,12 +50,16 @@ function serveBuiltDocs(): Plugin {
                     !existsSync(file) ||
                     statSync(file).isDirectory()
                 ) {
-                    if (rel === 'index.html') {
-                        res.statusCode = 404;
-                        res.end('The guide is not built yet. Run npm run docs, then reload.');
-                        return;
-                    }
-                    next();
+                    // Without a built guide every /docs/ address is a dead end (the app's own page
+                    // would be served instead), so say what to run. With one, a missing page is
+                    // an ordinary 404.
+                    res.statusCode = 404;
+                    res.setHeader('content-type', 'text/plain; charset=utf-8');
+                    res.end(
+                        existsSync(join(docsDir, 'index.html'))
+                            ? 'No such guide page.'
+                            : 'The guide is not built yet. Run npm run docs, then reload.'
+                    );
                     return;
                 }
                 res.setHeader('content-type', mime[extname(file)] ?? 'application/octet-stream');
