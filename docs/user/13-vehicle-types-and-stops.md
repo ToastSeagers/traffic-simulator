@@ -88,7 +88,7 @@ This happens on every map with taxis, even if you marked no stops. <!-- verified
 A hailed taxi stops as soon as it can brake comfortably. It stops in the kerb lane and not in the last 15 m of a road. A hail is never in a bay. Buses are never hailed. <!-- verified: src/sim/physics.ts:1055, src/sim/physics.ts:1063, src/sim/physics.ts:1010 -->
 A taxi creeping along in a queue does not act on a hail until it is moving faster than 2 m/s. <!-- verified: src/sim/physics.ts:1047 -->
 
-A vehicle only stops where the kerb lane suits its route. On a road with several lanes, a vehicle in another lane needs room to cross to the kerb. <!-- verified: src/sim/physics.ts:1019, src/sim/params.ts:311 -->
+A vehicle only stops where the kerb lane suits its route. On a road with several lanes, a vehicle in another lane needs room to cross to the kerb. <!-- verified: src/sim/physics.ts:1019, src/sim/params.ts:311 --> It moves across only where it can brake safely behind the vehicle it would follow there, which may be standing at a stop itself. If there is no such gap it slows down to look for one, and if it still cannot get across in time it drives on and misses the stop, as a car can miss a turn. <!-- verified: src/sim/mobil.ts:244, src/sim/physics.ts:823, src/sim/physics.ts:1291 -->
 
 ## What a stop does to the traffic behind
 

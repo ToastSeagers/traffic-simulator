@@ -418,6 +418,114 @@ describe('stops: hails', () => {
     });
 });
 
+describe('stops: crossing to the kerb at speed (BUG-30)', () => {
+    /**
+     * The smallest gap between neighbours in each lane of each road, a vehicle in the middle of a
+     * change counted in both its lanes (the same pairs `minGap` checks, by sorting, so it is quick
+     * enough for a busy road). Negative means an overlap.
+     */
+    function laneGap(physics: PhysicsEngine): number {
+        const lanes = new Map<string, Vehicle[]>();
+        const add = (v: Vehicle, lane: number) => {
+            const key = `${v.edge.id}:${lane}`;
+            const list = lanes.get(key);
+            if (list) list.push(v);
+            else lanes.set(key, [v]);
+        };
+        for (const v of physics.vehicles) {
+            if (v.bayed) continue;
+            add(v, v.lane);
+            if (v.laneFrom >= 0) add(v, v.laneFrom);
+        }
+        let worst = Infinity;
+        for (const list of lanes.values()) {
+            list.sort((x, y) => y.progress - x.progress);
+            for (let i = 1; i < list.length; i++) {
+                const front = list[i - 1];
+                worst = Math.min(worst, front.progress - front.length - list[i].progress);
+            }
+        }
+        return worst;
+    }
+
+    it('a taxi does not cut into a standing queue in the kerb lane for its stop: it slows to look for a gap, then gets in past the queue or misses the stop', () => {
+        /** A taxi at 20 m/s in lane 1 of a 2-lane 80 km/h road, a stop at `stopAt` in lane 0. */
+        const build = (stopAt: number, blocked: boolean) => {
+            const { graph, a } = road(2, 1000, 80);
+            a.stops = [stop(stopAt)];
+            const physics = engine(graph);
+            // A queue standing in the kerb lane from 380 m back to 310 m, too tight to cut into.
+            // Placed front first: `addVehicle` joins each at the back of its lane.
+            for (let k = 7; blocked && k >= 0; k--) {
+                place(physics, a, [a.id], 0, 310 + 10 * k, 0).v0 = 0.01; // stays put
+            }
+            const taxi = place(physics, a, [a.id], 1, 300, 20, TAXI);
+            return { graph, physics, taxi };
+        };
+        const watch = (stopAt: number) => {
+            const { graph, physics, taxi } = build(stopAt, true);
+            const seen = { worst: Infinity, sought: false, dwelt: false, laneAtQueue: -1 };
+            run(physics, graph, 60, () => {
+                seen.worst = Math.min(seen.worst, laneGap(physics));
+                if (taxi.seeking) seen.sought = true;
+                if (taxi.progress < 380) seen.laneAtQueue = Math.max(seen.laneAtQueue, taxi.lane);
+                if (taxi.stop?.phase === 'dwell') {
+                    seen.dwelt = true;
+                    expect(taxi.lane).toBe(0);
+                }
+            });
+            return seen;
+        };
+        // The control: with the kerb lane clear it crosses at once and stops.
+        const free = build(480, false);
+        run(free.physics, free.graph, 2);
+        expect(free.taxi.lane).toBe(0);
+
+        // Room to get in past the queue: it slows while it waits, then pulls in and stops.
+        const room = watch(480);
+        expect(room.worst).toBeGreaterThan(0);
+        expect(room.sought).toBe(true);
+        expect(room.laneAtQueue).toBe(1); // never in the kerb lane beside or behind the queue
+        expect(room.dwelt).toBe(true);
+        // No room before the stop: it misses it, as a car misses a turn.
+        const none = watch(420);
+        expect(none.worst).toBeGreaterThan(0);
+        expect(none.sought).toBe(true);
+        expect(none.laneAtQueue).toBe(1);
+        expect(none.dwelt).toBe(false);
+    });
+
+    it('10 seeds of a 4-lane 80 km/h road with the Cape Town mix, hails and a taxi stop: no overlap', () => {
+        // Before BUG-30, 8 of these 10 runs overlapped, by up to 15.5 m (seed 3): a taxi crossed
+        // to the kerb close behind a slow or standing vehicle, and while changing it followed only
+        // the nearer of its two leaders.
+        let stopsMade = 0;
+        for (let seed = 1; seed <= 10; seed++) {
+            const { graph, a } = road(4, 1400, 80);
+            a.stops = [stop(700)];
+            graph.setDemand([
+                {
+                    from: must(graph.nodes.get('node_0')).id,
+                    to: must(graph.nodes.get('node_1')).id,
+                    vehPerHour: 2600,
+                    mix: { ...CAPE_TOWN_TYPICAL_MIX },
+                },
+            ]);
+            const sim = new Simulation(graph, { seed, warmupSeconds: 0 });
+            sim.init();
+            let worst = Infinity;
+            for (let i = 0; i < 6000; i++) {
+                sim.step();
+                worst = Math.min(worst, laneGap(sim.physics));
+            }
+            expect(worst, `seed ${seed}`).toBeGreaterThan(0);
+            stopsMade += sim.getMetrics().stops?.made ?? 0;
+        }
+        // The case is exercised: taxis do stop, for hails and at the stop.
+        expect(stopsMade).toBeGreaterThan(200);
+    });
+});
+
 describe('stops: the delay they cause is reported', () => {
     /** The same one-lane road with 12% taxis and one stop, the stop drawn as in the lane or in a bay. */
     function trafficRun(lanes: number, bay: boolean, withStop = true, seed = 5) {

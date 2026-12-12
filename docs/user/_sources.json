@@ -387,7 +387,8 @@
   "src/sim/following.ts": [
     "09-how-it-works.md",
     "12-lanes-and-turn-arrows.md",
-    "40-learning-traffic-engineering.md"
+    "40-learning-traffic-engineering.md",
+    "whats-new.md"
   ],
   "src/sim/graph.ts": [
     "08-reference-file-format.md",
@@ -439,10 +440,12 @@
   ],
   "src/sim/mobil.ts": [
     "09-how-it-works.md",
+    "10-limits-and-known-issues.md",
     "12-lanes-and-turn-arrows.md",
     "13-vehicle-types-and-stops.md",
     "40-learning-traffic-engineering.md",
-    "glossary.md"
+    "glossary.md",
+    "whats-new.md"
   ],
   "src/sim/observations.ts": [
     "23-counting-vehicles.md",
@@ -493,7 +496,8 @@
     "20-from-annoyance-to-question.md",
     "21-study-area-and-period.md",
     "40-learning-traffic-engineering.md",
-    "glossary.md"
+    "glossary.md",
+    "whats-new.md"
   ],
   "src/sim/provenance.ts": ["11-what-the-numbers-mean.md"],
   "src/sim/rng.ts": [

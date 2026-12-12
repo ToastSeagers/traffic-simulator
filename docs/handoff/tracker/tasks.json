@@ -54,7 +54,8 @@
    ["BUG-27","Optimiser message stayed after loading another map","S","sonnet",[],false],
    ["BUG-28","Dashboard cut off the worst delay","S","sonnet",[],false],
    ["BUG-29","Two approaches from the same side had the same label","S","sonnet",[],false],
-   ["BUG-30","Taxis stopping at speed can overlap the car ahead","M","opus",["ADV-09"],false]
+   ["BUG-30","Taxis stopping at speed can overlap the car ahead","M","opus",["ADV-09"],false],
+   ["BUG-31","A lane change just after a road join misses the follower behind the join","M","opus",["BUG-30"],false]
   ]},
   {"id":"04","file":"04-simulation-core.md","title":"Simulation core: trustworthy numbers","goal":"Trips, junction conflicts, a simulation clock and repeatable runs, so results can be compared.","tasks":[
    ["CORE-01","Design the new simulation core","M","opus",[],false],
