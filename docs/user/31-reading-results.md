@@ -29,8 +29,8 @@ Each row of the results has the same four parts. <!-- verified: src/app/ui/compa
 |---|---|---|
 | Base map and scenario | 34.9 ± 3.2 s | The average over the runs. After the ± is the 95% range of that average. <!-- verified: src/app/ui/compareText.ts:71 --> |
 | Under it | runs from 30.2 to 44.9 s | The lowest and highest single run. <!-- verified: src/app/ui/compareText.ts:78 --> |
-| Difference | -2.1 s (-6%) | The average of the run-by-run differences, scenario minus Base map, and the percentage of the Base map's average. <!-- verified: src/app/ui/compareText.ts:84, src/sim/stats.ts:136 --> |
-| Under it | 95% range -2.4 to -1.8 s | The range of that average difference. The verdict reads this range. <!-- verified: src/app/ui/compareText.ts:94, src/sim/stats.ts:159 --> |
+| Difference | -2.1 s (-6%) | The average of the run-by-run differences, scenario minus Base map, and the percentage of the Base map's average. <!-- verified: src/app/ui/compareText.ts:84, src/sim/stats.ts:126-155 --> |
+| Under it | 95% range -2.4 to -1.8 s | The range of that average difference. The verdict reads this range. <!-- verified: src/app/ui/compareText.ts:94, src/sim/stats.ts:206-217 --> |
 
 Three different ranges sit on the screen, and they answer three different questions.
 
@@ -82,11 +82,11 @@ So the honest summary is not "the change is better". It is: the main road at Lig
 
 ### What "Better by 2.1 s" does mean
 
-In this model, with these trips, over run numbers 1 to 10, the mean delay at junctions was lower with the change. The gain was about 2.1 s on average, and the true average gain is probably between 1.8 and 2.4 s. A gain of zero is unlikely in the model. <!-- verified: src/app/ui/compareText.ts:115, src/sim/stats.ts:159 -->
+In this model, with these trips, over run numbers 1 to 10, the mean delay at junctions was lower with the change. The gain was about 2.1 s on average, and the true average gain is probably between 1.8 and 2.4 s. A gain of zero is unlikely in the model. <!-- verified: src/app/ui/compareText.ts:115, src/sim/stats.ts:206-217 -->
 
 ### What it does not mean
 
-- **It is not a saving for each driver.** "Mean delay" is the extra time lost each time a car crosses the end of a road at a junction, averaged over every crossing. It is per junction crossing, not per trip. <!-- verified: src/sim/metrics.ts:415 --> See [reference numbers](07-reference-numbers.md#delay). The journey time figure is a better guide to a whole trip: about 4.9 s.
+- **It is not a saving for each driver.** "Mean delay" is the extra time lost each time a car crosses the end of a road at a junction, averaged over every crossing. It is per junction crossing, not per trip. <!-- verified: src/sim/metrics.ts:421-433 --> See [reference numbers](07-reference-numbers.md#delay). The journey time figure is a better guide to a whole trip: about 4.9 s.
 - **It is not true for everyone.** The side-road approaches got worse by 3 s or more. A single average hides who loses.
 - **It is not the size of the gain on the street.** The "±" and the range come only from the random draws in the model. They do not include mistakes in your counts, in the timings you entered or in the model itself. <!-- verified: src/app/ui/compareResults.ts:168, src/app/ui/compareResults.ts:173 -->
 - **It is not a promise.** It is what the model's rules gave with the trips you entered. Say "in this model".
@@ -114,7 +114,7 @@ The Compare results list one delay and one queue row for each approach to a junc
 - **Decimals beyond the range.** If the range is -2.4 to -1.8 s, quote "about 2 s". Do not quote "2.13 s".
 - **Any figure from one run.** Quote averages over many.
 - **Anything marked "Unreliable".** A run was left out because the map gridlocked or ended with a large queue. Fix the map first. <!-- verified: src/sim/compare.ts:319 -->
-- **Percentages on small figures.** The app withholds them when the Base map average is too small. Do not work them out yourself. <!-- verified: src/sim/stats.ts:141 -->
+- **Percentages on small figures.** The app withholds them when the Base map average is too small. Do not work them out yourself. <!-- verified: src/sim/stats.ts:143 -->
 - **Things the model does not do.** It has no pedestrians, cyclists, weather or crashes. A result that depends on these is a guess. See [limits and known issues](10-limits-and-known-issues.md).
 - **Differences smaller than your counts.** If the traffic counts you typed in could be 10% out, a 2 s gain is smaller than that uncertainty.
 
