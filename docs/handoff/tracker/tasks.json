@@ -42,7 +42,9 @@
    ["BUG-16","The featured Kenilworth example is far over capacity","S","sonnet",[],false],
    ["BUG-17","Stops per car counted the warm-up, and stale text","S","sonnet",[],false],
    ["BUG-18","Opening a map file kept the old map's view and run number","S","sonnet",[],false],
-   ["BUG-19","Examples opened at a fixed spot instead of fitting the screen","S","sonnet",["BUG-18"],false]
+   ["BUG-19","Examples opened at a fixed spot instead of fitting the screen","S","sonnet",["BUG-18"],false],
+   ["BUG-20","Tiny differences were called better or worse","S","sonnet",[],false],
+   ["BUG-21","Calibration messages: rejected rows and a Fit demand warning","S","sonnet",[],false]
   ]},
   {"id":"04","file":"04-simulation-core.md","title":"Simulation core: trustworthy numbers","goal":"Trips, junction conflicts, a simulation clock and repeatable runs, so results can be compared.","tasks":[
    ["CORE-01","Design the new simulation core","M","opus",[],false],
