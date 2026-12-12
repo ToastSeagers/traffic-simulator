@@ -83,7 +83,8 @@
     "11-what-the-numbers-mean.md",
     "12-lanes-and-turn-arrows.md",
     "13-vehicle-types-and-stops.md",
-    "21-study-area-and-period.md"
+    "21-study-area-and-period.md",
+    "32-writing-it-up.md"
   ],
   "metric: mean delay": ["07-reference-numbers.md"],
   "metric: queue": ["07-reference-numbers.md"],
@@ -125,8 +126,16 @@
   "src/app/ui/bans.ts": ["04-junctions-and-lights.md"],
   "src/app/ui/calibrationPanel.ts": ["27-entering-your-data.md", "28-calibration.md"],
   "src/app/ui/calibrationText.ts": ["28-calibration.md"],
-  "src/app/ui/comparePanel.ts": ["29-changing-one-thing.md", "30-fair-comparison.md"],
-  "src/app/ui/compareResults.ts": ["30-fair-comparison.md", "31-reading-results.md"],
+  "src/app/ui/comparePanel.ts": [
+    "29-changing-one-thing.md",
+    "30-fair-comparison.md",
+    "32-writing-it-up.md"
+  ],
+  "src/app/ui/compareResults.ts": [
+    "30-fair-comparison.md",
+    "31-reading-results.md",
+    "32-writing-it-up.md"
+  ],
   "src/app/ui/compareText.ts": [
     "09-how-it-works.md",
     "11-what-the-numbers-mean.md",
@@ -187,7 +196,8 @@
     "11-what-the-numbers-mean.md",
     "20-from-annoyance-to-question.md",
     "30-fair-comparison.md",
-    "31-reading-results.md"
+    "31-reading-results.md",
+    "32-writing-it-up.md"
   ],
   "src/sim/coordination.ts": ["09-how-it-works.md", "15-actuated-lights-and-green-waves.md"],
   "src/sim/demand.ts": [
@@ -317,7 +327,8 @@
     "09-how-it-works.md",
     "11-what-the-numbers-mean.md",
     "30-fair-comparison.md",
-    "31-reading-results.md"
+    "31-reading-results.md",
+    "32-writing-it-up.md"
   ],
   "src/sim/stops.ts": [
     "08-reference-file-format.md",
@@ -359,5 +370,13 @@
     "13-vehicle-types-and-stops.md",
     "15-actuated-lights-and-green-waves.md"
   ],
-  "tests/sim/physics.test.ts": ["10-limits-and-known-issues.md"]
+  "tests/sim/physics.test.ts": ["10-limits-and-known-issues.md"],
+  "src/app/export/comparisonExport.ts": ["32-writing-it-up.md"],
+  "src/app/export/reportView.ts": ["32-writing-it-up.md"],
+  "src/app/export/csv.ts": ["32-writing-it-up.md"],
+  "src/app/export/meta.ts": ["32-writing-it-up.md"],
+  "src/app/ui.ts": ["32-writing-it-up.md"],
+  "src/app/export/reportData.ts": ["32-writing-it-up.md", "33-talking-to-the-city.md"],
+  "src/app/export/provenanceText.ts": ["32-writing-it-up.md"],
+  "docs/user/appendix-count-sheet.md": ["33-talking-to-the-city.md"]
 }
