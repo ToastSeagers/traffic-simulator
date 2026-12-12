@@ -98,6 +98,369 @@
                             </button>
                             <button id="btn-sim-mode" aria-pressed="false">Simulation Mode</button>
                         </div>
+                    </section>
+
+                    <div id="status" class="status" role="status" aria-live="polite" hidden></div>
+
+                    <!-- A notice that needs an answer (restored map, changed in another tab) -->
+                    <div id="notice" class="notice" role="status" aria-live="polite" hidden>
+                        <p id="notice-text" class="notice-text"></p>
+                        <div id="notice-actions" class="notice-actions"></div>
+                    </div>
+
+                    <section id="edit-tools" class="tools-section active">
+                        <h2>Edit Tools</h2>
+                        <div class="history-actions" role="group" aria-label="History">
+                            <button
+                                id="btn-undo"
+                                type="button"
+                                aria-label="Undo last change"
+                                disabled
+                            >
+                                Undo
+                            </button>
+                            <button id="btn-redo" type="button" aria-label="Redo change" disabled>
+                                Redo
+                            </button>
+                        </div>
+                        <div id="edit-gate" class="edit-gate" hidden>
+                            <p>
+                                Edit tools need a larger screen. You can still select a junction or
+                                road and change its values.
+                            </p>
+                            <button id="btn-edit-anyway" type="button">Edit anyway</button>
+                        </div>
+                        <div class="sub-mode-toggle" role="group" aria-label="Edit tool">
+                            <button id="btn-tool-select" class="active" aria-pressed="true">
+                                Select
+                            </button>
+                            <button id="btn-tool-draw" class="needs-edit" aria-pressed="false">
+                                Draw Road
+                            </button>
+                            <button id="btn-tool-stop" class="needs-edit" aria-pressed="false">
+                                Add stop
+                            </button>
+                        </div>
+                        <p id="tool-instruction" class="needs-edit">
+                            Click a node or road to edit it. Drag a node to move it. On a selected
+                            road, drag a + to add a bend point, drag a blue dot to move it, and
+                            double-click a dot to remove it. Delete removes the selection.
+                        </p>
+
+                        <button id="btn-finish-road" type="button" class="needs-edit" hidden>
+                            Finish road
+                        </button>
+
+                        <details class="osm-import needs-edit" id="osm-import">
+                            <summary>Import roads from OpenStreetMap</summary>
+                            <p class="osm-import-help">
+                                Brings in the real roads for the part of the map you can see now.
+                                Zoom in on the area first. You see a preview before anything on your
+                                map changes.
+                            </p>
+                            <p id="osm-size" class="osm-size"></p>
+                            <fieldset class="osm-kinds" id="osm-kinds">
+                                <legend>Roads to bring in</legend>
+                            </fieldset>
+                            <p
+                                id="osm-kinds-note"
+                                class="osm-size is-error"
+                                role="alert"
+                                hidden
+                            ></p>
+                            <label for="osm-area" class="osm-area-label">
+                                Where a road has no speed limit, assume
+                            </label>
+                            <select id="osm-area" class="dropdown-input"></select>
+                            <button id="btn-osm-import" type="button" class="osm-import-button">
+                                Find roads in view
+                            </button>
+                            <div id="osm-progress" class="osm-box" hidden>
+                                <p id="osm-progress-text" role="status"></p>
+                                <progress
+                                    class="osm-bar"
+                                    aria-label="Import in progress"
+                                ></progress>
+                                <button id="btn-osm-cancel" type="button">Cancel</button>
+                            </div>
+                            <div
+                                id="osm-preview"
+                                class="osm-box"
+                                role="group"
+                                aria-labelledby="osm-preview-title"
+                                hidden
+                            >
+                                <h4 id="osm-preview-title" class="osm-preview-title">Preview</h4>
+                                <p class="osm-legend">
+                                    <span class="osm-swatch" aria-hidden="true"></span>
+                                    The orange roads on the map are the ones that would come in.
+                                </p>
+                                <ul id="osm-preview-lines" class="osm-lines"></ul>
+                                <p id="osm-merge-head" class="osm-subhead" hidden>
+                                    If you add them to your map
+                                </p>
+                                <ul id="osm-merge-lines" class="osm-lines" hidden></ul>
+                                <details id="osm-preview-warnings" class="osm-warnings" hidden>
+                                    <summary id="osm-preview-warnings-summary"></summary>
+                                    <ul id="osm-preview-warnings-list" class="osm-lines"></ul>
+                                </details>
+                                <p id="osm-choice-text" class="osm-choice-text"></p>
+                                <div class="osm-actions osm-choices">
+                                    <button id="btn-osm-merge" type="button" class="osm-merge">
+                                        Add to my map
+                                    </button>
+                                    <button id="btn-osm-replace" type="button" class="osm-replace">
+                                        Replace my map
+                                    </button>
+                                    <button id="btn-osm-discard" type="button">Cancel</button>
+                                </div>
+                            </div>
+                            <div id="osm-result" class="osm-box" role="status" hidden>
+                                <ul id="osm-result-lines" class="osm-lines"></ul>
+                                <details id="osm-warnings" class="osm-warnings" hidden>
+                                    <summary id="osm-warnings-summary"></summary>
+                                    <ul id="osm-warnings-list" class="osm-lines"></ul>
+                                </details>
+                            </div>
+                            <p class="osm-credit">
+                                Road data &copy;
+                                <a
+                                    href="https://www.openstreetmap.org/copyright"
+                                    target="_blank"
+                                    rel="noopener"
+                                    >OpenStreetMap contributors</a
+                                >, under the
+                                <a
+                                    href="https://opendatacommons.org/licenses/odbl/1-0/"
+                                    target="_blank"
+                                    rel="noopener"
+                                    >Open Database Licence</a
+                                >. A map with imported roads keeps this credit when you save it, and
+                                must keep it if you share it.
+                            </p>
+                        </details>
+
+                        <div class="selection-info" id="selection-info">
+                            <h3>Selection</h3>
+                            <p id="selection-details" role="status" aria-live="polite">
+                                Nothing selected
+                            </p>
+                            <div id="node-controls" class="hidden">
+                                <label for="node-name">Name:</label>
+                                <input type="text" id="node-name" value="" />
+                                <label for="node-type">Type:</label>
+                                <select id="node-type" class="dropdown-input">
+                                    <option value="none">None</option>
+                                    <option value="traffic_light">Traffic Light</option>
+                                    <option value="stop_sign">4-Way Stop</option>
+                                    <option value="inflow_outflow">Spawn/Exit Point</option>
+                                </select>
+                                <div id="node-demand-container" class="hidden">
+                                    <!-- Dynamic trip rows are injected here (ui/demand.ts) -->
+                                </div>
+                                <div id="node-phases-container" class="hidden">
+                                    <!-- Dynamic phase inputs will be injected here -->
+                                </div>
+                                <div id="node-bans-container" class="hidden">
+                                    <!-- Banned turns are injected here (ui/bans.ts) -->
+                                </div>
+                                <button id="btn-delete-node" class="btn-danger needs-edit">
+                                    Delete Node
+                                </button>
+                            </div>
+                            <div id="edge-controls" class="hidden">
+                                <label for="speed-limit">Speed Limit (km/h):</label>
+                                <input
+                                    type="number"
+                                    id="speed-limit"
+                                    min="10"
+                                    max="120"
+                                    value="60"
+                                />
+                                <label for="edge-direction">Direction:</label>
+                                <select id="edge-direction" class="dropdown-input">
+                                    <option value="one-way">One-Way</option>
+                                    <option value="two-way">Two-Way</option>
+                                </select>
+                                <label for="edge-lanes">Lanes this way:</label>
+                                <select id="edge-lanes" class="dropdown-input">
+                                    <option value="1">1</option>
+                                    <option value="2">2</option>
+                                    <option value="3">3</option>
+                                    <option value="4">4</option>
+                                </select>
+                                <div id="edge-lanes-back-row" class="hidden">
+                                    <label for="edge-lanes-back">Lanes the other way:</label>
+                                    <select id="edge-lanes-back" class="dropdown-input">
+                                        <option value="1">1</option>
+                                        <option value="2">2</option>
+                                        <option value="3">3</option>
+                                        <option value="4">4</option>
+                                    </select>
+                                </div>
+                                <label for="edge-sign">Sign at the end:</label>
+                                <select id="edge-sign" class="dropdown-input">
+                                    <option value="none">None</option>
+                                    <option value="stop">Stop</option>
+                                    <option value="give_way">Give way</option>
+                                </select>
+                                <div id="edge-arrows" class="hidden"></div>
+                                <div id="edge-stops"></div>
+                                <button id="btn-add-curve-point" type="button" class="needs-edit">
+                                    Add curve point
+                                </button>
+                                <button
+                                    id="btn-remove-point"
+                                    type="button"
+                                    class="needs-edit"
+                                    disabled
+                                >
+                                    Remove bend point
+                                </button>
+                                <button id="btn-delete-edge" class="btn-danger needs-edit">
+                                    Delete Road
+                                </button>
+                            </div>
+                        </div>
+
+                        <details class="map-contents" id="map-contents">
+                            <summary id="map-contents-summary">Map contents</summary>
+                            <p class="map-contents-help" id="map-contents-help">
+                                Tab into a list, then use the Up and Down arrow keys. Press Enter to
+                                select an item and move the map to it.
+                            </p>
+                            <div id="map-contents-body"></div>
+                        </details>
+                    </section>
+
+                    <section id="sim-tools" class="tools-section hidden">
+                        <h2>Simulation Controls</h2>
+                        <div class="sim-actions">
+                            <button id="btn-start" class="btn-primary">Start</button>
+                            <button id="btn-pause">Pause</button>
+                            <button id="btn-reset">Reset</button>
+                        </div>
+                        <div class="speed-control">
+                            <span id="speed-label" class="speed-label">Speed</span>
+                            <div class="speed-buttons" role="group" aria-labelledby="speed-label">
+                                <button
+                                    type="button"
+                                    class="speed-btn"
+                                    data-speed="1"
+                                    aria-pressed="true"
+                                >
+                                    1x
+                                </button>
+                                <button
+                                    type="button"
+                                    class="speed-btn"
+                                    data-speed="5"
+                                    aria-pressed="false"
+                                >
+                                    5x
+                                </button>
+                                <button
+                                    type="button"
+                                    class="speed-btn"
+                                    data-speed="20"
+                                    aria-pressed="false"
+                                >
+                                    20x
+                                </button>
+                                <button
+                                    type="button"
+                                    class="speed-btn"
+                                    data-speed="max"
+                                    aria-pressed="false"
+                                >
+                                    Max
+                                </button>
+                            </div>
+                            <span id="speed-readout" class="speed-readout" role="status"></span>
+                        </div>
+                        <div class="seed-control">
+                            <label for="seed-input" class="seed-label">
+                                Run number (same number, same traffic)
+                            </label>
+                            <div class="seed-row">
+                                <input
+                                    type="number"
+                                    id="seed-input"
+                                    class="seed-input"
+                                    min="0"
+                                    max="4294967295"
+                                    step="1"
+                                    inputmode="numeric"
+                                    aria-describedby="seed-message"
+                                />
+                                <button type="button" id="btn-random-seed" class="seed-btn">
+                                    Pick random
+                                </button>
+                            </div>
+                            <span id="seed-message" class="seed-message" role="status"></span>
+                        </div>
+                        <div class="dashboard">
+                            <h3>Dashboard</h3>
+                            <p id="metric-status" class="metric-status"></p>
+                            <p id="metric-gridlock" class="metric-gridlock" role="alert" hidden></p>
+                            <div class="metric">
+                                <span>Cars on the map:</span>
+                                <span id="metric-vehicles">0</span>
+                            </div>
+                            <div class="metric">
+                                <span>Waiting to enter:</span>
+                                <span id="metric-waiting">0</span>
+                            </div>
+                            <div class="metric">
+                                <span>Mean delay:</span>
+                                <span id="metric-delay">None yet</span>
+                            </div>
+                            <div class="metric">
+                                <span>Worst approach:</span>
+                                <span id="metric-bottleneck" class="metric-bottleneck"
+                                    >None yet</span
+                                >
+                            </div>
+                            <div class="metric">
+                                <span>Queues:</span>
+                                <span id="metric-queues">0 now, longest 0</span>
+                            </div>
+                            <div class="metric">
+                                <span>Stops per car:</span>
+                                <span id="metric-stops">None yet</span>
+                            </div>
+                            <div class="metric">
+                                <span>Throughput:</span>
+                                <span id="metric-throughput">None yet</span>
+                            </div>
+                            <div class="metric">
+                                <span>Avg journey:</span>
+                                <span id="metric-journey">None yet</span>
+                            </div>
+                            <div id="metric-types" class="metric-types" hidden>
+                                <h4>By vehicle type</h4>
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">Type</th>
+                                            <th scope="col">Finished</th>
+                                            <th scope="col">Journey</th>
+                                            <th scope="col">Delay</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="metric-types-body"></tbody>
+                                </table>
+                            </div>
+                            <details id="live-charts" class="live-charts">
+                                <summary>Charts</summary>
+                                <div id="live-charts-body"></div>
+                            </details>
+                        </div>
+                    </section>
+
+                    <!-- UX-18: the mode's own tools come first (Edit Tools or Simulation Controls),
+                         then the scenario, the analysis panels, and one group for files and help. -->
+                    <section class="panel-more" aria-label="Scenarios, analysis, files and help">
                         <div class="scenarios" id="scenarios">
                             <label for="scenario-select" class="example-label">Scenario</label>
                             <select id="scenario-select" class="dropdown-input">
@@ -338,411 +701,65 @@
                                 />
                             </div>
                         </div>
-                        <div class="export-name" id="export-name-box">
-                            <label for="export-map-name" class="example-label">
-                                Map name for downloads and reports
-                            </label>
+                        <div class="panel-files" role="group" aria-label="Files, examples and help">
+                            <div class="export-name" id="export-name-box">
+                                <label for="export-map-name" class="example-label">
+                                    Map name for downloads and reports
+                                </label>
+                                <input
+                                    id="export-map-name"
+                                    type="text"
+                                    maxlength="80"
+                                    autocomplete="off"
+                                    placeholder="Untitled map"
+                                />
+                                <p class="compare-hint">
+                                    Used in the file names and at the top of printed reports. Kept
+                                    in this browser, not in the map file.
+                                </p>
+                            </div>
+                            <div class="file-actions">
+                                <button id="btn-export">Export Map</button>
+                                <span id="unsaved-marker" class="unsaved-marker" hidden
+                                    >Unsaved changes</span
+                                >
+                                <button id="btn-import-trigger">Import Map</button>
+                                <input type="file" id="file-import" accept=".json" class="hidden" />
+                                <button id="btn-share-link" type="button">Copy link</button>
+                            </div>
+                            <p id="share-hint" class="compare-hint share-hint" role="status">
+                                Copy link holds your whole map and every scenario inside the link.
+                                Nothing is stored on a server, and anyone with the link can see all
+                                of it.
+                            </p>
                             <input
-                                id="export-map-name"
+                                id="share-link-text"
+                                class="share-link-text"
                                 type="text"
-                                maxlength="80"
-                                autocomplete="off"
-                                placeholder="Untitled map"
+                                readonly
+                                hidden
+                                aria-label="Link to copy"
                             />
-                            <p class="compare-hint">
-                                Used in the file names and at the top of printed reports. Kept in
-                                this browser, not in the map file.
-                            </p>
-                        </div>
-                        <div class="file-actions">
-                            <button id="btn-export">Export Map</button>
-                            <span id="unsaved-marker" class="unsaved-marker" hidden
-                                >Unsaved changes</span
-                            >
-                            <button id="btn-import-trigger">Import Map</button>
-                            <input type="file" id="file-import" accept=".json" class="hidden" />
-                            <button id="btn-share-link" type="button">Copy link</button>
-                        </div>
-                        <p id="share-hint" class="compare-hint share-hint" role="status">
-                            Copy link holds your whole map and every scenario inside the link.
-                            Nothing is stored on a server, and anyone with the link can see all of
-                            it.
-                        </p>
-                        <input
-                            id="share-link-text"
-                            class="share-link-text"
-                            type="text"
-                            readonly
-                            hidden
-                            aria-label="Link to copy"
-                        />
-                        <div class="example-actions">
-                            <label for="example-select" class="example-label">Example maps</label>
-                            <div class="example-row">
-                                <select id="example-select" class="dropdown-input" disabled>
-                                    <option value="">Loading examples...</option>
-                                </select>
-                                <button id="btn-example-load" type="button" disabled>Load</button>
-                            </div>
-                        </div>
-                        <div class="help-actions">
-                            <button id="btn-readme" class="btn-help" aria-haspopup="dialog">
-                                Read Me / Help
-                            </button>
-                            <button id="btn-shortcuts" aria-haspopup="dialog">Shortcuts</button>
-                            <button id="btn-welcome" aria-haspopup="dialog">Welcome</button>
-                        </div>
-                    </section>
-
-                    <div id="status" class="status" role="status" aria-live="polite" hidden></div>
-
-                    <!-- A notice that needs an answer (restored map, changed in another tab) -->
-                    <div id="notice" class="notice" role="status" aria-live="polite" hidden>
-                        <p id="notice-text" class="notice-text"></p>
-                        <div id="notice-actions" class="notice-actions"></div>
-                    </div>
-
-                    <section id="edit-tools" class="tools-section active">
-                        <h2>Edit Tools</h2>
-                        <div class="history-actions" role="group" aria-label="History">
-                            <button
-                                id="btn-undo"
-                                type="button"
-                                aria-label="Undo last change"
-                                disabled
-                            >
-                                Undo
-                            </button>
-                            <button id="btn-redo" type="button" aria-label="Redo change" disabled>
-                                Redo
-                            </button>
-                        </div>
-                        <div id="edit-gate" class="edit-gate" hidden>
-                            <p>
-                                Edit tools need a larger screen. You can still select a junction or
-                                road and change its values.
-                            </p>
-                            <button id="btn-edit-anyway" type="button">Edit anyway</button>
-                        </div>
-                        <div class="sub-mode-toggle" role="group" aria-label="Edit tool">
-                            <button id="btn-tool-select" class="active" aria-pressed="true">
-                                Select
-                            </button>
-                            <button id="btn-tool-draw" class="needs-edit" aria-pressed="false">
-                                Draw Road
-                            </button>
-                            <button id="btn-tool-stop" class="needs-edit" aria-pressed="false">
-                                Add stop
-                            </button>
-                        </div>
-                        <p id="tool-instruction" class="needs-edit">
-                            Click a node or road to edit it. Drag a node to move it. On a selected
-                            road, drag a + to add a bend point, drag a blue dot to move it, and
-                            double-click a dot to remove it. Delete removes the selection.
-                        </p>
-
-                        <button id="btn-finish-road" type="button" class="needs-edit" hidden>
-                            Finish road
-                        </button>
-
-                        <details class="osm-import needs-edit" id="osm-import">
-                            <summary>Import roads from OpenStreetMap</summary>
-                            <p class="osm-import-help">
-                                Brings in the real roads for the part of the map you can see now.
-                                Zoom in on the area first. You see a preview before anything on your
-                                map changes.
-                            </p>
-                            <p id="osm-size" class="osm-size"></p>
-                            <fieldset class="osm-kinds" id="osm-kinds">
-                                <legend>Roads to bring in</legend>
-                            </fieldset>
-                            <p
-                                id="osm-kinds-note"
-                                class="osm-size is-error"
-                                role="alert"
-                                hidden
-                            ></p>
-                            <label for="osm-area" class="osm-area-label">
-                                Where a road has no speed limit, assume
-                            </label>
-                            <select id="osm-area" class="dropdown-input"></select>
-                            <button id="btn-osm-import" type="button" class="osm-import-button">
-                                Find roads in view
-                            </button>
-                            <div id="osm-progress" class="osm-box" hidden>
-                                <p id="osm-progress-text" role="status"></p>
-                                <progress
-                                    class="osm-bar"
-                                    aria-label="Import in progress"
-                                ></progress>
-                                <button id="btn-osm-cancel" type="button">Cancel</button>
-                            </div>
-                            <div
-                                id="osm-preview"
-                                class="osm-box"
-                                role="group"
-                                aria-labelledby="osm-preview-title"
-                                hidden
-                            >
-                                <h4 id="osm-preview-title" class="osm-preview-title">Preview</h4>
-                                <p class="osm-legend">
-                                    <span class="osm-swatch" aria-hidden="true"></span>
-                                    The orange roads on the map are the ones that would come in.
-                                </p>
-                                <ul id="osm-preview-lines" class="osm-lines"></ul>
-                                <p id="osm-merge-head" class="osm-subhead" hidden>
-                                    If you add them to your map
-                                </p>
-                                <ul id="osm-merge-lines" class="osm-lines" hidden></ul>
-                                <details id="osm-preview-warnings" class="osm-warnings" hidden>
-                                    <summary id="osm-preview-warnings-summary"></summary>
-                                    <ul id="osm-preview-warnings-list" class="osm-lines"></ul>
-                                </details>
-                                <p id="osm-choice-text" class="osm-choice-text"></p>
-                                <div class="osm-actions osm-choices">
-                                    <button id="btn-osm-merge" type="button" class="osm-merge">
-                                        Add to my map
-                                    </button>
-                                    <button id="btn-osm-replace" type="button" class="osm-replace">
-                                        Replace my map
-                                    </button>
-                                    <button id="btn-osm-discard" type="button">Cancel</button>
-                                </div>
-                            </div>
-                            <div id="osm-result" class="osm-box" role="status" hidden>
-                                <ul id="osm-result-lines" class="osm-lines"></ul>
-                                <details id="osm-warnings" class="osm-warnings" hidden>
-                                    <summary id="osm-warnings-summary"></summary>
-                                    <ul id="osm-warnings-list" class="osm-lines"></ul>
-                                </details>
-                            </div>
-                            <p class="osm-credit">
-                                Road data &copy;
-                                <a
-                                    href="https://www.openstreetmap.org/copyright"
-                                    target="_blank"
-                                    rel="noopener"
-                                    >OpenStreetMap contributors</a
-                                >, under the
-                                <a
-                                    href="https://opendatacommons.org/licenses/odbl/1-0/"
-                                    target="_blank"
-                                    rel="noopener"
-                                    >Open Database Licence</a
-                                >. A map with imported roads keeps this credit when you save it, and
-                                must keep it if you share it.
-                            </p>
-                        </details>
-
-                        <div class="selection-info" id="selection-info">
-                            <h3>Selection</h3>
-                            <p id="selection-details" role="status" aria-live="polite">
-                                Nothing selected
-                            </p>
-                            <div id="node-controls" class="hidden">
-                                <label for="node-name">Name:</label>
-                                <input type="text" id="node-name" value="" />
-                                <label for="node-type">Type:</label>
-                                <select id="node-type" class="dropdown-input">
-                                    <option value="none">None</option>
-                                    <option value="traffic_light">Traffic Light</option>
-                                    <option value="stop_sign">4-Way Stop</option>
-                                    <option value="inflow_outflow">Spawn/Exit Point</option>
-                                </select>
-                                <div id="node-demand-container" class="hidden">
-                                    <!-- Dynamic trip rows are injected here (ui/demand.ts) -->
-                                </div>
-                                <div id="node-phases-container" class="hidden">
-                                    <!-- Dynamic phase inputs will be injected here -->
-                                </div>
-                                <div id="node-bans-container" class="hidden">
-                                    <!-- Banned turns are injected here (ui/bans.ts) -->
-                                </div>
-                                <button id="btn-delete-node" class="btn-danger needs-edit">
-                                    Delete Node
-                                </button>
-                            </div>
-                            <div id="edge-controls" class="hidden">
-                                <label for="speed-limit">Speed Limit (km/h):</label>
-                                <input
-                                    type="number"
-                                    id="speed-limit"
-                                    min="10"
-                                    max="120"
-                                    value="60"
-                                />
-                                <label for="edge-direction">Direction:</label>
-                                <select id="edge-direction" class="dropdown-input">
-                                    <option value="one-way">One-Way</option>
-                                    <option value="two-way">Two-Way</option>
-                                </select>
-                                <label for="edge-lanes">Lanes this way:</label>
-                                <select id="edge-lanes" class="dropdown-input">
-                                    <option value="1">1</option>
-                                    <option value="2">2</option>
-                                    <option value="3">3</option>
-                                    <option value="4">4</option>
-                                </select>
-                                <div id="edge-lanes-back-row" class="hidden">
-                                    <label for="edge-lanes-back">Lanes the other way:</label>
-                                    <select id="edge-lanes-back" class="dropdown-input">
-                                        <option value="1">1</option>
-                                        <option value="2">2</option>
-                                        <option value="3">3</option>
-                                        <option value="4">4</option>
+                            <div class="example-actions">
+                                <label for="example-select" class="example-label"
+                                    >Example maps</label
+                                >
+                                <div class="example-row">
+                                    <select id="example-select" class="dropdown-input" disabled>
+                                        <option value="">Loading examples...</option>
                                     </select>
+                                    <button id="btn-example-load" type="button" disabled>
+                                        Load
+                                    </button>
                                 </div>
-                                <div id="edge-arrows" class="hidden"></div>
-                                <div id="edge-stops"></div>
-                                <button id="btn-add-curve-point" type="button" class="needs-edit">
-                                    Add curve point
+                            </div>
+                            <div class="help-actions">
+                                <button id="btn-readme" class="btn-help" aria-haspopup="dialog">
+                                    Read Me / Help
                                 </button>
-                                <button
-                                    id="btn-remove-point"
-                                    type="button"
-                                    class="needs-edit"
-                                    disabled
-                                >
-                                    Remove bend point
-                                </button>
-                                <button id="btn-delete-edge" class="btn-danger needs-edit">
-                                    Delete Road
-                                </button>
+                                <button id="btn-shortcuts" aria-haspopup="dialog">Shortcuts</button>
+                                <button id="btn-welcome" aria-haspopup="dialog">Welcome</button>
                             </div>
-                        </div>
-
-                        <details class="map-contents" id="map-contents">
-                            <summary id="map-contents-summary">Map contents</summary>
-                            <p class="map-contents-help" id="map-contents-help">
-                                Tab into a list, then use the Up and Down arrow keys. Press Enter to
-                                select an item and move the map to it.
-                            </p>
-                            <div id="map-contents-body"></div>
-                        </details>
-                    </section>
-
-                    <section id="sim-tools" class="tools-section hidden">
-                        <h2>Simulation Controls</h2>
-                        <div class="sim-actions">
-                            <button id="btn-start" class="btn-primary">Start</button>
-                            <button id="btn-pause">Pause</button>
-                            <button id="btn-reset">Reset</button>
-                        </div>
-                        <div class="speed-control">
-                            <span id="speed-label" class="speed-label">Speed</span>
-                            <div class="speed-buttons" role="group" aria-labelledby="speed-label">
-                                <button
-                                    type="button"
-                                    class="speed-btn"
-                                    data-speed="1"
-                                    aria-pressed="true"
-                                >
-                                    1x
-                                </button>
-                                <button
-                                    type="button"
-                                    class="speed-btn"
-                                    data-speed="5"
-                                    aria-pressed="false"
-                                >
-                                    5x
-                                </button>
-                                <button
-                                    type="button"
-                                    class="speed-btn"
-                                    data-speed="20"
-                                    aria-pressed="false"
-                                >
-                                    20x
-                                </button>
-                                <button
-                                    type="button"
-                                    class="speed-btn"
-                                    data-speed="max"
-                                    aria-pressed="false"
-                                >
-                                    Max
-                                </button>
-                            </div>
-                            <span id="speed-readout" class="speed-readout" role="status"></span>
-                        </div>
-                        <div class="seed-control">
-                            <label for="seed-input" class="seed-label">
-                                Run number (same number, same traffic)
-                            </label>
-                            <div class="seed-row">
-                                <input
-                                    type="number"
-                                    id="seed-input"
-                                    class="seed-input"
-                                    min="0"
-                                    max="4294967295"
-                                    step="1"
-                                    inputmode="numeric"
-                                    aria-describedby="seed-message"
-                                />
-                                <button type="button" id="btn-random-seed" class="seed-btn">
-                                    Pick random
-                                </button>
-                            </div>
-                            <span id="seed-message" class="seed-message" role="status"></span>
-                        </div>
-                        <div class="dashboard">
-                            <h3>Dashboard</h3>
-                            <p id="metric-status" class="metric-status"></p>
-                            <p id="metric-gridlock" class="metric-gridlock" role="alert" hidden></p>
-                            <div class="metric">
-                                <span>Cars on the map:</span>
-                                <span id="metric-vehicles">0</span>
-                            </div>
-                            <div class="metric">
-                                <span>Waiting to enter:</span>
-                                <span id="metric-waiting">0</span>
-                            </div>
-                            <div class="metric">
-                                <span>Mean delay:</span>
-                                <span id="metric-delay">None yet</span>
-                            </div>
-                            <div class="metric">
-                                <span>Worst approach:</span>
-                                <span id="metric-bottleneck" class="metric-bottleneck"
-                                    >None yet</span
-                                >
-                            </div>
-                            <div class="metric">
-                                <span>Queues:</span>
-                                <span id="metric-queues">0 now, longest 0</span>
-                            </div>
-                            <div class="metric">
-                                <span>Stops per car:</span>
-                                <span id="metric-stops">None yet</span>
-                            </div>
-                            <div class="metric">
-                                <span>Throughput:</span>
-                                <span id="metric-throughput">None yet</span>
-                            </div>
-                            <div class="metric">
-                                <span>Avg journey:</span>
-                                <span id="metric-journey">None yet</span>
-                            </div>
-                            <div id="metric-types" class="metric-types" hidden>
-                                <h4>By vehicle type</h4>
-                                <table>
-                                    <thead>
-                                        <tr>
-                                            <th scope="col">Type</th>
-                                            <th scope="col">Finished</th>
-                                            <th scope="col">Journey</th>
-                                            <th scope="col">Delay</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody id="metric-types-body"></tbody>
-                                </table>
-                            </div>
-                            <details id="live-charts" class="live-charts">
-                                <summary>Charts</summary>
-                                <div id="live-charts-body"></div>
-                            </details>
                         </div>
                     </section>
 

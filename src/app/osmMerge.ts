@@ -122,6 +122,15 @@ export function carryScenarios(
             }
             overrides.arrows = arrows;
         }
+        // A sign (CORE-17) is at the end of the road, so the last piece takes it, like lane arrows.
+        if (isObject(o.signs)) {
+            const signs: Record<string, unknown> = {};
+            for (const [id, value] of Object.entries(o.signs)) {
+                const pieces = replaced[id] ?? [id];
+                signs[pieces[pieces.length - 1]] = value;
+            }
+            overrides.signs = signs;
+        }
         if (isObject(o.lights)) {
             const lights: Record<string, unknown> = {};
             for (const [nodeId, timings] of Object.entries(o.lights)) {
