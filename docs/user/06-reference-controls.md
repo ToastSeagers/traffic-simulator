@@ -29,7 +29,7 @@ Two words to know. A traffic light (robot) is called a [traffic light](glossary.
 | `btn-theme` | Switches between the dark and light look. Its label names the look a press switches to. | Dark by default. A first visit follows your device's setting. | The choice is kept in this browser only. <!-- verified: src/app/ui/theme.ts:1-5, src/app/ui/theme.ts:26-29 --> |
 | `btn-edit-mode` | Shows the editing tools and pauses a running simulation. | Key 1. | Entering Edit Mode always pauses. <!-- verified: src/app/main.ts:66 --> |
 | `btn-sim-mode` | Shows the run tools, the dashboard and the analysis panels. | Key 2. | The analysis panels load the first time you enter, with the message "Loading the analysis tools...". <!-- verified: src/app/ui.ts (lazy panels) --> |
-| `edit-tools` | The group holding the tools below. | Edit Mode only. | Not a control by itself. |
+| `edit-tools` | The group holding the tools below. | Edit Mode only. | Not a control by itself. It is the first box under the mode buttons, and Selection and Map contents follow it. |
 | `btn-tool-select` | Select tool: click a node or road to edit it, drag a node to move it. | Key V. | On a selected road, drag a **+** to add a bend point, drag a blue dot to move it, and double-click a dot to remove it. <!-- verified: src/app/ui/status.ts:10 --> |
 | `btn-tool-draw` | Draw tool: click to place nodes and join them with roads. | Key D. | Clicking a road splits it with a new junction. A new road next to an existing opposite road joins into one two-way road. <!-- verified: src/app/ui/mapInput.ts:142-195 --> |
 | `btn-tool-stop` | Add stop tool: click a road to put a taxi or bus stop on it. | No key. | The road must be long enough (about 30 m), and stops need 8 m between them. <!-- verified: src/sim/stops.ts:73, src/sim/params.ts:289-291 --> |
@@ -252,7 +252,7 @@ An import is capped at 5000 junctions and 20000 roads, the same as the file load
 
 | Control | What it does | Range and default | Gotcha |
 |---|---|---|---|
-| `sim-tools` | The panel. | None. | Container. |
+| `sim-tools` | The panel. | Simulation Mode only. | Container. It is the first box under the mode buttons, and the Dashboard is inside it. |
 | `btn-start` | Starts the run. | Space. | Warns if there is nothing to run, such as no trips. <!-- verified: src/app/main.ts (warnIfNothingToRun) --> |
 | `btn-pause` | Pauses and keeps the state. | Space. | |
 | `btn-reset` | Restarts the run with the same run number. | None. | Same number gives the same traffic. <!-- verified: src/app/main.ts:150 --> |
