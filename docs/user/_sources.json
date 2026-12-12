@@ -57,7 +57,11 @@
     "31-reading-results.md"
   ],
   "feature: entering your data and calibrating": ["27-entering-your-data.md", "28-calibration.md"],
-  "feature: example maps": ["01-quick-start.md", "30-fair-comparison.md"],
+  "feature: example maps": [
+    "01-quick-start.md",
+    "30-fair-comparison.md",
+    "17-saving-sharing-and-exporting.md"
+  ],
   "feature: lanes and turn arrows": ["12-lanes-and-turn-arrows.md"],
   "feature: limits of the model": ["10-limits-and-known-issues.md"],
   "feature: place search": ["01-quick-start.md"],
@@ -92,7 +96,8 @@
   "public/examples/index.json": [
     "01-quick-start.md",
     "04-junctions-and-lights.md",
-    "30-fair-comparison.md"
+    "30-fair-comparison.md",
+    "17-saving-sharing-and-exporting.md"
   ],
   "public/examples/observations-corridor.csv": ["27-entering-your-data.md"],
   "public/help.md": [
@@ -103,7 +108,7 @@
     "28-calibration.md",
     "appendix-signal-timing-sheet.md"
   ],
-  "src/app/autosave.ts": ["01-quick-start.md", "index.md"],
+  "src/app/autosave.ts": ["01-quick-start.md", "index.md", "17-saving-sharing-and-exporting.md"],
   "src/app/compareRun.ts": [
     "09-how-it-works.md",
     "11-what-the-numbers-mean.md",
@@ -111,7 +116,11 @@
     "29-changing-one-thing.md",
     "30-fair-comparison.md"
   ],
-  "src/app/export/runExport.ts": ["07-reference-numbers.md", "13-vehicle-types-and-stops.md"],
+  "src/app/export/runExport.ts": [
+    "07-reference-numbers.md",
+    "13-vehicle-types-and-stops.md",
+    "17-saving-sharing-and-exporting.md"
+  ],
   "src/app/headless.ts": ["09-how-it-works.md"],
   "src/app/loop.ts": [
     "05-running-a-simulation.md",
@@ -121,7 +130,7 @@
   "src/app/main.ts": ["05-running-a-simulation.md"],
   "src/app/renderer.ts": ["02-tour-of-the-screen.md"],
   "src/app/scenarios.ts": ["29-changing-one-thing.md"],
-  "src/app/startup.ts": ["01-quick-start.md"],
+  "src/app/startup.ts": ["01-quick-start.md", "17-saving-sharing-and-exporting.md"],
   "src/app/ui/bans.ts": ["04-junctions-and-lights.md"],
   "src/app/ui/calibrationPanel.ts": ["27-entering-your-data.md", "28-calibration.md"],
   "src/app/ui/calibrationText.ts": ["28-calibration.md"],
@@ -251,7 +260,8 @@
   "src/sim/optimise.ts": [
     "07-reference-numbers.md",
     "09-how-it-works.md",
-    "11-what-the-numbers-mean.md"
+    "11-what-the-numbers-mean.md",
+    "16-optimising-signal-timings.md"
   ],
   "src/sim/params.ts": [
     "04-junctions-and-lights.md",
@@ -317,7 +327,8 @@
     "09-how-it-works.md",
     "11-what-the-numbers-mean.md",
     "30-fair-comparison.md",
-    "31-reading-results.md"
+    "31-reading-results.md",
+    "16-optimising-signal-timings.md"
   ],
   "src/sim/stops.ts": [
     "08-reference-file-format.md",
@@ -359,5 +370,18 @@
     "13-vehicle-types-and-stops.md",
     "15-actuated-lights-and-green-waves.md"
   ],
-  "tests/sim/physics.test.ts": ["10-limits-and-known-issues.md"]
+  "tests/sim/physics.test.ts": ["10-limits-and-known-issues.md"],
+  "src/sim/webster.ts": ["16-optimising-signal-timings.md"],
+  "src/app/ui/optimisePanel.ts": ["16-optimising-signal-timings.md"],
+  "src/app/ui/optimiseText.ts": ["16-optimising-signal-timings.md"],
+  "feature: signal timing optimiser": ["16-optimising-signal-timings.md"],
+  "src/app/io/mapFile.ts": ["17-saving-sharing-and-exporting.md"],
+  "src/app/io/share.ts": ["17-saving-sharing-and-exporting.md"],
+  "src/app/ui/shareLink.ts": ["17-saving-sharing-and-exporting.md"],
+  "src/app/export/csv.ts": ["17-saving-sharing-and-exporting.md"],
+  "src/app/export/meta.ts": ["17-saving-sharing-and-exporting.md"],
+  "src/app/export/comparisonExport.ts": ["17-saving-sharing-and-exporting.md"],
+  "src/app/export/reportData.ts": ["17-saving-sharing-and-exporting.md"],
+  "src/app/export/reportView.ts": ["17-saving-sharing-and-exporting.md"],
+  "feature: saving, sharing and exporting": ["17-saving-sharing-and-exporting.md"]
 }

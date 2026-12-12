@@ -69,7 +69,7 @@ Trips are the traffic you ask for. Changing them is allowed in a scenario, for e
 - Name a scenario for what it changes: "Main green +5 s at Light 2", not "Test 3". Names can be up to 60 characters, and each name must be different. <!-- verified: src/sim/scenario.ts:37, src/sim/scenario.ts:547 -->
 - Use **Duplicate** to start a variation from a scenario you already have. <!-- verified: src/app/scenarios.ts:111 -->
 - One map file holds up to 50 scenarios. <!-- verified: src/sim/scenario.ts:36 -->
-- **Export** saves the Base map and all its scenarios in one file. Export before you run a comparison you plan to quote. See [saving, sharing and exporting](17-saving-sharing-and-exporting.md).
+- **Export Map** saves the Base map and all its scenarios in one file. Press it before you run a comparison you plan to quote. See [saving, sharing and exporting](17-saving-sharing-and-exporting.md).
 
 ## Before you press Run comparison
 
