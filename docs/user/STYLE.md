@@ -92,7 +92,7 @@ Add or change the entry in the same pull request as the page. It starts empty.
 
 ## Images
 
-- Put images in `docs/user/img/` and name them `NN-short-name.webp` (or `.webp` where possible), at most 1000 px wide.
+- Put images in `docs/user/img/` and name them `NN-short-name.webp`. App screenshots come from `npm run docs:capture` (see `scripts/capture-docs.md`) at 1440 x 900; other images are at most 1000 px wide.
 - Alt text says what the picture shows. No text only in an image.
 - Never copy map tiles or screenshots from other services. Screenshots of the app show the OpenStreetMap credit.
 
