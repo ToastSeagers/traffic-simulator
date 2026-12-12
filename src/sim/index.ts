@@ -161,6 +161,8 @@ export {
     memberPositions,
     memberTravelSeconds,
     newGroupId,
+    platoonLinkSeconds,
+    START_UP_LOST_SECONDS,
     phaseStartSeconds,
     referencePhaseFor,
     roadLength,
@@ -418,5 +420,10 @@ export type {
     SetSummary,
     TripsFromCountsResult,
 } from './calibrate';
-export { SATURATION_REFERENCE, dischargeGraph, measureDischarge } from './discharge';
+export {
+    MINIMUM_DISCHARGE_GREEN_SECONDS,
+    SATURATION_REFERENCE,
+    dischargeGraph,
+    measureDischarge,
+} from './discharge';
 export type { DischargeOptions, DischargeResult } from './discharge';

@@ -199,6 +199,20 @@ describe('calibration words', () => {
             'Measured over 7 greens of 30 s at 60 km/h: 2.14 s between cars from the 4th in the queue, and a start-up lost time of 1.9 s.'
         );
     });
+
+    it('BUG-23: a short green never shows NaN and says how long it needs to be', () => {
+        const short = measureDischarge(null, { greenSeconds: 10, cycles: 3 });
+        expect(short.measured).toBe(false);
+        expect(Number.isNaN(short.saturationFlow)).toBe(false);
+        expect(dischargeText(short)).toMatch(/too short to measure.*at least 15 s/);
+        expect(`${dischargeText(short)} ${dischargeVerdict(short)}`).not.toMatch(/NaN/);
+        // 15 s lets 5 cars cross, so the one gap after the 4th is measured.
+        const d = measureDischarge(null, { greenSeconds: 15, cycles: 3 });
+        expect(d.measured).toBe(true);
+        expect(d.saturationFlow).toBeGreaterThan(1400);
+        expect(d.saturationFlow).toBeLessThan(2400);
+        expect(dischargeText(d)).not.toMatch(/NaN/);
+    });
 });
 
 describe('running a calibration job', () => {

@@ -55,5 +55,7 @@ describe('the corridor example map', () => {
         );
         expect(zero.count).toBeGreaterThan(100);
         expect(wave.through).toBeLessThan(zero.through * 0.8);
+        // BUG-24: the old free-flow suggestion gave 1.49 stops per through car (10 runs), 30 s steps 1.01.
+        expect(wave.through).toBeLessThan(1.25);
     });
 });

@@ -5,6 +5,7 @@ import { findRoute } from './routing';
 import { clonePlan, cycleSeconds, effectivePlan, incomingEdgesOf, movementKey } from './signalPlan';
 import type { CoordinationGroup, CoordinationMember, SignalPlan } from './types';
 import { LIMITS } from './validate';
+import { CAR } from './vehicleTypes';
 import { distributeSeconds, intergreenSeconds, movementFlows, websterPlan } from './webster';
 
 /**
@@ -77,20 +78,52 @@ export function memberPositions(graph: Graph, group: CoordinationGroup): number[
     return out;
 }
 
-/** Seconds to drive from the start of the route to each member at `speedFactor` times the limits. */
+/**
+ * s. The start-up lost time: the first cars of a queue take about 2 s longer to cross the stop
+ * line than cars already moving (the model measures 1.9 s, see discharge.ts; HCM and SARTSM s6.13.5
+ * give about 2 s).
+ */
+export const START_UP_LOST_SECONDS = 2;
+
+/**
+ * Seconds for a platoon that has just been released from a stop line to cover `metres` at
+ * `speedMps`: it accelerates from rest at `accel` (m/s squared, the cars' maximum acceleration)
+ * up to that speed, then holds it. That is `metres / speed` plus `speed / (2 * accel)` when the
+ * road is long enough to reach the speed, and the time to cover the road at full acceleration
+ * when it is not. The start-up lost time is added on top. IDM eases off as it nears the wanted
+ * speed, so this is a little short, not long.
+ */
+export function platoonLinkSeconds(metres: number, speedMps: number, accel: number): number {
+    const reach = (speedMps * speedMps) / (2 * accel);
+    const drive =
+        metres >= reach
+            ? metres / speedMps + speedMps / (2 * accel)
+            : Math.sqrt((2 * metres) / accel);
+    return START_UP_LOST_SECONDS + drive;
+}
+
+/**
+ * Seconds to drive from the start of the route to each member at `speedFactor` times the limits.
+ * With `platoon` set, each road is timed for the head of a platoon that leaves a stop line from
+ * rest (start-up lost time and acceleration), which is what a green wave has to match. Without
+ * it, the road is timed at the free-flow speed.
+ */
 export function memberTravelSeconds(
     graph: Graph,
     group: CoordinationGroup,
-    speedFactor = 1
+    speedFactor = 1,
+    platoon = false
 ): number[] | null {
     const edges = routeEdges(graph, group);
     if (!edges) return null;
+    const accel = graph.behaviour?.carA ?? CAR.a;
     const out: number[] = [];
     for (const m of group.members) {
         let t = 0;
         let found = false;
         for (const e of edges) {
-            t += roadLength(e) / ((e.speedLimit / 3.6) * speedFactor);
+            const speed = (e.speedLimit / 3.6) * speedFactor;
+            t += platoon ? platoonLinkSeconds(roadLength(e), speed, accel) : roadLength(e) / speed;
             if (e.endNode.id === m.nodeId) {
                 found = true;
                 break;
@@ -270,7 +303,7 @@ export function cycleHint(graph: Graph, group: CoordinationGroup): CycleHint | n
 export interface OffsetSuggestion {
     /** The offset of each member (seconds into the group's cycle), in member order. */
     offsets: number[];
-    /** Seconds a free-running vehicle takes from the first light in the direction to each member. */
+    /** Seconds the head of a platoon, released from rest at the first light, takes to reach each member (BUG-24: includes start-up lost time and acceleration on every road). */
     travelSeconds: number[];
     /** The length of the green window, in seconds, that a platoon can use at every light. */
     bandSeconds: number;
@@ -282,8 +315,11 @@ export interface OffsetSuggestion {
  * Offsets for a green wave. `along` runs from the first member to the last (the way the route
  * goes); `against` runs the other way, using the same roads' limits. The first light in the
  * direction keeps its offset; each other light starts its reference phase the travel time later
- * (distance over speed, modulo the cycle), so the first vehicle of a platoon released at the
- * first light reaches each stop line as its green begins. `speedFactor` scales the speed limits
+ * (modulo the cycle), so the first vehicle of a platoon released at the first light reaches each
+ * stop line as its green begins. The travel time is not distance over the limit: a platoon
+ * leaves a stop line from rest, loses about 2 s starting up and takes time to reach speed, so on
+ * the Corridor example (300 m at 50 km/h) it is about 28 s a road, not 21.6 s (BUG-24; see
+ * `platoonLinkSeconds`). `speedFactor` scales the speed limits
  * (1 means exactly the limit). Null when the route does not join up.
  */
 export function suggestOffsets(
@@ -292,7 +328,7 @@ export function suggestOffsets(
     direction: 'along' | 'against' = 'along',
     speedFactor = 1
 ): OffsetSuggestion | null {
-    const travel = memberTravelSeconds(graph, group, speedFactor);
+    const travel = memberTravelSeconds(graph, group, speedFactor, true);
     if (!travel || group.members.length < 2) return null;
     const n = group.members.length;
     const first = direction === 'along' ? 0 : n - 1;
