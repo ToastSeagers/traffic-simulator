@@ -141,11 +141,6 @@
       "vehPerHour": 180
     }
   ],
-  "view": {
-    "lat": -33.9958,
-    "lng": 18.475,
-    "zoom": 16
-  },
   "meta": {
     "title": "Kenilworth, Murray Road",
     "description": "A simple T-junction with one traffic light, roughly where Murray Road meets Main Road in Kenilworth, Cape Town. The trips are set below what the light can carry, so raising them shows the junction failing."

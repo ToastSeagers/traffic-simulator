@@ -175,11 +175,6 @@
       "vehPerHour": 400
     }
   ],
-  "view": {
-    "lat": -34.0012,
-    "lng": 18.4732,
-    "zoom": 17
-  },
   "meta": {
     "title": "One crossing with a light",
     "description": "A four-way crossing with one traffic light and a spawn and exit point on each arm."
