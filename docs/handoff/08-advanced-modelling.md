@@ -169,6 +169,14 @@ IDM and MOBIL values below are **starting values to verify**, taken from the lit
 - **Needs Toast:** yes, as above. Do not start without him.
 - **Notes / pitfalls:** The city's current layout may differ from OSM and from my notes (the City ran roadworks there in 2025: see https://www.capetown.gov.za/Media-and-news/Roadworks along Hospital Bend ). Anything claimed about the real junction must come from Toast or a source he accepts.
 
+### ADV-09 Freeway merges and weaves (added)
+- **What to change:** Found by ADV-08 on 12 December 2026 (`docs/case-studies/hospital-bend.md`). At an unmarked merge the model makes one road give way on a 6.2 s gap, so at Hospital Bend the M3 was starved (about 1 of 2,800 veh/h served at peak) and the study could not run its scenarios. The model needs: (1) a merge rule where roads of equal standing zip, with no gap acceptance; (2) lanes that join side by side (3 plus 2 becomes 5) instead of every road's lane 0 feeding lane 0; (3) five or more lanes; (4) acceleration lanes on ramps; (5) possibly gradients. Design it first (a short design note in `docs/design/`), then build it in steps, each with its own tests. This changes behaviour at merges, so the bench digest will change; any change to the golden snapshot goes in its own `golden:` commit.
+- **Files:** `src/sim/junctions.ts`, `src/sim/physics.ts`, `src/sim/lanes*`, the graph model and file format (lane count limit), the editor, tests, `docs/design/`, `docs/user/10-limits-and-known-issues.md`, then re-run `scripts/hospital-bend-study.mjs`
+- **Done when:** on `examples/hospital-bend.json` both the N2 and M3 are served in proportion at peak, throughput is within about 15% of the lanes' capacity, ordinary junctions and the golden snapshot are unchanged (or changed deliberately), and ADV-08's two scenarios are run and written up.
+- **Size:** L
+- **Suggested model:** opus
+- **Depends on:** ADV-08, CORE-18
+
 ## Audit notes (things the review and task list miss)
 - **ADV-04 and ADV-05 touch the same file as the core rework and should not be started until CORE-04 has landed**, or they will conflict on `Vehicle` and `spawn`.
 - **A decision about vehicle width.** `renderer.js:129-142` draws cars 4 m wide (a half-width mistake). UX-04 fixes it; ADV-04 depends on it for taxis and buses to look right. Added to the pitfalls above; no new task.
