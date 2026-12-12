@@ -1,23 +1,143 @@
 ---
 title: "Lanes, lane changing and turn arrows"
 audience: [resident, advocate, student, hobbyist]
-status: planned
+status: ready
 applies_to: "0.5"
 last_verified: 2026-12-12
 needs: []
-time: "7 min read"
+time: "9 min read"
 task: DOC-03
 ---
 
 # Lanes, lane changing and turn arrows
 
-How roads with several lanes work: the kerb lane, how cars change lanes, turn arrows and lane groups, merging where lanes drop, and giving green to chosen lanes.
+A road can have one to four lanes in each direction. This page shows how to set the lanes and paint turn arrows on them. It also shows how to give green to some lanes only, and what that does to queues. You can try it on a map with two junctions.
 
-## Outline
+A traffic light (robot) is the signal at a junction. Other pages explain the rules in detail: [how the simulation works](09-how-it-works.md#lanes-lane-changing-and-turn-arrows) and [every control](06-reference-controls.md).
 
-- Lanes on a road
-- Turn arrows and what they allow
-- How cars change lanes
-- Where lanes drop and cars merge
-- Green for chosen lanes
-- What is not modelled
+## What a lane is here
+
+Each lane is 3.5 m wide. A road has one to four lanes in each direction. <!-- verified: src/sim/lanes.ts:15, src/sim/lanes.ts:18 -->
+Lane 1 is the [kerb lane](glossary.md#lane), on the left, because we drive on the left. The lanes are numbered towards the centre line. <!-- verified: src/sim/lanes.ts:6, src/app/ui/laneArrows.ts:13 -->
+
+Each lane carries traffic on its own, so two lanes can carry up to about twice as much as one. In the model's own check, one queued lane leaves a 30 s green at about 1,680 vehicles per hour (veh/h). <!-- verified: docs/calibration.md:194 -->
+That figure is a little below the 1,800 to 1,900 often quoted. See [limits](10-limits-and-known-issues.md#known-issues).
+
+## Set the number of lanes
+
+1. Press **Edit Mode**, then choose the **Select** tool.
+2. Click a road. Its controls appear in the Selection panel.
+3. Under **Lanes this way**, choose 1 to 4. On a two-way road, **Lanes the other way** sets the opposite direction. <!-- verified: index.html:559, index.html:567 -->
+4. Each change is one undo step.
+
+You should see the road drawn wider, 3.5 m for each lane. Zoom in to see dashed lines between the lanes.
+
+A road inside a [scenario](glossary.md#scenario) can have its own lane count. <!-- verified: src/sim/scenario.ts:93 -->
+
+## Turn arrows
+
+A [turn arrow](glossary.md#turn-arrow) says what a lane may do at the end of its road. There are three: Left, Through and Right. A lane can have more than one.
+
+If you paint nothing, the simulator uses these arrows:
+
+| Lanes on the road | Lane 1 (kerb) | Middle lanes | Right-hand lane |
+|---|---|---|---|
+| One lane | Everything | | |
+| Two or more | Left or through | Through only | Through or right |
+
+<!-- verified: src/sim/lanes.ts:103 -->
+
+A U-turn counts as a right turn. A turn that is banned at the junction, or that has no road to go to, is taken off the arrows. A lane left with nothing may make every turn the junction has. <!-- verified: src/sim/lanes.ts:86, src/sim/laneConnections.ts:34, src/sim/laneConnections.ts:56, src/sim/laneConnections.ts:61 -->
+Imported roads take their arrows from OpenStreetMap's turn-lane tags where there are some. <!-- verified: src/sim/lanes.ts:143 -->
+
+### Paint your own arrows
+
+1. Select a road with two or more lanes. The **Turn arrows** picker appears. <!-- verified: src/app/ui/laneArrows.ts:24 -->
+2. Each lane has a row with **Left**, **Through** and **Right**. A lit button means the lane may make that turn.
+3. Click a button to switch it. A lane must keep at least one arrow, or the panel says "A lane needs at least one arrow." <!-- verified: src/app/ui/laneArrows.ts:75 -->
+4. **Use the usual arrows** puts the defaults back. <!-- verified: src/app/ui/laneArrows.ts:56 -->
+
+What cars do with them:
+
+- A new car picks a lane that suits its turn, and the one with the most room. <!-- verified: src/sim/physics.ts:462, src/sim/physics.ts:468 -->
+- A car in a lane that cannot make its turn changes lane early. If it cannot get across, it waits at the line for a gap. It never turns from the wrong lane and it does not vanish. <!-- verified: src/sim/mobil.ts:187, src/sim/physics.ts:1240 -->
+- Cars behind it wait too. A lane painted for a turn few cars make can cause a queue. <!-- verified: src/sim/physics.ts:1240 -->
+
+## How cars change lanes
+
+On a road with two or more lanes, each car looks at the lane next to it every 0.5 s. <!-- verified: src/sim/params.ts:205 -->
+The rule is called [MOBIL](glossary.md#mobil). In plain words, a car moves over when all of these are true:
+
+- there is a gap in the new lane, so the car that would be behind does not have to brake hard;
+- the car would do better there, and it leaves a little room for others;
+- it has not changed lane in the last 3 s.
+
+<!-- verified: src/sim/mobil.ts:235, src/sim/mobil.ts:253, src/sim/params.ts:207 -->
+
+A change takes about 2 s. The car is drawn sliding across, and it counts as a car in front for both lanes meanwhile. <!-- verified: src/sim/params.ts:209, src/sim/following.ts:143 -->
+Cars keep left and pass on the right. A car does not pass on the left, unless the lane ahead is moving slowly. <!-- verified: src/sim/mobil.ts:205, src/sim/mobil.ts:108 -->
+Nobody changes lane for a small gain when slower than 2 m/s. That stops cars hopping between queues. <!-- verified: src/sim/params.ts:220, src/sim/mobil.ts:220 -->
+A car that must change to reach its turn does so one lane at a time. It accepts a tighter gap within 50 m of the line. <!-- verified: src/sim/mobil.ts:187, src/sim/params.ts:230 -->
+
+Taxis are less polite than cars, and buses and trucks are more careful about what they ask of the car behind. <!-- verified: src/sim/vehicleTypes.ts:81, src/sim/vehicleTypes.ts:95, src/sim/vehicleTypes.ts:109 -->
+After a run, the dashboard shows **Lane changes per car**, but only if some car changed lane. <!-- verified: src/app/ui/metricsText.ts:106 -->
+
+## Where lanes drop
+
+Where a road has more lanes than the next one, the extra lanes lead into the top lane of the next road. <!-- verified: src/sim/lanes.ts:54 -->
+Cars from the two lanes take turns near the line, like a zip. They do not move over early. <!-- verified: src/sim/following.ts:211 -->
+
+## Green for chosen lanes
+
+A [phase](glossary.md#phase) can give green to one movement for some lanes only. This is a [lane group](glossary.md#lane-group). The other lanes of that road see red for that movement.
+
+1. Select a junction that is a **Traffic Light**.
+2. In **Light phases**, find a movement that two or more lanes can make, such as "Heading West: straight on".
+3. Under it you see **Green for** and a button for each lane. A lit button has green. <!-- verified: src/app/ui/phases.ts:152 -->
+4. Click **Lane 2** to switch it off. The movement now reads "straight on, lane 1 only". <!-- verified: src/sim/laneGroups.ts:55, src/sim/laneGroups.ts:48 -->
+5. At least one lane must stay lit. The panel says "Keep at least one lane with green for each movement." <!-- verified: src/sim/laneGroups.ts:73 -->
+
+Only lanes whose arrows allow the turn are offered. <!-- verified: src/sim/laneGroups.ts:17 -->
+Cars choose a lane that has green for their turn, so they all use the lit lanes. The panel says so. <!-- verified: src/sim/laneConnections.ts:110, src/app/ui/phases.ts:164 -->
+If you later change the arrows so a lit lane can no longer make the turn, the light ignores that lane and the panel warns you. <!-- verified: src/sim/signals.ts:167 -->
+On an [actuated](15-actuated-lights-and-green-waves.md) light, a phase only looks at the lanes it serves. <!-- verified: src/sim/detectors.ts:62, src/sim/signals.ts:308 -->
+
+## Worked example: two junctions
+
+The two-junction test map is `tests/fixtures/two-junctions.json` in the project's repository. Download it and use **Import**. It has a traffic light at Junction A and an uncontrolled junction at Junction B, joined by Main Rd. Every road has one lane.
+
+Its trips are heavy, so the map jams. Halve them first. Select each spawn and exit point and type 72 veh/h in each trip box at the two Main Rd ends, 48 at A north and A south, and 36 at B north and B south. That is 1,560 veh/h in all. <!-- verified: tests/fixtures/two-junctions.json -->
+
+1. In **Edit Mode**, press **New** in the Scenario box and name it "Two lanes on Main Rd".
+2. Select each of the three Main Rd roads in turn. Set **Lanes this way** and **Lanes the other way** to 2. The scenario box lists "6 changes from the Base map".
+3. In **Simulation Mode**, open **Compare scenarios**, tick the scenario, keep 10 runs and press **Run comparison**.
+
+In our test, with run numbers 1 to 10 and a 30 minute run after a 5 minute warm-up, the results were:
+
+| Measure | One lane | Two lanes |
+|---|---|---|
+| Mean delay at junctions | 52.3 s (runs 24.4 to 68.8) | 27.8 s (runs 16.4 to 47.8) |
+| Stops per car | 2.04 | 1.15 |
+| Cars not finished at the end | 98.6 | 64.0 |
+| Cars finishing their trip | 1,464 veh/h | 1,523 veh/h |
+
+The app gave "Better" for all four, with a 95% range of -31.9 to -17.2 s for the delay. These are one test on one map, so treat them as an illustration. Read [what the numbers mean](11-what-the-numbers-mean.md) before you quote any figure.
+
+Throughput rose only 4%. This is probably because the map was not at capacity, so most cars waited less. Extra lanes should help most where queues fill the road.
+
+Then try the arrows. Select the west road into Junction A, remove **Through** from lane 2 so it is a right-turn lane, and run again. Through traffic now has one lane only, so watch what happens to the queue. (We tested that the picker works. We did not measure the effect on delay.)
+
+<!-- TODO screenshot: ![Selection panel for a two-lane road, with the Turn arrows picker](img/12-turn-arrows-picker.png) -->
+
+## What the simulator does not do
+
+- Up to four lanes each way, and no lane rules by vehicle type: no bus lanes and no use of the oncoming lane. <!-- verified: src/sim/lanes.ts:18 -->
+- Heavy vehicles turn and clear junctions like cars. <!-- verified: AGENTS.md:246 -->
+- Several lane-changing values are guesses, not measurements. <!-- verified: src/sim/params.ts:4, src/sim/params.ts:214, src/sim/params.ts:226 -->
+
+See [limits and known issues](10-limits-and-known-issues.md#known-issues) for the full list.
+
+## Where to go next
+
+- [Taxis, buses, trucks and stops](13-vehicle-types-and-stops.md): a stopped taxi blocks a lane.
+- [Actuated lights and green waves](15-actuated-lights-and-green-waves.md)

@@ -1,9 +1,14 @@
 {
-  "AGENTS.md": ["10-limits-and-known-issues.md"],
+  "AGENTS.md": [
+    "10-limits-and-known-issues.md",
+    "12-lanes-and-turn-arrows.md",
+    "15-actuated-lights-and-green-waves.md"
+  ],
   "docs/calibration.md": [
     "09-how-it-works.md",
     "10-limits-and-known-issues.md",
-    "11-what-the-numbers-mean.md"
+    "11-what-the-numbers-mean.md",
+    "12-lanes-and-turn-arrows.md"
   ],
   "docs/decisions.md": ["09-how-it-works.md", "10-limits-and-known-issues.md"],
   "docs/design/osm-import.md": ["10-limits-and-known-issues.md"],
@@ -12,39 +17,54 @@
     "10-limits-and-known-issues.md",
     "11-what-the-numbers-mean.md"
   ],
+  "feature: actuated lights and green waves": ["15-actuated-lights-and-green-waves.md"],
   "feature: comparing scenarios (95% range and verdict)": [
     "09-how-it-works.md",
     "11-what-the-numbers-mean.md"
   ],
+  "feature: lanes and turn arrows": ["12-lanes-and-turn-arrows.md"],
   "feature: limits of the model": ["10-limits-and-known-issues.md"],
   "feature: time step and run number (seed)": ["09-how-it-works.md", "11-what-the-numbers-mean.md"],
+  "feature: vehicle mix and stops": ["13-vehicle-types-and-stops.md"],
   "feature: warm-up": ["09-how-it-works.md", "11-what-the-numbers-mean.md"],
   "index.html": [
     "06-reference-controls.md",
     "07-reference-numbers.md",
     "09-how-it-works.md",
-    "11-what-the-numbers-mean.md"
+    "11-what-the-numbers-mean.md",
+    "12-lanes-and-turn-arrows.md",
+    "13-vehicle-types-and-stops.md"
   ],
   "metric: mean delay": ["07-reference-numbers.md"],
   "metric: queue": ["07-reference-numbers.md"],
   "metric: stops per car": ["07-reference-numbers.md"],
   "metric: throughput": ["07-reference-numbers.md"],
   "src/app/compareRun.ts": ["09-how-it-works.md", "11-what-the-numbers-mean.md"],
-  "src/app/export/runExport.ts": ["07-reference-numbers.md"],
+  "src/app/export/runExport.ts": ["07-reference-numbers.md", "13-vehicle-types-and-stops.md"],
   "src/app/headless.ts": ["09-how-it-works.md"],
   "src/app/loop.ts": ["09-how-it-works.md", "10-limits-and-known-issues.md"],
   "src/app/ui/compareText.ts": ["09-how-it-works.md", "11-what-the-numbers-mean.md"],
-  "src/app/ui/demand.ts": ["09-how-it-works.md"],
+  "src/app/ui/coordinationPanel.ts": ["15-actuated-lights-and-green-waves.md"],
+  "src/app/ui/demand.ts": ["09-how-it-works.md", "13-vehicle-types-and-stops.md"],
   "src/app/ui/fastRun.ts": ["06-reference-controls.md"],
   "src/app/ui/inspector.ts": ["06-reference-controls.md"],
-  "src/app/ui/phases.ts": ["06-reference-controls.md"],
-  "src/app/ui/shortcuts.ts": ["06-reference-controls.md"],
+  "src/app/ui/laneArrows.ts": ["12-lanes-and-turn-arrows.md"],
+  "src/app/ui/mapInput.ts": ["13-vehicle-types-and-stops.md"],
+  "src/app/ui/metricsText.ts": ["12-lanes-and-turn-arrows.md", "13-vehicle-types-and-stops.md"],
+  "src/app/ui/phases.ts": [
+    "06-reference-controls.md",
+    "12-lanes-and-turn-arrows.md",
+    "15-actuated-lights-and-green-waves.md"
+  ],
+  "src/app/ui/shortcuts.ts": ["06-reference-controls.md", "13-vehicle-types-and-stops.md"],
+  "src/app/ui/stopsPanel.ts": ["13-vehicle-types-and-stops.md"],
   "src/osm/convert.ts": ["10-limits-and-known-issues.md"],
   "src/sim/behaviour.ts": [
     "07-reference-numbers.md",
     "08-reference-file-format.md",
     "09-how-it-works.md",
-    "10-limits-and-known-issues.md"
+    "10-limits-and-known-issues.md",
+    "13-vehicle-types-and-stops.md"
   ],
   "src/sim/calibrate.ts": ["11-what-the-numbers-mean.md"],
   "src/sim/clock.ts": ["09-how-it-works.md", "10-limits-and-known-issues.md"],
@@ -54,10 +74,14 @@
     "10-limits-and-known-issues.md",
     "11-what-the-numbers-mean.md"
   ],
-  "src/sim/coordination.ts": ["09-how-it-works.md"],
+  "src/sim/coordination.ts": ["09-how-it-works.md", "15-actuated-lights-and-green-waves.md"],
   "src/sim/demand.ts": ["09-how-it-works.md", "10-limits-and-known-issues.md"],
-  "src/sim/detectors.ts": ["09-how-it-works.md"],
-  "src/sim/following.ts": ["09-how-it-works.md"],
+  "src/sim/detectors.ts": [
+    "09-how-it-works.md",
+    "12-lanes-and-turn-arrows.md",
+    "15-actuated-lights-and-green-waves.md"
+  ],
+  "src/sim/following.ts": ["09-how-it-works.md", "12-lanes-and-turn-arrows.md"],
   "src/sim/graph.ts": [
     "08-reference-file-format.md",
     "09-how-it-works.md",
@@ -65,38 +89,70 @@
   ],
   "src/sim/idm.ts": ["09-how-it-works.md"],
   "src/sim/junctions.ts": ["09-how-it-works.md", "10-limits-and-known-issues.md"],
-  "src/sim/laneConnections.ts": ["09-how-it-works.md"],
-  "src/sim/lanes.ts": ["09-how-it-works.md", "10-limits-and-known-issues.md"],
+  "src/sim/laneConnections.ts": ["09-how-it-works.md", "12-lanes-and-turn-arrows.md"],
+  "src/sim/laneGroups.ts": ["12-lanes-and-turn-arrows.md"],
+  "src/sim/lanes.ts": [
+    "09-how-it-works.md",
+    "10-limits-and-known-issues.md",
+    "12-lanes-and-turn-arrows.md"
+  ],
   "src/sim/metrics.ts": [
     "07-reference-numbers.md",
     "09-how-it-works.md",
     "10-limits-and-known-issues.md",
     "11-what-the-numbers-mean.md"
   ],
-  "src/sim/mobil.ts": ["09-how-it-works.md"],
+  "src/sim/mobil.ts": [
+    "09-how-it-works.md",
+    "12-lanes-and-turn-arrows.md",
+    "13-vehicle-types-and-stops.md"
+  ],
   "src/sim/optimise.ts": [
     "07-reference-numbers.md",
     "09-how-it-works.md",
     "11-what-the-numbers-mean.md"
   ],
-  "src/sim/params.ts": ["09-how-it-works.md", "10-limits-and-known-issues.md"],
-  "src/sim/phaseGroups.ts": ["09-how-it-works.md", "10-limits-and-known-issues.md"],
+  "src/sim/params.ts": [
+    "09-how-it-works.md",
+    "10-limits-and-known-issues.md",
+    "12-lanes-and-turn-arrows.md",
+    "13-vehicle-types-and-stops.md"
+  ],
+  "src/sim/phaseGroups.ts": [
+    "09-how-it-works.md",
+    "10-limits-and-known-issues.md",
+    "15-actuated-lights-and-green-waves.md"
+  ],
   "src/sim/physics.ts": [
     "09-how-it-works.md",
     "10-limits-and-known-issues.md",
-    "11-what-the-numbers-mean.md"
+    "11-what-the-numbers-mean.md",
+    "12-lanes-and-turn-arrows.md",
+    "13-vehicle-types-and-stops.md"
   ],
   "src/sim/provenance.ts": ["11-what-the-numbers-mean.md"],
   "src/sim/rng.ts": ["09-how-it-works.md", "11-what-the-numbers-mean.md"],
   "src/sim/routing.ts": ["09-how-it-works.md"],
   "src/sim/runner.ts": ["09-how-it-works.md"],
-  "src/sim/scenario.ts": ["08-reference-file-format.md", "10-limits-and-known-issues.md"],
+  "src/sim/scenario.ts": [
+    "08-reference-file-format.md",
+    "10-limits-and-known-issues.md",
+    "12-lanes-and-turn-arrows.md",
+    "13-vehicle-types-and-stops.md",
+    "15-actuated-lights-and-green-waves.md"
+  ],
   "src/sim/signalPlan.ts": [
     "08-reference-file-format.md",
     "09-how-it-works.md",
-    "10-limits-and-known-issues.md"
+    "10-limits-and-known-issues.md",
+    "15-actuated-lights-and-green-waves.md"
   ],
-  "src/sim/signals.ts": ["09-how-it-works.md", "10-limits-and-known-issues.md"],
+  "src/sim/signals.ts": [
+    "09-how-it-works.md",
+    "10-limits-and-known-issues.md",
+    "12-lanes-and-turn-arrows.md",
+    "15-actuated-lights-and-green-waves.md"
+  ],
   "src/sim/simulation.ts": [
     "09-how-it-works.md",
     "10-limits-and-known-issues.md",
@@ -106,12 +162,27 @@
   "src/sim/stops.ts": [
     "08-reference-file-format.md",
     "09-how-it-works.md",
-    "10-limits-and-known-issues.md"
+    "10-limits-and-known-issues.md",
+    "13-vehicle-types-and-stops.md"
   ],
+  "src/sim/timeSpace.ts": ["15-actuated-lights-and-green-waves.md"],
   "src/sim/turns.ts": ["09-how-it-works.md"],
-  "src/sim/validate.ts": ["06-reference-controls.md", "08-reference-file-format.md"],
+  "src/sim/validate.ts": [
+    "06-reference-controls.md",
+    "08-reference-file-format.md",
+    "15-actuated-lights-and-green-waves.md"
+  ],
   "src/sim/vehicle.ts": ["09-how-it-works.md", "10-limits-and-known-issues.md"],
-  "src/sim/vehicleTypes.ts": ["09-how-it-works.md", "10-limits-and-known-issues.md"],
-  "tests/fixtures/two-junctions.json": ["11-what-the-numbers-mean.md"],
+  "src/sim/vehicleTypes.ts": [
+    "09-how-it-works.md",
+    "10-limits-and-known-issues.md",
+    "13-vehicle-types-and-stops.md"
+  ],
+  "tests/fixtures/two-junctions.json": [
+    "11-what-the-numbers-mean.md",
+    "12-lanes-and-turn-arrows.md",
+    "13-vehicle-types-and-stops.md",
+    "15-actuated-lights-and-green-waves.md"
+  ],
   "tests/sim/physics.test.ts": ["10-limits-and-known-issues.md"]
 }
