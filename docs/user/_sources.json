@@ -10,7 +10,8 @@
     "11-what-the-numbers-mean.md",
     "12-lanes-and-turn-arrows.md",
     "23-counting-vehicles.md",
-    "26-sanity-checks.md"
+    "26-sanity-checks.md",
+    "40-learning-traffic-engineering.md"
   ],
   "docs/decisions.md": ["09-how-it-works.md", "10-limits-and-known-issues.md"],
   "docs/design/osm-import.md": ["10-limits-and-known-issues.md"],
@@ -54,7 +55,11 @@
     "30-fair-comparison.md",
     "31-reading-results.md"
   ],
-  "feature: example maps": ["01-quick-start.md", "30-fair-comparison.md"],
+  "feature: example maps": [
+    "01-quick-start.md",
+    "30-fair-comparison.md",
+    "40-learning-traffic-engineering.md"
+  ],
   "feature: lanes and turn arrows": ["12-lanes-and-turn-arrows.md"],
   "feature: limits of the model": ["10-limits-and-known-issues.md"],
   "feature: place search": ["01-quick-start.md"],
@@ -75,7 +80,8 @@
     "11-what-the-numbers-mean.md",
     "12-lanes-and-turn-arrows.md",
     "13-vehicle-types-and-stops.md",
-    "21-study-area-and-period.md"
+    "21-study-area-and-period.md",
+    "40-learning-traffic-engineering.md"
   ],
   "metric: mean delay": ["07-reference-numbers.md"],
   "metric: queue": ["07-reference-numbers.md"],
@@ -124,7 +130,8 @@
     "01-quick-start.md",
     "03-building-a-network.md",
     "09-how-it-works.md",
-    "13-vehicle-types-and-stops.md"
+    "13-vehicle-types-and-stops.md",
+    "40-learning-traffic-engineering.md"
   ],
   "src/app/ui/fastRun.ts": ["05-running-a-simulation.md", "06-reference-controls.md"],
   "src/app/ui/inspector.ts": ["03-building-a-network.md", "06-reference-controls.md"],
@@ -167,7 +174,11 @@
     "30-fair-comparison.md",
     "31-reading-results.md"
   ],
-  "src/sim/coordination.ts": ["09-how-it-works.md", "15-actuated-lights-and-green-waves.md"],
+  "src/sim/coordination.ts": [
+    "09-how-it-works.md",
+    "15-actuated-lights-and-green-waves.md",
+    "40-learning-traffic-engineering.md"
+  ],
   "src/sim/demand.ts": [
     "09-how-it-works.md",
     "10-limits-and-known-issues.md",
@@ -178,7 +189,11 @@
     "12-lanes-and-turn-arrows.md",
     "15-actuated-lights-and-green-waves.md"
   ],
-  "src/sim/following.ts": ["09-how-it-works.md", "12-lanes-and-turn-arrows.md"],
+  "src/sim/following.ts": [
+    "09-how-it-works.md",
+    "12-lanes-and-turn-arrows.md",
+    "40-learning-traffic-engineering.md"
+  ],
   "src/sim/graph.ts": [
     "08-reference-file-format.md",
     "09-how-it-works.md",
@@ -188,14 +203,16 @@
   "src/sim/junctions.ts": [
     "04-junctions-and-lights.md",
     "09-how-it-works.md",
-    "10-limits-and-known-issues.md"
+    "10-limits-and-known-issues.md",
+    "40-learning-traffic-engineering.md"
   ],
   "src/sim/laneConnections.ts": ["09-how-it-works.md", "12-lanes-and-turn-arrows.md"],
   "src/sim/laneGroups.ts": ["12-lanes-and-turn-arrows.md"],
   "src/sim/lanes.ts": [
     "09-how-it-works.md",
     "10-limits-and-known-issues.md",
-    "12-lanes-and-turn-arrows.md"
+    "12-lanes-and-turn-arrows.md",
+    "40-learning-traffic-engineering.md"
   ],
   "src/sim/metrics.ts": [
     "01-quick-start.md",
@@ -206,12 +223,14 @@
     "11-what-the-numbers-mean.md",
     "25-queues-and-travel-times.md",
     "30-fair-comparison.md",
-    "31-reading-results.md"
+    "31-reading-results.md",
+    "40-learning-traffic-engineering.md"
   ],
   "src/sim/mobil.ts": [
     "09-how-it-works.md",
     "12-lanes-and-turn-arrows.md",
-    "13-vehicle-types-and-stops.md"
+    "13-vehicle-types-and-stops.md",
+    "40-learning-traffic-engineering.md"
   ],
   "src/sim/observations.ts": ["23-counting-vehicles.md", "25-queues-and-travel-times.md"],
   "src/sim/optimise.ts": [
@@ -226,13 +245,15 @@
     "10-limits-and-known-issues.md",
     "12-lanes-and-turn-arrows.md",
     "13-vehicle-types-and-stops.md",
-    "21-study-area-and-period.md"
+    "21-study-area-and-period.md",
+    "40-learning-traffic-engineering.md"
   ],
   "src/sim/phaseGroups.ts": [
     "04-junctions-and-lights.md",
     "09-how-it-works.md",
     "10-limits-and-known-issues.md",
-    "15-actuated-lights-and-green-waves.md"
+    "15-actuated-lights-and-green-waves.md",
+    "40-learning-traffic-engineering.md"
   ],
   "src/sim/physics.ts": [
     "09-how-it-works.md",
@@ -241,12 +262,17 @@
     "12-lanes-and-turn-arrows.md",
     "13-vehicle-types-and-stops.md",
     "20-from-annoyance-to-question.md",
-    "21-study-area-and-period.md"
+    "21-study-area-and-period.md",
+    "40-learning-traffic-engineering.md"
   ],
   "src/sim/provenance.ts": ["11-what-the-numbers-mean.md"],
   "src/sim/rng.ts": ["09-how-it-works.md", "11-what-the-numbers-mean.md"],
   "src/sim/routing.ts": ["09-how-it-works.md"],
-  "src/sim/runner.ts": ["05-running-a-simulation.md", "09-how-it-works.md"],
+  "src/sim/runner.ts": [
+    "05-running-a-simulation.md",
+    "09-how-it-works.md",
+    "40-learning-traffic-engineering.md"
+  ],
   "src/sim/scenario.ts": [
     "08-reference-file-format.md",
     "10-limits-and-known-issues.md",
@@ -264,13 +290,15 @@
     "09-how-it-works.md",
     "10-limits-and-known-issues.md",
     "15-actuated-lights-and-green-waves.md",
-    "24-timing-the-lights.md"
+    "24-timing-the-lights.md",
+    "40-learning-traffic-engineering.md"
   ],
   "src/sim/signals.ts": [
     "09-how-it-works.md",
     "10-limits-and-known-issues.md",
     "12-lanes-and-turn-arrows.md",
-    "15-actuated-lights-and-green-waves.md"
+    "15-actuated-lights-and-green-waves.md",
+    "40-learning-traffic-engineering.md"
   ],
   "src/sim/simulation.ts": [
     "09-how-it-works.md",
@@ -297,9 +325,14 @@
     "06-reference-controls.md",
     "08-reference-file-format.md",
     "15-actuated-lights-and-green-waves.md",
-    "24-timing-the-lights.md"
+    "24-timing-the-lights.md",
+    "40-learning-traffic-engineering.md"
   ],
-  "src/sim/vehicle.ts": ["09-how-it-works.md", "10-limits-and-known-issues.md"],
+  "src/sim/vehicle.ts": [
+    "09-how-it-works.md",
+    "10-limits-and-known-issues.md",
+    "40-learning-traffic-engineering.md"
+  ],
   "src/sim/vehicleTypes.ts": [
     "09-how-it-works.md",
     "10-limits-and-known-issues.md",
@@ -314,5 +347,35 @@
     "13-vehicle-types-and-stops.md",
     "15-actuated-lights-and-green-waves.md"
   ],
-  "tests/sim/physics.test.ts": ["10-limits-and-known-issues.md"]
+  "tests/sim/physics.test.ts": ["10-limits-and-known-issues.md"],
+  "src/sim/webster.ts": ["40-learning-traffic-engineering.md"],
+  "src/app/ui/calibrationPanel.ts": ["40-learning-traffic-engineering.md"],
+  "src/sim/discharge.ts": ["40-learning-traffic-engineering.md"],
+  "external: FHWA Traffic Signal Timing Manual 2008, chapter 3 and chapter 6 (https://ops.fhwa.dot.gov/publications/fhwahop08024/chapter3.htm, checked 2026-12-12)": [
+    "40-learning-traffic-engineering.md"
+  ],
+  "external: MIT OpenCourseWare 1.225J, lecture 10, control of isolated traffic signals (https://ocw.mit.edu/courses/1-225j-transportation-flow-systems-fall-2002/a5af7b699200b5f52f39d6cae247378e_lecture10intera.pdf, checked 2026-12-12)": [
+    "40-learning-traffic-engineering.md"
+  ],
+  "external: Wikibooks, Fundamentals of Transportation, Traffic Signals (https://en.wikibooks.org/wiki/Fundamentals_of_Transportation/Traffic_Signals, checked 2026-12-12)": [
+    "40-learning-traffic-engineering.md"
+  ],
+  "external: FHWA Speed Concepts Informational Guide, chapter 2 (https://highways.dot.gov/safety/speed-management/speed-concepts-informational-guide/chapter-2-terminology-and-notation, checked 2026-12-12)": [
+    "40-learning-traffic-engineering.md"
+  ],
+  "external: FHWA Traffic Flow Theory state-of-the-art report (https://www.fhwa.dot.gov/publications/research/operations/tft/, checked 2026-12-12)": [
+    "40-learning-traffic-engineering.md"
+  ],
+  "external: Treiber, traffic-simulation.de (https://traffic-simulation.de/, checked 2026-12-12)": [
+    "40-learning-traffic-engineering.md"
+  ],
+  "external: Highway Capacity Manual 7th edition, TRB committee page (https://www.hcqstrb.org/hcm, checked 2026-12-12)": [
+    "40-learning-traffic-engineering.md"
+  ],
+  "external: South African Road Traffic Signs Manual volume 3, digitised May 2012 (https://www.transport.gov.za/wp-content/uploads/2023/02/V3-CoverIntro.pdf, checked 2026-12-12)": [
+    "40-learning-traffic-engineering.md"
+  ],
+  "external: Boyles, University of Texas at Austin, CE 391F class 19 gap acceptance (https://sboyles.github.io/teaching/ce391f/class19.pdf, checked 2026-12-12)": [
+    "40-learning-traffic-engineering.md"
+  ]
 }
