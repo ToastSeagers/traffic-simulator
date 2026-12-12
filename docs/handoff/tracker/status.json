@@ -217,7 +217,7 @@
  ],
  "OSM-02": [
   "done",
-  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/43. \"Import roads from OpenStreetMap\" in the Edit panel imports the roads in view (warn above 2 km\u00c2\u00b2, refuse above 4 km\u00c2\u00b2), replaces the map as one undoable step, caches responses for 7 days, and saves the ODbL credit and source (map file version 6). Real import not tested: on 11 Dec 2026 overpass.private.coffee returned a server error page and overpass-api.de was at capacity; tested with the saved Kenilworth response instead."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/43. \"Import roads from OpenStreetMap\" in the Edit panel imports the roads in view (warn above 2 km\u00c3\u201a\u00c2\u00b2, refuse above 4 km\u00c3\u201a\u00c2\u00b2), replaces the map as one undoable step, caches responses for 7 days, and saves the ODbL credit and source (map file version 6). Real import not tested: on 11 Dec 2026 overpass.private.coffee returned a server error page and overpass-api.de was at capacity; tested with the saved Kenilworth response instead."
  ],
  "CORE-16": [
   "done",
@@ -417,6 +417,14 @@
  ],
  "BUG-20": [
   "done",
-  "Merged (task/BUG-20-negligible-differences). Added 12 Dec 2026 from DOC-06: Compare called a 0.0 s difference (true -0.0002 s) \"Better\" because a verdict had no minimum size. Now better or worse needs the 95% range clear of zero and a difference of at least max(floor, 1% of the base): 0.5 s, 0.05 stops, 1 veh/h, 0.5 cars, and never one that rounds to zero on screen. The optimiser follows the same rule through Compare's delay verdict. Golden and bench unchanged."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/91. Added 12 Dec 2026 from DOC-06: Compare called a 0.0 s difference (true -0.0002 s) \"Better\" because a verdict had no minimum size. Now better or worse needs the 95% range clear of zero and a difference of at least max(floor, 1% of the base): 0.5 s, 0.05 stops, 1 veh/h, 0.5 cars, and never one that rounds to zero on screen. The optimiser follows the same rule through Compare's delay verdict. Golden and bench unchanged."
+ ],
+ "DOC-14": [
+  "done",
+  "Merged with DOC-17 (task/DOC-14-17-sheets-and-data). Count, signal timing, and queue and travel-time sheets as printable appendix pages: each sheet prints on its own A4 page (checked as PDF in headless Chrome), labels approaches by their names on the map, and ends with how to type it into the CSV. Blank CSV templates in docs/user/examples/."
+ ],
+ "DOC-17": [
+  "done",
+  "Merged (task/DOC-14-17-sheets-and-data). Pages 27 (entering your data) and 28 (calibration) written with DOC-14's sheets, done for real in the app on the T-junction example: an observations CSV of 16 rows (fit day and check day), trips from counts, a light plan that meets the targets on both sets, and a driver calibration the app rightly declined. A failing case (counts above capacity) shows what not meeting looks like. Found BUG-21 (rejected-row count, no warning when Fit demand worsens queues) and fixed a docs-build table bug."
  ]
 }

@@ -1,0 +1,2 @@
+junction,approach_from,date,cycle,green_starts,amber_starts,red_starts,next_green_starts,green_s,amber_s,red_s,cycle_s
+Light 1,Main road west,2026-12-01,1,07:00:00,07:00:35,07:00:38,07:01:20,35,3,42,80
