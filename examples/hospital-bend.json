@@ -1,0 +1,691 @@
+{
+  "version": 14,
+  "nodes": [
+    {
+      "id": "node_1",
+      "lat": -33.9393,
+      "lng": 18.457304543171034,
+      "name": "Nelson Mandela Boulevard (N2 to the Foreshore)",
+      "type": "inflow_outflow",
+      "phaseTimings": {}
+    },
+    {
+      "id": "node_19",
+      "lat": -33.945875,
+      "lng": 18.4666126,
+      "name": "Intersection 19",
+      "type": "none",
+      "phaseTimings": {},
+      "osmIds": [158724082]
+    },
+    {
+      "id": "node_24",
+      "lat": -33.9452895,
+      "lng": 18.4657835,
+      "name": "Hospital Bend / Rhodes Drive / Settlers Way",
+      "type": "none",
+      "phaseTimings": {},
+      "osmIds": [25508616]
+    },
+    {
+      "id": "node_25",
+      "lat": -33.944558,
+      "lng": 18.4653925,
+      "name": "Hospital Bend",
+      "type": "none",
+      "phaseTimings": {},
+      "osmIds": [3641821252]
+    },
+    {
+      "id": "node_29",
+      "lat": -33.9422689,
+      "lng": 18.4581404,
+      "name": "Hospital Bend / Nelson Mandela Boulevard",
+      "type": "none",
+      "phaseTimings": {},
+      "osmIds": [25506205]
+    },
+    {
+      "id": "node_30",
+      "lat": -33.9411991,
+      "lng": 18.4575251,
+      "name": "Philip Kgosana Drive",
+      "type": "none",
+      "phaseTimings": {},
+      "osmIds": [1637903737]
+    },
+    {
+      "id": "node_34",
+      "lat": -33.9434806,
+      "lng": 18.4637949,
+      "name": "Hospital Bend",
+      "type": "none",
+      "phaseTimings": {},
+      "osmIds": [472144602, 5241303036]
+    },
+    {
+      "id": "node_47",
+      "lat": -33.940476916478936,
+      "lng": 18.4561,
+      "name": "Philip Kgosana Drive (M3 to Gardens)",
+      "type": "inflow_outflow",
+      "phaseTimings": {}
+    },
+    {
+      "id": "node_61",
+      "lat": -33.9474,
+      "lng": 18.466494888199207,
+      "name": "Rhodes Drive (M3 from the south)",
+      "type": "inflow_outflow",
+      "phaseTimings": {}
+    },
+    {
+      "id": "node_65",
+      "lat": -33.9434654,
+      "lng": 18.4599106,
+      "name": "Hospital Bend",
+      "type": "none",
+      "phaseTimings": {},
+      "osmIds": [472144705]
+    },
+    {
+      "id": "node_66",
+      "lat": -33.9464723655889,
+      "lng": 18.4675,
+      "name": "Settlers Way (N2 from the east)",
+      "type": "inflow_outflow",
+      "phaseTimings": {}
+    },
+    {
+      "id": "node_67",
+      "lat": -33.9474,
+      "lng": 18.466634993690178,
+      "name": "Ramp from the south",
+      "type": "inflow_outflow",
+      "phaseTimings": {}
+    },
+    {
+      "id": "node_68",
+      "lat": -33.945139,
+      "lng": 18.4660475,
+      "name": "Intersection 68",
+      "type": "none",
+      "phaseTimings": {},
+      "osmIds": [699725351]
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge_13",
+      "startNodeId": "node_24",
+      "endNodeId": "node_25",
+      "speedLimit": 80,
+      "controlPoints": [
+        {
+          "lat": -33.9449435,
+          "lng": 18.4656397
+        }
+      ],
+      "pairedEdgeId": null,
+      "laneCount": 4,
+      "name": "Hospital Bend",
+      "highway": "motorway",
+      "lanes": 5,
+      "turnLanes": "|merge_to_right|through||",
+      "speedSource": "tag",
+      "osmWayIds": [15804935]
+    },
+    {
+      "id": "edge_17",
+      "startNodeId": "node_29",
+      "endNodeId": "node_30",
+      "speedLimit": 80,
+      "controlPoints": [
+        {
+          "lat": -33.9419186,
+          "lng": 18.457917
+        },
+        {
+          "lat": -33.9414825,
+          "lng": 18.4577261
+        }
+      ],
+      "pairedEdgeId": null,
+      "laneCount": 2,
+      "highway": "motorway_link",
+      "lanes": 2,
+      "speedSource": "tag",
+      "osmWayIds": [26577096]
+    },
+    {
+      "id": "edge_33",
+      "startNodeId": "node_30",
+      "endNodeId": "node_47",
+      "speedLimit": 80,
+      "controlPoints": [
+        {
+          "lat": -33.9409559,
+          "lng": 18.4572584
+        },
+        {
+          "lat": -33.9407631,
+          "lng": 18.4569374
+        }
+      ],
+      "pairedEdgeId": null,
+      "laneCount": 2,
+      "name": "Philip Kgosana Drive",
+      "highway": "motorway_link",
+      "lanes": 2,
+      "speedSource": "tag",
+      "osmWayIds": [150928510]
+    },
+    {
+      "id": "edge_39",
+      "startNodeId": "node_25",
+      "endNodeId": "node_34",
+      "speedLimit": 80,
+      "controlPoints": [
+        {
+          "lat": -33.9442361,
+          "lng": 18.4651051
+        },
+        {
+          "lat": -33.9439699,
+          "lng": 18.464775
+        },
+        {
+          "lat": -33.9436889,
+          "lng": 18.4642894
+        }
+      ],
+      "pairedEdgeId": null,
+      "laneCount": 4,
+      "name": "Hospital Bend",
+      "highway": "motorway",
+      "lanes": 4,
+      "speedSource": "tag",
+      "osmWayIds": [359462926]
+    },
+    {
+      "id": "edge_44",
+      "startNodeId": "node_61",
+      "endNodeId": "node_24",
+      "speedLimit": 80,
+      "controlPoints": [
+        {
+          "lat": -33.9468499,
+          "lng": 18.4663393
+        },
+        {
+          "lat": -33.9455361,
+          "lng": 18.4657985
+        }
+      ],
+      "pairedEdgeId": null,
+      "laneCount": 2,
+      "name": "Rhodes Drive",
+      "highway": "motorway",
+      "lanes": 2,
+      "speedSource": "tag",
+      "osmWayIds": [542098074, 544462712]
+    },
+    {
+      "id": "edge_49",
+      "startNodeId": "node_34",
+      "endNodeId": "node_65",
+      "speedLimit": 80,
+      "controlPoints": [
+        {
+          "lat": -33.9433373,
+          "lng": 18.4631863
+        },
+        {
+          "lat": -33.9432928,
+          "lng": 18.4626069
+        },
+        {
+          "lat": -33.9433397,
+          "lng": 18.4617097
+        },
+        {
+          "lat": -33.9434722,
+          "lng": 18.4603966
+        }
+      ],
+      "pairedEdgeId": null,
+      "laneCount": 4,
+      "name": "Hospital Bend",
+      "highway": "motorway",
+      "lanes": 5,
+      "speedSource": "tag",
+      "osmWayIds": [542098085]
+    },
+    {
+      "id": "edge_50",
+      "startNodeId": "node_66",
+      "endNodeId": "node_24",
+      "speedLimit": 80,
+      "controlPoints": [
+        {
+          "lat": -33.9464986,
+          "lng": 18.4672101
+        },
+        {
+          "lat": -33.9464723,
+          "lng": 18.4669216
+        },
+        {
+          "lat": -33.9464008,
+          "lng": 18.4666576
+        },
+        {
+          "lat": -33.9462589,
+          "lng": 18.4663928
+        },
+        {
+          "lat": -33.9461103,
+          "lng": 18.4662182
+        },
+        {
+          "lat": -33.9459247,
+          "lng": 18.4660756
+        }
+      ],
+      "pairedEdgeId": null,
+      "laneCount": 3,
+      "name": "Settlers Way",
+      "highway": "motorway",
+      "lanes": 3,
+      "speedSource": "tag",
+      "osmWayIds": [542098086]
+    },
+    {
+      "id": "edge_51",
+      "startNodeId": "node_29",
+      "endNodeId": "node_1",
+      "speedLimit": 80,
+      "controlPoints": [
+        {
+          "lat": -33.9418917,
+          "lng": 18.4580327
+        },
+        {
+          "lat": -33.940086,
+          "lng": 18.4576697
+        },
+        {
+          "lat": -33.9398063,
+          "lng": 18.4575851
+        },
+        {
+          "lat": -33.939544,
+          "lng": 18.4574607
+        }
+      ],
+      "pairedEdgeId": null,
+      "laneCount": 3,
+      "name": "Nelson Mandela Boulevard",
+      "highway": "motorway",
+      "lanes": 3,
+      "speedSource": "tag",
+      "osmWayIds": [542310319, 4256916]
+    },
+    {
+      "id": "edge_53",
+      "startNodeId": "node_65",
+      "endNodeId": "node_29",
+      "speedLimit": 80,
+      "controlPoints": [
+        {
+          "lat": -33.9434267,
+          "lng": 18.4596437
+        },
+        {
+          "lat": -33.9433398,
+          "lng": 18.4592746
+        },
+        {
+          "lat": -33.9432383,
+          "lng": 18.4590325
+        },
+        {
+          "lat": -33.943099,
+          "lng": 18.4587924
+        },
+        {
+          "lat": -33.9429318,
+          "lng": 18.4585796
+        },
+        {
+          "lat": -33.9427313,
+          "lng": 18.4583952
+        },
+        {
+          "lat": -33.9424928,
+          "lng": 18.4582324
+        }
+      ],
+      "pairedEdgeId": null,
+      "laneCount": 4,
+      "name": "Hospital Bend",
+      "highway": "motorway",
+      "lanes": 5,
+      "turnLanes": "slight_left|slight_left|through|through|through",
+      "speedSource": "tag",
+      "osmWayIds": [542310321, 359462925, 542310320],
+      "laneArrows": [["left"], ["left"], ["through"], ["through"]]
+    },
+    {
+      "id": "edge_59",
+      "startNodeId": "node_67",
+      "endNodeId": "node_19",
+      "speedLimit": 80,
+      "controlPoints": [
+        {
+          "lat": -33.9463847,
+          "lng": 18.4667224
+        },
+        {
+          "lat": -33.9461372,
+          "lng": 18.4666979
+        }
+      ],
+      "pairedEdgeId": null,
+      "laneCount": 2,
+      "laneArrows": [["left"], ["through"]],
+      "highway": "motorway_link",
+      "lanes": 2,
+      "turnLanes": "sharp_left|through",
+      "speedSource": "tag",
+      "osmWayIds": [544461634, 4257219, 544461633, 4257220]
+    },
+    {
+      "id": "edge_62",
+      "startNodeId": "node_19",
+      "endNodeId": "node_68",
+      "speedLimit": 80,
+      "controlPoints": [
+        {
+          "lat": -33.9457796,
+          "lng": 18.4665855
+        },
+        {
+          "lat": -33.9456291,
+          "lng": 18.4664942
+        },
+        {
+          "lat": -33.945377,
+          "lng": 18.4662849
+        }
+      ],
+      "pairedEdgeId": null,
+      "highway": "motorway_link",
+      "lanes": 1,
+      "turnLanes": "through;slight_right",
+      "speedSource": "tag",
+      "osmWayIds": [544462710]
+    },
+    {
+      "id": "edge_65",
+      "startNodeId": "node_68",
+      "endNodeId": "node_34",
+      "speedLimit": 80,
+      "controlPoints": [
+        {
+          "lat": -33.9443258,
+          "lng": 18.4653217
+        },
+        {
+          "lat": -33.9439589,
+          "lng": 18.464909
+        },
+        {
+          "lat": -33.9437796,
+          "lng": 18.4646417
+        },
+        {
+          "lat": -33.9436005,
+          "lng": 18.4643004
+        },
+        {
+          "lat": -33.9435018,
+          "lng": 18.4640642
+        }
+      ],
+      "pairedEdgeId": null,
+      "highway": "motorway_link",
+      "lanes": 1,
+      "speedSource": "tag",
+      "osmWayIds": [544465358, 359462936]
+    }
+  ],
+  "nodeCounter": 80,
+  "edgeCounter": 81,
+  "run": {
+    "seed": 1
+  },
+  "demand": [
+    {
+      "from": "node_66",
+      "to": "node_47",
+      "vehPerHour": 1540,
+      "mix": {
+        "car": 0.8,
+        "taxi": 0.12,
+        "bus": 0.01,
+        "lightTruck": 0.04,
+        "heavyTruck": 0.03
+      }
+    },
+    {
+      "from": "node_66",
+      "to": "node_1",
+      "vehPerHour": 2310,
+      "mix": {
+        "car": 0.8,
+        "taxi": 0.12,
+        "bus": 0.01,
+        "lightTruck": 0.04,
+        "heavyTruck": 0.03
+      }
+    },
+    {
+      "from": "node_61",
+      "to": "node_47",
+      "vehPerHour": 1120,
+      "mix": {
+        "car": 0.8,
+        "taxi": 0.12,
+        "bus": 0.01,
+        "lightTruck": 0.04,
+        "heavyTruck": 0.03
+      }
+    },
+    {
+      "from": "node_61",
+      "to": "node_1",
+      "vehPerHour": 1680,
+      "mix": {
+        "car": 0.8,
+        "taxi": 0.12,
+        "bus": 0.01,
+        "lightTruck": 0.04,
+        "heavyTruck": 0.03
+      }
+    },
+    {
+      "from": "node_67",
+      "to": "node_47",
+      "vehPerHour": 140,
+      "mix": {
+        "car": 0.8,
+        "taxi": 0.12,
+        "bus": 0.01,
+        "lightTruck": 0.04,
+        "heavyTruck": 0.03
+      }
+    },
+    {
+      "from": "node_67",
+      "to": "node_1",
+      "vehPerHour": 210,
+      "mix": {
+        "car": 0.8,
+        "taxi": 0.12,
+        "bus": 0.01,
+        "lightTruck": 0.04,
+        "heavyTruck": 0.03
+      }
+    }
+  ],
+  "attribution": "© OpenStreetMap contributors",
+  "license": "ODbL 1.0",
+  "sources": [
+    {
+      "kind": "overpass",
+      "endpoint": "https://overpass.private.coffee/api/interpreter",
+      "osmTimestamp": "2026-05-31T22:37:44Z",
+      "fetchedAt": "2026-12-12T02:14:40.086Z",
+      "box": {
+        "south": -33.9474,
+        "west": 18.4561,
+        "north": -33.9393,
+        "east": 18.4675
+      },
+      "classes": [
+        "motorway",
+        "trunk",
+        "primary",
+        "secondary",
+        "motorway_link",
+        "trunk_link",
+        "primary_link",
+        "secondary_link"
+      ]
+    }
+  ],
+  "view": {
+    "lat": -33.9437,
+    "lng": 18.4625,
+    "zoom": 16
+  },
+  "scenarios": [
+    {
+      "id": "scenario_1",
+      "name": "10% less demand",
+      "notes": "Every trip at 90% of the base (a \"work from home\" day). Illustrative.",
+      "overrides": {
+        "lights": {},
+        "speeds": {},
+        "closed": [],
+        "demand": [
+          {
+            "from": "node_66",
+            "to": "node_47",
+            "vehPerHour": 1386,
+            "mix": {
+              "car": 0.8,
+              "taxi": 0.12,
+              "bus": 0.01,
+              "lightTruck": 0.04,
+              "heavyTruck": 0.03
+            }
+          },
+          {
+            "from": "node_66",
+            "to": "node_1",
+            "vehPerHour": 2079,
+            "mix": {
+              "car": 0.8,
+              "taxi": 0.12,
+              "bus": 0.01,
+              "lightTruck": 0.04,
+              "heavyTruck": 0.03
+            }
+          },
+          {
+            "from": "node_61",
+            "to": "node_47",
+            "vehPerHour": 1008,
+            "mix": {
+              "car": 0.8,
+              "taxi": 0.12,
+              "bus": 0.01,
+              "lightTruck": 0.04,
+              "heavyTruck": 0.03
+            }
+          },
+          {
+            "from": "node_61",
+            "to": "node_1",
+            "vehPerHour": 1512,
+            "mix": {
+              "car": 0.8,
+              "taxi": 0.12,
+              "bus": 0.01,
+              "lightTruck": 0.04,
+              "heavyTruck": 0.03
+            }
+          },
+          {
+            "from": "node_67",
+            "to": "node_47",
+            "vehPerHour": 126,
+            "mix": {
+              "car": 0.8,
+              "taxi": 0.12,
+              "bus": 0.01,
+              "lightTruck": 0.04,
+              "heavyTruck": 0.03
+            }
+          },
+          {
+            "from": "node_67",
+            "to": "node_1",
+            "vehPerHour": 189,
+            "mix": {
+              "car": 0.8,
+              "taxi": 0.12,
+              "bus": 0.01,
+              "lightTruck": 0.04,
+              "heavyTruck": 0.03
+            }
+          }
+        ]
+      },
+      "run": {
+        "seed": 1,
+        "warmupSeconds": 300,
+        "durationSeconds": 1800,
+        "runs": 10
+      }
+    },
+    {
+      "id": "scenario_2",
+      "name": "One inbound lane closed",
+      "notes": "One lane closed on the three roads through the bend (edge_39, edge_49, edge_53). Illustrative.",
+      "overrides": {
+        "lights": {},
+        "speeds": {},
+        "closed": [],
+        "demand": [],
+        "lanes": {
+          "edge_39": 3,
+          "edge_49": 3,
+          "edge_53": 3
+        },
+        "arrows": {
+          "edge_53": [["left"], ["left"], ["through"]]
+        }
+      },
+      "run": {
+        "seed": 1,
+        "warmupSeconds": 300,
+        "durationSeconds": 1800,
+        "runs": 10
+      }
+    }
+  ],
+  "activeScenario": null
+}
