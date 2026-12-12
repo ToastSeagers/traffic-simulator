@@ -27,7 +27,7 @@ That figure is a little below the 1,800 to 1,900 often quoted. See [limits](10-l
 
 1. Press **Edit Mode**, then choose the **Select** tool.
 2. Click a road. Its controls appear in the Selection panel.
-3. Under **Lanes this way**, choose 1 to 4. On a two-way road, **Lanes the other way** sets the opposite direction. <!-- verified: index.html:559, index.html:567 -->
+3. Under **Lanes this way**, choose 1 to 4. On a two-way road, **Lanes the other way** sets the opposite direction. <!-- verified: index.html#edge-lanes, index.html#edge-lanes-back -->
 4. Each change is one undo step.
 
 You should see the road drawn wider, 3.5 m for each lane. Zoom in to see dashed lines between the lanes.
@@ -133,7 +133,7 @@ Then try the arrows. Select the west road into Junction A, remove **Through** fr
 ## What the simulator does not do
 
 - Up to four lanes each way, and no lane rules by vehicle type: no bus lanes and no use of the oncoming lane. <!-- verified: src/sim/lanes.ts:18 -->
-- Heavy vehicles turn and clear junctions like cars. <!-- verified: AGENTS.md:246 -->
+- Heavy vehicles turn and clear junctions like cars. <!-- verified: AGENTS.md:248 -->
 - Several lane-changing values are guesses, not measurements. <!-- verified: src/sim/params.ts:4, src/sim/params.ts:214, src/sim/params.ts:226 -->
 
 See [limits and known issues](10-limits-and-known-issues.md#known-issues) for the full list.

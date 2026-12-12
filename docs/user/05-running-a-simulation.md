@@ -17,7 +17,7 @@ All figures here come from a model. Read [What the numbers mean and do not mean]
 
 ## Start, pause and reset
 
-Switch to **Simulation Mode** with the button at the top of the panel, or press **2**. <!-- verified: src/app/ui/shortcuts.ts:82 --> **Simulation Controls** is the first box under the mode buttons. <!-- verified: index.html:333 -->
+Switch to **Simulation Mode** with the button at the top of the panel, or press **2**. <!-- verified: src/app/ui/shortcuts.ts:82 --> **Simulation Controls** is the first box under the mode buttons. <!-- verified: index.html#sim-tools -->
 
 | Button | What it does |
 |---|---|
@@ -68,7 +68,7 @@ The **Dashboard** updates four times a second while the run goes. It begins with
 
 A [queue](glossary.md#queue) here is a car going slower than 5 km/h and within 7 m of the car ahead. That is this simulator's own choice, not a standard. <!-- verified: src/sim/metrics.ts:37 --> [Delay](glossary.md#delay) and [throughput](glossary.md#throughput) are in the glossary. Each figure shows "None yet" until it has something to show.
 
-When a run has taxis, buses or trucks as well as cars, a table **By vehicle type** appears under the figures. <!-- verified: index.html:434 --> <!-- verified: src/app/ui/metricsText.ts:82 -->
+When a run has taxis, buses or trucks as well as cars, a table **By vehicle type** appears under the figures. <!-- verified: index.html#metric-types --> <!-- verified: src/app/ui/metricsText.ts:82 -->
 
 ### How to read it
 
@@ -94,17 +94,17 @@ The bottom axis is simulated time, so Pause stops the lines and Reset clears the
 
 ## Fast run: figures without watching
 
-**Fast run** sits below the Dashboard, after the Scenario box. It runs the open map without drawing it, so an hour of traffic takes seconds. <!-- verified: index.html:496 -->
+**Fast run** sits below the Dashboard, after the Scenario box. It runs the open map without drawing it, so an hour of traffic takes seconds. <!-- verified: index.html#fast-run -->
 
 1. Set **Warm-up (min)** and **Run length (min)**. The defaults are 5 and 30. The run length counts after the warm-up, so 5 and 30 simulate 35 minutes. <!-- verified: src/sim/runner.ts:27 --> <!-- verified: src/sim/runner.ts:29 -->
-2. Press **Run now (fast)**. A bar shows progress, and **Cancel** stops it. <!-- verified: index.html:533 -->
+2. Press **Run now (fast)**. A bar shows progress, and **Cancel** stops it. <!-- verified: index.html#btn-fast-run -->
 3. When it finishes you see how long it simulated and how fast, for example "35 min simulated in under a second". Then come the main figures, with the warm-up left out. <!-- verified: src/app/ui/fastRun.ts:39 -->
 
-It uses the run number shown under the speed buttons. The same number gives the same figures as watching that run to the same moment. <!-- verified: src/app/ui/fastRun.ts:39 --> The page stays usable while it runs. <!-- verified: index.html:527 -->
+It uses the run number shown under the speed buttons. The same number gives the same figures as watching that run to the same moment. <!-- verified: src/app/ui/fastRun.ts:39 --> The page stays usable while it runs. <!-- verified: index.html#seed-input -->
 
 If you change the map afterwards, the result stays on screen with a note that the map has changed. It still describes the map as it was when you ran it. <!-- verified: src/app/ui/fastRun.ts:258 -->
 
-After a Fast run you can press **Download figures (CSV)**, **Download minute by minute (CSV)** or **Print report**, and open **Charts for this run** and **Details and how to repeat this run**. <!-- verified: index.html:546 --> <!-- verified: index.html:542 --> <!-- verified: index.html:555 --> See [Saving, sharing and exporting](17-saving-sharing-and-exporting.md).
+After a Fast run you can press **Download figures (CSV)**, **Download minute by minute (CSV)** or **Print report**, and open **Charts for this run** and **Details and how to repeat this run**. <!-- verified: index.html#btn-fast-csv --> <!-- verified: index.html#btn-fast-csv-series --> <!-- verified: index.html#btn-fast-print, index.html#fast-charts-box, index.html#fast-trace --> See [Saving, sharing and exporting](17-saving-sharing-and-exporting.md).
 
 A single Fast run is still one run. To judge a change fairly, use **Compare scenarios**, which runs many. See [Running a fair comparison](30-fair-comparison.md).
 

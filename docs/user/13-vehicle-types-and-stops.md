@@ -30,7 +30,7 @@ In this guide "taxi" means a [minibus taxi](glossary.md#minibus-taxi). A traffic
 
 Every driver also has a personal speed factor. A heavy vehicle never wants to go faster than its cap, whatever the limit. <!-- verified: src/sim/vehicleTypes.ts:258 -->
 These figures are starting values and judgement, not local measurements. <!-- verified: src/sim/vehicleTypes.ts:6 -->
-On the map each type has its own colour. A key in the corner names them once the run has more than cars. <!-- verified: index.html:816 -->
+On the map each type has its own colour. A key in the corner names them once the run has more than cars. <!-- verified: index.html#vehicle-legend -->
 
 ## Set a vehicle mix on a trip
 

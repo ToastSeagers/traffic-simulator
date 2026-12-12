@@ -150,9 +150,9 @@ The app gave "Better" for delay, by 12.4 s. The side roads and the cars that tur
 
 ## What the simulator does not do
 
-- Pedestrian time is not modelled, so there is no walk phase to protect. <!-- verified: AGENTS.md:335 -->
+- Pedestrian time is not modelled, so there is no walk phase to protect. <!-- verified: AGENTS.md:348 -->
 - Real controllers have more features than these three settings and two detectors. Real lights may differ from what you set up here.
-- The optimiser handles fixed-time lights only. <!-- verified: AGENTS.md:335 -->
+- The optimiser handles fixed-time lights only. <!-- verified: AGENTS.md:348 -->
 - The offsets are worked out from the speed limit times your percentage. Cars that drive slower than that miss the wave. Lower **Speed (% of limit)** if your cars drive slower. <!-- verified: src/sim/coordination.ts:93 -->
 - Lights never fail. <!-- verified: src/sim/signals.ts:26 -->
 

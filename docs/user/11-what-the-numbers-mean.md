@@ -21,7 +21,7 @@ The numbers on this page come from `tests/fixtures/two-junctions.json`. It has a
 
 At full demand the map is overloaded. So we also ran it at 35% of every trip (about 1,090 veh/h), which it carries comfortably, and at 50% (about 1,560 veh/h), which is close to its limit.
 
-Unless we say otherwise: ten runs (run numbers 1 to 10), a 5-minute warm-up and 30 minutes measured. These are the Fast run and Compare box defaults. <!-- verified: index.html:111, src/app/compareRun.ts:14 -->
+Unless we say otherwise: ten runs (run numbers 1 to 10), a 5-minute warm-up and 30 minutes measured. These are the Fast run and Compare box defaults. <!-- verified: index.html#fast-warmup, index.html#fast-duration, index.html#compare-seeds, src/app/compareRun.ts:14 -->
 
 ## What you may say
 
