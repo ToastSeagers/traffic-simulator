@@ -246,6 +246,8 @@ const newTypeSums = (): TypeSums[] =>
 
 interface Approach {
     edge: Edge;
+    /** The label with the direction only, "Light 2, from South". Several roads can share it. */
+    baseLabel: string;
     label: string;
     served: number;
     delaySum: number;
@@ -373,6 +375,7 @@ export class MetricsCollector {
             const armDegrees = (((edgeEndHeading(edge) + Math.PI) * 180) / Math.PI + 360) % 360;
             next.set(edge.id, {
                 edge,
+                baseLabel: `${node.name}, from ${getCardinalDirection(armDegrees)}`,
                 label: `${node.name}, from ${getCardinalDirection(armDegrees)}`,
                 served: 0,
                 delaySum: 0,
@@ -383,6 +386,44 @@ export class MetricsCollector {
             });
         }
         this.approaches = next;
+        this.separateLabels();
+    }
+
+    /**
+     * Gives roads that would share a label (two roads into one junction from the same compass
+     * direction) different ones; every other label stays "Light 2, from South". Roads with a name
+     * that no other road of the group has add it: "Light 2, from South (Rhodes Drive)". Of the rest,
+     * a lone one keeps the plain label, and several are numbered in road id order: "Light 2, from
+     * South, road 2".
+     */
+    private separateLabels(): void {
+        const groups = new Map<string, Approach[]>();
+        for (const a of this.approaches.values()) {
+            a.label = a.baseLabel;
+            const key = `${a.edge.endNode.id}|${a.baseLabel}`;
+            const group = groups.get(key);
+            if (group) group.push(a);
+            else groups.set(key, [a]);
+        }
+        for (const group of groups.values()) {
+            if (group.length < 2) continue;
+            group.sort((x, y) => (x.edge.id < y.edge.id ? -1 : x.edge.id > y.edge.id ? 1 : 0));
+            const nameCount = new Map<string, number>();
+            for (const a of group) {
+                const name = a.edge.name?.trim() ?? '';
+                if (name !== '') nameCount.set(name, (nameCount.get(name) ?? 0) + 1);
+            }
+            const rest: Approach[] = [];
+            for (const a of group) {
+                const name = a.edge.name?.trim() ?? '';
+                if (name !== '' && nameCount.get(name) === 1) a.label = `${a.baseLabel} (${name})`;
+                else rest.push(a);
+            }
+            if (rest.length < 2) continue;
+            rest.forEach((a, i) => {
+                a.label = `${a.baseLabel}, road ${i + 1}`;
+            });
+        }
     }
 
     private measuring(t: number): boolean {

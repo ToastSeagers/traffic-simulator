@@ -322,3 +322,67 @@ describe('stops per car and the warm-up (BUG-17)', () => {
         ).toBe(1);
     });
 });
+
+describe('approach labels (BUG-29)', () => {
+    /** A light with a road in from the west, two from the south (side by side) and one out east. */
+    function twoSouthRoads(names: [string | undefined, string | undefined]) {
+        const made = makeGraph({
+            nodes: [
+                [-0.005, 0],
+                [0, 0],
+                [0.005, 0],
+                [-0.0003, -0.005],
+                [0.0003, -0.005],
+            ],
+            edges: [
+                [0, 1],
+                [1, 2],
+                [3, 1],
+                [4, 1],
+            ],
+            types: {
+                0: 'inflow_outflow',
+                1: 'traffic_light',
+                2: 'inflow_outflow',
+                3: 'inflow_outflow',
+                4: 'inflow_outflow',
+            },
+        });
+        const [a, b] = names;
+        if (a !== undefined) must(made.edges[2]).name = a;
+        if (b !== undefined) must(made.edges[3]).name = b;
+        const sim = new Simulation(made.graph, { warmupSeconds: 0 });
+        sim.init();
+        sim.runFor(1);
+        const labels = new Map(sim.getMetrics().approaches.map((x) => [x.edgeId, x.label]));
+        return labels;
+    }
+
+    it('tells a named road from an unnamed one at the same side of a junction', () => {
+        const labels = twoSouthRoads(['Rhodes Drive', undefined]);
+        expect(labels.get('edge_0')).toBe('Intersection 1, from West');
+        expect(labels.get('edge_2')).toBe('Intersection 1, from South (Rhodes Drive)');
+        expect(labels.get('edge_3')).toBe('Intersection 1, from South');
+        expect(new Set(labels.values()).size).toBe(labels.size);
+    });
+
+    it('uses both road names when both have one, and numbers two unnamed roads', () => {
+        const named = twoSouthRoads(['Rhodes Drive', 'Settlers Way']);
+        expect(named.get('edge_2')).toBe('Intersection 1, from South (Rhodes Drive)');
+        expect(named.get('edge_3')).toBe('Intersection 1, from South (Settlers Way)');
+        const plain = twoSouthRoads([undefined, undefined]);
+        expect(plain.get('edge_2')).toBe('Intersection 1, from South, road 1');
+        expect(plain.get('edge_3')).toBe('Intersection 1, from South, road 2');
+    });
+
+    it('leaves the labels of a normal four-arm junction alone', () => {
+        const graph = junctionGraph();
+        const sim = new Simulation(graph, { warmupSeconds: 0 });
+        sim.init();
+        sim.runFor(1);
+        const labels = sim.getMetrics().approaches.map((x) => x.label);
+        expect(labels.length).toBeGreaterThan(0);
+        for (const label of labels) expect(label).toMatch(/^.+, from [A-Za-z-]+$/);
+        expect(new Set(labels).size).toBe(labels.length);
+    });
+});
