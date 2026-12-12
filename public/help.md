@@ -8,7 +8,7 @@ The application operates in two distinct modes, toggled via the buttons on the l
 
 ## Messages
 
-Short messages (saved, deleted, a map that would not load) appear in a line under the Help button. They fade after six seconds, except errors, which stay until the next message. Press **Escape** to close this Help window. Messages about deleting a node or road remind you that **Undo** brings it back.
+Short messages (saved, deleted, a map that would not load) appear in a line just under the Edit Mode and Simulation Mode buttons. They fade after six seconds, except errors, which stay until the next message. Press **Escape** to close this Help window. Messages about deleting a node or road remind you that **Undo** brings it back.
 
 ---
 
@@ -111,7 +111,7 @@ Minibus taxis and buses stop to pick up and drop off. A **stop** is a place on a
 - **These numbers are guesses.** The chance of stopping, how often a taxi is hailed and how long it stands (15 s for a taxi, 25 s for a bus) are starting values, not measurements. Tune them by calibration against real counts before you rely on them.
 
 ### Scenarios: trying a change without losing today's map
-A scenario is a copy of your map with a few changes, so you can ask "what if this light stayed green longer?" and still have the original. The **Scenario** box sits under the mode buttons. It starts on **Base map**, which is your map as drawn.
+A scenario is a copy of your map with a few changes, so you can ask "what if this light stayed green longer?" and still have the original. The **Scenario** box sits just below the tools of the mode you are in. It starts on **Base map**, which is your map as drawn.
 
 - **New** makes a scenario with no changes yet and opens it. **Duplicate** copies the open scenario. **Rename** and **Delete** do what they say. Delete does not ask: **Undo** brings the scenario back.
 - **Where your edits go.** With the Base map open, every edit changes the map itself, as before, and every scenario shows it. With a scenario open, these edits are saved in that scenario only: green times of a traffic light, the speed limit or lane count of a road, the trips from a spawn/exit point, and closing a road (select it and press **Close Road**, or Delete). The list under the box says what the scenario changes in plain words, and a closed road has a **Reopen** button.
@@ -231,7 +231,7 @@ When a result is on screen you can keep it.
 
 - **After a Fast run:** **Download figures (CSV)** saves the figures (overall, per approach and per exit), **Download minute by minute (CSV)** saves one reading a minute of cars, queue and delay, and **Print report** makes a report.
 - **In the comparison results window:** **Download summary (CSV)** saves the mean, spread, 95% range, difference and verdict of every figure for every scenario, **Download every run (CSV)** saves one row for every scenario, run number and figure, and **Print report** makes a report.
-- **Map name for downloads and reports** (in the panel, under Compare scenarios) is the name used in the file names and at the top of the report. The map file has no name of its own, so type one. It is remembered in this browser only.
+- **Map name for downloads and reports** (in the panel, in the files and help group at the bottom) is the name used in the file names and at the top of the report. The map file has no name of its own, so type one. It is remembered in this browser only.
 
 **The CSV files** open in Excel, Google Sheets and similar programs, one value to a cell. The first few lines start with `#` and say which map and scenarios, which run numbers, the warm-up, the length and the simulator version and commit the numbers came from, and when the file was made. Under them is the header row. Numbers use a dot as the decimal point and no thousands separator, and the unit is in the name, for example `mean_delay_s` (seconds) or `throughput_veh_per_h` (cars an hour). If you read a file with Python, use `pandas.read_csv(path, comment='#')` to skip the `#` lines. A run that was left out of a comparison has an empty value and `left_out` 1.
 
