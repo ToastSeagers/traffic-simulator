@@ -333,7 +333,7 @@ The Compare box runs the base map and the scenarios you tick, each on run number
 
 Every scenario gets the same run numbers. So run 4 of the base map and run 4 of a proposal have the same arrival times and the same drivers. They are [paired runs](glossary.md#paired-runs), so a difference between them comes from the change you made, not from luck. <!-- verified: src/sim/stats.ts:4, src/app/ui/compareText.ts:132 -->
 
-For each figure the app takes the difference for each run number. It averages those differences and works out a 95% range. It says "Better" or "Worse" only when that range is wholly on one side of zero. Otherwise it says "No clear difference". <!-- verified: src/sim/stats.ts:159, src/app/ui/compareText.ts:19 -->
+For each figure the app takes the difference for each run number. It averages those differences and works out a 95% range. It says "Better" or "Worse" only when that range is wholly on one side of zero and the average difference is big enough to matter (for example at least 0.5 s for a delay, or 1% of the baseline). Otherwise it says "No clear difference". <!-- verified: src/sim/stats.ts:185-217, src/app/ui/compareText.ts:19 -->
 
 A run that [gridlocked](glossary.md#gridlock), or that ended with a large queue still waiting to enter the map, is left out of the averages. A figure that needs it shows "Unreliable". <!-- verified: src/sim/compare.ts:26, src/app/ui/compareText.ts:20 -->
 
