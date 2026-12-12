@@ -18,7 +18,7 @@ Two words to know. A traffic light (robot) is called a [traffic light](glossary.
 ## How edits work
 
 - Boxes in the Selection panel save as soon as you leave the box or press Enter. There is no "Update" button. Each save is one undo step. <!-- verified: src/app/ui/inspector.ts:143-160 -->
-- A number outside the allowed range is moved to the nearest limit, and a note says so ("snapped"). A blank or non-numeric box is refused with "Not saved. Fix the highlighted field." <!-- verified: src/app/ui/fields.ts:61-110, src/app/ui/inspector.ts:190 -->
+- A number outside the allowed range is moved to the nearest limit, and a note says so ("snapped"). A blank or non-numeric box is refused with "Not saved. Fix the highlighted field." <!-- verified: src/app/ui/fields.ts:61-103, src/app/ui/inspector.ts:190 -->
 - A change to the map while a run is going resets the run and says "Simulation reset because the map changed". <!-- verified: src/app/main.ts:131-139 -->
 - The simulator takes steps of 0.1 s of simulated time. <!-- verified: src/sim/clock.ts:1-22 -->
 
@@ -84,7 +84,7 @@ Nothing fires while a dialog is open. In a text box only Esc works. On a drop-do
 
 | Control | What it does | Range and default | Gotcha |
 |---|---|---|---|
-| `btn-readme` | Opens the Help dialog (`readme-modal`, `btn-close-modal`). | None. | Help is a separate text from this guide. |
+| `btn-readme` | Opens the Help dialog (`readme-modal`, `btn-close-modal`). | None. | Help is a shorter text than this guide. It has a contents list and a link to the full guide, and Esc closes it. <!-- verified: src/app/ui/help.ts, public/help.md --> |
 | `btn-shortcuts` | Opens the shortcut list (`shortcuts-modal`, `btn-close-shortcuts`). | Key ?. | Keys do nothing behind an open dialog. |
 | `btn-welcome` | Opens the welcome dialog again (`welcome-modal`, `btn-close-welcome`, `btn-welcome-blank`, `btn-welcome-help`). | None. | "Start with a blank map" asks nothing, but Undo brings your old map back. <!-- verified: src/app/startup.ts:131-138 --> |
 | `btn-export` | Saves the whole project as `traffic_map.json`. | Ctrl+S. | The file is the map plus scenarios and the view. See the [file format](08-reference-file-format.md). <!-- verified: src/app/ui.ts (export), src/app/scenarios.ts:160-200 --> |
@@ -98,11 +98,13 @@ Nothing fires while a dialog is open. In a text box only Esc works. On a drop-do
 | `share-link-text` | The link, shown if the clipboard is refused. | Selected for you. | Copy it by hand. |
 | `example-select` | Picks an example map. | Six examples. | Loading one replaces your map (Undo brings it back). <!-- verified: src/app/startup.ts:101-119 --> |
 | `btn-example-load` | Loads the picked example. | None. | Disabled until the list loads. |
-| `share-open-modal` | Asks "Open shared project?" when a link is opened (`share-open-title`, `share-open-summary`, `btn-share-open`, `btn-share-cancel`). | None. | Undo brings the old map back. <!-- verified: src/app/ui/startup.ts, src/app/startup.ts:154-165 --> |
+| `share-open-modal` | Asks "Open shared project?" when a link is opened (`share-open-title`, `share-open-summary`, `btn-share-open`, `btn-share-cancel`). | None. | Undo brings the old map back. <!-- verified: src/app/ui/shareLink.ts, src/app/startup.ts:150-165 --> |
 | `status` | The message line. | Messages fade after 6 s, errors stay. | Errors stay until you act. <!-- verified: src/app/ui/status.ts:6-19 --> |
 | `notice` | A banner with buttons (`notice-text`, `notice-actions`). | Text. | Appears for "Restored your map" and "changed in another tab". <!-- verified: src/app/startup.ts:60-100 --> |
 
 Autosave keeps the map and view in the browser's storage half a second after the last edit. <!-- verified: src/app/autosave.ts:12-15 --> It is not a backup. The browser can clear it, so use Export to keep a map.
+
+The small **?** links in the panel have no ids of their own. Each one opens a page of this guide in a new tab: **Type** (junction properties), **Light phases** (reading a phase), **Where do cars from here go?** (trips), **Speed Limit** (road properties), the **Dashboard** heading (the dashboard table) and the Mean delay, Queues, Stops per car and Avg journey rows (the matching figure on the numbers page). <!-- verified: src/app/ui/guideLinks.ts:GUIDE_LINKS -->
 
 ## Scenarios
 
@@ -185,7 +187,7 @@ Other plan buttons: Earlier, Later, Remove (a phase); "Move to", "Take out", "Ad
 | `speed-limit` | Speed limit (km/h). | 10 to 120. Default 60. | A two-way road shares one limit both ways. <!-- verified: src/sim/validate.ts:26, src/app/ui/inspector.ts (applySpeed) --> |
 | `edge-direction` | One-way or two-way. | None. | Joining two opposite roads makes a two-way road. |
 | `edge-lanes` | Lanes in the drawn direction. | 1 to 4. | Fewer lanes drop painted arrows past the new count. <!-- verified: src/sim/lanes.ts:18 --> |
-| `edge-sign` | Sign at the end of the selected direction of the road: None, Stop or Give way. | None, Stop, Give way. | A road with a sign gives way to every road at that junction that has none. Stop also makes cars halt at the line first. Has no effect at a traffic light or a 4-Way Stop. Scenarios can change it. <!-- verified: index.html:596 --> <!-- verified: src/app/ui/inspector.ts:334 --> |
+| `edge-sign` | Sign at the end of the selected direction of the road: None, Stop or Give way. | None, Stop, Give way. | A road with a sign gives way to every road at that junction that has none. Stop also makes cars halt at the line first. Has no effect at a traffic light or a 4-Way Stop. Scenarios can change it. <!-- verified: index.html#edge-sign --> <!-- verified: src/app/ui/inspector.ts:334 --> |
 | `edge-lanes-back-row` | Row for the other direction. | Two-way roads only. | Container. |
 | `edge-lanes-back` | Lanes in the other direction. | 1 to 4. | Each direction has its own count. |
 | `edge-arrows` | The arrow picker, per lane. | Left, Through, Right per lane. | A lane needs at least one arrow. Shown for 2 or more lanes. <!-- verified: src/app/ui/laneArrows.ts:56-75 --> See [lanes](12-lanes-and-turn-arrows.md). |
@@ -398,9 +400,8 @@ Behaviour values and their limits are in [the numbers page](07-reference-numbers
 
 ## Dashboard and charts
 
-The dashboard refreshes four times a second. <!-- verified: src/app/dashboard.ts:14 --> Each figure is defined on [the numbers page](07-reference-numbers.md). The ids are `metric-status`, `metric-gridlock`, `metric-vehicles`, `metric-waiting`, `metric-delay`, `metric-bottleneck`, `metric-queues`, `metric-stops`, `metric-throughput`, `metric-journey`, `metric-types`, `metric-types-body`, `live-charts` and `live-charts-body`. <!-- verified: index.html (metric ids) -->
+The dashboard refreshes four times a second. <!-- verified: src/app/dashboard.ts:14 --> Each figure is defined on [the numbers page](07-reference-numbers.md). The ids are `metric-status`, `metric-gridlock`, `metric-vehicles`, `metric-waiting`, `metric-delay`, `metric-bottleneck`, `metric-queues`, `metric-stops`, `metric-throughput`, `metric-journey`, `metric-types`, `metric-types-body`, `live-charts` and `live-charts-body`. <!-- verified: index.html#metric-status, index.html#metric-types-body, index.html#live-charts-body -->
 
 ## Known label differences
 
-- The page footer says "Last updated: 28 April 2026". That date is out of date. <!-- verified: index.html (footer) -->
 - The status line says "Figures cover the last M:SS". In the code the window runs from the end of the warm-up to now, so it grows. It is not a rolling window. <!-- verified: src/app/ui/metricsText.ts:66-72, src/sim/metrics.ts:602-604 -->

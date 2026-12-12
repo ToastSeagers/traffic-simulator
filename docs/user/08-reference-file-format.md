@@ -149,7 +149,7 @@ A second trip for the same pair is skipped.
 ## Behaviour and green waves
 
 - `behaviour`: `carT` 0.5 to 3, `carA` 0.5 to 3, `speedFactorMean` 0.8 to 1.2, `startReactionTime` 0 to 1.5. Out of range values are clamped with a warning. If all equal the defaults, nothing is written. <!-- verified: src/sim/behaviour.ts -->
-- `coordination`: at most 20 groups. Each needs a joined-up route and at least 2 lights, else it is dropped with a warning. The cycle is rounded and held to 20 to 180 s (default 60). The name is up to 40 characters (default "Group N"). Offsets are wrapped into the cycle. <!-- verified: src/sim/coordinationFile.ts:10-120 -->
+- `coordination`: at most 20 groups. Each needs a joined-up route and at least 2 lights, else it is dropped with a warning. The cycle is rounded and held to 20 to 180 s (default 60). The name is up to 40 characters (default "Group N"). Offsets are wrapped into the cycle. <!-- verified: src/sim/coordinationFile.ts:10-118 -->
 
 ## Scenarios
 

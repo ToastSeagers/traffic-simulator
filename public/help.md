@@ -10,6 +10,8 @@ The application operates in two distinct modes, toggled via the buttons on the l
 
 Short messages (saved, deleted, a map that would not load) appear in a line just under the Edit Mode and Simulation Mode buttons. They fade after six seconds, except errors, which stay until the next message. Press **Escape** to close this Help window. Messages about deleting a node or road remind you that **Undo** brings it back.
 
+The small **?** beside a control (a junction's type, its light phases and trips, a road's speed limit, and the dashboard figures) opens the matching page of the full guide in a new tab.
+
 ---
 
 ## Searching for a place
@@ -327,16 +329,22 @@ As you work, the simulator keeps your map and the part of the map you are lookin
 
 Press **?** (or the **Shortcuts** button) for this list in a window of its own. On a Mac, use **Cmd** where it says **Ctrl**. Shortcuts do nothing while you are typing in a box.
 
-- **V:** Select tool. **D:** Draw Road tool (Edit Mode).
-- **1:** Edit Mode. **2:** Simulation Mode.
-- **Space:** Start or pause the run (Simulation Mode).
-- **Ctrl+Z:** Undo. **Ctrl+Shift+Z** or **Ctrl+Y:** Redo (Edit Mode).
-- **Delete** or **Backspace:** Delete the selected node or road (Edit Mode).
-- **Enter:** Finish the road you are drawing (a double-click does too).
-- **Esc:** Clear the selection and stop drawing a road.
-- **Ctrl+S:** Export the map. **Ctrl+O:** Import a map.
-- **Arrow keys, + and -:** Move and zoom the map, once you have clicked it.
-- **?:** Show the shortcuts.
+| Keys | What they do | Where |
+|---|---|---|
+| **V** | Select tool | Edit Mode |
+| **D** | Draw Road tool | Edit Mode |
+| **1** | Edit Mode | Either mode |
+| **2** | Simulation Mode | Either mode |
+| **Space** | Start or pause the run | Simulation Mode |
+| **Ctrl+Z** | Undo | Edit Mode |
+| **Ctrl+Shift+Z** or **Ctrl+Y** | Redo | Edit Mode |
+| **Delete** or **Backspace** | Delete the selected node or road | Edit Mode |
+| **Enter** | Finish the road you are drawing (a double-click does too) | Edit Mode |
+| **Esc** | Clear the selection and stop drawing a road | Either mode |
+| **Ctrl+S** | Export the map | Either mode |
+| **Ctrl+O** | Import a map | Either mode |
+| **Arrow keys**, **+** and **-** | Move and zoom the map, once you have clicked it | Either mode |
+| **?** | Show the shortcuts | Either mode |
 
 Reset has no key on purpose, because it throws away the run.
 

@@ -248,7 +248,12 @@
                             <div id="node-controls" class="hidden">
                                 <label for="node-name">Name:</label>
                                 <input type="text" id="node-name" value="" />
-                                <label for="node-type">Type:</label>
+                                <label for="node-type"
+                                    >Type:
+                                    <a class="guide-link" data-guide="junction-type" href="docs/"
+                                        >?</a
+                                    ></label
+                                >
                                 <select id="node-type" class="dropdown-input">
                                     <option value="none">None</option>
                                     <option value="traffic_light">Traffic Light</option>
@@ -269,7 +274,12 @@
                                 </button>
                             </div>
                             <div id="edge-controls" class="hidden">
-                                <label for="speed-limit">Speed Limit (km/h):</label>
+                                <label for="speed-limit"
+                                    >Speed Limit (km/h):
+                                    <a class="guide-link" data-guide="speed-limit" href="docs/"
+                                        >?</a
+                                    ></label
+                                >
                                 <input
                                     type="number"
                                     id="speed-limit"
@@ -400,7 +410,10 @@
                             <span id="seed-message" class="seed-message" role="status"></span>
                         </div>
                         <div class="dashboard">
-                            <h3>Dashboard</h3>
+                            <h3>
+                                Dashboard
+                                <a class="guide-link" data-guide="dashboard" href="docs/">?</a>
+                            </h3>
                             <p id="metric-status" class="metric-status"></p>
                             <p id="metric-gridlock" class="metric-gridlock" role="alert" hidden></p>
                             <div class="metric">
@@ -412,7 +425,12 @@
                                 <span id="metric-waiting">0</span>
                             </div>
                             <div class="metric">
-                                <span>Mean delay:</span>
+                                <span
+                                    >Mean delay:
+                                    <a class="guide-link" data-guide="delay" href="docs/"
+                                        >?</a
+                                    ></span
+                                >
                                 <span id="metric-delay">None yet</span>
                             </div>
                             <div class="metric">
@@ -422,11 +440,21 @@
                                 >
                             </div>
                             <div class="metric">
-                                <span>Queues:</span>
+                                <span
+                                    >Queues:
+                                    <a class="guide-link" data-guide="queues" href="docs/"
+                                        >?</a
+                                    ></span
+                                >
                                 <span id="metric-queues">0 now, longest 0</span>
                             </div>
                             <div class="metric">
-                                <span>Stops per car:</span>
+                                <span
+                                    >Stops per car:
+                                    <a class="guide-link" data-guide="stops" href="docs/"
+                                        >?</a
+                                    ></span
+                                >
                                 <span id="metric-stops">None yet</span>
                             </div>
                             <div class="metric">
@@ -434,7 +462,12 @@
                                 <span id="metric-throughput">None yet</span>
                             </div>
                             <div class="metric">
-                                <span>Avg journey:</span>
+                                <span
+                                    >Avg journey:
+                                    <a class="guide-link" data-guide="journey" href="docs/"
+                                        >?</a
+                                    ></span
+                                >
                                 <span id="metric-journey">None yet</span>
                             </div>
                             <div id="metric-types" class="metric-types" hidden>
@@ -1149,7 +1182,15 @@
                 >
                     &times;
                 </button>
-                <div id="readme-content" class="markdown-body">Loading...</div>
+                <p class="help-lead">
+                    This is the short help. For every control, number and method,
+                    <a class="help-guide-link" data-guide="guide" href="docs/"
+                        >read the full guide<span class="visually-hidden">
+                            (opens in a new tab)</span
+                        ></a
+                    >.
+                </p>
+                <div id="readme-content" class="markdown-body" aria-live="polite">Loading...</div>
             </div>
         </dialog>
 

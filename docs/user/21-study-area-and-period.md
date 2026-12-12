@@ -29,7 +29,7 @@ Add a neighbouring junction when its queue reaches back to yours, or when yours 
 
 ## Where to draw the edge
 
-The edge of the map is where cars enter and leave. In the app these are [spawn and exit points](glossary.md#spawn-and-exit-point), set on a node as "Spawn/Exit Point". <!-- verified: index.html:530, src/sim/types.ts:17 -->
+The edge of the map is where cars enter and leave. In the app these are [spawn and exit points](glossary.md#spawn-and-exit-point), set on a node as "Spawn/Exit Point". <!-- verified: index.html#node-type, src/sim/types.ts:17 -->
 
 Put each edge far enough away that your queue never reaches it. A queue that reaches the edge is cut short, and your result is then wrong. A simple rule is to extend each road past the longest queue you have seen, plus about 100 m.
 
@@ -69,7 +69,7 @@ Then decide the exact window. Count for at least the peak hour, plus 15 minutes 
 
 The simulator uses one steady rate for each trip in one run. It cannot build to a peak and fall away. <!-- verified: src/sim/demand.ts:141 --> So run one scenario for each period you care about, such as one for 07:00 to 08:00 and another for 16:30 to 17:30.
 
-A run starts with an empty map, and the first minutes are left out of the averages as the [warm-up](glossary.md#warm-up). The Fast run box starts with a 5-minute warm-up and a 30-minute run. <!-- verified: index.html:111, index.html:124, src/sim/metrics.ts:20 --> Your counting period should be longer than that.
+A run starts with an empty map, and the first minutes are left out of the averages as the [warm-up](glossary.md#warm-up). The Fast run box starts with a 5-minute warm-up and a 30-minute run. <!-- verified: index.html#fast-warmup, index.html#fast-duration, src/sim/metrics.ts:20 --> Your counting period should be longer than that.
 
 ## Days and weeks to avoid
 

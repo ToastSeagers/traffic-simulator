@@ -33,7 +33,7 @@ Pausing stops the counting. <!-- verified: src/sim/clock.ts:6 -->
 
 Chance plays a part: when each car arrives, how fast each driver likes to go and what type of vehicle it is. The chance comes from a seeded random number generator, never from the computer's clock. <!-- verified: src/sim/rng.ts:4 -->
 
-The app calls the [seed](glossary.md#seed) the "run number". <!-- verified: index.html:571 -->
+The app calls the [seed](glossary.md#seed) the "run number". <!-- verified: index.html#seed-input -->
 The same map with the same run number gives exactly the same run, every time, on every computer. A different run number gives different arrivals and different drivers. <!-- verified: src/sim/rng.ts:2, src/sim/simulation.ts:100 -->
 
 We checked this on the two-junction test map (`tests/fixtures/two-junctions.json`). Two runs with run number 1 gave identical results: 796 cars finished and a mean delay of 170.4 s, both times.
@@ -312,7 +312,7 @@ The hail rate and the dwell times are guesses to be tuned by calibration. <!-- v
 A run starts with an empty map. The first part of it, while the roads fill up, is not typical. The simulator leaves this part out of every average. This is the [warm-up](glossary.md#warm-up). <!-- verified: src/sim/metrics.ts:20 -->
 
 When you set no warm-up, it is 10% of the run length, and never more than 300 s (5 minutes). When the length is not known, as in a live run you watch, it is 300 s. <!-- verified: src/sim/metrics.ts:83, src/sim/params.ts:260 -->
-The Fast run box starts with a 5-minute warm-up and a 30-minute run. <!-- verified: index.html:111, index.html:124 -->
+The Fast run box starts with a 5-minute warm-up and a 30-minute run. <!-- verified: index.html#fast-warmup, index.html#fast-duration -->
 
 A warm-up does not cure an overloaded map. If more cars arrive than a junction can pass, queues keep growing and there is no steady state to wait for. See [what the numbers mean](11-what-the-numbers-mean.md#warm-up-and-run-length).
 
