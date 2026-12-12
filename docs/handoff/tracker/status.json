@@ -217,7 +217,7 @@
  ],
  "OSM-02": [
   "done",
-  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/43. \"Import roads from OpenStreetMap\" in the Edit panel imports the roads in view (warn above 2 km\u00c3\u201a\u00c2\u00b2, refuse above 4 km\u00c3\u201a\u00c2\u00b2), replaces the map as one undoable step, caches responses for 7 days, and saves the ODbL credit and source (map file version 6). Real import not tested: on 11 Dec 2026 overpass.private.coffee returned a server error page and overpass-api.de was at capacity; tested with the saved Kenilworth response instead."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/43. \"Import roads from OpenStreetMap\" in the Edit panel imports the roads in view (warn above 2 km\u00c3\u0192\u00e2\u20ac\u0161\u00c3\u201a\u00c2\u00b2, refuse above 4 km\u00c3\u0192\u00e2\u20ac\u0161\u00c3\u201a\u00c2\u00b2), replaces the map as one undoable step, caches responses for 7 days, and saves the ODbL credit and source (map file version 6). Real import not tested: on 11 Dec 2026 overpass.private.coffee returned a server error page and overpass-api.de was at capacity; tested with the saved Kenilworth response instead."
  ],
  "CORE-16": [
   "done",
@@ -441,6 +441,14 @@
  ],
  "DOC-08": [
   "done",
-  "Merged (task/DOC-08-writing-it-up). Pages 32 (writing it up) and 33 (talking to the City) plus two fill-in appendices: a councillor email (with follow-up and letter) and a one-page summary that prints on one A4 page. Export steps match the Comparison results buttons. City processes checked against capetown.gov.za pages (subcouncil meetings, Urban Mobility contacts, Have your say); anything unconfirmed says \"check with your ward councillor\". Glossary gains Service request, Subcouncil and Ward councillor."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/97. Pages 32 (writing it up) and 33 (talking to the City) plus two fill-in appendices: a councillor email (with follow-up and letter) and a one-page summary that prints on one A4 page. Export steps match the Comparison results buttons. City processes checked against capetown.gov.za pages (subcouncil meetings, Urban Mobility contacts, Have your say); anything unconfirmed says \"check with your ward councillor\". Glossary gains Service request, Subcouncil and Ward councillor."
+ ],
+ "DOC-19": [
+  "done",
+  "Merged with DOC-21 (task/DOC-21-19-osm-and-audit). Audit of pages 01, 03, 04, 05, 07, 09, 10, 11, 27, 28 and help.md against the trip-based core, conflicts, signs and the new panel order: fixes on 03 (Sign at the end, ? links), 04 (signs from OSM), 10 (stale roundabout and live-import rows) and help.md (sentence-case headings, give way now works); the rest had no stale claims."
+ ],
+ "DOC-21": [
+  "done",
+  "Merged (task/DOC-21-19-osm-and-audit). Page 14 (importing from OpenStreetMap) written from a real import of Main Road at Kenilworth Road (44 roads, 21 junctions, 1 light, 1 all-way stop, 6 stop signs, added to an existing map); ODbL wording checked against openstreetmap.org/copyright. With DOC-19's audit: fixes on 03, 04, 10 and help.md (sentence-case headings, give way works). Found BUG-22: the preview's junction count differs from the add-to-map count."
  ]
 }

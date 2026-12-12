@@ -89,7 +89,7 @@ The model does not include pedestrians, so no time is kept for people to cross. 
 
 ### Lights from OpenStreetMap
 
-If you import roads, signals come in as lights. Real timings are not in the map data, so every imported light gets the same plan: 15 s of green per road, 3 s amber and 2 s all red. Check the ones that matter and set their plans. <!-- verified: src/sim/phaseGroups.ts:10 --> <!-- verified: src/sim/signalPlan.ts:27 --> See [Importing from OpenStreetMap](14-importing-from-openstreetmap.md).
+If you import roads, signals come in as lights. Real timings are not in the map data, so every imported light gets the same plan: 15 s of green per road, 3 s amber and 2 s all red. Check the ones that matter and set their plans. <!-- verified: src/sim/phaseGroups.ts:10 --> <!-- verified: src/sim/signalPlan.ts:27 --> Stop signs and give-way signs also come in, as signs on the roads that reach a junction, and a junction where every road has a stop sign becomes a 4-Way Stop. <!-- verified: src/osm/controls.ts, src/sim/junctions.ts:548 --> See [Importing from OpenStreetMap](14-importing-from-openstreetmap.md).
 
 ## Two junctions, one road
 

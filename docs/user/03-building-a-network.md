@@ -74,6 +74,7 @@ Click a road with the Select tool. Scroll the side panel to **Selection**.
 | **Direction** | **One-Way** or **Two-Way**. <!-- verified: index.html#edge-direction --> |
 | **Lanes this way** | 1 to 4 lanes in the direction the road was drawn. <!-- verified: index.html#edge-lanes --> |
 | **Lanes the other way** | 1 to 4. Only shown for a two-way road. <!-- verified: index.html#edge-lanes-back --> |
+| **Sign at the end** | **None**, **Stop** or **Give way**: a sign where this road meets its end junction. It matters only at a junction with no light and no 4-Way Stop. See [Junctions and lights](04-junctions-and-lights.md). <!-- verified: index.html#edge-sign --> |
 | **Turn arrows** | Which of left, through and right each lane may do. Only shown for a road with two or more lanes. See [Lanes and turn arrows](12-lanes-and-turn-arrows.md). <!-- verified: index.html#edge-arrows --> |
 | **Stops** | Taxi and bus stops on this road. <!-- verified: index.html#edge-stops --> |
 
@@ -85,7 +86,7 @@ Setting **Direction** to **Two-Way** adds a road going back along the same line,
 
 ## Junction properties
 
-Click a junction with the Select tool.
+Click a junction with the Select tool. The small **?** beside **Type**, **Where do cars from here go?** and **Speed Limit** opens the matching page of this guide in a new tab. <!-- verified: src/app/ui/guideLinks.ts:GUIDE_LINKS -->
 
 | Setting | What it does |
 |---|---|
