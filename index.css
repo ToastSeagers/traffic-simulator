@@ -111,6 +111,7 @@
     --map-light-green: #4caf50;
     --map-light-idle: #9e9e9e;
     --map-stop-sign: #e91e63;
+    --map-give-way: #ffeb3b; /* the give way sign at the end of a road (CORE-17) */
     --lane-divider: rgba(255, 255, 255, 0.75); /* dashed lines between lanes (ADV-01) */
     --vehicle-edge: rgba(255, 255, 255, 0.8);
     /* Vehicle types on the map and in its legend (ADV-04). */
@@ -375,6 +376,13 @@ button.active {
     display: flex;
     gap: 10px;
     margin-top: 10px;
+}
+
+/* UX-18: files, examples and help sit together at the foot of the tools, set off by one rule. */
+.panel-files {
+    margin-top: var(--space-4);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--border-colour);
 }
 
 /* Undo and Redo sit above the tool buttons and look the same as them. */

@@ -175,7 +175,11 @@ This tie rule is a driving-school convention, not an official rule: no South Afr
 
 Cars that do not cross paths go together. <!-- verified: src/sim/junctions.ts:786 -->
 
-Only an all-way stop is modelled. A stop or give-way sign on one road only is stored on imported maps, but the simulation ignores it. <!-- verified: src/sim/graph.ts:208 -->
+### A stop or give way sign on one road
+
+A sign at the end of one road (set in the road panel, or imported from OpenStreetMap) makes that road give way to every other road at the junction that has no sign, whatever the speed limits say. Between two roads that both have signs, and when every road has one, the usual main-road rules decide. <!-- verified: src/sim/junctions.ts:548 --> <!-- verified: src/sim/junctions.ts:380 -->
+
+A **give way** car slows and waits for a gap as a side road does, and does not have to stop if the gap is there. A **stop** car must first come to a halt at the line (below 0.3 m/s, within 1 m of the line) and hold for 1 s, as at an all-way stop. It then waits for a gap exactly as a give way car does. <!-- verified: src/sim/physics.ts:825 --> <!-- verified: src/sim/params.ts:65 --> A sign is ignored at a traffic light and at a 4-Way Stop, and where the road meets nothing that conflicts with it.
 
 ### Right turns at a traffic light
 
@@ -333,7 +337,7 @@ The Compare box runs the base map and the scenarios you tick, each on run number
 
 Every scenario gets the same run numbers. So run 4 of the base map and run 4 of a proposal have the same arrival times and the same drivers. They are [paired runs](glossary.md#paired-runs), so a difference between them comes from the change you made, not from luck. <!-- verified: src/sim/stats.ts:4, src/app/ui/compareText.ts:132 -->
 
-For each figure the app takes the difference for each run number. It averages those differences and works out a 95% range. It says "Better" or "Worse" only when that range is wholly on one side of zero. Otherwise it says "No clear difference". <!-- verified: src/sim/stats.ts:159, src/app/ui/compareText.ts:19 -->
+For each figure the app takes the difference for each run number. It averages those differences and works out a 95% range. It says "Better" or "Worse" only when that range is wholly on one side of zero and the average difference is big enough to matter (for example at least 0.5 s for a delay, or 1% of the baseline). Otherwise it says "No clear difference". <!-- verified: src/sim/stats.ts:185-217, src/app/ui/compareText.ts:19 -->
 
 A run that [gridlocked](glossary.md#gridlock), or that ended with a large queue still waiting to enter the map, is left out of the averages. A figure that needs it shows "Unreliable". <!-- verified: src/sim/compare.ts:26, src/app/ui/compareText.ts:20 -->
 

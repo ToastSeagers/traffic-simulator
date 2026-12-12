@@ -1,5 +1,5 @@
 import { byId } from './dom';
-import { BAY_OFFSET_LANES, effectiveArrows, positionAlongEdge } from '../sim';
+import { BAY_OFFSET_LANES, cachedEdgeLength, effectiveArrows, positionAlongEdge } from '../sim';
 import type { LaneArrow } from '../sim';
 import type { Edge, Graph, LatLng, Node, PhysicsEngine, TrafficLightSystem, Vehicle } from '../sim';
 import { controlSegmentMidpoint, controlSegmentOfPath, edgePath } from '../sim';
@@ -234,6 +234,7 @@ export class Renderer {
         }
 
         this.drawStops();
+        this.drawSigns();
         this.drawImportPreview();
         this.drawDrawPreview();
 
@@ -453,6 +454,48 @@ export class Renderer {
             this.ctx.fillStyle = this.palette.stopSign;
             // Draw a small octagon-like shape or just a square
             this.ctx.fillRect(x - 3, y - 3, 6, 6);
+        }
+    }
+
+    /**
+     * The sign at the end of a road (CORE-17): a stop sign is a square in the stop colour, a give
+     * way sign a downward triangle in its own colour, both with the node outline round them. It sits
+     * on the kerb side a few metres before the junction, where a driver would see it.
+     */
+    private drawSigns(): void {
+        const ppm = this.mapManager.pixelsPerMetre();
+        const twoWay = this.twoWayCache ?? this.twoWayIds();
+        const ctx = this.ctx;
+        for (const edge of this.graph.edges.values()) {
+            if (edge.endControl === undefined) continue;
+            const length = cachedEdgeLength(edge);
+            const at = positionAlongEdge(
+                edge,
+                Math.max(0, length - Math.max(3, 8 / Math.max(ppm, 0.5)))
+            );
+            const middle = this.mapManager.latLngToPixel(at.lat, at.lng);
+            const kerb = laneCentrePx(ppm, twoWay.has(edge.id), edge.laneCount, 0);
+            const { lanePx } = roadStyle(ppm, twoWay.has(edge.id), edge.laneCount);
+            const p = offsetLeftOfHeading(middle, at.heading, kerb + Math.max(7, lanePx) * 0.9);
+            const r = 5;
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = this.palette.nodeOutline;
+            ctx.beginPath();
+            if (edge.endControl === 'stop') {
+                ctx.rect(-r, -r, 2 * r, 2 * r);
+                ctx.fillStyle = this.palette.stopSign;
+            } else {
+                ctx.moveTo(-r - 1, -r);
+                ctx.lineTo(r + 1, -r);
+                ctx.lineTo(0, r + 1);
+                ctx.closePath();
+                ctx.fillStyle = this.palette.giveWay;
+            }
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
         }
     }
 

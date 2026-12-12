@@ -31,6 +31,8 @@ Every term used in the guide, in plain words, with a South African example where
 
 ## Car following
 
+## Common random numbers
+
 ## Control point
 
 ## Critical gap
@@ -142,6 +144,8 @@ Every term used in the guide, in plain words, with a South African example where
 ## Seed
 
 ## Spawn and exit point
+
+## Steady state
 
 ## Throughput
 

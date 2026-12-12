@@ -308,6 +308,12 @@ export interface ScenarioOverrides {
      * override hashes do not change.
      */
     stops?: Record<string, RoadStop[]>;
+    /**
+     * Per road id: the sign at the end of the road (CORE-17) that replaces the base road's, null
+     * meaning "no sign". Absent in older files and when nothing differs, so their override hashes
+     * do not change.
+     */
+    signs?: Record<string, EndControl | null>;
     /** Road ids that are closed (the road is taken out of the network). */
     closed: string[];
     /** Trips that differ from the base: a new rate, a new trip, or 0 to take the base's trip out. */
