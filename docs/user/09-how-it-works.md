@@ -347,7 +347,7 @@ A run that [gridlocked](glossary.md#gridlock), or that ended with a large queue 
 - A percentage is shown only when the base average is big enough, so a mean near zero does not give silly percentages. <!-- verified: src/sim/stats.ts:121 -->
 - Gridlock means no car crossed any junction or finished its trip for 300 s while cars were on the roads. <!-- verified: src/sim/params.ts:262 -->
 - A "large queue" means at least 10 cars still waiting to enter and more than a quarter of all cars made. <!-- verified: src/sim/compare.ts:23, src/sim/compare.ts:24 -->
-- The signal optimiser uses the same runs and the same test. It keeps a new plan only if the verdict on fresh run numbers is "Better". See [optimising signal timings](16-optimising-signal-timings.md). <!-- verified: src/sim/optimise.ts:361 -->
+- The signal optimiser uses the same runs and the same test. It keeps a new plan only if the verdict on fresh run numbers is "Better". See [optimising signal timings](16-optimising-signal-timings.md). <!-- verified: src/sim/optimise.ts:370 -->
 
 ## Where to go next
 

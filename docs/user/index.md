@@ -61,7 +61,7 @@ Use them to compare one change with another on the same map, with many runs. Do 
 ## Safe working
 
 - Autosave keeps your map in this browser. It is not a backup. <!-- verified: src/app/autosave.ts:15 -->
-- Use **Export Map** to download a copy. <!-- verified: src/app/io/mapFile.ts:9 -->
+- Use **Export Map** to download a copy. <!-- verified: src/app/io/mapFile.ts:7-14 -->
 - **Undo** (Ctrl+Z) takes back your last 100 steps. <!-- verified: src/app/history.ts:4 -->
 
 ## About these pages

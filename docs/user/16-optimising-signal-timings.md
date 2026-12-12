@@ -11,7 +11,7 @@ task: DOC-20
 
 # Finding better signal timings
 
-The **Signal timings** box searches for a cycle length and green times that cut the mean delay of a traffic light (robot). <!-- verified: index.html#optimise-run, src/app/ui/optimisePanel.ts:221 --> It runs the simulation many times, tries many plans, and then checks the best one on traffic it has not seen. If the check shows a clear gain, it saves the plan as a [scenario](glossary.md#scenario). If not, it says so and changes nothing. <!-- verified: src/sim/optimise.ts:589, src/app/ui/optimisePanel.ts:339-343 -->
+The **Signal timings** box searches for a cycle length and green times that cut the mean delay of a traffic light (robot). <!-- verified: index.html#optimise-run, src/app/ui/optimisePanel.ts:221 --> It runs the simulation many times, tries many plans, and then checks the best one on traffic it has not seen. If the check shows a clear gain, it saves the plan as a [scenario](glossary.md#scenario). If not, it says so and changes nothing. <!-- verified: src/sim/optimise.ts:600, src/app/ui/optimisePanel.ts:339-343 -->
 
 Read [what the numbers mean](11-what-the-numbers-mean.md) first. The figures here come from a model, and the plan is only as good as the trips you entered.
 
@@ -27,30 +27,30 @@ It looks at fixed-time lights only. It does not search actuated or coordinated l
 
 ## Choose a light, or all of them
 
-The **Light** list holds each traffic light that has roads going in and out, then **All lights, with one shared cycle** when there are two or more. <!-- verified: src/app/ui/optimiseText.ts:19-24, src/sim/optimise.ts:234-243 --> You can also select a light in Edit Mode and press **Find better timings for this light** under its phases. That picks the light in the box for you. <!-- verified: src/app/ui/phases.ts:408, src/app/ui/optimisePanel.ts:191-199 -->
+The **Light** list holds each traffic light that has roads going in and out, then **All lights, with one shared cycle** when there are two or more. <!-- verified: src/app/ui/optimiseText.ts:19-24, src/sim/optimise.ts:240-249 --> You can also select a light in Edit Mode and press **Find better timings for this light** under its phases. That picks the light in the box for you. <!-- verified: src/app/ui/phases.ts:408, src/app/ui/optimisePanel.ts:191-199 -->
 
-"All lights, one shared cycle" means every light gets the same cycle length. The greens are then split light by light. <!-- verified: src/sim/optimise.ts:33, src/sim/optimise.ts:468-476 --> Use it when the lights are close together and you want a [green wave](glossary.md#green-wave). Leave the offsets alone at first, because the optimiser does not change them. Check afterwards that the green wave still lines up.
+"All lights, one shared cycle" means every light gets the same cycle length. The greens are then split light by light. <!-- verified: src/sim/optimise.ts:33, src/sim/optimise.ts:477-485 --> Use it when the lights are close together and you want a [green wave](glossary.md#green-wave). Leave the offsets alone at first, because the optimiser does not change them. If the plan changes the cycle of a light that has an offset or is in a coordination group, the result now warns you that the green wave may no longer line up. Run **Suggest offsets** again after you use the plan. <!-- verified: src/app/ui/optimiseText.ts:98-125 -->
 
 The box says "Starts from:" and names the open scenario, or the Base map. The search begins from that plan. <!-- verified: src/app/ui/optimisePanel.ts:222-223 -->
 
 ## How it searches
 
-1. **Screen.** It runs the current plan, Webster's plan, and every cycle on the grid with Webster's split of greens. Each plan gets 3 runs of 15 minutes. <!-- verified: src/sim/optimise.ts:84-97, src/sim/optimise.ts:467-479 -->
-2. **Climb.** From the best plan it moves 4 s of green from one phase to another, or the cycle one step up or down. It keeps the best neighbour while that helps. Then it does the same with 2 s. It stops when nothing nearby is better, or after 2 minutes on the clock. <!-- verified: src/sim/optimise.ts:483-500, src/sim/optimise.ts:93-94 -->
-3. **Re-run.** The best 3 plans run again, 10 runs of 60 minutes each. The one with the lowest mean delay wins. <!-- verified: src/sim/optimise.ts:502-531 -->
-4. **Check.** The winner, the current plan and Webster's plan run on 10 fresh runs of 60 minutes. <!-- verified: src/sim/optimise.ts:532-548 -->
+1. **Screen.** It runs the current plan, Webster's plan, and every cycle on the grid with Webster's split of greens. Each plan gets 3 runs of 15 minutes. <!-- verified: src/sim/optimise.ts:84-97, src/sim/optimise.ts:476-488 -->
+2. **Climb.** From the best plan it moves 4 s of green from one phase to another, or the cycle one step up or down. It keeps the best neighbour while that helps. Then it does the same with 2 s. It stops when nothing nearby is better, or after 2 minutes on the clock. <!-- verified: src/sim/optimise.ts:492-509, src/sim/optimise.ts:93-94 -->
+3. **Re-run.** The best 3 plans run again, 10 runs of 60 minutes each. The one with the lowest mean delay wins. <!-- verified: src/sim/optimise.ts:511-540 -->
+4. **Check.** The winner, the current plan and Webster's plan run on 10 fresh runs of 60 minutes. <!-- verified: src/sim/optimise.ts:541-557 -->
 
-Every plan in a stage meets the same traffic, so a difference between two plans comes from the plan and not from luck. <!-- verified: src/sim/optimise.ts:45-48 --> The search uses run numbers from 1,000,001 up. The check uses run numbers 1 to 10, the same as [Compare scenarios](30-fair-comparison.md), so the check never sees the traffic the search used. <!-- verified: src/sim/optimise.ts:100, src/sim/optimise.ts:397 --> That guards against [over-fitting](glossary.md#over-fitting): a plan that only suits the traffic it was tuned on.
+Every plan in a stage meets the same traffic, so a difference between two plans comes from the plan and not from luck. <!-- verified: src/sim/optimise.ts:45-48 --> The search uses run numbers from 1,000,001 up. The check uses run numbers 1 to 10, the same as [Compare scenarios](30-fair-comparison.md), so the check never sees the traffic the search used. <!-- verified: src/sim/optimise.ts:100, src/sim/optimise.ts:406 --> That guards against [over-fitting](glossary.md#over-fitting): a plan that only suits the traffic it was tuned on.
 
 **Webster's plan** comes from [Webster's formula](glossary.md#websters-formula). It works out a cycle from the lost time and the [flow ratio](glossary.md#flow-ratio) Y. <!-- verified: src/sim/webster.ts:64-67 --> It is shown as a baseline, so you can see what the textbook gives.
 
 ## What it scores
 
-It scores a plan by the mean [delay](glossary.md#delay) per vehicle after the warm-up, averaged over the runs. <!-- verified: src/sim/optimise.ts:50-55, src/sim/optimise.ts:601-614 --> A plan with any run that gridlocked or left a long queue waiting to enter the map is thrown out. Cars that never got onto the map add no delay, so such a plan would look good for the wrong reason. <!-- verified: src/sim/optimise.ts:50-55 -->
+It scores a plan by the mean [delay](glossary.md#delay) per vehicle after the warm-up, averaged over the runs. <!-- verified: src/sim/optimise.ts:50-55, src/sim/optimise.ts:612-625 --> A plan with any run that gridlocked or left a long queue waiting to enter the map is thrown out. Cars that never got onto the map add no delay, so such a plan would look good for the wrong reason. <!-- verified: src/sim/optimise.ts:50-55 -->
 
 ## How it decides
 
-The check uses the same rule as Compare. A plan counts as better only when two things hold. <!-- verified: src/sim/optimise.ts:549-551, src/sim/stats.ts:206-217 -->
+The check uses the same rule as Compare. A plan counts as better only when two things hold. <!-- verified: src/sim/optimise.ts:558-560, src/sim/stats.ts:206-217 -->
 
 1. The whole 95% range of the difference lies below zero.
 2. The mean difference is at least 0.5 s or 1% of the current plan's mean delay, whichever is bigger. <!-- verified: src/sim/stats.ts:185-198 -->
@@ -87,7 +87,7 @@ The check ran 10 fresh runs of 60 minutes. <!-- verified: src/sim/optimise.ts:84
 
 The unit veh/h is vehicles per hour.
 
-**Who pays.** Open **Each approach to a junction** in the dialog. Delay at Light 2 fell from about 37 s to about 10 s from the West and the East. It rose from about 11 s to about 30 s from the South and the North. The optimiser scores the average over all vehicles, and the main road carries most of them. So it can give a big gain to the busy road by taking time from the quiet one. Always read the approach figures before you recommend a plan.
+**Who pays.** Open **Each approach to a junction** in the dialog. Delay at Light 2 fell from about 37 s to about 10 s from the West and the East. It rose from about 11 s to about 30 s from the South and the North. The optimiser scores the average over all vehicles, and the main road carries most of them. So it can give a big gain to the busy road by taking time from the quiet one. The result now says so for you. Under the verdict it shows a warning for each approach whose delay is clearly worse on the fresh traffic, such as "Cars from the south at Light 2 wait 30 s instead of 11 s. Check that this is fair before you use the plan." <!-- verified: src/app/ui/optimiseText.ts:98-125, src/app/ui/optimisePanel.ts:146-155 --> It uses the same rule as the Better and Worse words in Compare, so small differences that are only noise do not trigger it. <!-- verified: src/sim/stats.ts:206-217 --> Still read the approach figures before you recommend a plan.
 
 ### All three lights, one shared cycle
 
@@ -98,7 +98,7 @@ That is a large gain in the model, bought with very long waits on the side roads
 ### Other examples
 
 - **Kenilworth, Murray Road:** the optimiser went from a 25 s cycle (greens 10 s and 5 s) to a 45 s cycle (25 s and 10 s). Mean delay fell by 5.0 s, 95% range 2.8 to 7.2 s. <!-- verified: public/examples/index.json:2-8 -->
-- **One crossing with a light** and **T-junction with a light:** it refuses them. Their flow ratio Y is 1.33 and 1.00, and no plan can serve a Y of 1 or more. Lower the trips first. <!-- verified: src/sim/optimise.ts:293-301 -->
+- **One crossing with a light** and **T-junction with a light:** it refuses them. Their flow ratio Y is 1.33 and 1.00, and no plan can serve a Y of 1 or more. Lower the trips first. <!-- verified: src/sim/optimise.ts:302-310 -->
 
 ## Why its cycles are longer than Webster's
 
@@ -117,19 +117,19 @@ There is no button that copies the plan onto the Base map. To adopt it, type the
 ## Check before you use a plan
 
 1. **Is the Base map right?** The plan is tuned to your trips. [Check it against a count](28-calibration.md).
-2. **Who loses?** Read the approach figures, as above.
+2. **Who loses?** Read the warnings and the approach figures, as above. No warning does not mean nobody loses: it only means no approach was clearly worse.
 3. **Pedestrians.** The model keeps no time for people to cross, so a real light may need longer greens. <!-- verified: src/app/ui/optimiseText.ts:10-13 --> Check that no green is too short for a person to cross.
-4. **Offsets and green waves.** The optimiser does not change them. A new cycle can break a green wave.
+4. **Offsets and green waves.** The optimiser does not change them. A new cycle can break a green wave, and the result warns when it changes the cycle of a light with an offset or a coordination group. Run **Suggest offsets** again afterwards.
 5. **Compare it yourself.** Use [Compare scenarios](30-fair-comparison.md) with 20 or more runs and a main figure you chose first. <!-- verified: src/app/ui/compareText.ts:24 -->
 6. **Say "in this model".** See [reading results honestly](31-reading-results.md).
 
 ## Limits
 
-- One lane per approach is assumed in Webster's flow ratio. <!-- verified: src/sim/optimise.ts:293-295 -->
+- One lane per approach is assumed in Webster's flow ratio. <!-- verified: src/sim/optimise.ts:302-304 -->
 - It does not model pedestrians, cyclists or actuated lights. <!-- verified: src/app/ui/optimiseText.ts:10-13, AGENTS.md:348 -->
-- It tunes the average vehicle. It does not weigh the people on foot, the side road or a bus.
-- It searches near the best plan it finds. It is not guaranteed to find the best plan of all. <!-- verified: src/sim/optimise.ts:483-500 -->
-- The search stops trying new plans after 2 minutes on the clock, and keeps the best plan so far. The re-runs and the check still finish, so a large map takes longer. <!-- verified: src/sim/optimise.ts:93, src/sim/optimise.ts:481-487 -->
-- It refuses a map with no lights, no trips through the lights, a flow ratio Y of 1 or more, or minimum greens that do not fit a 120 s cycle. <!-- verified: src/sim/optimise.ts:267-306 -->
+- It tunes the average vehicle. It does not weigh the people on foot, the side road or a bus. It only warns about a side road after the search, and does not try to protect it.
+- It searches near the best plan it finds. It is not guaranteed to find the best plan of all. <!-- verified: src/sim/optimise.ts:492-509 -->
+- The search stops trying new plans after 2 minutes on the clock, and keeps the best plan so far. The re-runs and the check still finish, so a large map takes longer. <!-- verified: src/sim/optimise.ts:93, src/sim/optimise.ts:490-496 -->
+- It refuses a map with no lights, no trips through the lights, a flow ratio Y of 1 or more, or minimum greens that do not fit a 120 s cycle. <!-- verified: src/sim/optimise.ts:273-315 -->
 
 Next: [saving, sharing and exporting](17-saving-sharing-and-exporting.md).

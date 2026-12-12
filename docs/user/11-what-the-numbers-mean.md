@@ -58,7 +58,7 @@ Do not say:
 | A calibrated model | "On these counts, the model matches within the tolerance." | Another time of day, much heavier traffic or a changed layout. That is a guess beyond the data. |
 | An optimiser result | "A plan that the model prefers, and that was better on fresh runs." | A plan that is best on the street. |
 
-<!-- verified: src/sim/stats.ts:159, src/sim/compare.ts:26, src/sim/optimise.ts:361, docs/calibration.md:16 -->
+<!-- verified: src/sim/stats.ts:159, src/sim/compare.ts:26, src/sim/optimise.ts:370, docs/calibration.md:16 -->
 
 ## One run against an average
 

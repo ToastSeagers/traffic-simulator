@@ -125,3 +125,12 @@ export function fileName(meta: ExportMeta, kind: string, extension = 'csv'): str
     const day = isoTime(meta.exportedAt).slice(0, 10);
     return `traffic-sim-${slug(meta.mapName)}-${kind}-${day}.${extension}`;
 }
+
+/**
+ * The file name Export Map saves: "traffic-sim-corridor.json" when the person has typed a map
+ * name, and the old "traffic_map.json" when the box is empty.
+ */
+export function mapFileName(typed: string | null | undefined): string {
+    const name = mapNameOf(typed);
+    return name === UNTITLED_MAP ? 'traffic_map.json' : `traffic-sim-${slug(name)}.json`;
+}

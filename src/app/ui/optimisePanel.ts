@@ -29,6 +29,7 @@ import {
     scopeChoices,
     searchText,
     stripParts,
+    optimiseWarnings,
     verdictText,
     websterText,
 } from './optimiseText';
@@ -139,6 +140,17 @@ function junctionBlock(j: JunctionResult, showName: boolean): HTMLElement {
     table.append(caption, head, body);
     block.append(table, el('p', 'optimise-note', websterText(j)));
     return block;
+}
+
+/** The warnings under a result, in the Compare warning style. */
+function warningBox(warnings: string[]): HTMLElement {
+    const box = el('div', 'compare-warning');
+    box.setAttribute('role', 'alert');
+    box.append(el('strong', undefined, 'Check before you use this plan'));
+    const list = el('ul');
+    for (const w of warnings) list.append(el('li', undefined, w));
+    box.append(list);
+    return box;
 }
 
 export class OptimisePanel {
@@ -336,6 +348,7 @@ export class OptimisePanel {
         if (!last) return;
         const { result } = last;
         const verdict = verdictText(result);
+        const warnings = optimiseWarnings(result);
         let message = 'Done.';
         if (result.improved) {
             message = this.addScenario()
@@ -345,6 +358,7 @@ export class OptimisePanel {
         this.summary.replaceChildren(
             el('p', result.improved ? 'optimise-verdict is-better' : 'optimise-verdict', verdict)
         );
+        if (warnings.length > 0) this.summary.append(warningBox(warnings));
         this.summary.hidden = false;
         this.resultActions.hidden = false;
         this.btnOpen.hidden = last.scenarioId === null;
@@ -357,6 +371,7 @@ export class OptimisePanel {
             ...(showNames ? [] : [el('h3', undefined, result.junctions[0]?.name ?? '')]),
             ...result.junctions.map((j) => junctionBlock(j, showNames))
         );
+        if (warnings.length > 0) this.results.append(warningBox(warnings));
         const notes = el('div', 'compare-notes');
         notes.append(el('p', undefined, searchText(result)));
         for (const line of OPTIMISE_CAVEATS) notes.append(el('p', undefined, line));

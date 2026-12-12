@@ -5,7 +5,8 @@ import { byId } from './dom';
 import { HISTORY_LIMIT, GraphHistory } from './history';
 import { ScenarioController } from './scenarios';
 import { ShareLink } from './ui/shareLink';
-import { appBuild } from './export/meta';
+import { appBuild, mapFileName } from './export/meta';
+import { savedMapName } from './export/context';
 import { ScenarioPanel } from './ui/scenarioPanel';
 import { FastRunPanel } from './ui/fastRun';
 import { ImportRoadsPanel } from './ui/importRoads';
@@ -382,7 +383,7 @@ export class UIManager {
 
     private exportMap(): void {
         this.graph.view = this.mapManager.getView();
-        exportMap(this.scenarios.toProjectText());
+        exportMap(this.scenarios.toProjectText(), mapFileName(savedMapName()));
         this.markSaved();
     }
 
