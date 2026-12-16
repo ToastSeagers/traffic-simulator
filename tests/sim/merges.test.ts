@@ -299,7 +299,9 @@ describe('lane drops (ADV-10)', () => {
         // removed the cut-ins at the joints of the plain road, which now carries what its spawn
         // point feeds (about 1,875 veh/h a lane, up 4.6%), while the drop, which ADV-10 had already
         // checked at its joint, did not move (seed 1: 4,878 against 5,640, 13.5% less; 10 seeds:
-        // 14.5%). Design merges.md section 10.
+        // 14.5%). ADV-12 traced the zip and left it, and this limit, alone: a real 4 to 3 drop with
+        // a queue at the same speed discharges about 13% below capacity (Yuan 2016, table 3.1).
+        // Design merges.md section 10.
         const plain = plainCapacity(3, 3);
         for (const kerbDrop of [false, true]) {
             const road = plainRoad(4, 3, kerbDrop);

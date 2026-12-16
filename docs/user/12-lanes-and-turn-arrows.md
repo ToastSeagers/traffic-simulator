@@ -3,7 +3,7 @@ title: "Lanes, lane changing and turn arrows"
 audience: [resident, advocate, student, hobbyist]
 status: ready
 applies_to: "0.5"
-last_verified: 2026-12-12
+last_verified: 2026-12-16
 needs: []
 time: "9 min read"
 task: DOC-03
@@ -125,8 +125,8 @@ These figures come from the model's own tests at 80 km/h, for 10 minutes after a
 
 - Two 2-lane roads into a 4-lane road, each bringing 1,500 veh/h: without the merge mark the kerb road got under 500 veh/h through, because it gave way. With the mark, both got over 90% of what they brought.
 - Saturated, two lanes plus two lanes into four carried at least 90% of what a plain 4-lane road carries, and each road had 40 to 60% of it.
-- Four lanes narrowing to three, saturated, carried about 15% less than a plain 3-lane road when the lane ends on the centre side and about 7% less on the kerb side, over 10 runs. Published studies find a capacity drop of about 10% at freeway bottlenecks (Cassidy and Bertini 1999), and others from a few per cent to about 15%.
-- Two plus two lanes into three carried about 18% less than a plain 3-lane road over 10 runs, because the two seam lanes take turns into one.
+- Four lanes narrowing to three, saturated, carried about 15% less than a plain 3-lane road when the lane ends on the centre side and about 7% less on the kerb side, over 10 runs. The slower the queue at the drop, the less it lets through, because each car pulls away from a crawl. Measurements at a four-to-three drop and an on-ramp in the Netherlands give about 13% at the queue speed of the model's centre-side case and about 7% at that of the kerb-side case (Yuan 2016).
+- Two plus two lanes into three carried about 18% less than a plain 3-lane road over 10 runs, because the two seam lanes take turns into one. That is a few per cent more than the Dutch figures suggest.
 - An on-ramp of 800 veh/h with a kerb-side acceleration lane joined 2,600 veh/h on two lanes. Without the mark the ramp got under 400 veh/h. With it, over 85%.
 - A 600 m four-lane weave with half the traffic crossing carried about 4,500 veh/h at saturation, over 10 runs. That is within 15% of the Highway Capacity Manual weaving limit of 2,400 divided by the weaving ratio of 0.5, which is 4,800 passenger cars an hour.
 

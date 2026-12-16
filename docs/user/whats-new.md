@@ -3,7 +3,7 @@ title: "What's new"
 audience: [resident, advocate, student, hobbyist]
 status: ready
 applies_to: "0.5"
-last_verified: 2026-12-12
+last_verified: 2026-12-16
 needs: []
 time: "3 min read"
 ---
@@ -11,6 +11,10 @@ time: "3 min read"
 # What's new
 
 This page lists the changes you can see in the Traffic Simulator, newest first. Each entry says what changed for you, so you can tell whether an old result still means what you think it means.
+
+## 16 December 2026
+
+- **The loss where two lanes become one was checked against a real road.** Two full lanes taking turns into one carry about 1,500 cars an hour, where one plain lane carries about 1,880, and it was not clear whether that was right. A trace shows why: the queue crawls up to the narrowing two abreast, and each car can only pull away once the one beside it has drawn ahead. A real four-to-three lane drop in the Netherlands loses about as much when its queue moves at the same speed, so nothing in the model changed and your results stay the same. <!-- verified: src/sim/following.ts:235, src/sim/params.ts:188-196, docs/design/merges.md, tests/sim/merges.test.ts --> [Limits and known issues](10-limits-and-known-issues.md)
 
 ## 12 December 2026
 

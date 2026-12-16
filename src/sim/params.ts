@@ -189,9 +189,9 @@ export const DEFAULT_PARAMS = {
         /**
          * m. A vehicle ahead in another lane that merges into the same lane counts with its full
          * gap only this close to the line; further back the gap is taken as longer by the extra
-         * distance, so a driver falls in behind gently instead of braking hard 150 m out. About the
-         * length of a merge taper at urban speeds. Unsourced: ADV-02 replaces the rule with real
-         * lane changes.
+         * distance, so a driver falls in behind gently instead of braking hard 150 m out. A guess,
+         * and so is stretching it metre for metre, which sets what a queued zip carries. ADV-12
+         * checked the result against a real 4 to 3 lane drop (design merges.md section 10).
          */
         zipZone: 30,
         /**
