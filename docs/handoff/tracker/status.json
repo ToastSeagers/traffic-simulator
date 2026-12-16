@@ -537,11 +537,11 @@
  ],
  "ADV-10": [
   "done",
-  "Merged (task/ADV-10-lane-drop-capacity). 4 into 3 now costs 10.6% (centre side, was about 20%) and 4.5% (kerb side, overlaps up to 19 m before, none now). Cars leave an ending lane early, check their own braking, and check the car still on the road before. Hospital Bend rerun: 4,634 trips at peak (was 4,425), M3 1,666, N2 3,026; the lane closure scenario now gains trips, an open question (ADV-11). Bench digest 7add7ff8 unchanged. Not deployed."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/130. 4 into 3 now costs 10.6% (centre side, was about 20%) and 4.5% (kerb side, overlaps up to 19 m before, none now). Cars leave an ending lane early, check their own braking, and check the car still on the road before. Hospital Bend rerun: 4,634 trips at peak (was 4,425), M3 1,666, N2 3,026; the lane closure scenario now gains trips, an open question (ADV-11). Bench digest 7add7ff8 unchanged. Not deployed."
  ],
  "BUG-31": [
-  "todo",
-  "Added 12 Dec 2026 from the BUG-30 report."
+  "done",
+  "Merged (task/BUG-31-joint-follower). No overlap over 10 seeds on a road drawn in pieces (was up to 19.8 m with the Cape Town mix, 4.5 m cars only). The follower check now looks back across every join, and a changing car looks ahead past the join in the lane it leaves. Plain 3 lanes 5,623 veh/h (was 5,375), so 4 into 3 now costs 14.5% centre side. Hospital Bend 4,820 trips at peak (was 4,634); the lane closure no longer clearly gains trips (+24, -30 to +78). Bench digest 7add7ff8 unchanged."
  ],
  "ADV-11": [
   "todo",
