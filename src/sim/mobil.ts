@@ -75,6 +75,31 @@ export function neighboursIn(ctx: FollowingContext, v: Vehicle, lane: number): N
 }
 
 /**
+ * When `v` has nobody behind it in `lane` on its own road: the vehicle still on the road before
+ * that will enter that lane (`ctx.followerBefore`; ADV-10 where lanes end or roads merge, every
+ * joint since BUG-31), with the gap from its front to `v`'s rear across the joint (metres).
+ * Without it a vehicle that changed lane just past a joint, or with the rear of a long vehicle
+ * still over it, cut in on that vehicle: up to about 20 m of overlap on a road drawn in pieces,
+ * and about half of a lane drop's extra capacity loss (design merges.md section 10). It counts for
+ * room and safety only, not for the incentive: past a junction it may be a car on a side road held
+ * at the line, whose braking there says nothing about `v`, and which lane it will take on a lane
+ * gain changes as `v` moves (the emptiest), so weighing it made cars swap lanes back and forth.
+ * Looked for only as far back as the leader search looks ahead (`lookAhead` behind the rear), so a
+ * vehicle well into its road does no extra work.
+ */
+function followerBefore(
+    ctx: FollowingContext,
+    v: Vehicle,
+    lane: number
+): { vehicle: Vehicle; gap: number } | null {
+    const rear = v.progress - v.length;
+    const within = DEFAULT_PARAMS.lookAhead - rear;
+    if (within <= 0) return null;
+    const before = ctx.followerBefore(v.edge, lane, within);
+    return before === null ? null : { vehicle: before.vehicle, gap: rear + before.back };
+}
+
+/**
  * The distance to a signal this vehicle would stop for, as a stopped obstacle (Infinity for none),
  * so the lanes are compared with the same light in both. The same reading as the step loop's, but
  * it decides nothing and remembers nothing.
@@ -235,19 +260,14 @@ export function evaluateLaneChange(
         }
 
         // Physical room: a gap each side of at least s0 plus half this vehicle's length.
-        let n = next.follower;
-        let gapN = n ? v.progress - v.length - n.progress : Infinity;
-        // Nobody behind it in that lane on this road: just after a joint where lanes end or roads
-        // merge, the follower may still be on the road before (ADV-10). Without this check a car
-        // that had just zipped through cut in on it and it braked hard, which cost a lane drop
-        // about half of its extra capacity loss (design merges.md section 10).
-        if (n === null) {
-            const before = ctx.followerBefore(v.edge, target);
-            if (before !== null) {
-                n = before.vehicle;
-                gapN = v.progress - v.length + before.back;
-            }
-        }
+        const before = next.follower === null ? followerBefore(ctx, v, target) : null;
+        const n = before?.vehicle ?? next.follower;
+        const gapN =
+            before !== null
+                ? before.gap
+                : n === null
+                  ? Infinity
+                  : v.progress - v.length - n.progress;
         const room =
             ahead.gap > v.s0 + 0.5 * v.length && (n === null || gapN > n.s0 + 0.5 * v.length);
         // Safety (eq. 2): the new follower, with v now its leader, brakes no harder than the limit.
@@ -268,7 +288,8 @@ export function evaluateLaneChange(
         if (safe && n) {
             const after = accel(n, ctx, gapN, v.speed);
             if (after < -safeBraking) safe = false;
-            else dN = after - currentAccel(n, ctx);
+            // A follower still on the road before counts for safety only (`followerBefore`).
+            else if (before === null) dN = after - currentAccel(n, ctx);
         }
         if (!safe) {
             if (!discretionary && toLine < mobil.urgencyDistance) seeking = true;

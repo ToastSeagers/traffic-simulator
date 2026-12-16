@@ -1,11 +1,12 @@
 import { describe, it, expect } from 'vitest';
+import { cachedEdgeLength } from '../../src/sim/geometry';
 import { Graph } from '../../src/sim/graph';
 import type { Edge, Node } from '../../src/sim/graph';
 import { PhysicsEngine } from '../../src/sim/physics';
 import { Simulation } from '../../src/sim/simulation';
 import { Vehicle } from '../../src/sim/vehicle';
 import { CAPE_TOWN_TYPICAL_MIX, CAR, vehicleType } from '../../src/sim/vehicleTypes';
-import type { VehicleType } from '../../src/sim/vehicleTypes';
+import type { VehicleMix, VehicleType } from '../../src/sim/vehicleTypes';
 import { RngStreams } from '../../src/sim/rng';
 import { isDwelling } from '../../src/sim/stops';
 import type { RoadStop } from '../../src/sim/stops';
@@ -523,6 +524,93 @@ describe('stops: crossing to the kerb at speed (BUG-30)', () => {
         }
         // The case is exercised: taxis do stop, for hails and at the stop.
         expect(stopsMade).toBeGreaterThan(200);
+    });
+});
+
+describe('stops: a long road drawn in pieces (BUG-31)', () => {
+    /**
+     * The BUG-30 road, 1,400 m north with `lanes` lanes at 80 km/h, drawn as six pieces of 100 to
+     * 400 m, with how far along the road each piece starts.
+     */
+    function piecesRoad(lanes: number) {
+        const cuts = [0, 100, 250, 600, 750, 1000, 1400];
+        const made = makeGraph({
+            nodes: cuts.map((m): [number, number] => [0, m * M_LAT]),
+            edges: cuts.slice(1).map((_, i): [number, number, number] => [i, i + 1, 80]),
+            types: { 0: 'inflow_outflow', [cuts.length - 1]: 'inflow_outflow' },
+        });
+        const start = new Map<string, number>();
+        let along = 0;
+        for (const e of made.edges) {
+            e.laneCount = lanes;
+            start.set(e.id, along);
+            along += cachedEdgeLength(e);
+        }
+        return { ...made, start };
+    }
+
+    /**
+     * The worst gap between neighbours in each lane along the whole road, joints included: each
+     * vehicle at its piece's start plus its progress, one in the middle of a change counted in both
+     * its lanes (as BUG-30's `laneGap`). Lowers `worst[lane]`; negative means an overlap.
+     */
+    function laneGapsAlong(physics: PhysicsEngine, start: Map<string, number>, worst: number[]) {
+        const lanes: { at: number; length: number }[][] = worst.map(() => []);
+        for (const v of physics.vehicles) {
+            if (v.bayed) continue;
+            const at = (start.get(v.edge.id) ?? 0) + v.progress;
+            lanes[v.lane].push({ at, length: v.length });
+            if (v.laneFrom >= 0) lanes[v.laneFrom].push({ at, length: v.length });
+        }
+        lanes.forEach((list, lane) => {
+            list.sort((x, y) => y.at - x.at);
+            for (let i = 1; i < list.length; i++) {
+                const gap = list[i - 1].at - list[i - 1].length - list[i].at;
+                if (gap < worst[lane]) worst[lane] = gap;
+            }
+        });
+    }
+
+    /** 10 seeds of 10 minutes; the worst gap in each lane over all of them. */
+    function worstOver10Seeds(mix: VehicleMix | undefined, vehPerHour: number) {
+        const worst = [Infinity, Infinity, Infinity, Infinity];
+        let changes = 0;
+        for (let seed = 1; seed <= 10; seed++) {
+            const { graph, nodes, edges, start } = piecesRoad(4);
+            must(edges[3]).stops = [stop(100)]; // 700 m along, as in BUG-30's test
+            graph.setDemand([
+                {
+                    from: must(nodes[0]).id,
+                    to: must(nodes[nodes.length - 1]).id,
+                    vehPerHour,
+                    ...(mix ? { mix } : {}),
+                },
+            ]);
+            const sim = new Simulation(graph, { seed, warmupSeconds: 0 });
+            sim.init();
+            for (let i = 0; i < 6000; i++) {
+                sim.step();
+                laneGapsAlong(sim.physics, start, worst);
+                changes += sim.physics.changing.length;
+            }
+        }
+        return { worst, changes };
+    }
+
+    it('10 seeds of the BUG-30 road in six pieces with the Cape Town mix: no overlap in any lane, joints included', () => {
+        // Before BUG-31 a vehicle that changed lane just past a joint did not see the follower
+        // still on the piece before. Every seed overlapped; the worst in lanes 0 to 3 was 19.1,
+        // 18.1, 19.8 and 14.1 m, mostly heavy trucks whose rear was still over the joint.
+        const { worst, changes } = worstOver10Seeds({ ...CAPE_TOWN_TYPICAL_MIX }, 2600);
+        expect(changes).toBeGreaterThan(0);
+        worst.forEach((gap, lane) => expect(gap, `lane ${lane}`).toBeGreaterThan(0));
+    });
+
+    it('10 seeds of the same road with cars only: no overlap in any lane, joints included', () => {
+        // Before BUG-31: every seed overlapped, the worst in lanes 0 to 3 by 2.5, 4.5, 2.2 and 0.3 m.
+        const { worst, changes } = worstOver10Seeds(undefined, 2600);
+        expect(changes).toBeGreaterThan(0);
+        worst.forEach((gap, lane) => expect(gap, `lane ${lane}`).toBeGreaterThan(0));
     });
 });
 

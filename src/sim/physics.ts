@@ -23,7 +23,7 @@ import {
     preferredLanes,
     requiredLane,
 } from './laneConnections';
-import { buildMerges, EMPTY_MERGES, roadsBeforeDrops } from './merges';
+import { buildMerges, EMPTY_MERGES, roadsBeforeJoints } from './merges';
 import type { MergeTable } from './merges';
 import { evaluateLaneChange, neighboursIn } from './mobil';
 import { MetricsCollector } from './metrics';
@@ -159,9 +159,9 @@ export class PhysicsEngine {
     /** The marked freeway merges and their weave zones (ADV-09, merges.ts), rebuilt with `junctions`. */
     merges: MergeTable = EMPTY_MERGES;
     /**
-     * For each road that starts where lanes end or roads merge, the roads that lead into it
-     * (ADV-10, `roadsBeforeDrops`): a lane change just after such a joint checks the follower still
-     * on the road before (`followerBefore`).
+     * For each road with two or more lanes, the roads that lead into it (`roadsBeforeJoints`): a
+     * lane change just after the joint checks the follower still on the road before
+     * (`followerBefore`; ADV-10, every joint since BUG-31).
      */
     private roadsBefore = new Map<string, Edge[]>();
     private junctionGraph: Graph | null = null;
@@ -216,7 +216,7 @@ export class PhysicsEngine {
             join: (edge) => this.merges.joins.get(edge.id),
             span: (edge, lane, next) => this.spanOf(edge, lane, next),
             special: (edge) => this.leadsOnSpecially(edge),
-            followerBefore: (edge, lane) => this.followerBefore(edge, lane),
+            followerBefore: (edge, lane, within) => this.followerBefore(edge, lane, within),
             serves: (edge, lane, next) =>
                 !this.merges.splits.has(edge.id) ||
                 edge.laneCount === 1 ||
@@ -245,14 +245,18 @@ export class PhysicsEngine {
     /**
      * The vehicle still on a road before `edge` that will next enter lane `lane` of it, the one
      * nearest the joint, and how far its front is short of the start of `edge` (metres). A lane
-     * change just after the joint must not cut in on it (ADV-10; design merges.md section 10).
-     * Only on a road that starts where lanes end or roads merge (`roadsBefore`); null elsewhere,
-     * and when there is none within `lookAhead`.
+     * change just after the joint must not cut in on it (ADV-10, design merges.md section 10; at
+     * every joint since BUG-31). Null when there is none within `within` metres of the joint (the
+     * caller passes what is left of `lookAhead` behind the changer's rear), and for a road with one
+     * lane (`roadsBefore`).
      */
-    private followerBefore(edge: Edge, lane: number): { vehicle: Vehicle; back: number } | null {
+    private followerBefore(
+        edge: Edge,
+        lane: number,
+        within: number
+    ): { vehicle: Vehicle; back: number } | null {
         const before = this.roadsBefore.get(edge.id);
         if (before === undefined) return null;
-        const { lookAhead } = DEFAULT_PARAMS;
         let best: { vehicle: Vehicle; back: number } | null = null;
         for (const road of before) {
             const lists = this.occupancy.get(road.id);
@@ -262,12 +266,20 @@ export class PhysicsEngine {
                 // The front-most vehicle of this lane that goes on to `edge`.
                 for (let w = occ.first; w !== null; w = w.behind) {
                     const back = length - w.progress;
-                    if (back > lookAhead || (best !== null && back >= best.back)) break;
+                    if (back > within || (best !== null && back >= best.back)) break;
                     if (w.route[w.routeIndex + 1] !== edge.id) continue;
                     if (this.entryLaneOnto(w, edge) === lane) best = { vehicle: w, back };
                     break;
                 }
             }
+        }
+        // A vehicle changing out of the lane that feeds `lane` still takes up room in it (as in
+        // `neighboursIn`), and would enter `lane` from there if the change were cut short.
+        for (const c of this.changing) {
+            if (c.route[c.routeIndex + 1] !== edge.id || !before.includes(c.edge)) continue;
+            const back = this.getEdgeLength(c.edge) - c.progress;
+            if (back > within || (best !== null && back >= best.back)) continue;
+            if (this.entryLaneOnto(c, edge, c.laneFrom) === lane) best = { vehicle: c, back };
         }
         return best;
     }
@@ -957,7 +969,7 @@ export class PhysicsEngine {
         if (this.junctionGraph === graph && this.junctions.revision === graph.revision) return;
         this.junctions = buildJunctions(graph);
         this.merges = buildMerges(graph);
-        this.roadsBefore = roadsBeforeDrops(graph, this.merges);
+        this.roadsBefore = roadsBeforeJoints(graph);
         this.junctionGraph = graph;
         this.turnLimits.clear();
         this.laneTable.clear();
