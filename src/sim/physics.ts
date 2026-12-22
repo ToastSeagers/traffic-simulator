@@ -1229,7 +1229,8 @@ export class PhysicsEngine {
      * larger `progress`, then the lower lane, so two vehicles never wait for each other. The gap
      * leaves the extra half length of the one that changes lane (mobil.ts), is stretched by the metres
      * the one that needs the change has to spare (`weavePatience`), and never asks for more than
-     * comfortable braking.
+     * comfortable braking. One that waits to move over falls back no slower than `seekMinSpeed` below
+     * the lane it wants (ADV-14).
      * @returns The most acceleration this allows, in m/s squared (Infinity when it asks nothing).
      */
     private yieldForWeave(v: Vehicle): number {
@@ -1251,6 +1252,9 @@ export class PhysicsEngine {
                     w = w.ahead;
             if (w === null || (lane !== mine && w.progress >= upTo)) continue;
             const wanted = this.laneWantedBy(w) === v.lane;
+            // Already slower than the lane it wants: that one pulls away by itself. Following each car
+            // that passes would bring it to a crawl and jam its own lane (ADV-14).
+            if (lane === mine && !wanted && v.speed < w.speed - seekMinSpeed) continue;
             const spare = Math.min(
                 lane === mine ? this.weavePatience(v) : Infinity,
                 wanted ? this.weavePatience(w) : Infinity

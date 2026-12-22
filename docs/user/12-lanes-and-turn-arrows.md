@@ -60,8 +60,8 @@ Imported roads take their arrows from OpenStreetMap's turn-lane tags where there
 What cars do with them:
 
 - A new car picks a lane that suits its turn, and the one with the most room. <!-- verified: src/sim/physics.ts:512, src/sim/physics.ts:518 -->
-- A car in a lane that cannot make its turn changes lane early. If it cannot get across, it waits at the line for a gap. It never turns from the wrong lane and it does not vanish. <!-- verified: src/sim/mobil.ts:216, src/sim/physics.ts:1392 -->
-- Cars behind it wait too. A lane painted for a turn few cars make can cause a queue. <!-- verified: src/sim/physics.ts:1392 -->
+- A car in a lane that cannot make its turn changes lane early. If it cannot get across, it waits at the line for a gap. It never turns from the wrong lane and it does not vanish. <!-- verified: src/sim/mobil.ts:216, src/sim/physics.ts:1396 -->
+- Cars behind it wait too. A lane painted for a turn few cars make can cause a queue. <!-- verified: src/sim/physics.ts:1396 -->
 
 ## How cars change lanes
 
@@ -121,7 +121,7 @@ On the roads after a merge, up to the next split (a junction with two or more ro
 
 **Paint the lanes at a freeway split.** Where every exit turns less than 30 degrees, as on most freeways, cars weave only if you set **Turn arrows** on the last road before the split. The arrows are then matched to the exits from left to right, so two **Left** lanes and two **Through** lanes at a fork mean the two kerb lanes take the left exit. Without painted arrows any lane may take any exit, nobody has to weave, and the capacity of the split means little. <!-- verified: src/sim/laneConnections.ts:44, tests/sim/connections.test.ts -->
 
-Before such a painted split, cars make room for each other. Where one needs the lane another is in, the one behind falls back and follows the one ahead, so the change can happen before the split. Each car starts at its own point. How far back they start is a guess, not from a source. <!-- verified: src/sim/physics.ts:1235, src/sim/params.ts:211-213 --> See [limits and known issues](10-limits-and-known-issues.md).
+Before such a painted split, cars make room for each other. Where one needs the lane another is in, the one behind falls back and follows the one ahead, so the change can happen before the split. A car waiting to move over keeps close to the speed of the lane it wants, so it does not hold up its own lane. Each car starts at its own point. How far back they start is a guess, not from a source. <!-- verified: src/sim/physics.ts:1236, src/sim/params.ts:211-213 --> See [limits and known issues](10-limits-and-known-issues.md).
 
 ### What to expect
 
@@ -132,7 +132,7 @@ These figures come from the model's own tests at 80 km/h, for 10 minutes after a
 - Four lanes narrowing to three, saturated, carried about 15% less than a plain 3-lane road when the lane ends on the centre side and about 7% less on the kerb side, over 10 runs. The slower the queue at the drop, the less it lets through, because each car pulls away from a crawl. Measurements at a four-to-three drop and an on-ramp in the Netherlands give about 13% at the queue speed of the model's centre-side case and about 7% at that of the kerb-side case (Yuan 2016).
 - Two plus two lanes into three carried about 18% less than a plain 3-lane road over 10 runs, because the two seam lanes take turns into one. That is a few per cent more than the Dutch figures suggest.
 - An on-ramp of 800 veh/h with a kerb-side acceleration lane joined 2,600 veh/h on two lanes. Without the mark the ramp got under 400 veh/h. With it, over 85%.
-- A 600 m four-lane road between a merge and a split with painted lanes, half the traffic crossing over, carried about 5,000 veh/h at saturation with cars only, over 10 runs. The Highway Capacity Manual's limit for it is 4,800. With the Cape Town mix it carried about 4,300. A 300 m weave carried about 3,900, less than the manual's figure, which does not depend on length.
+- A 600 m four-lane road between a merge and a split with painted lanes, half the traffic crossing over, carried about 5,400 veh/h at saturation with cars only, over 10 runs. The Highway Capacity Manual's limit for it is 4,800. With the Cape Town mix it carried about 4,800. A 300 m weave carried about 4,300, less than the manual's figure, which does not depend on length.
 
 A map with no merge marked, and no freeway split with painted lanes, gives exactly the same results as before. Imported motorway and trunk junctions are marked for you. See [importing from OpenStreetMap](14-importing-from-openstreetmap.md). <!-- verified: src/osm/index.ts:53-58 -->
 

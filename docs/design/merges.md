@@ -295,4 +295,33 @@ No run locked up, no vehicle left from a lane not painted for its exit, and none
 
 **How much rests on the guesses.** `weaveZone`, `sortLength` and the even spread have no source. With `weaveZone` at 80, 150 and 300 m the 600 m weave saturates at 5,067, 4,953 and 4,611 (4 seeds, 5 minutes), so a capacity from the model is good to about 10%, not better, before asking whether real drivers behave this way.
 
+**Superseded in part by ADV-14 below:** the saturated figures above are from before it.
+
 **Not solved.** A 300 m weave with the mix carries 3,311 at 6,000 offered: long vehicles need long gaps and short sections do not have them. Whether real short weaves lose as much was not checked. A merge followed by a split with a steep exit (30 degrees or more) keeps the old rules, as this task was to leave such maps alone.
+
+### 13.5 A waiting car no longer crawls (ADV-14)
+
+Written 22 December 2026 on `main` at `6f797e3`. It explains why Hospital Bend with only the N2 loaded fell from 5,256 to 4,001 veh/h after ADV-13 (case study, "After ADV-14").
+
+**The fault.** In `yieldForWeave` a car that needs the next lane follows the car ahead there. When that lane is faster, a car that has just passed is the nearest one ahead, a metre or two away, so the waiting car brakes at up to `b`, is passed by the next one, and brakes again. It ends at a crawl. Cars behind it in its own lane queue, and cars in the lane it wants pass a standing car too close to stop for, so the rule lets them drive on. Nothing lets it in.
+
+**The fix.** A car more than `seekMinSpeed` (2 m/s) slower than the car it would follow does not brake for it, unless that car wants to swap with it. The gap then opens by itself, and the cars behind in that lane see a car nearly at their own speed and make room. No new setting.
+
+**What it changes** (as 13.4; the 5,000 and lower rows of 13.4 did not change clearly):
+
+| Weave | Offered | ADV-13 | ADV-14 |
+|---|---|---|---|
+| 600 m, cars | 6,000 | 5,017 (4,878 to 5,262) | 5,416 (5,160 to 5,664) |
+| 600 m, cars | 8,000 | 5,032 (4,800 to 5,250) | 5,479 (5,280 to 5,616) |
+| 600 m, cars, 8 seeds, one hour | 6,000 | 5,006 (4,927 to 5,153) | 5,440 (5,357 to 5,507) |
+| 300 m, cars | 6,000 | 3,887 (3,738 to 4,110) | 4,346 (3,990 to 4,506) |
+| 600 m, mix, 40 seeds | 6,000 | 4,267 (3,666 to 4,686) | 4,815 (4,458 to 5,208) |
+| 600 m, mix, 8 seeds, one hour | 6,000 | 4,267 (4,146 to 4,457) | 4,734 (4,480 to 4,893) |
+| 300 m, mix | 6,000 | 3,311 | 3,635 (3,396 to 3,858) |
+| Four lanes into two and two, no merge, 600 m, 4 seeds | 6,000 | 4,239 | 4,725 (4,596 to 4,818) |
+
+No run locked up and none overlapped (smallest gap 1.2 m).
+
+**Against the Highway Capacity Manual** the 600 m weave is now 13% above it with cars (it was 5% above) and 8% above with the mix (it was 4% below). The 300 m weave is 9% below (it was 19%), and Hospital Bend 1% above (it was 13% below). The largest error is smaller, but the 600 m case is further out than it was, and single runs reach 18% above. The rule was not tuned to the manual. With `weaveZone` at 80 and 300 m the 600 m weave carries 5,540 and 5,051 (4 seeds).
+
+**Two things looked at and left.** Cars start sorting for the split only on roads that begin within `weaveReach` of it, so at Hospital Bend on neither approach (they begin about 1,100 m before it). Measuring from the car's own front instead gave about 5% more at peak there (4,904 against 4,643, 6 seeds). And where nearly everyone takes the same exit, cars leave the other exit's lanes at once, even hundreds of metres early, and squeeze into the rest. Letting them stay longer jammed the mixed case, so it stays.
