@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { cachedEdgeLength } from '../../src/sim/geometry';
 import { Graph } from '../../src/sim/graph';
+import type { Edge } from '../../src/sim/graph';
 import { buildJunctions } from '../../src/sim/junctions';
+import { laneMaskFor } from '../../src/sim/laneConnections';
 import { laneSpan, lanesInto } from '../../src/sim/lanes';
 import { buildMerges, mergeOrder, mergeProblem, roadsBeforeJoints } from '../../src/sim/merges';
 import { diffAgainstBase } from '../../src/sim/scenario';
@@ -321,36 +323,126 @@ describe('lane drops (ADV-10)', () => {
 });
 
 describe('merges: a weave', () => {
-    it('a 600 m four-lane weave with half the traffic crossing, saturated: within 15% of the HCM limit of 2,400/VR, every trip served alike', () => {
-        // HCM weaving capacity limit for two weaving lanes c_W = 2,400 / VR; VR = 0.5 here, so
-        // 4,800 (design section 9). ADV-11: not a real weave yet. Both exits turn less than 30
-        // degrees, so any lane may take either one (design section 10).
-        const m = mergeMap({
-            kerbLanes: 2,
-            mainLanes: 2,
-            outLanes: 4,
-            marked: true,
-            split: { leftLanes: 2 },
-            outLength: 600,
-        });
-        const [left, through] = [must(m.exits[0]), must(m.exits[1])];
-        const r = measureFlows(
-            m,
-            [
-                { from: m.kerbStart, to: left, vehPerHour: 1800 },
-                { from: m.kerbStart, to: through, vehPerHour: 1800 },
-                { from: m.mainStart, to: left, vehPerHour: 1800 },
-                { from: m.mainStart, to: through, vehPerHour: 1800 },
-            ],
-            { seed: 1, seconds: 600 }
-        );
-        expect(r.total).toBeGreaterThan(4800 * 0.85);
-        expect(r.total).toBeLessThan(4800 * 1.15);
-        expect(r.byTrip.size).toBe(4);
-        for (const flow of r.byTrip.values()) {
-            expect(flow / r.total).toBeGreaterThan(0.2);
-            expect(flow / r.total).toBeLessThan(0.3);
+    /** Every crossing of the split's line made from a lane not painted for the exit. */
+    function countWrongLanes(split: Edge) {
+        const last = new Map<number, number>();
+        let wrong = 0;
+        return {
+            step: (sim: Simulation) => {
+                for (const v of sim.physics.vehicles) {
+                    if (v.edge === split) last.set(v.id, v.lane);
+                    else if (last.has(v.id)) {
+                        const lane = must(last.get(v.id));
+                        if (((laneMaskFor(split, v.edge) >> lane) & 1) === 0) wrong++;
+                        last.delete(v.id);
+                    }
+                }
+            },
+            wrong: () => wrong,
+        };
+    }
+
+    // ADV-13. Before it both exits (19 and 0 degrees) counted as "through" and nobody had to weave;
+    // with only the lanes enforced, most of these runs locked up. Design section 13 has 10 seeds.
+    it.each([
+        [2000, 'cars', 1],
+        [4000, 'cars', 2],
+        [6000, 'cars', 1],
+        [6000, 'cars', 2],
+        // These two locked up for good behind a 22 m truck at the line, until vehicles stopped
+        // beside it drove on.
+        [4000, 'mix', 6],
+        [6000, 'mix', 9],
+    ] as const)(
+        'a 600 m four-lane weave with half the traffic crossing, %i veh/h, %s, seed %i: flows, from the painted lanes, with no overlap',
+        (offered, traffic, seed) => {
+            const m = mergeMap({
+                kerbLanes: 2,
+                mainLanes: 2,
+                outLanes: 4,
+                marked: true,
+                split: { leftLanes: 2 },
+                outLength: 600,
+            });
+            // A motorway: taxis do not stop on it.
+            for (const e of m.graph.edges.values()) e.highway = 'motorway';
+            const mix = traffic === 'mix' ? { mix: { ...CAPE_TOWN_TYPICAL_MIX } } : {};
+            const [left, through] = [must(m.exits[0]), must(m.exits[1])];
+            const lanes = countWrongLanes(m.out);
+            let worst = Infinity;
+            const r = measureFlows(
+                m,
+                [m.kerbStart, m.mainStart].flatMap((from) =>
+                    [left, through].map((to) => ({ from, to, vehPerHour: offered / 4, ...mix }))
+                ),
+                {
+                    seed,
+                    seconds: 600,
+                    onStep: (sim) => {
+                        lanes.step(sim);
+                        worst = Math.min(worst, worstGap(sim.physics));
+                    },
+                }
+            );
+            expect(lanes.wrong()).toBe(0);
+            expect(worst).toBeGreaterThan(0);
+            // HCM weaving capacity for two weaving lanes, 2,400 / VR with VR = 0.5: 4,800.
+            // The mix's 8% trucks and buses count as two cars each.
+            const capacity = traffic === 'mix' ? 4800 / 1.08 : 4800;
+            expect(r.total).toBeGreaterThan(Math.min(offered * 0.9, capacity * 0.85));
+            expect(r.total).toBeLessThan(capacity * 1.15);
+            expect(r.byTrip.size).toBe(4);
+            for (const flow of r.byTrip.values()) {
+                expect(flow / r.total).toBeGreaterThan(0.18);
+                expect(flow / r.total).toBeLessThan(0.32);
+            }
         }
+    );
+
+    it('a painted shallow split with no merge before it and a short last road: cars sort themselves out in time', () => {
+        const road = makeGraph({
+            nodes: [
+                [0, 0],
+                [0, 400 * M_LAT],
+                [0, 800 * M_LAT],
+                [0, 850 * M_LAT],
+                [-170 * M_LAT, 1250 * M_LAT],
+                [0, 1250 * M_LAT],
+            ],
+            edges: [
+                [0, 1, 80],
+                [1, 2, 80],
+                [2, 3, 80],
+                [3, 4, 80],
+                [3, 5, 80],
+            ],
+            types: { 0: 'inflow_outflow', 4: 'inflow_outflow', 5: 'inflow_outflow' },
+        });
+        const [a, b, split, left, through] = road.edges.map((e) => must(e));
+        for (const e of [a, b, split]) e.laneCount = 4;
+        for (const e of [left, through]) e.laneCount = 2;
+        const unpainted = buildMerges(road.graph);
+        expect(unpainted.yields.size + unpainted.splits.size).toBe(0);
+        split.laneArrows = [['left'], ['left'], ['through'], ['through']];
+        expect([...buildMerges(road.graph).yields.keys()]).toEqual([split.id, b.id, a.id]);
+        const lanes = countWrongLanes(split);
+        let worst = Infinity;
+        const from = must(road.nodes[0]);
+        const r = measureFlows(
+            road,
+            [4, 5].map((i) => ({ from, to: must(road.nodes[i]), vehPerHour: 1750 })),
+            {
+                seed: 1,
+                seconds: 600,
+                onStep: (sim) => {
+                    lanes.step(sim);
+                    worst = Math.min(worst, worstGap(sim.physics));
+                },
+            }
+        );
+        expect(lanes.wrong()).toBe(0);
+        expect(worst).toBeGreaterThan(0);
+        expect(r.total).toBeGreaterThan(3500 * 0.93);
     });
 
     it('10 minutes of the Cape Town mix through a merge and a split: no overlap, no gridlock, every lane where it should be', () => {

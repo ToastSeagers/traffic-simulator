@@ -1,20 +1,21 @@
 # Hospital Bend case study (ADV-08)
 
-**Illustrative. Not for publication.** Every flow in this study is an estimate built from one published figure. Nobody counted anything, nobody with local knowledge was asked, and the City was not contacted. Written on 12 December 2026; the lane closure was traced on 16 December 2026 (ADV-11), which found a fault in the model at the split.
+**Illustrative. Not for publication.** Every flow in this study is an estimate built from one published figure. Nobody counted anything, nobody with local knowledge was asked, and the City was not contacted. Written on 12 December 2026; the lane closure was traced on 16 December 2026 (ADV-11), which found a fault in the model at the split. The fault was fixed and the study run again on 22 December 2026 (ADV-13).
 
-**Do not quote the peak results or either scenario, not even as "what the model says".** At the split the model ignores the painted lanes, so nobody has to weave, and the limit it puts on the bend comes from that fault. See "After ADV-11".
+**May the peak be quoted? Only as what the model says, never as a fact about the road.** "In the model, with assumed demand, about 4,000 vehicles an hour get through at peak, and closing a lane cuts that by about a fifth" is fair. The cars now weave as painted, and the capacity is within 15% of the Highway Capacity Manual's. But how they make room for each other rests on guesses, and the demand is assumed. Do not quote queue lengths, travel times or either scenario as a forecast. See "After ADV-13".
 
 ## The finding in short
 
-This study was first written on 12 December 2026 and found the simulator was not ready for it: the model treated the bend, a freeway merge, like a side road giving way to a main road, so the M3 got about 1 of its 2,800 vehicles an hour through at peak. ADV-09 (the same day) added freeway merges, where carriageways join side by side and take turns, and the study was run again. This page now reports the second run, repeated after ADV-10 (also 12 December 2026) changed how cars leave a lane that ends and change lane just after a merge, and again after BUG-31 (the same day) made every lane change just past a joint between two roads check the car still on the road before. The first run's figures are kept in the section "Before ADV-09" at the end, and what ADV-10 and BUG-31 changed is in "After ADV-10" and "After BUG-31" below. ADV-11 changed no figure; it explains them, in "After ADV-11".
+This study was first written on 12 December 2026 and found the simulator was not ready for it: the model treated the bend, a freeway merge, like a side road giving way to a main road, so the M3 got about 1 of its 2,800 vehicles an hour through at peak. ADV-09 (the same day) added freeway merges, where carriageways join side by side and take turns, and the study was run again. This page now reports the second run, repeated after ADV-10 (also 12 December 2026) changed how cars leave a lane that ends and change lane just after a merge, and again after BUG-31 (the same day) made every lane change just past a joint between two roads check the car still on the road before. The first run's figures are kept in the section "Before ADV-09" at the end, and what ADV-10 and BUG-31 changed is in "After ADV-10" and "After BUG-31" below. ADV-11 explained those figures by a fault at the split, and ADV-13 fixed it (22 December 2026). **The figures in the sections up to "The scenarios" are those of the run after ADV-13.** The sections from "After ADV-10" to "After ADV-11" describe the model as it was then.
 
-With the merges marked:
+With the merges marked and the lanes at the split obeyed:
 
-- **Both roads are served.** At the study's peak the N2 line passes 2,855 vehicles an hour and the M3 line 1,996, where the M3 passed about 1 before. Below capacity both roads get everything they are offered, with a few seconds of delay at the merge.
-- **The split is what limits the bend, for the wrong reason.** About 4,800 vehicles an hour complete their trip at peak. The model does not make anyone weave there: every lane may take either exit, and the limit is lanes zipping together at the split line (ADV-11). That it is within 5% of the Highway Capacity Manual's weaving capacity (about 4,600 vehicles an hour once trucks and buses are allowed for, below) is a coincidence. It is well short of the published "more than 7,000 an hour", which suggests either that the 7,000 is not the inbound flow alone, or that fewer drivers cross over than this study assumes (both are unknowns, below).
-- **The two scenarios run, but cannot be quoted.** 10% less demand cuts the mean journey by 83 s (95% range 71 to 96 s) and leaves throughput where it was (9 vehicles an hour more, -60 to +79), because the bend is still over capacity. One lane fewer through the bend now makes no clear difference to throughput (24 vehicles an hour more, -30 to +78) or to the mean journey (-3 s, -14 to +8 s): the N2 loses 394 an hour and the M3 gains 116, and more cars wait to enter. Before BUG-31 the same scenario *raised* throughput by 209, and before ADV-10 it cut it by 297. ADV-11 found out why it costs nothing: the limit is at the split, the same with or without the lane, so the closure only moves the queue from the bend to the roads before it. A real bend with a real weave could behave quite differently.
+- **Both roads are served.** At the study's peak the N2 line passes 2,205 vehicles an hour and the M3 line 1,469, where the M3 passed about 1 before ADV-09. Up to 4,000 an hour in all, both roads get everything they are offered, with a few seconds of delay at the merge.
+- **The weave is what limits the bend.** About 4,000 vehicles an hour complete their trip at peak (4,820 before ADV-13, when nobody had to weave). That is 13% below the Highway Capacity Manual's weaving capacity, about 4,600 vehicles an hour once trucks and buses are allowed for (below). It is far short of the published "more than 7,000 an hour", which suggests either that the 7,000 is not the inbound flow alone, or that fewer drivers cross over than this study assumes (both are unknowns, below).
+- **10% less demand shortens the wait, not the bottleneck.** The mean journey drops by 58 s (95% range 23 to 94 s) and 373 fewer cars wait to enter, but throughput does not change clearly (-62 an hour, -206 to +81), because the bend is still over capacity.
+- **One lane fewer now costs a lot.** Throughput falls by 750 an hour (606 to 894), about 19%, and the mean journey grows by 76 s (46 to 106). Nearly all of the loss is the N2's. Before ADV-13 the same closure cost nothing, because of the fault.
 
-All of this stands on one published figure and assumed shares, so it is illustrative, as before. What does not depend on the fault: the free flow times, and the merge below capacity.
+All of this stands on one published figure and assumed shares, so it is illustrative, as before. The free flow times and the merge below capacity rest on the least.
 
 ## The question
 
@@ -78,19 +79,19 @@ All runs: the real simulation code, seeds 1 to 10, a 5 minute warm-up and 30 min
 
 | Check | The model | Reference | Result |
 |---|---|---|---|
-| Free flow travel time, N2 entry to Foreshore exit | 73.7 s (73.5 to 73.9, 120 veh/h, cars only) | 64.9 s (1,441 m at 80 km/h) | Slow by 14%, as before ADV-09. Not explained; the curve limits and starting at the entry are likely parts. |
+| Free flow travel time, N2 entry to Foreshore exit | 73.8 s (73.6 to 74.0, 120 veh/h, cars only) | 64.9 s (1,441 m at 80 km/h) | Slow by 14%, as before ADV-09. Not explained; the curve limits and starting at the entry are likely parts. |
 | Free flow travel time, M3 entry to Gardens exit | 72.0 s (71.8 to 72.2) | 63.1 s (1,403 m at 80 km/h) | The same, slow by 14%. |
-| Throughput at the 7,000 veh/h peak | 4,820 veh/h complete their trip (4,759 to 4,882) | Highway Capacity Manual weaving capacity for this weave: about 5,000 passenger cars an hour, about 4,600 vehicles with this mix (below) | Within 5%, **by coincidence** (ADV-11). |
-| Throughput at the 7,000 veh/h peak | 4,820 veh/h | More than 7,000 pass through at peak (published) | **Does not match**, and the HCM figure does not either: see below. |
-| Who gets through at peak | N2 line 2,855 (2,789 to 2,921), M3 line 1,996 (1,961 to 2,032), ramp 334 | Lanes at the merge: the M3 has its kerb lane and half of the shared lane, the N2 half of it and two more, so 1.5 to 2.5 | The M3 gets 41% of what passes the merge, against 37.5% of the lanes and 42% of the demand. **Both roads served**, the M3 close to its share of the demand (36% before BUG-31). |
-| Carriageway capacity, one road at a time | N2 alone at 6,000 offered: 5,256 (3 lanes); M3 alone: 3,574 (2 lanes) | About 1,700 to 1,800 a lane for a freeway lane (not a figure from this study's sources) | Plausible, about 1,700 to 1,800 a lane with the weave downstream. |
-| A queue measure | At peak, the M3 approach holds 19 cars on average (30 at most) and the N2 21 (57 at most); 396 more wait to enter on the M3 and 486 on the N2 at the end of 35 minutes | No observed queue exists. Published descriptions are only that the M3 is seldom free flowing from 06:00 to 19:00 (a City notice about Newlands) and that the climb and full capacity slow inbound traffic (City, about the MyCiTi reroute). | **Cannot be compared.** The queue is on both roads, a little longer on the N2 (before BUG-31 it was longer on the M3, which agreed better with the City's notice). |
+| Throughput at the 7,000 veh/h peak | 4,004 veh/h complete their trip (3,904 to 4,103) | Highway Capacity Manual weaving capacity for this weave: about 5,000 passenger cars an hour, about 4,600 vehicles with this mix (below) | 13% below, and now from a real weave (ADV-13). |
+| Throughput at the 7,000 veh/h peak | 4,004 veh/h | More than 7,000 pass through at peak (published) | **Does not match**, and the HCM figure does not either: see below. |
+| Who gets through at peak | N2 line 2,205 (2,101 to 2,310), M3 line 1,469 (1,422 to 1,516), ramp 334 | Lanes at the merge: the M3 has its kerb lane and half of the shared lane, the N2 half of it and two more, so 1.5 to 2.5 | The M3 gets 40% of what passes the merge, against 37.5% of the lanes and 42% of the demand. **Both roads served**, the M3 close to its share of the demand. |
+| Carriageway capacity, one road at a time | N2 alone at 6,000 offered: 4,001 (3 lanes); M3 alone: 3,573 (2 lanes) | About 1,700 to 1,800 a lane for a freeway lane (not a figure from this study's sources) | Plausible for the M3, about 1,800 a lane. The N2 passes about 1,330 a lane: 40% of its drivers now have to cross to the two kerb lanes for Gardens, and most do so by crowding into its own kerb lane first. That is a likely reason, not traced. |
+| A queue measure | At peak, the M3 approach holds 29 cars on average (64 at most) and the N2 39 (92 at most); 701 more wait to enter on the M3 and 872 on the N2 at the end of 35 minutes | No observed queue exists. Published descriptions are only that the M3 is seldom free flowing from 06:00 to 19:00 (a City notice about Newlands) and that the climb and full capacity slow inbound traffic (City, about the MyCiTi reroute). | **Cannot be compared.** The queue is on both roads, longer on the N2. |
 
-**The weaving capacity.** Between the merge and the split, 868 m, M3 drivers bound for the Foreshore (1,680 an hour in the study's demand) cross N2 drivers bound for Gardens (1,540), plus 140 from the ramp: 3,360 of 7,000, a weaving ratio of 0.48. In the Highway Capacity Manual's weaving method, a weave where two lanes can be used to cross with one lane change has a capacity of 2,400 divided by the weaving ratio, here about 5,000 passenger cars an hour. Its other limit, from the lanes (c_IWL = c_IFL - 438.2(1 + VR)^1.6 + 0.0765 L_S + 119.8 N_WL a lane, with 2,200 a lane at 80 km/h and L_S = 2,848 ft), is about 7,300 for four lanes, so the weaving share is what binds. With 8% heavy vehicles (the mix's trucks and buses) counted as two cars each, 5,000 passenger cars is about 4,600 vehicles. The model passes 4,820. The formula is the legacy method (HCM 2010, as taught from Roess and others; read from lecture slides, not the manual), and HCM 7.1 (2025) revised it, so it was only ever a sanity check. ADV-11 then showed that the model's limit is not a weave at all, so the agreement says nothing about the model.
+**The weaving capacity.** Between the merge and the split, 868 m, M3 drivers bound for the Foreshore (1,680 an hour in the study's demand) cross N2 drivers bound for Gardens (1,540), plus 140 from the ramp: 3,360 of 7,000, a weaving ratio of 0.48. In the Highway Capacity Manual's weaving method, a weave where two lanes can be used to cross with one lane change has a capacity of 2,400 divided by the weaving ratio, here about 5,000 passenger cars an hour. Its other limit, from the lanes (c_IWL = c_IFL - 438.2(1 + VR)^1.6 + 0.0765 L_S + 119.8 N_WL a lane, with 2,200 a lane at 80 km/h and L_S = 2,848 ft), is about 7,300 for four lanes, so the weaving share is what binds. With 8% heavy vehicles (the mix's trucks and buses) counted as two cars each, 5,000 passenger cars is about 4,600 vehicles. The model passes 4,004. The formula is the legacy method (HCM 2010, as taught from Roess and others; read from lecture slides, not the manual), and HCM 7.1 (2025) revised it, so it was only ever a sanity check. Until ADV-13 the model did not weave at all, so its old agreement with the formula (4,820) said nothing.
 
 **Why not 7,000?** Neither the model nor the HCM formula lets 7,000 vehicles an hour through this weave with this demand. Either the published figure counts both directions or a longer hour, or far fewer drivers cross than assumed here: the City's own figure of 3,000 weaving movements an hour was for before the upgrade, and the pre-selection scheme was built to cut it. With a weaving ratio of 0.3 the HCM's limit would be 8,000. The split of trips is the largest unknown after the 7,000 itself, and a count of where drivers enter and leave would settle it.
 
-What matched: free flow time to within 14%, and each road's capacity. The bend's capacity is close to the HCM weaving figure, but for the wrong reason. What could not be checked: the published throughput (its meaning is unclear) and the queues (nothing observed).
+What matched: free flow time to within 14%, the M3's capacity, and the bend's capacity to within 13% of the HCM weaving figure. What could not be checked: the published throughput (its meaning is unclear) and the queues (nothing observed).
 
 **What a resident would need to measure to check a queue.** At 07:30, 08:00 and 08:30 on three weekday mornings, the time to drive from a fixed point on the inbound M3 (say the Newlands end of Rhodes Drive) and from a fixed point on the inbound N2 to the split at Hospital Bend, and the position of the back of the queue each time. Also a count of vehicles an hour passing the merge, by minute, and how many leave by each exit from each road. See pages 23 and 25 of the user guide.
 
@@ -103,15 +104,15 @@ The study map with no ramp traffic, split 40 to 60 at the exits.
 | N2 offered | M3 offered | N2 served | M3 served | M3 mean delay |
 |---|---|---|---|---|
 | 500 | 500 | 489 (465 to 512) | 491 (457 to 526) | 2 s |
-| 1,000 | 500 | 999 (972 to 1,025) | 491 (457 to 526) | 2 s |
-| 1,000 | 1,000 | 998 (972 to 1,025) | 977 (955 to 999) | 2 s |
+| 1,000 | 500 | 998 (972 to 1,025) | 491 (457 to 526) | 2 s |
+| 1,000 | 1,000 | 999 (972 to 1,025) | 977 (955 to 999) | 2 s |
 | 1,500 | 1,000 | 1,498 (1,462 to 1,534) | 977 (955 to 999) | 2 s |
 | 2,000 | 500 | 2,002 (1,969 to 2,036) | 492 (458 to 526) | 2 s |
 | 500 | 2,000 | 488 (465 to 512) | 1,975 (1,947 to 2,004) | 3 s |
-| 3,000 | 0 | 3,024 (2,996 to 3,052) | 0 | none |
+| 3,000 | 0 | 3,023 (2,996 to 3,051) | 0 | none |
 | 0 | 3,000 | 0 | 2,957 (2,909 to 3,004) | 4 s |
-| 6,000 | 0 | 5,256 (5,213 to 5,298) | 0 | none |
-| 0 | 6,000 | 0 | 3,574 (3,563 to 3,586) | 5 s |
+| 6,000 | 0 | 4,001 (3,889 to 4,113) | 0 | none |
+| 0 | 6,000 | 0 | 3,573 (3,557 to 3,589) | 5 s |
 
 Below capacity each road gets what it is offered, whatever the other does: the opposite of the first run, where the M3 got 129 of 1,000 next to 1,500 on the N2 and waited 990 s.
 
@@ -119,36 +120,36 @@ Below capacity each road gets what it is offered, whatever the other does: the o
 
 | Offered | Completing trips (veh/h) | N2 line | M3 line | Ramp line | Cars waiting at the end | Mean journey |
 |---|---|---|---|---|---|---|
-| 2,000 | 1,966 (1,934 to 1,998) | 1,100 | 778 | 93 | 0 | 77 s |
-| 3,000 | 2,981 (2,947 to 3,014) | 1,661 | 1,176 | 146 | 0 | 79 s |
-| 4,000 | 3,964 (3,922 to 4,005) | 2,203 | 1,574 | 196 | 0 | 83 s |
-| 5,000 | 4,771 (4,720 to 4,822) | 2,761 | 1,969 | 239 | 1 | 140 s |
-| 6,000 | 4,846 (4,810 to 4,883) | 2,919 | 2,066 | 289 | 305 | 289 s |
-| 7,000 | 4,820 (4,759 to 4,882) | 2,855 | 1,996 | 334 | 882 | 419 s |
+| 2,000 | 1,967 (1,935 to 2,000) | 1,099 | 778 | 93 | 0 | 77 s |
+| 3,000 | 2,983 (2,949 to 3,017) | 1,661 | 1,176 | 146 | 0 | 80 s |
+| 4,000 | 3,956 (3,911 to 4,001) | 2,202 | 1,575 | 196 | 0 | 86 s |
+| 5,000 | 4,095 (3,998 to 4,191) | 2,382 | 1,510 | 239 | 341 | 260 s |
+| 6,000 | 4,045 (3,956 to 4,133) | 2,299 | 1,461 | 289 | 975 | 429 s |
+| 7,000 | 4,004 (3,905 to 4,103) | 2,205 | 1,469 | 334 | 1,573 | 541 s |
 
-Up to 4,000 everything offered gets through. Between 4,000 and 5,000 the bend reaches capacity, and above it the completing flow levels off at about 4,800, while queues grow on both roads. Past capacity the M3 keeps about 2,000 an hour and the N2 takes the rest, because the queue from the split reaches back to the merge, where the two roads take turns. The mean journey includes the wait to enter the map.
+Up to 4,000 everything offered gets through. Just above that the bend reaches capacity, and the completing flow stays at 4,000 to 4,100 while queues grow on both roads. The small fall from 4,095 to 4,004 as demand grows is within the spread of the runs. The mean journey includes the wait to enter the map.
 
 ## The scenarios
 
-**Not to be quoted**: both rest on the limit at the split, which comes from a model fault ("After ADV-11").
+**Not a forecast.** Both rest on the assumed demand and on the guesses in the weave ("After ADV-13"). What the model says about direction and rough size is below.
 
 Both are stored in `examples/hospital-bend.json` and run in the app. Each was run with the same ten seeds as the base, so the differences are paired. The base is the 7,000 veh/h peak above.
 
 | | Base | 10% less demand | One lane fewer |
 |---|---|---|---|
-| Completing trips (veh/h) | 4,820 (4,759 to 4,882) | 4,830; +9 (-60 to +79) | 4,844; +24 (-30 to +78) |
-| N2 line (veh/h) | 2,855 | 2,867; +12 (-77 to +101) | 2,461; **-394 (-455 to -334)** |
-| M3 line (veh/h) | 1,996 | 2,046; +49 (4 to 94) | 2,112; **+116 (+73 to +159)** |
-| Mean journey | 419 s | 336 s; **-83 s (-96 to -71)** | 416 s; -3 s (-14 to +8) |
-| Mean delay at the approaches | 44.3 s | 39.3 s; -5.0 s (-7.2 to -2.8) | 37.4 s; -6.9 s (-8.2 to -5.5) |
-| Waiting to enter at the end | 882 | 486; -396 (-437 to -355) | 1,100; +218 (+200 to +236) |
+| Completing trips (veh/h) | 4,004 (3,904 to 4,103) | 3,941; -62 (-206 to +81) | 3,254; **-750 (-894 to -606)** |
+| N2 line (veh/h) | 2,205 | 2,221; +16 (-102 to +134) | 1,414; **-792 (-912 to -671)** |
+| M3 line (veh/h) | 1,469 | 1,414; -55 (-116 to +6) | 1,513; +44 (-15 to +104) |
+| Mean journey | 541 s | 483 s; **-58 s (-94 to -23)** | 617 s; **+76 s (+46 to +106)** |
+| Mean delay at the approaches | 62.3 s | 61.9 s; -0.5 s (-5.8 to +4.9) | 75.2 s; **+12.8 s (+7.9 to +17.8)** |
+| Waiting to enter at the end | 1,573 | 1,200; **-373 (-447 to -300)** | 2,001; **+427 (+361 to +493)** |
 | Gridlock | none | none | none |
 
 The N2 and M3 rows count cars crossing the merge lines during the 30 minutes; "completing trips" counts cars leaving the map. They do not add up to each other, because cars can be stored in the bend between the two. "After ADV-11" has the sum.
 
-**10% less demand.** 6,300 an hour is still well over the bend's capacity in the model, so the bend passes the same flow (9 more an hour, not a clear change) and the gain is in the queue: about 400 fewer cars waiting after 35 minutes and 83 s off the mean journey. In the model a 10% cut is not enough to clear the peak; a cut to about 4,000 would be.
+**10% less demand.** 6,300 an hour is still well over the bend's capacity in the model, so the bend passes about the same flow and the gain is in the queue: about 370 fewer cars waiting after 35 minutes and 58 s off the mean journey. In the model a 10% cut is not enough to clear the peak; a cut to about 4,000 would be.
 
-**One lane fewer** (one lane off edge_39, edge_49 and edge_53, so 3, 4 and 4 lanes, with edge_53's arrows trimmed to 2 left and 2 through). In the model, throughput and the mean journey do not change clearly (+24 an hour, -30 to +78; -3 s, -14 to +8). The lane comes off the centre side of edge_39, where the N2's lanes are: the N2 loses 394 an hour and the M3, which keeps its two kerb lanes, gains 116, and 218 more cars wait to enter. Since ADV-10 the N2 drivers in the lane that ends move over before the end of edge_13 (89 m), which holds the N2 back before the bend. Before BUG-31 that gained 209 an hour (163 to 256) and 18 s; BUG-31 raised the base by 186 an hour (cars no longer cut in just past the joints), and the closure now only shifts flow from the N2 to the M3. Before ADV-10 cars in that lane went to its end and zipped, and the scenario cut throughput by 297 an hour (234 to 361) and added 62 s. A lane closure can help where it meters traffic into a bottleneck, but ADV-11 tested that and it is not what happens here. Where a real closure would be (which lane, coned how far back) would change who loses; the scenario is a sketch.
+**One lane fewer** (one lane off edge_39, edge_49 and edge_53, so 3, 4 and 4 lanes, with edge_53's arrows trimmed to 2 left and 2 through). Throughput falls by 750 an hour (606 to 894) and the mean journey grows by 76 s. The lane comes off the centre side of edge_39, where the N2's lanes are, so the N2 loses 792 an hour and the M3, which keeps its two kerb lanes, loses nothing clear. There are now fewer lanes to weave in, and the N2's drivers must also leave the lane that ends within the 89 m of edge_13. Before ADV-13 this closure cost nothing, for the reason in "After ADV-11". Where a real closure would be (which lane, coned how far back) would change who loses; the scenario is a sketch.
 
 Both scenarios are what the brief asked for, but do not read either as an answer about the real road.
 
@@ -156,22 +157,22 @@ Both scenarios are what the brief asked for, but do not read either as an answer
 
 **Seems sensible:**
 - Free flow times, within 14%.
-- A single entry carrying about 1,700 to 1,800 vehicles an hour a lane.
 - Both roads served at the merge in proportion to the lanes they have, at any flow.
+- Drivers leave by the lanes painted for their exit, and the weave that causes limits the bend, at 13% below the HCM figure.
+- Which way the scenarios point: less traffic shortens the queue, and a closed lane costs throughput.
 - No gridlock in any run.
 
 **Not to be trusted:**
-- The bend's capacity, about 4,800 an hour, and so everything at peak: who gets through, the queues, and both scenarios. The model does not weave at the split ("After ADV-11").
-- The demand: one published figure of unclear meaning and assumed shares. On a real road the capacity depends heavily on how many drivers cross; in the model, at present, it does not.
-- Queue lengths and where exactly they form: nothing to compare with.
-- Lane changing counts: 2.2 changes a car at peak (2.9 before BUG-31, 3.6 before ADV-10) against 1.8 (N2 to Foreshore) and 0.9 (M3 to Gardens) in free flow. None of them is forced by the weave (ADV-11): they are drivers looking for a faster lane.
-- The lane closure scenario in particular: its sign changed with ADV-10, the gain went with BUG-31, and ADV-11 traced what is left to the fault at the split.
+- The bend's capacity to better than 10 to 15%. Where drivers start to make room for each other is a guess (`docs/design/merges.md`, section 13).
+- The demand: one published figure of unclear meaning and assumed shares. The capacity depends heavily on how many drivers cross, which nobody counted.
+- Queue lengths, travel times at peak, and where exactly the queues form: nothing to compare with.
+- Lane changing counts: 3.5 changes a car at peak, against 1.8 (N2 to Foreshore) and 0.9 (M3 to Gardens) in free flow.
 - Anything to do with the climb: the model has no gradients, and the City names the climb as part of the problem.
 - The M3's ending lane, modelled at the merge rather than 89 m later (edit 6).
 
 ## What the model would still need
 
-1. **Lanes that count at a shallow split, and a weave that flows.** Both parts are in "After ADV-11"; the first alone makes the bend lock up. Until then the peak cannot be studied here.
+1. **A real weave to compare with.** The lanes count and the weave flows since ADV-13, but where drivers start to make room is a guess. Counts or video of one real weave would replace it.
 2. **A gradient.** The City names the steep climb as part of the problem. The model has no slope, so loaded trucks and buses cannot slow the inbound flow.
 3. **A reading of the published count.** The figure's direction, hour and year are needed before it is used as an inbound demand.
 4. **Counts of where drivers enter and leave**, because the weaving share sets the capacity.
@@ -191,7 +192,7 @@ From the repository root:
 
 - `node scripts/hospital-bend-build.mjs` rebuilds the map from the saved import (then `npx prettier --write examples/hospital-bend.json`).
 - `node scripts/hospital-bend-study.mjs validate 10`, `sweep 10`, `merge 10`, `queue 10` and `scenarios 10` print the tables above (each a minute or a few at 10 seeds).
-- `node scripts/hospital-bend-study.mjs trace 10` prints the figures of "After ADV-11" (about five minutes), and `trace 10 7200` the same over two hours.
+- `node scripts/hospital-bend-study.mjs trace 10` prints the kind of figures in "After ADV-11" (about five minutes), and `trace 10 7200` the same over two hours. It was not run again after ADV-13, so today it gives other numbers than that section.
 - `node scripts/hospital-bend-study.mjs probe` is a quick look at one seed at several demand levels.
 
 ## Observations for the maintainers
@@ -199,7 +200,7 @@ From the repository root:
 - The first run found that a freeway merge could only be drawn as a give-way junction. ADV-09 added freeway merges (`docs/design/merges.md`); this run used them.
 - The Rhodes Drive and Settlers Way approaches used to share a label; that was fixed (What's new, 12 December 2026).
 - Still open: the free flow times are 14% slow on both routes, and peak lane changes look high.
-- Open since ADV-11: at a split whose exits both turn less than 30°, painted lanes do nothing, and with the lanes enforced a busy weave locks up ("After ADV-11").
+- Fixed by ADV-13: at a split whose exits both turn less than 30°, painted lanes did nothing, and with the lanes enforced a busy weave locked up ("After ADV-11", "After ADV-13").
 
 ## After ADV-10
 
@@ -210,6 +211,8 @@ ADV-10 (12 December 2026, `docs/design/merges.md` section 10) made cars leave a 
 BUG-31 (12 December 2026, `docs/design/merges.md` section 10, "Every joint") made every lane change just past a joint between two roads check the car still on the road before that will enter that lane (ADV-10 did this only out of a merge or a lane drop), and made a car changing lane just short of a joint brake for a car standing just past it in the lane it is leaving. On this map that adds the check on edge_39 (after edge_13, inside the weave), edge_53 (after edge_49, the last road before the split), the two exits after the split (edge_51 and edge_17) and edge_33; edge_13 and edge_49, out of the merges, already had it. Free flow times did not change. At the peak, completing trips rose by 4%, from 4,634 (4,588 to 4,681) to 4,820, and the M3 got a larger share: before BUG-31, N2 line 3,026, M3 line 1,666, 973 waiting to enter, mean journey 436 s, 2.9 lane changes a car; N2 alone 5,157 and M3 alone 3,567 at 6,000 offered; 10% less demand +66 (+10 to +123) completing trips and -83 s; one lane fewer +209 (+163 to +256) and -18 s.
 
 ## After ADV-11
+
+**This section describes the model before ADV-13.** Its figures and its warning not to quote are kept as the record.
 
 ADV-11 (16 December 2026) asked why closing a lane costs no throughput. **The answer: in the model the bend is limited at the split, at about 4,800 vehicles an hour, and that limit is the same with or without the lane. The limit itself is a fault in the model. So the scenario must not be quoted, and neither must the base it is compared with.** Nothing in the model was changed. Figures are over the same 10 seeds.
 
@@ -248,6 +251,24 @@ The two cases about 75 lower are still filling up: in their last 15 minutes they
 **And a second one behind it.** In a scratch copy (not kept), the lanes were enforced as painted: Gardens from the two kerb lanes only, Foreshore from the others. The weave then locked up. At peak the bend completed about 290 trips an hour in the base and 280 with the closure, at about 4,150 offered it completed anything from 360 to 4,046 depending on the seed, and at 2,250 two seeds of ten began to jam. Cars for both exits reach the line in the wrong lanes and stand there side by side, each waiting for a lane the other is blocking. The four-lane weave of the model's own tests did the same from about 4,000 an hour. So correcting the arrows alone would make this study worse: the weave has to work first. That is a task of its own.
 
 **What can be said.** With the model as it is, nothing about the bend at peak: not its capacity, not who gets through, and not what a lane closure or 10% less traffic would do. The free flow times, and the merge tests below capacity, do not rest on that limit. The two tests of one road alone at 6,000 offered may, in part.
+
+## After ADV-13
+
+ADV-13 (22 December 2026, `docs/design/merges.md` section 13) made the painted lanes count at a split whose exits all turn less than 30°, and gave the model a weave that flows. On this map the two kerb lanes of edge_53 now lead only to Gardens and the other three only to the Foreshore, and from the merge to the split cars that need each other's lane make room.
+
+| At the 7,000 peak | Before (BUG-31) | After ADV-13 |
+|---|---|---|
+| Completing trips (veh/h) | 4,820 (4,759 to 4,882) | 4,004 (3,904 to 4,103) |
+| N2 line, M3 line | 2,855 and 1,996 | 2,205 and 1,469 |
+| Waiting to enter at the end | 882 | 1,573 |
+| Mean journey | 419 s | 541 s |
+| Lane changes a car | 2.2 | 3.5 |
+| 10% less demand, completing trips | +9 (-60 to +79) | -62 (-206 to +81) |
+| One lane fewer, completing trips | +24 (-30 to +78) | -750 (-894 to -606) |
+
+Free flow times and everything up to 4,000 an hour did not change clearly. None of the runs locked up: the ten seeds at peak passed between 3,774 and 4,160.
+
+**May the peak be quoted?** As what the model says, with its assumptions, yes: about 4,000 vehicles an hour, and about a fifth less with a lane closed. As a figure for the real road, no. Two things stand between them. The demand and the share of drivers who cross are assumed, and they set the capacity. And the distance at which drivers start to make room (150 m before the line at the latest) is a guess: with 80 m and 300 m instead, short runs gave 4,071 and 4,092 against 3,810 (4 seeds, 5 minutes each), which is within the spread between seeds.
 
 ## Before ADV-09
 

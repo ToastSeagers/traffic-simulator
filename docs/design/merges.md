@@ -65,7 +65,7 @@ A weaving section is the stretch between a merge and the next split, where traff
 - **The urgency rules** of ADV-02 (stronger braking allowed within 50 m of the line) use the distance to the split for a weave (`needBy` in `evaluateLaneChange`), so a weave far from the split is relaxed and gets urgent only near it. Slowing to find a gap is not used for a weave (section 6).
 - **A sharp exit slows the weave.** The test map first had a 45° left exit; cars slowing for it near the line held up the lanes beside them and the weave jammed. A 20° diverge, as freeways are built, flows. The turn speed limit (CORE-14) is right; the map was wrong. **Wrong reading, found by ADV-11**: at 20° the exits are both "through", so the lanes were no longer enforced and nobody had to weave (section 10, "The weave is not a weave (ADV-11)").
 
-A weave zone exists only downstream of a marked merge, so unmarked maps are untouched.
+A weave zone exists only downstream of a marked merge, so unmarked maps are untouched. (Since ADV-13 a painted shallow split has one too, section 13.)
 
 ## 8. Gradients: not in this task
 
@@ -218,7 +218,7 @@ Sources, read 16 December 2026: Yuan, K. (2016), *Capacity drop on freeways: tra
 
 ### The weave is not a weave (ADV-11)
 
-Found 16 December 2026 while tracing the Hospital Bend lane closure (`docs/case-studies/hospital-bend.md`, "After ADV-11"). **Described, not fixed.**
+Found 16 December 2026 while tracing the Hospital Bend lane closure (`docs/case-studies/hospital-bend.md`, "After ADV-11"). **Described there, fixed by ADV-13 (section 13).**
 
 - **At a split whose exits both turn less than 30°, the painted lanes do nothing.** `classifyTurn` calls both exits "through" (`throughAngleDegrees`), so a "left" arrow has no road to go to, `effectiveArrows` lets that lane make every movement, and `laneMaskFor` returns every lane for both exits. No vehicle needs a lane at the split, `weaveLanes` asks for nothing, and each exit's block is the whole road, so several lanes zip into each exit's last lane at the line. Freeway diverges are nearly always shallower than 30°, so this is the usual case, after a merge or not.
 - **So the weave figures in this section do not measure a weave.** The test map's left exit turns 19.3°: every lane may take either exit. The 4,501 (600 m) and 4,485 veh/h (300 m) are what the zips at the split let through, and being within 15% of the HCM's 4,800 is a coincidence. The test stays, as a check that a merge and a split run together without starving a trip.
@@ -233,3 +233,66 @@ The roads into a merge count as approaches (`MetricsCollector.sync`, `mergeRoads
 ## 12. What changes in the guide
 
 Page 4 (junctions: the merge setting), page 12 (lanes: up to 6, lanes joining side by side, where a lane ends, weaving), page 8 (file format, version 15), page 9 (how it works), page 10 (limits: merges are no longer a limit; gradients, weaving lane choice and the 1,000 m are), What's new, and the Hospital Bend case study.
+
+## 13. Painted lanes at a shallow split, and a weave that flows (ADV-13)
+
+Written 22 December 2026 on `main` at `e593d70`. It fixes both parts of "The weave is not a weave (ADV-11)".
+
+### 13.1 Which exit is which
+
+`classifyTurn` still calls any turn under 30° "through", and routing, right of way, turn speeds and signal labels still use it. Only the lane table changes. `shallowExits` (`laneConnections.ts`) names the exits of a road when **its lanes are painted** (`Edge.laneArrows` is set), it has two or more legal exits, and **every** one is "through":
+
+- The exits are put in order from left to right.
+- If the lanes carry as many kinds of arrow as there are exits, they pair up in that order. `left|left|through|through` at a fork means the two kerb lanes take the left exit, even where the left exit is the straighter one, and `through|right` or `left|right` work the same way.
+- Otherwise the straightest exit is "through", and the others are left or right of it.
+
+A road nobody painted keeps the old rule, any lane to any exit: there is no paint to obey, and the usual arrows (one lane left, the rest through) would be a guess about most freeways. A road painted exactly like the usual arrows is stored as unpainted, so it counts as one too.
+
+### 13.2 Why the weave locked up
+
+With the lanes enforced alone, 600 m of weave at 4,000 veh/h served 1,777 on average (468 to 4,320 over 10 seeds) and at 6,000 served 316. Two cars side by side at the line, each needing the other's lane, can never both move: neither can go forward, and neither can reverse. So the fix has to come before they stand side by side.
+
+### 13.3 Making room
+
+On the roads that lead to such a split (`MergeTable.yields`: back from the split through roads with one way on, up to `weaveReach`), `yieldForWeave` in `physics.ts` adds one rule. **Where a vehicle needs the lane another is in, the one behind follows the one ahead as if they shared a lane.** It falls in behind to move over after it, or opens a gap to let it in. "Ahead" is the larger `progress`, then the lower lane, so the order is total and two vehicles never wait for each other. It is the zip of section 5 without a shared lane ahead, and:
+
+- the gap includes the extra half length, of the vehicle that changes lane, that a lane change asks for (`mobil.ts`);
+- it never asks for more than comfortable braking (`b`), so letting someone in is never an emergency stop;
+- a vehicle lets in only those between it and its own leader. Further ahead is the leader's job;
+- a vehicle in a lane it needs drives on past one that stands, if it is already too near to stop short of the place that one needs. Without this a 22 m truck at the line and the cars stopped beside it waited for each other for good: nobody can reverse to open the gap, so the next one behind has to make it.
+
+**Each vehicle has its own place to start.** If every car asks at the same distance, they all swap at one spot, the two middle lanes become one file there, and the queue pulls away from a crawl as at any zip (ADV-12). In the prototype, asking 300 m out carried 2,652 on the 600 m weave, and spreading the starts nearly doubled it. They are spread evenly from 150 m before the line (`weaveZone`) back to the start of the section. The place comes from the vehicle's number, so no random number is drawn. The section runs from the first merge to the split, or is 400 m (`sortLength`) where no merge comes before the split.
+
+Three smaller changes on the same roads:
+
+- A needed change always checks the changer's own braking (`leaving`, the ADV-10 rule). On the last road before the split it did not, and cars cut in on each other by up to 4 m.
+- On a road into a merge, a car whose lanes cannot be reached from there takes the lane that comes out nearest (`weaveLanes`), as signs before a merge ask drivers to. It was worth about 17% on a 300 m weave and little at 600 m.
+- The lanes that serve each exit lead into it side by side (`splits`, section 7) with or without a merge before.
+
+### 13.4 What was measured
+
+`tests/sim/mergeMaps.ts`, half the traffic crossing, 5 minute warm-up, 10 minutes measured, seeds 1 to 10 unless said. "Mix" is the Cape Town typical mix.
+
+| Weave | Offered | Served, mean (range) | Lanes enforced alone |
+|---|---|---|---|
+| 600 m, cars | 2,000 | 2,002 (1,782 to 2,172) | 1,936 |
+| 600 m, cars | 3,000 | 3,019 (2,766 to 3,306) | |
+| 600 m, cars | 4,000 | 4,051 (3,888 to 4,290) | 1,777 |
+| 600 m, cars | 5,000 | 4,924 (4,764 to 5,094) | |
+| 600 m, cars | 6,000 | 5,017 (4,878 to 5,262) | 316 |
+| 600 m, cars | 8,000 | 5,032 (4,800 to 5,250) | |
+| 600 m, cars, 8 seeds, one hour | 6,000 | 5,006 (4,927 to 5,153) | |
+| 300 m, cars | 6,000 | 3,887 (3,738 to 4,110) | |
+| 600 m, mix | 4,000 | 4,054 (3,876 to 4,314) | |
+| 600 m, mix, 40 seeds | 6,000 | 4,267 (3,666 to 4,686) | |
+| 600 m, mix, 8 seeds, one hour | 6,000 | 4,267 (4,146 to 4,457) | |
+
+No run locked up, no vehicle left from a lane not painted for its exit, and none overlapped (smallest gap 1.2 m, checked every second).
+
+**Against the Highway Capacity Manual.** Its limit for this weave is 2,400 / VR = 4,800 cars an hour. At 600 m the model is 5% above it, inside the 15% asked for. At 300 m it is 19% below: this limit of the manual does not depend on length, the model does, because a short section has less room to spread the swaps. With the mix's 8% trucks and buses counted as two cars each the manual gives about 4,440, and the model is 4% below.
+
+**A painted shallow split with no merge** (four lanes into two and two, 4 seeds): 3,500 offered is served with a last road of 50, 300 or 600 m, and it saturates at 4,239 at 600 m, 4% below the 4,398 it carried when any lane took any exit.
+
+**How much rests on the guesses.** `weaveZone`, `sortLength` and the even spread have no source. With `weaveZone` at 80, 150 and 300 m the 600 m weave saturates at 5,067, 4,953 and 4,611 (4 seeds, 5 minutes), so a capacity from the model is good to about 10%, not better, before asking whether real drivers behave this way.
+
+**Not solved.** A 300 m weave with the mix carries 3,311 at 6,000 offered: long vehicles need long gaps and short sections do not have them. Whether real short weaves lose as much was not checked. A merge followed by a split with a steep exit (30 degrees or more) keeps the old rules, as this task was to leave such maps alone.

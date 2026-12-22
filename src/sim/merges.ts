@@ -1,7 +1,9 @@
-import { edgeEndHeading, edgeStartHeading } from './geometry';
 import type { Edge, Graph, Node } from './graph';
+import { cachedEdgeLength } from './geometry';
+import { shallowExits } from './laneConnections';
 import type { LaneJoin } from './lanes';
 import { DEFAULT_PARAMS } from './params';
+import { headingChange } from './routing';
 
 /**
  * Freeway merges (ADV-09; design docs/design/merges.md). A junction marked `merge` where two or
@@ -29,13 +31,26 @@ export interface MergeTable {
      */
     weave: Set<string>;
     /**
-     * The roads of `weave` that end at a split (two or more roads out). Their lanes lead into each
-     * road out side by side, by the block of lanes that serves it (`LaneBlock`, design section 7).
+     * The roads of `weave` that end at a split (two or more roads out), and every road that ends at a
+     * shallow split with painted lanes, after a merge or not (`shallowExits`, ADV-13). Their lanes lead
+     * into each road out side by side, by the block of lanes that serves it (`LaneBlock`, section 7).
      */
     splits: Set<string>;
+    /**
+     * The roads where vehicles make room for each other's needed lane changes (ADV-13, section 13):
+     * those that end at a painted shallow split (`shallowExits`) and those that lead only to one,
+     * back to `weaveReach` before it. By road id, the length of the weaving section in metres:
+     * from the first merge in that stretch to the split, or `sortLength` when there is none.
+     */
+    yields: Map<string, number>;
 }
 
-export const EMPTY_MERGES: MergeTable = { joins: new Map(), weave: new Set(), splits: new Set() };
+export const EMPTY_MERGES: MergeTable = {
+    joins: new Map(),
+    weave: new Set(),
+    splits: new Set(),
+    yields: new Map(),
+};
 
 /** Does a junction marked `merge` count as one? A plain junction with two or more roads in and one out. */
 export function mergeApplies(node: Node, roadsIn: number): boolean {
@@ -57,14 +72,6 @@ export function mergeProblem(graph: Graph, node: Node): string | null {
     return null;
 }
 
-/** Degrees, the heading change from the end of `e` to the start of `f`, anticlockwise positive, -180 to 180. */
-function headingChange(e: Edge, f: Edge): number {
-    let d = edgeStartHeading(f) - edgeEndHeading(e);
-    while (d > Math.PI) d -= 2 * Math.PI;
-    while (d <= -Math.PI) d += 2 * Math.PI;
-    return (d * 180) / Math.PI;
-}
-
 /**
  * The roads into a merge in order across the road out, kerb side first (design section 4). With
  * traffic on the left the road that turns most to the left onto the road out arrives from the left,
@@ -77,21 +84,25 @@ export function mergeOrder(
     drivingSide: 'left' | 'right' = DEFAULT_PARAMS.drivingSide
 ): Edge[] {
     const sign = drivingSide === 'left' ? -1 : 1;
-    const keyed = roadsIn.map((e) => ({ e, turn: Math.round(headingChange(e, out) * 1000) }));
+    const keyed = roadsIn.map((e) => ({
+        e,
+        turn: Math.round(((headingChange(e, out) * 180) / Math.PI) * 1000),
+    }));
     keyed.sort(
         (a, b) => sign * (a.turn - b.turn) || (a.e.id < b.e.id ? -1 : a.e.id > b.e.id ? 1 : 0)
     );
     return keyed.map((k) => k.e);
 }
 
-/** Builds the merge table of a map. Empty (and cheap) when no junction is marked. */
+/** Builds the merge table of a map. Empty (and cheap) with no marked junction and no painted shallow split. */
 export function buildMerges(
     graph: Graph,
     drivingSide: 'left' | 'right' = DEFAULT_PARAMS.drivingSide
 ): MergeTable {
     let marked = false;
     for (const node of graph.nodes.values()) if (node.merge === true) marked = true;
-    if (!marked) return EMPTY_MERGES;
+    const shallow = [...graph.edges.values()].filter((e) => shallowExits(e) !== null);
+    if (!marked && shallow.length === 0) return EMPTY_MERGES;
     const incoming = new Map<string, Edge[]>();
     for (const e of graph.edges.values()) {
         const list = incoming.get(e.endNode.id);
@@ -128,7 +139,27 @@ export function buildMerges(
         const e = graph.edges.get(id);
         if (e !== undefined && e.endNode.edges.length >= 2) splits.add(id);
     }
-    return { joins, weave, splits };
+    const yields = new Map<string, number>();
+    const { weaveReach, sortLength } = DEFAULT_PARAMS.lanes;
+    for (const split of shallow) {
+        splits.add(split.id);
+        // Back from the split, road by road; `start` is how far before the split's line each begins.
+        const stretch = new Map([[split, cachedEdgeLength(split)]]);
+        let merge = 0;
+        for (const [road, start] of stretch) {
+            const before = incoming.get(road.startNode.id) ?? [];
+            if (mergeApplies(road.startNode, before.length)) merge = Math.max(merge, start);
+            if (start >= weaveReach || road.startNode.edges.length !== 1) continue;
+            for (const e of before)
+                if (!stretch.has(e)) stretch.set(e, start + cachedEdgeLength(e));
+        }
+        const section = merge || sortLength;
+        for (const road of stretch.keys()) {
+            weave.add(road.id);
+            yields.set(road.id, Math.max(section, yields.get(road.id) ?? 0));
+        }
+    }
+    return { joins, weave, splits, yields };
 }
 
 /**

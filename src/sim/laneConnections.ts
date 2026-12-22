@@ -7,6 +7,7 @@
  */
 import { isTurnBanned } from './bannedTurns';
 import {
+    LANE_ARROWS,
     allLanesMask,
     arrowOfTurn,
     defaultArrows,
@@ -16,25 +17,56 @@ import {
 } from './lanes';
 import type { LaneArrow } from './lanes';
 import type { Edge } from './graph';
-import { classifyTurn } from './routing';
+import { classifyTurn, headingChange } from './routing';
 import type { Vehicle } from './vehicle';
 
 /**
- * The arrows that have a road to go to, from the end of `edge`: the kinds of turn its legal
- * movements make. A banned turn (OSM-09) is not a movement, and a U-turn is only one at a dead end
- * (the same rule routing and the signal plans use).
+ * The roads a vehicle may take from the end of `edge`. A banned turn (OSM-09) is not a movement, and
+ * a U-turn is only one at a dead end (the same rule routing and the signal plans use).
  */
-export function availableArrows(edge: Edge): Set<LaneArrow> {
+function legalExits(edge: Edge): Edge[] {
     const node = edge.endNode;
     const deadEnd = node.edges.length === 1;
-    const found = new Set<LaneArrow>();
-    for (const out of node.edges) {
-        const turn = classifyTurn(edge, out);
-        if (turn === 'uturn' && !deadEnd) continue;
-        if (isTurnBanned(node, edge.id, out.id)) continue;
-        found.add(arrowOfTurn(turn));
-    }
-    return found;
+    return node.edges.filter(
+        (out) =>
+            (deadEnd || classifyTurn(edge, out) !== 'uturn') && !isTurnBanned(node, edge.id, out.id)
+    );
+}
+
+/**
+ * The arrow of each road out of a shallow split (ADV-13; design merges.md section 13): a road with
+ * painted lanes whose exits all turn so little that `classifyTurn` calls every one "through", as on
+ * most freeways. They are told apart by their order from left to right. When the lanes are painted
+ * with as many kinds of arrow as there are exits, they pair up in that order (`left|right` and
+ * `through|right` forks both mean what they say). Otherwise the straightest exit is "through" and the
+ * others are left or right of it. Null for every other road: unpainted lanes still take any exit.
+ */
+export function shallowExits(edge: Edge): Map<Edge, LaneArrow> | null {
+    if (edge.laneCount === 1 || edge.laneArrows === undefined) return null;
+    const exits = legalExits(edge);
+    if (exits.length < 2 || exits.some((out) => classifyTurn(edge, out) !== 'through')) return null;
+    const turn = (out: Edge) => headingChange(edge, out);
+    exits.sort((a, b) => turn(b) - turn(a) || (a.id < b.id ? -1 : 1));
+    const painted = new Set<LaneArrow>();
+    for (let lane = 0; lane < edge.laneCount; lane++)
+        for (const arrow of paintedArrows(edge, lane)) painted.add(arrow);
+    const kinds = sortedArrows(painted);
+    if (kinds.length === exits.length) return new Map(exits.map((out, i) => [out, kinds[i]]));
+    let straight = 0;
+    exits.forEach((out, i) => {
+        if (Math.abs(turn(out)) < Math.abs(turn(exits[straight]))) straight = i;
+    });
+    return new Map(exits.map((out, i) => [out, LANE_ARROWS[1 + Math.sign(i - straight)]]));
+}
+
+/** The arrow a lane needs for the movement from `edge` onto `out`. */
+function arrowFor(edge: Edge, out: Edge): LaneArrow {
+    return shallowExits(edge)?.get(out) ?? arrowOfTurn(classifyTurn(edge, out));
+}
+
+/** The arrows that have a road to go to, from the end of `edge`: those of its legal movements. */
+export function availableArrows(edge: Edge): Set<LaneArrow> {
+    return new Set(legalExits(edge).map((out) => arrowFor(edge, out)));
 }
 
 /** What lane `lane` of `edge` has painted on it: its own arrows, else the default for its place. */
@@ -70,7 +102,7 @@ export function effectiveArrows(edge: Edge): LaneArrow[][] {
 export function laneMaskFor(edge: Edge, out: Edge): number {
     const full = allLanesMask(edge.laneCount);
     if (edge.laneCount === 1) return full;
-    const arrow = arrowOfTurn(classifyTurn(edge, out));
+    const arrow = arrowFor(edge, out);
     const arrows = effectiveArrows(edge);
     let mask = 0;
     for (let lane = 0; lane < arrows.length; lane++) {

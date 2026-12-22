@@ -116,7 +116,7 @@ Each row is a [trip](glossary.md#trip): cars that start here and drive to one ot
 
 1. Press **2**, or click **Simulation Mode** at the top of the panel. <!-- verified: src/app/ui/shortcuts.ts:82 -->
 2. **Simulation Controls** is the first box under the mode buttons. Press **Start**. <!-- verified: index.html#sim-tools -->
-3. Press **20x** or **Max** under **Speed**. At 1x, the figures take five real minutes to appear. <!-- verified: src/app/loop.ts:5 --> <!-- verified: src/sim/params.ts:258 -->
+3. Press **20x** or **Max** under **Speed**. At 1x, the figures take five real minutes to appear. <!-- verified: src/app/loop.ts:5 --> <!-- verified: src/sim/params.ts:267 -->
 
 Pressing **Space** also starts and pauses the run, so you do not have to scroll. <!-- verified: src/app/ui/shortcuts.ts:90 -->
 
@@ -151,7 +151,7 @@ Try this: stop the run, go back to Edit Mode, change the side road's green from 
 
 ## What the first run will and will not show
 
-- Cars follow each other and do not drive through one another. They slow for turns and tight bends. <!-- verified: src/sim/following.ts:6 --> <!-- verified: src/sim/physics.ts:606 -->
+- Cars follow each other and do not drive through one another. They slow for turns and tight bends. <!-- verified: src/sim/following.ts:6 --> <!-- verified: src/sim/physics.ts:607 -->
 - Right turns at a light give way to oncoming cars that also have green. <!-- verified: src/sim/junctions.ts:104 -->
 - People on foot and parked cars are not modelled, and there is no cyclist vehicle type. See [Limits and known issues](10-limits-and-known-issues.md). <!-- verified: src/app/export/reportData.ts:69 --> <!-- verified: src/sim/vehicleTypes.ts:71 -->
 - The traffic lights run on a fixed timing you set. They do not react to cars unless you choose **Actuated** (see [Actuated lights and green waves](15-actuated-lights-and-green-waves.md)). <!-- verified: src/app/ui/phases.ts:85 -->

@@ -85,7 +85,7 @@ The project file is the map file plus `scenarios` and `activeScenario`. They are
 | `phaseTimings` | `{ roadId: seconds }` | 5 to 120 each | Clamped. A road that does not enter the node is dropped with a warning. An old list form is accepted. |
 | `signalPlan` | object | See below. | An unusable plan means the automatic plan runs. |
 | `bannedTurns` | list of `[fromRoadId, toRoadId]` | | Bad pairs are dropped. |
-| `merge` | `true` | Only written when true. | Roads join side by side here (a [freeway merge](12-lanes-and-turn-arrows.md#freeway-merges)). An unreadable value is dropped with the warning "Node \"id\" had an unreadable merge setting, so it was dropped." It does nothing unless the junction is type `none` with two or more roads in and one out. <!-- verified: src/sim/graph.ts:810-812, src/sim/merges.ts:41-43 --> |
+| `merge` | `true` | Only written when true. | Roads join side by side here (a [freeway merge](12-lanes-and-turn-arrows.md#freeway-merges)). An unreadable value is dropped with the warning "Node \"id\" had an unreadable merge setting, so it was dropped." It does nothing unless the junction is type `none` with two or more roads in and one out. <!-- verified: src/sim/graph.ts:810-812, src/sim/merges.ts:56-58 --> |
 
 `inflow_outflow` is the "Spawn/Exit Point". `stop_sign` is the "4-Way Stop".
 

@@ -5,12 +5,14 @@ import type { Edge, Node } from '../../src/sim/graph';
 import { Simulation } from '../../src/sim/simulation';
 import { TrafficLightController } from '../../src/sim/signals';
 import { arrowsFromTurnLanes, defaultArrows, maskHas, trimArrows } from '../../src/sim/lanes';
+import type { LaneArrow } from '../../src/sim/lanes';
 import {
     availableArrows,
     effectiveArrows,
     entryLanes,
     inWrongLane,
     laneMaskFor,
+    shallowExits,
     nearestLaneIn,
 } from '../../src/sim/laneConnections';
 import { clonePlan, planKey, readSignalPlan } from '../../src/sim/signalPlan';
@@ -64,6 +66,54 @@ function approach(lanes: number, centre: 'none' | 'traffic_light' = 'none') {
     const east = road(c, e);
     return { graph, s, c, n, w, e, into, north, west, east };
 }
+
+/** A road north into a split whose exits turn by `degrees` (left positive), 300 m each. */
+function fork(lanes: number, degrees: number[], arrows?: (LaneArrow[] | null)[]) {
+    const graph = new Graph();
+    const c = at(graph, 0, 0);
+    const into = must(graph.addEdge(at(graph, 0, -300), c, 80));
+    into.laneCount = lanes;
+    if (arrows) into.laneArrows = arrows;
+    const exits = degrees.map((d) => {
+        const turn = (d * Math.PI) / 180;
+        return must(graph.addEdge(c, at(graph, -300 * Math.sin(turn), 300 * Math.cos(turn)), 80));
+    });
+    return { graph, c, into, masks: () => exits.map((out) => laneMaskFor(into, out)), exits };
+}
+
+describe('connections: a shallow split (ADV-13)', () => {
+    const [L, T, R]: LaneArrow[][] = [['left'], ['through'], ['right']];
+
+    it('pairs painted arrows with the exits from left to right, however little they turn', () => {
+        expect(fork(4, [19, 0], [L, L, T, T]).masks()).toEqual([0b0011, 0b1100]);
+        // The straightest exit is the left one, and the map still draws the lanes as painted.
+        expect(fork(4, [3, -10], [L, L, T, T]).masks()).toEqual([0b0011, 0b1100]);
+        expect(fork(3, [5, -10], [T, T, R]).masks()).toEqual([0b011, 0b100]);
+        expect(fork(2, [10, -10], [L, R]).masks()).toEqual([0b01, 0b10]);
+        expect(fork(3, [20, 0, -20], [L, T, R]).masks()).toEqual([0b001, 0b010, 0b100]);
+        // The order the exits were drawn in does not matter.
+        expect(fork(4, [0, 19], [L, L, T, T]).masks()).toEqual([0b1100, 0b0011]);
+    });
+
+    it('goes by the straightest exit when there are more kinds of arrow than exits', () => {
+        // Lane 2 keeps its usual arrows, through or right.
+        const f = fork(3, [15, 2], [L, L]);
+        expect(availableArrows(f.into)).toEqual(new Set(['left', 'through']));
+        expect(f.masks()).toEqual([0b011, 0b100]);
+    });
+
+    it('changes nothing without painted lanes, with one exit, or where an exit turns 30 degrees or more', () => {
+        expect(fork(4, [19, 0]).masks()).toEqual([0b1111, 0b1111]);
+        expect(shallowExits(fork(4, [10], [L, L, T, T]).into)).toBeNull();
+        const steep = fork(4, [45, 0], [L, L, T, T]);
+        expect(shallowExits(steep.into)).toBeNull();
+        expect(steep.masks()).toEqual([0b0011, 0b1100]);
+        // A banned exit is no exit, so this is a road with one way on.
+        const banned = fork(4, [19, 0], [L, L, T, T]);
+        banTurn(banned.c, banned.into.id, must(banned.exits[0]).id);
+        expect(shallowExits(banned.into)).toBeNull();
+    });
+});
 
 describe('connections: the default table', () => {
     it('lets the left turn leave from lane 0 only (3 lanes)', () => {

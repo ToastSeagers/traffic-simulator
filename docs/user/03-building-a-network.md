@@ -101,7 +101,7 @@ The type decides what the rest of the panel shows:
 - **4-Way Stop** makes every road stop. See the same page.
 - **Spawn/Exit Point** shows **Where do cars from here go?**, the list of trips from this point. <!-- verified: src/app/ui/demand.ts:45 -->
 
-A plain junction (type **None**) also has a box **Roads join side by side**. Tick it to make the junction a freeway merge: nobody gives way and the roads in are laid side by side across the road out. <!-- verified: index.html#node-merge, src/app/ui/inspector.ts:154-165, src/sim/junctions.ts:489 --> It works only with two or more roads in and exactly one road out. If it cannot work, a note under the box says why and adds "Until then cars give way here." <!-- verified: index.html#node-merge-note, src/sim/merges.ts:49-58, src/app/ui/inspector.ts:162 --> See [Freeway merges](12-lanes-and-turn-arrows.md#freeway-merges).
+A plain junction (type **None**) also has a box **Roads join side by side**. Tick it to make the junction a freeway merge: nobody gives way and the roads in are laid side by side across the road out. <!-- verified: index.html#node-merge, src/app/ui/inspector.ts:154-165, src/sim/junctions.ts:489 --> It works only with two or more roads in and exactly one road out. If it cannot work, a note under the box says why and adds "Until then cars give way here." <!-- verified: index.html#node-merge-note, src/sim/merges.ts:64-73, src/app/ui/inspector.ts:162 --> See [Freeway merges](12-lanes-and-turn-arrows.md#freeway-merges).
 
 A junction also lists **Banned turns**. A banned turn tells the simulator that no car may make that turn here, so cars find another way round. Press **Allow** to let cars make it again. <!-- verified: src/app/ui/bans.ts:58 --> <!-- verified: src/app/ui/bans.ts:72 -->
 

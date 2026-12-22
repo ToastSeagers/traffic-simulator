@@ -203,6 +203,15 @@ export const DEFAULT_PARAMS = {
          */
         weaveReach: 1000,
         /**
+         * m. Before a painted shallow split (ADV-13; design merges.md section 13), every vehicle in
+         * the wrong lane asks its neighbours for room in earnest at the latest this far from the
+         * split's line. Each has its own point, spread evenly from here back over the weaving
+         * section, so they do not all swap at one spot. A guess: 300 carries about 8% less.
+         */
+        weaveZone: 150,
+        /** m. How far back that spread goes where no merge comes before the split. A guess. */
+        sortLength: 400,
+        /**
          * Lane changing (ADV-02, MOBIL; design lanes.md section 12). Kesting, Treiber and Helbing
          * (2007), Transportation Research Record 1999, table 1: threshold 0.1 m/s squared, safe
          * braking 4 m/s squared, bias 0.3 m/s squared. The per-driver figures (politeness,

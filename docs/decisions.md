@@ -89,6 +89,16 @@ Decided by the agent on 12 December 2026, under Toast's standing instruction to 
 - **Hospital Bend's 89 m fifth lane is modelled at the merge.** OpenStreetMap ends the M3's second lane 89 m after the merge, into the N2's kerb lane. The study map gives that road four lanes, so the merge's own seam zip makes the same join 89 m earlier. A setting for "this lane merges into the next" would be needed to draw it exactly; not worth it for 89 m.
 - **The roads into a merge are dashboard approaches**, as the roads into a give-way junction were, so the queue on each road still shows.
 
+## Painted lanes at a shallow split (ADV-13)
+
+Decided by the agent on 22 December 2026, under the same standing instruction; the design is `docs/design/merges.md` section 13.
+
+- **Only painted lanes count.** Where every exit turns less than 30 degrees, painted arrows are matched to the exits from left to right. A road nobody painted still lets any lane take any exit, so those maps do not change.
+- **Cars make room for each other before such a split** instead of being let through from the wrong lane or swapped in place at the line. Either would have hidden the jam, not modelled it.
+- **Two new guesses, labelled as guesses:** the last point where a car asks for room (150 m before the line) and how far back sorting starts when no merge comes first (400 m). They were set so the test weave flows, not from a count, and they affect the capacity of a weave.
+- **The Hospital Bend peak may be quoted as what the model says**, about 4,000 vehicles an hour with assumed demand, and never as a figure for the real road.
+- **A merge followed by a steep exit is left as it was**, so that maps without a shallow split stay the same.
+
 ## Still needs Toast
 
 Only actions that need his accounts:
