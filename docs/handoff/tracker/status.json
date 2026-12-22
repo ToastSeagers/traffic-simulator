@@ -557,6 +557,6 @@
  ],
  "ADV-14": [
   "done",
-  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/135. Traced: a car waiting to move over braked for every car that passed it in a faster lane, crawled and jammed its own lane. It now keeps within 2 m/s of the lane it wants. N2 alone 4,599 veh/h (was 4,001), peak about 4,700 (was 4,000), a closed lane still costs about 19%. The 600 m car weave is now 13% above the HCM (was 5%). Not deployed yet."
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/135. Traced: a car waiting to move over braked for every car that passed it in a faster lane, crawled and jammed its own lane. It now keeps within 2 m/s of the lane it wants. N2 alone 4,599 veh/h (was 4,001), peak about 4,700 (was 4,000), a closed lane still costs about 19%. The 600 m car weave is now 13% above the HCM (was 5%). Deployed on 22 December 2026 (b4a077e)."
  ]
 }
