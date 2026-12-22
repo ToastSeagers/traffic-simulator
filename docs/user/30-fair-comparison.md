@@ -17,7 +17,7 @@ You need a Base map that you have checked against what you saw, and a scenario t
 
 ## Why one run proves nothing
 
-Every run has its own random arrival times, and its own drivers. <!-- verified: src/sim/rng.ts:2, src/sim/physics.ts:53 --> So two runs of the same map give different figures. The number that tells the app which chances to use is the [run number](glossary.md#seed).
+Every run has its own random arrival times, and its own drivers. <!-- verified: src/sim/rng.ts:2, src/sim/physics.ts:54 --> So two runs of the same map give different figures. The number that tells the app which chances to use is the [run number](glossary.md#seed).
 
 Here is what that looks like. We ran the Corridor example map ten times, with run numbers 1 to 10. The mean delay at the junctions was 34.9 s on average. The single runs ran from 30.2 s to 44.9 s. If you had looked at run 7 alone you could have quoted almost any figure in that range.
 

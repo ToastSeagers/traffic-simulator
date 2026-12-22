@@ -228,7 +228,7 @@ Written 11 December 2026. Code: `src/sim/laneConnections.ts` (the table and the 
 
 ### 13.1 The table and the default rule
 
-The table is **arrows per lane**: `Edge.laneArrows[lane]` is a list of `left`, `through` and `right`, for the junction the road ends at. A movement (this road to a road that leaves the junction) is allowed from the lanes whose arrows include its turn, which `classifyTurn` gives from the headings (a U-turn counts as `right`, since it is made from the right-most lane). So the table is per road and per kind of turn, not per pair of roads: two roads that both turn left have the same lanes. The lane the vehicle then takes on the next road stays the rule of section 5.2 (`lanesInto`).
+The table is **arrows per lane**: `Edge.laneArrows[lane]` is a list of `left`, `through` and `right`, for the junction the road ends at. A movement (this road to a road that leaves the junction) is allowed from the lanes whose arrows include its turn, which `classifyTurn` gives from the headings (a U-turn counts as `right`, since it is made from the right-most lane). So the table is per road and per kind of turn, not per pair of roads: two roads that both turn left have the same lanes. The exception is a painted road whose exits **all** turn less than 30 degrees: they would all be "through", so they are told apart by their order from left to right (`shallowExits`, ADV-13; merges.md section 13.1). The lane the vehicle then takes on the next road stays the rule of section 5.2 (`lanesInto`).
 
 Default (nobody has painted the lane), by position:
 

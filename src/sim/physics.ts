@@ -20,6 +20,7 @@ import {
     LaneConnections,
     inWrongLane,
     lanesLeadingInto,
+    nearestLaneIn,
     preferredLanes,
     requiredLane,
 } from './laneConnections';
@@ -752,7 +753,8 @@ export class PhysicsEngine {
      * The lanes of its own road a vehicle in a weave zone needs for the split ahead (ADV-09; design
      * merges.md section 7), and how far past the end of its road that split's line is. Follows its
      * route through junctions with one road out to the road that ends at a split, takes the lanes
-     * its movement there needs and carries them back road by road. Null when there is no split
+     * its movement there needs and carries them back road by road (on a road into a merge from which
+     * none can be reached, before a painted shallow split, to the nearest: ADV-13). Null when there is no split
      * within `weaveReach`, its own road ends at the split (the ordinary rule covers it), or the lanes
      * cannot be reached.
      */
@@ -788,8 +790,22 @@ export class PhysicsEngine {
         for (let k = roads.length - 2; k >= 0; k--) {
             const road = roads[k];
             const next = roads[k + 1];
-            mask = lanesLeadingInto(road, next, mask, (lane) => this.spanOf(road, lane, next));
-            if (mask === 0) return null;
+            const span = (lane: number) => this.spanOf(road, lane, next);
+            const into = lanesLeadingInto(road, next, mask, span);
+            if (into !== 0) {
+                mask = into;
+                continue;
+            }
+            if (!this.merges.yields.has(road.id)) return null;
+            // Before a merge none may lead there: take the lane that comes out nearest (ADV-13).
+            const off = (lane: number) => {
+                const [out] = span(lane);
+                return Math.abs(nearestLaneIn(mask, out, next.laneCount) - out);
+            };
+            let best = 0;
+            for (let lane = 1; lane < road.laneCount; lane++)
+                if (off(lane) < off(best)) best = lane;
+            mask = 1 << best;
         }
         return { mask, extra };
     }
@@ -899,12 +915,14 @@ export class PhysicsEngine {
                   ? toLine + v.hopWeaveExtra
                   : toLine;
             // A needed change that is not for the turn: leaving a lane that ends, or moving over
-            // for a weave. It also checks the changer's own braking (ADV-10).
+            // for a weave. It also checks the changer's own braking (ADV-10), as does every one
+            // before a painted shallow split, where others make room for it (ADV-13).
             const leaving =
                 !forStop &&
-                v.hopEdge === v.edge &&
-                v.hopTurnNeed !== v.hopRequired &&
-                !inWrongLane(v.hopTurnNeed, v.lane);
+                (this.merges.yields.has(v.edge.id) ||
+                    (v.hopEdge === v.edge &&
+                        v.hopTurnNeed !== v.hopRequired &&
+                        !inWrongLane(v.hopTurnNeed, v.lane)));
             const evaluation = evaluateLaneChange(
                 v,
                 this.followingContext,
@@ -1171,8 +1189,8 @@ export class PhysicsEngine {
 
     /**
      * What lane changing adds to a vehicle's acceleration (ADV-02): the no-undertaking cap from a
-     * slower vehicle in the lane to its right, and a gentle slowing while a needed change is
-     * blocked near the line, to find a gap.
+     * slower vehicle in the lane to its right, a gentle slowing while a needed change is blocked
+     * near the line, to find a gap, and room for others before a shallow split (ADV-13).
      */
     private laneLimited(v: Vehicle, wanted: number): number {
         const mobil = DEFAULT_PARAMS.lanes.mobil;
@@ -1181,7 +1199,71 @@ export class PhysicsEngine {
         if (v.seeking && v.speed > mobil.seekMinSpeed) {
             a = Math.min(a, -mobil.seekDecelFraction * v.b);
         }
+        if (this.merges.yields.has(v.edge.id)) a = Math.min(a, this.yieldForWeave(v));
         return a;
+    }
+
+    /** The next lane over that a vehicle needs to move into, or -1 when it is in a lane it needs. */
+    private laneWantedBy(v: Vehicle): number {
+        const need = this.requiredLaneOf(v);
+        if (need === null || maskHas(need, v.lane)) return -1;
+        return v.lane + Math.sign(nearestLaneIn(need, v.lane, v.edge.laneCount) - v.lane);
+    }
+
+    /**
+     * Metres a vehicle has left before it asks for room in earnest (0: it does now). Each has its own
+     * point in the weaving section, from its number (the golden ratio spreads them evenly, with no
+     * random draw).
+     */
+    private weavePatience(v: Vehicle): number {
+        const { weaveZone } = DEFAULT_PARAMS.lanes;
+        const spread = Math.max(0, (this.merges.yields.get(v.edge.id) ?? 0) - weaveZone);
+        const start = weaveZone + spread * ((v.id * 0.6180339887498949) % 1);
+        return Math.max(0, this.getEdgeLength(v.edge) - v.progress + v.hopWeaveExtra - start);
+    }
+
+    /**
+     * Making room before a painted shallow split (ADV-13; design merges.md section 13). Where a
+     * vehicle needs the lane another is in, the one behind follows the one ahead as if they shared a
+     * lane: it falls in behind to move over after it, or opens a gap to let it in. "Ahead" is the
+     * larger `progress`, then the lower lane, so two vehicles never wait for each other. The gap
+     * leaves the extra half length of the one that changes lane (mobil.ts), is stretched by the metres
+     * the one that needs the change has to spare (`weavePatience`), and never asks for more than
+     * comfortable braking.
+     * @returns The most acceleration this allows, in m/s squared (Infinity when it asks nothing).
+     */
+    private yieldForWeave(v: Vehicle): number {
+        const { seekMinSpeed } = DEFAULT_PARAMS.lanes.mobil;
+        const lists = this.occupancy.get(v.edge.id) ?? [];
+        const mine = this.laneWantedBy(v);
+        // A vehicle ahead of its own leader is the leader's to let in, not this one's.
+        const upTo = v.ahead === null ? Infinity : v.ahead.progress;
+        let a = Infinity;
+        for (const lane of [v.lane - 1, v.lane + 1]) {
+            let w = lists[lane]?.last ?? null;
+            while (
+                w !== null &&
+                (w.progress < v.progress || (w.progress === v.progress && lane > v.lane))
+            )
+                w = w.ahead;
+            if (lane !== mine)
+                while (w !== null && w.progress < upTo && this.laneWantedBy(w) !== v.lane)
+                    w = w.ahead;
+            if (w === null || (lane !== mine && w.progress >= upTo)) continue;
+            const wanted = this.laneWantedBy(w) === v.lane;
+            const spare = Math.min(
+                lane === mine ? this.weavePatience(v) : Infinity,
+                wanted ? this.weavePatience(w) : Infinity
+            );
+            const room = 0.5 * Math.max(lane === mine ? v.length : 0, wanted ? w.length : 0);
+            const gap = w.progress - w.length - room - v.progress + spare;
+            // Beside one that stands, and too near to stop short of the place it needs: stopping would
+            // leave both waiting for good, so it drives on and the next one behind makes the room.
+            const near = v.s0 + (v.speed * v.speed) / (2 * v.b);
+            if (mine === -1 && w.speed < seekMinSpeed && gap < near) continue;
+            a = Math.min(a, calculateIDM(v, Math.max(gap, MIN_GAP), w.speed));
+        }
+        return Math.max(a, -v.b);
     }
 
     // --- Taxi and bus stops (ADV-05; design lanes.md section 14) -------------------------------

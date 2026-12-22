@@ -3,7 +3,7 @@ title: "Lanes, lane changing and turn arrows"
 audience: [resident, advocate, student, hobbyist]
 status: ready
 applies_to: "0.5"
-last_verified: 2026-12-16
+last_verified: 2026-12-22
 needs: []
 time: "9 min read"
 task: DOC-03
@@ -47,7 +47,7 @@ If you paint nothing, the simulator uses these arrows:
 
 <!-- verified: src/sim/lanes.ts:103 -->
 
-A U-turn counts as a right turn. A turn that is banned at the junction, or that has no road to go to, is taken off the arrows. A lane left with nothing may make every turn the junction has. <!-- verified: src/sim/lanes.ts:86, src/sim/laneConnections.ts:34, src/sim/laneConnections.ts:56, src/sim/laneConnections.ts:61 -->
+A U-turn counts as a right turn. A turn that is banned at the junction, or that has no road to go to, is taken off the arrows. A lane left with nothing may make every turn the junction has. <!-- verified: src/sim/lanes.ts:86, src/sim/laneConnections.ts:34, src/sim/laneConnections.ts:88, src/sim/laneConnections.ts:93 -->
 Imported roads take their arrows from OpenStreetMap's turn-lane tags where there are some. <!-- verified: src/sim/lanes.ts:143 -->
 
 ### Paint your own arrows
@@ -59,9 +59,9 @@ Imported roads take their arrows from OpenStreetMap's turn-lane tags where there
 
 What cars do with them:
 
-- A new car picks a lane that suits its turn, and the one with the most room. <!-- verified: src/sim/physics.ts:511, src/sim/physics.ts:517 -->
-- A car in a lane that cannot make its turn changes lane early. If it cannot get across, it waits at the line for a gap. It never turns from the wrong lane and it does not vanish. <!-- verified: src/sim/mobil.ts:216, src/sim/physics.ts:1310 -->
-- Cars behind it wait too. A lane painted for a turn few cars make can cause a queue. <!-- verified: src/sim/physics.ts:1310 -->
+- A new car picks a lane that suits its turn, and the one with the most room. <!-- verified: src/sim/physics.ts:512, src/sim/physics.ts:518 -->
+- A car in a lane that cannot make its turn changes lane early. If it cannot get across, it waits at the line for a gap. It never turns from the wrong lane and it does not vanish. <!-- verified: src/sim/mobil.ts:216, src/sim/physics.ts:1392 -->
+- Cars behind it wait too. A lane painted for a turn few cars make can cause a queue. <!-- verified: src/sim/physics.ts:1392 -->
 
 ## How cars change lanes
 
@@ -72,12 +72,12 @@ The rule is called [MOBIL](glossary.md#mobil). In plain words, a car moves over 
 - the car would do better there, and it leaves a little room for others;
 - it has not changed lane in the last 3 s.
 
-<!-- verified: src/sim/mobil.ts:271, src/sim/mobil.ts:295, src/sim/params.ts:207 -->
+<!-- verified: src/sim/mobil.ts:271, src/sim/mobil.ts:295, src/sim/params.ts:216 -->
 
-A change takes about 2 s. The car is drawn sliding across, and it counts as a car in front for both lanes meanwhile. <!-- verified: src/sim/params.ts:209, src/sim/following.ts:148 -->
+A change takes about 2 s. The car is drawn sliding across, and it counts as a car in front for both lanes meanwhile. <!-- verified: src/sim/params.ts:218, src/sim/following.ts:148 -->
 Cars keep left and pass on the right. A car does not pass on the left, unless the lane ahead is moving slowly. <!-- verified: src/sim/mobil.ts:234, src/sim/mobil.ts:133 -->
-Nobody changes lane for a small gain when slower than 2 m/s. That stops cars hopping between queues. <!-- verified: src/sim/params.ts:220, src/sim/mobil.ts:249 -->
-A car that must change to reach its turn does so one lane at a time. It accepts a tighter gap within 50 m of the line. <!-- verified: src/sim/mobil.ts:216, src/sim/params.ts:230 -->
+Nobody changes lane for a small gain when slower than 2 m/s. That stops cars hopping between queues. <!-- verified: src/sim/params.ts:229, src/sim/mobil.ts:249 -->
+A car that must change to reach its turn does so one lane at a time. It accepts a tighter gap within 50 m of the line. <!-- verified: src/sim/mobil.ts:216, src/sim/params.ts:239 -->
 
 Taxis are less polite than cars, and buses and trucks are more careful about what they ask of the car behind. <!-- verified: src/sim/vehicleTypes.ts:81, src/sim/vehicleTypes.ts:95, src/sim/vehicleTypes.ts:109 -->
 After a run, the dashboard shows **Lane changes per car**, but only if some car changed lane. <!-- verified: src/app/ui/metricsText.ts:106 -->
@@ -85,9 +85,9 @@ After a run, the dashboard shows **Lane changes per car**, but only if some car 
 ## Where lanes drop
 
 Where a road has more lanes than the next one, the extra lanes lead into the top lane of the next road. <!-- verified: src/sim/lanes.ts:54 -->
-Where the road simply carries on with fewer lanes, a car in a lane that ends moves over early when there is a safe gap: one where neither it nor the car behind it in the new lane has to brake hard. <!-- verified: src/sim/physics.ts:708-720, src/sim/mobil.ts:280-285 -->
+Where the road simply carries on with fewer lanes, a car in a lane that ends moves over early when there is a safe gap: one where neither it nor the car behind it in the new lane has to brake hard. <!-- verified: src/sim/physics.ts:709-721, src/sim/mobil.ts:280-285 -->
 Cars that cannot get across take turns with the lane beside them near the line, like a zip. In heavy traffic most of them do. <!-- verified: src/sim/following.ts:224 -->
-At a junction with more than one road out, the lanes lead into turns instead, and the turn arrows decide which lane a car needs (see [Turn arrows](#turn-arrows)). <!-- verified: src/sim/physics.ts:744-749 -->
+At a junction with more than one road out, the lanes lead into turns instead, and the turn arrows decide which lane a car needs (see [Turn arrows](#turn-arrows)). <!-- verified: src/sim/physics.ts:745-750 -->
 
 ## Freeway merges
 
@@ -95,15 +95,15 @@ On a freeway, roads join side by side and cars take turns. The simulator does th
 
 ### Mark a merge
 
-1. Select a plain junction, type **None**, where two or more roads come in and one goes out. <!-- verified: src/sim/merges.ts:41-43 -->
+1. Select a plain junction, type **None**, where two or more roads come in and one goes out. <!-- verified: src/sim/merges.ts:56-58 -->
 2. Tick **Roads join side by side**. <!-- verified: index.html#node-merge, src/app/ui/inspector.ts:167-173 -->
 3. If a note appears under the box, the junction cannot be a merge yet. The note says why and ends "Until then cars give way here." <!-- verified: index.html#node-merge-note, src/app/ui/inspector.ts:162 -->
 
-At a merge nobody gives way. The roads in are laid side by side across the road out, kerb side first. With traffic on the left, the road that turns most to the left onto the road out takes the kerb lanes. <!-- verified: src/sim/merges.ts:66-86 -->
+At a merge nobody gives way. The roads in are laid side by side across the road out, kerb side first. With traffic on the left, the road that turns most to the left onto the road out takes the kerb lanes. <!-- verified: src/sim/merges.ts:75-96 -->
 
 If the road out has fewer lanes than all the roads in together, the kerb-side road keeps its lanes and the other roads shift towards the kerb. The two lanes either side of the seam take turns into one lane. <!-- verified: src/sim/lanes.ts:111, src/sim/following.ts:332 -->
 
-A merge needs exactly one road out. For a merge followed straight by a split, put a short road between them. <!-- verified: src/sim/merges.ts:56 -->
+A merge needs exactly one road out. For a merge followed straight by a split, put a short road between them. <!-- verified: src/sim/merges.ts:71 -->
 
 ### Make an on-ramp with an acceleration lane
 
@@ -113,13 +113,15 @@ A merge needs exactly one road out. For a merge followed straight by a split, pu
 4. Select the road out. Set **Where a lane ends** to **Kerb side (end of an on-ramp)**. <!-- verified: index.html#edge-lane-drop, src/sim/lanes.ts:104-105 -->
 5. Draw the next road with one lane fewer than the road out, so the kerb lane ends.
 
-Cars in the ending lane move over without slowing down to look for a gap. They join the lane beside them in turn at speed. <!-- verified: src/sim/physics.ts:903-921 -->
+Cars in the ending lane move over without slowing down to look for a gap. They join the lane beside them in turn at speed. <!-- verified: src/sim/physics.ts:920-939 -->
 
 ### Weaving
 
-On the roads after a merge, up to the next split (a junction with two or more roads out), cars look up to 1,000 m ahead for the lane they need there. They change lane early. <!-- verified: src/sim/params.ts:204, src/sim/physics.ts:756-762 --> At such a split, each exit's block of lanes leads into that exit side by side. <!-- verified: src/sim/lanes.ts:106-108 -->
+On the roads after a merge, up to the next split (a junction with two or more roads out), cars look up to 1,000 m ahead for the lane they need there. They change lane early. <!-- verified: src/sim/params.ts:204, src/sim/physics.ts:758-764 --> At such a split, each exit's block of lanes leads into that exit side by side. <!-- verified: src/sim/lanes.ts:106-108 -->
 
-**This only works where an exit turns 30 degrees or more.** If every exit turns less, as on most freeways, the model sees them all as straight on, ignores left and right arrows there, and lets any lane take any exit. Nobody has to weave, so do not trust the capacity of such a split. <!-- verified: src/sim/routing.ts:27-40, src/sim/params.ts:181, docs/case-studies/hospital-bend.md --> See [limits and known issues](10-limits-and-known-issues.md).
+**Paint the lanes at a freeway split.** Where every exit turns less than 30 degrees, as on most freeways, cars weave only if you set **Turn arrows** on the last road before the split. The arrows are then matched to the exits from left to right, so two **Left** lanes and two **Through** lanes at a fork mean the two kerb lanes take the left exit. Without painted arrows any lane may take any exit, nobody has to weave, and the capacity of the split means little. <!-- verified: src/sim/laneConnections.ts:44, tests/sim/connections.test.ts -->
+
+Before such a painted split, cars make room for each other. Where one needs the lane another is in, the one behind falls back and follows the one ahead, so the change can happen before the split. Each car starts at its own point. How far back they start is a guess, not from a source. <!-- verified: src/sim/physics.ts:1235, src/sim/params.ts:211-213 --> See [limits and known issues](10-limits-and-known-issues.md).
 
 ### What to expect
 
@@ -130,9 +132,9 @@ These figures come from the model's own tests at 80 km/h, for 10 minutes after a
 - Four lanes narrowing to three, saturated, carried about 15% less than a plain 3-lane road when the lane ends on the centre side and about 7% less on the kerb side, over 10 runs. The slower the queue at the drop, the less it lets through, because each car pulls away from a crawl. Measurements at a four-to-three drop and an on-ramp in the Netherlands give about 13% at the queue speed of the model's centre-side case and about 7% at that of the kerb-side case (Yuan 2016).
 - Two plus two lanes into three carried about 18% less than a plain 3-lane road over 10 runs, because the two seam lanes take turns into one. That is a few per cent more than the Dutch figures suggest.
 - An on-ramp of 800 veh/h with a kerb-side acceleration lane joined 2,600 veh/h on two lanes. Without the mark the ramp got under 400 veh/h. With it, over 85%.
-- A 600 m four-lane road between a merge and a split, with half the traffic crossing over, carried about 4,500 veh/h at saturation, over 10 runs. This is not a test of weaving: the exits turn less than 30 degrees, so any lane could take either exit.
+- A 600 m four-lane road between a merge and a split with painted lanes, half the traffic crossing over, carried about 5,000 veh/h at saturation with cars only, over 10 runs. The Highway Capacity Manual's limit for it is 4,800. With the Cape Town mix it carried about 4,300. A 300 m weave carried about 3,900, less than the manual's figure, which does not depend on length.
 
-A map with no merge marked gives exactly the same results as before. Imported motorway and trunk junctions are marked for you. See [importing from OpenStreetMap](14-importing-from-openstreetmap.md). <!-- verified: src/osm/index.ts:53-58 -->
+A map with no merge marked, and no freeway split with painted lanes, gives exactly the same results as before. Imported motorway and trunk junctions are marked for you. See [importing from OpenStreetMap](14-importing-from-openstreetmap.md). <!-- verified: src/osm/index.ts:53-58 -->
 
 ## Green for chosen lanes
 
@@ -145,7 +147,7 @@ A [phase](glossary.md#phase) can give green to one movement for some lanes only.
 5. At least one lane must stay lit. The panel says "Keep at least one lane with green for each movement." <!-- verified: src/sim/laneGroups.ts:73 -->
 
 Only lanes whose arrows allow the turn are offered. <!-- verified: src/sim/laneGroups.ts:17 -->
-Cars choose a lane that has green for their turn, so they all use the lit lanes. The panel says so. <!-- verified: src/sim/laneConnections.ts:110, src/app/ui/phases.ts:164 -->
+Cars choose a lane that has green for their turn, so they all use the lit lanes. The panel says so. <!-- verified: src/sim/laneConnections.ts:142, src/app/ui/phases.ts:164 -->
 If you later change the arrows so a lit lane can no longer make the turn, the light ignores that lane and the panel warns you. <!-- verified: src/sim/signals.ts:167 -->
 On an [actuated](15-actuated-lights-and-green-waves.md) light, a phase only looks at the lanes it serves. <!-- verified: src/sim/detectors.ts:62, src/sim/signals.ts:308 -->
 
@@ -180,7 +182,7 @@ Then try the arrows. Select the west road into Junction A, remove **Through** fr
 
 - Up to six lanes each way, and no lane rules by vehicle type: no bus lanes and no use of the oncoming lane. <!-- verified: src/sim/lanes.ts:21 -->
 - Heavy vehicles turn and clear junctions like cars. <!-- verified: AGENTS.md:250 -->
-- Several lane-changing values are guesses, not measurements. <!-- verified: src/sim/params.ts:4, src/sim/params.ts:214, src/sim/params.ts:226 -->
+- Several lane-changing values are guesses, not measurements. <!-- verified: src/sim/params.ts:4, src/sim/params.ts:223, src/sim/params.ts:235 -->
 
 See [limits and known issues](10-limits-and-known-issues.md#known-issues) for the full list.
 

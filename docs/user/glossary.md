@@ -3,7 +3,7 @@ title: "Glossary"
 audience: [resident, advocate, student, hobbyist]
 status: ready
 applies_to: "0.5"
-last_verified: 2026-12-12
+last_verified: 2026-12-22
 needs: []
 time: "10 min read"
 task: DOC-09
@@ -97,7 +97,7 @@ The extra time a car takes to reach the stop line at a junction, compared with d
 
 ## Demand
 
-How many vehicles want to travel, as opposed to how many actually get through. In the app it is the list of [trips](#trip) and their rates. When demand is higher than the road can carry, queues grow and **Waiting to enter** rises. <!-- verified: src/sim/params.ts:240-245 -->
+How many vehicles want to travel, as opposed to how many actually get through. In the app it is the list of [trips](#trip) and their rates. When demand is higher than the road can carry, queues grow and **Waiting to enter** rises. <!-- verified: src/sim/params.ts:249-254 -->
 
 ## Density
 
@@ -113,7 +113,7 @@ Cars leaving a queue when the light turns green. The first cars take longer to g
 
 ## Dwell time
 
-How long a bus or taxi stays stopped at a stop while people get on and off. The starting guesses are 15 s for a taxi and 25 s for a bus, and they are not measured. See [taxis, buses, trucks and stops](13-vehicle-types-and-stops.md). <!-- verified: src/sim/params.ts:280-282 -->
+How long a bus or taxi stays stopped at a stop while people get on and off. The starting guesses are 15 s for a taxi and 25 s for a bus, and they are not measured. See [taxis, buses, trucks and stops](13-vehicle-types-and-stops.md). <!-- verified: src/sim/params.ts:289-291 -->
 
 ## Effective green
 
@@ -125,7 +125,7 @@ A turn made through a gap in oncoming traffic while the light is green, with no 
 
 ## Flow
 
-How many vehicles pass a point in a given time, for example 600 veh/h (vehicles per hour). It is what you count at a junction. The app's trips are set as a flow in vehicles per hour. See [counting vehicles](23-counting-vehicles.md). <!-- verified: src/sim/params.ts:240-245 -->
+How many vehicles pass a point in a given time, for example 600 veh/h (vehicles per hour). It is what you count at a junction. The app's trips are set as a flow in vehicles per hour. See [counting vehicles](23-counting-vehicles.md). <!-- verified: src/sim/params.ts:249-254 -->
 
 ## Flow ratio
 
@@ -153,7 +153,7 @@ A number that compares a modelled flow with a counted flow, fair to both small a
 
 ## Give way
 
-A rule that makes one road yield to another. In South Africa it is a sign, or the rule for a right turn across oncoming cars. In the app a give way or stop sign on a road makes its cars yield to the unsigned roads, but only at a junction with no light. <!-- verified: src/sim/junctions.ts:380, src/sim/physics.ts:834 -->
+A rule that makes one road yield to another. In South Africa it is a sign, or the rule for a right turn across oncoming cars. In the app a give way or stop sign on a road makes its cars yield to the unsigned roads, but only at a junction with no light. <!-- verified: src/sim/junctions.ts:380, src/sim/physics.ts:850 -->
 
 ## Green
 
@@ -165,11 +165,11 @@ Lights timed one after another so that a platoon leaving one light meets green a
 
 ## Gridlock
 
-A jam in which nothing moves. In the app it is flagged when cars are on the road but none has crossed a junction or finished a trip for 5 minutes. The figures are then marked with care. See [troubleshooting](troubleshooting.md#the-app-reports-gridlock-or-queues-only-grow). <!-- verified: src/sim/params.ts:262, src/app/ui/metricsText.ts:75-78 -->
+A jam in which nothing moves. In the app it is flagged when cars are on the road but none has crossed a junction or finished a trip for 5 minutes. The figures are then marked with care. See [troubleshooting](troubleshooting.md#the-app-reports-gridlock-or-queues-only-grow). <!-- verified: src/sim/params.ts:271, src/app/ui/metricsText.ts:75-78 -->
 
 ## Hail
 
-A person on the roadside waving a minibus taxi to stop. In the app, taxis on a taxi route are hailed at a starting rate of 1.5 a kilometre. That figure is a guess. Buses are never hailed. <!-- verified: src/sim/params.ts:278, src/sim/physics.ts:1133 -->
+A person on the roadside waving a minibus taxi to stop. In the app, taxis on a taxi route are hailed at a starting rate of 1.5 a kilometre. That figure is a guess. Buses are never hailed. <!-- verified: src/sim/params.ts:287, src/sim/physics.ts:1151 -->
 
 ## Headway
 
@@ -237,7 +237,7 @@ The **Signal timings** search that tries many cycle lengths and green splits and
 
 ## Origin-destination
 
-Where a trip starts and where it ends. In the app a [trip](#trip) is an origin and a destination spawn point with a rate. It is the number the optimiser, Fit demand and the dashboard all depend on. See [building a network](03-building-a-network.md#trips). <!-- verified: src/sim/params.ts:240-245 -->
+Where a trip starts and where it ends. In the app a [trip](#trip) is an origin and a destination spawn point with a rate. It is the number the optimiser, Fit demand and the dashboard all depend on. See [building a network](03-building-a-network.md#trips). <!-- verified: src/sim/params.ts:249-254 -->
 
 ## Over-fitting
 
@@ -281,7 +281,7 @@ A turn with its own arrow, so oncoming traffic is stopped while it goes. It need
 
 ## Queue
 
-Cars waiting in line. In the app a queued car is one going slower than 5 km/h and within 7 m of the car ahead. That is this simulator's own definition, not a standard. The dashboard shows queues now and the longest reached. See [what the numbers mean](07-reference-numbers.md#queue). <!-- verified: src/sim/metrics.ts:37, src/sim/params.ts:250-252 -->
+Cars waiting in line. In the app a queued car is one going slower than 5 km/h and within 7 m of the car ahead. That is this simulator's own definition, not a standard. The dashboard shows queues now and the longest reached. See [what the numbers mean](07-reference-numbers.md#queue). <!-- verified: src/sim/metrics.ts:37, src/sim/params.ts:259-261 -->
 
 ## Residual queue
 
@@ -325,7 +325,7 @@ The delay as the first cars react and accelerate when a light turns green. The a
 
 ## Steady state
 
-The condition when queues and delay stop trending up or down and only vary a little. The [warm-up](#warm-up) skips the empty start so figures describe a steady state. A map asked to carry more than it can has none. <!-- verified: src/sim/params.ts:248-262 -->
+The condition when queues and delay stop trending up or down and only vary a little. The [warm-up](#warm-up) skips the empty start so figures describe a steady state. A map asked to carry more than it can has none. <!-- verified: src/sim/params.ts:257-271 -->
 
 ## Subcouncil
 
@@ -349,7 +349,7 @@ How long a trip takes between two points. The app shows journey time, with and w
 
 ## Trip
 
-A flow of cars from one spawn point to another at a rate in vehicles per hour, for example 600 veh/h from Main road west to Main road east. Cars take the quickest route. See [building a network](03-building-a-network.md#trips). <!-- verified: src/sim/params.ts:240-245, src/sim/physics.ts:471 -->
+A flow of cars from one spawn point to another at a rate in vehicles per hour, for example 600 veh/h from Main road west to Main road east. Cars take the quickest route. See [building a network](03-building-a-network.md#trips). <!-- verified: src/sim/params.ts:249-254, src/sim/physics.ts:472 -->
 
 ## Turn arrow
 
@@ -377,11 +377,11 @@ Your elected representative for your ward. The City advises that you tell them f
 
 ## Warm-up
 
-The first minutes of a run, before the roads have filled with traffic, which are left out of the figures. The default is 5 minutes. The dashboard shows "None yet" until it ends. See [running a simulation](05-running-a-simulation.md). <!-- verified: src/sim/params.ts:260, src/sim/runner.ts:27 -->
+The first minutes of a run, before the roads have filled with traffic, which are left out of the figures. The default is 5 minutes. The dashboard shows "None yet" until it ends. See [running a simulation](05-running-a-simulation.md). <!-- verified: src/sim/params.ts:269, src/sim/runner.ts:27 -->
 
 ## Weaving
 
-Cars changing lane to reach the lane they need at the next split, for example after joining a freeway from a ramp and leaving it soon after. In the app, cars after a merge look up to 1,000 m ahead and change early, but not where every exit turns less than 30 degrees. See [how it works](09-how-it-works.md#merges-acceleration-lanes-and-weaving). <!-- verified: src/sim/params.ts:204 -->
+Cars changing lane to reach the lane they need at the next split, for example after joining a freeway from a ramp and leaving it soon after. In the app, cars after a merge look up to 1,000 m ahead and change early. At a split where every exit turns less than 30 degrees they do so only if its lanes are painted. See [how it works](09-how-it-works.md#merges-acceleration-lanes-and-weaving). <!-- verified: src/sim/params.ts:204 -->
 
 ## Webster's formula
 

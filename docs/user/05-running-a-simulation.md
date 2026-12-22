@@ -39,7 +39,7 @@ Three things reset or stop a run without you pressing Reset:
 
 Under **Speed** are **1x**, **5x**, **20x** and **Max**. <!-- verified: src/app/loop.ts:5 --> 1x is real time. Max runs as fast as your computer can. A line under the buttons says what you are getting, for example "Running at 191x". If your computer cannot keep up it says "slower than asked". <!-- verified: src/app/speedControl.ts:49 -->
 
-The first five simulated minutes are a warm-up. At 1x that is five real minutes before any figures appear, so press 20x or Max. <!-- verified: src/sim/params.ts:260 --> <!-- verified: src/sim/metrics.ts:20 -->
+The first five simulated minutes are a warm-up. At 1x that is five real minutes before any figures appear, so press 20x or Max. <!-- verified: src/sim/params.ts:269 --> <!-- verified: src/sim/metrics.ts:20 -->
 
 ## The run number
 
@@ -78,7 +78,7 @@ Look at the **Queues** line over a few minutes. A queue that goes up and down is
 
 ### Gridlock
 
-A red warning appears if for 5 minutes there were cars on the roads and none crossed a junction or finished. It says "Gridlock at ..." and stays for the rest of the run. The other figures keep showing, but treat them with care. <!-- verified: src/app/ui/metricsText.ts:75 --> <!-- verified: src/sim/params.ts:262 -->
+A red warning appears if for 5 minutes there were cars on the roads and none crossed a junction or finished. It says "Gridlock at ..." and stays for the rest of the run. The other figures keep showing, but treat them with care. <!-- verified: src/app/ui/metricsText.ts:75 --> <!-- verified: src/sim/params.ts:271 -->
 
 Gridlock usually means too many cars for the map, or a movement that never gets green, or a trip that cars cannot complete. Lower the rates, or check the lights, before you trust anything.
 
@@ -123,7 +123,7 @@ Load **Corridor with three lights** from **Example maps**. Press **Start** and *
 
 - **Nothing moves:** is the browser tab in front, and did you press Start? <!-- verified: src/app/loop.ts:15 --> <!-- verified: src/app/ui/startCheck.ts:19 -->
 - **Cars are tiny:** zoom in. They are drawn to scale, about 4.5 m for a car. <!-- verified: src/sim/vehicleTypes.ts:73 -->
-- **The figures never appear at 1x:** wait five real minutes, or press 20x. <!-- verified: src/sim/params.ts:260 -->
+- **The figures never appear at 1x:** wait five real minutes, or press 20x. <!-- verified: src/sim/params.ts:269 -->
 - **Everything is stuck:** see Gridlock above, or [Troubleshooting](troubleshooting.md).
 
 Known limits of the model are in [Limits and known issues](10-limits-and-known-issues.md).

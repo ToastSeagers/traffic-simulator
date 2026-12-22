@@ -32,7 +32,7 @@ Two words to know. A traffic light (robot) is called a [traffic light](glossary.
 | `edit-tools` | The group holding the tools below. | Edit Mode only. | Not a control by itself. It is the first box under the mode buttons, and Selection and Map contents follow it. |
 | `btn-tool-select` | Select tool: click a node or road to edit it, drag a node to move it. | Key V. | On a selected road, drag a **+** to add a bend point, drag a blue dot to move it, and double-click a dot to remove it. <!-- verified: src/app/ui/status.ts:10 --> |
 | `btn-tool-draw` | Draw tool: click to place nodes and join them with roads. | Key D. | Clicking a road splits it with a new junction. A new road next to an existing opposite road joins into one two-way road. <!-- verified: src/app/ui/mapInput.ts:142-195 --> |
-| `btn-tool-stop` | Add stop tool: click a road to put a taxi or bus stop on it. | No key. | The road must be long enough (about 30 m), and stops need 8 m between them. <!-- verified: src/sim/stops.ts:73, src/sim/params.ts:289-291 --> |
+| `btn-tool-stop` | Add stop tool: click a road to put a taxi or bus stop on it. | No key. | The road must be long enough (about 30 m), and stops need 8 m between them. <!-- verified: src/sim/stops.ts:73, src/sim/params.ts:298-300 --> |
 | `tool-instruction` | One line of help for the active tool. | Text only. | It changes with the tool. <!-- verified: src/app/ui/status.ts:9-13 --> |
 | `btn-undo` | Undoes the last edit. | Ctrl+Z (Cmd+Z on a Mac). Up to 100 steps. | Undo covers the whole project, including scenarios. <!-- verified: src/app/history.ts:4 --> |
 | `btn-redo` | Repeats an undone edit. | Ctrl+Shift+Z or Ctrl+Y. | Any new edit clears the redo steps. |
@@ -138,8 +138,8 @@ Click a node in Select mode. `selection-info` names it. `selection-details` hold
 | `node-name` | A name for the junction. | Free text. | An empty name shows as "Junction N". <!-- verified: src/app/ui/names.ts:19-22 --> |
 | `node-type` | What the junction is: None, Traffic Light, 4-Way Stop, or Spawn/Exit Point. | Default None. | Changing to anything but Spawn/Exit removes the node from all trips. <!-- verified: src/app/ui/inspector.ts:169-185 --> |
 | `node-merge-row` | Row for the merge box. | Shown for type None, or when already ticked. | Container. <!-- verified: src/app/ui/inspector.ts:158-161 --> |
-| `node-merge` | Roads join side by side: a freeway merge. | Tick box, off by default. | Works only with two or more roads in and exactly one out. Nobody gives way at a merge. See [Freeway merges](12-lanes-and-turn-arrows.md#freeway-merges). <!-- verified: src/sim/merges.ts:41-43, src/sim/junctions.ts:489 --> |
-| `node-merge-note` | Says why the box does nothing. | Text, hidden when it works. | Ends "Until then cars give way here." <!-- verified: src/app/ui/inspector.ts:162-164, src/sim/merges.ts:49-58 --> |
+| `node-merge` | Roads join side by side: a freeway merge. | Tick box, off by default. | Works only with two or more roads in and exactly one out. Nobody gives way at a merge. See [Freeway merges](12-lanes-and-turn-arrows.md#freeway-merges). <!-- verified: src/sim/merges.ts:56-58, src/sim/junctions.ts:489 --> |
+| `node-merge-note` | Says why the box does nothing. | Text, hidden when it works. | Ends "Until then cars give way here." <!-- verified: src/app/ui/inspector.ts:162-164, src/sim/merges.ts:64-73 --> |
 | `node-demand-container` | Trips from a spawn/exit point. | See below. | Only for Spawn/Exit Point. |
 | `node-phases-container` | The light plan editor. | See below. | Only for Traffic Light. |
 | `node-bans-container` | Banned turns. | A list, with Allow and Ban a turn. | Shown for every type except Spawn/Exit. <!-- verified: src/app/ui/bans.ts:42-58 --> |
@@ -194,7 +194,7 @@ Other plan buttons: Earlier, Later, Remove (a phase); "Move to", "Take out", "Ad
 | `edge-lanes-back-row` | Row for the other direction. | Two-way roads only. | Container. |
 | `edge-lanes-back` | Lanes in the other direction. | 1 to 6. | Each direction has its own count. |
 | `edge-lane-drop-row` | Row for the side where a lane ends. | Roads of 2 or more lanes. | Container. <!-- verified: src/app/ui/inspector.ts:321 --> |
-| `edge-lane-drop` | Which side loses a lane where the next road has fewer. | Centre side (default), Kerb side (end of an on-ramp). | Kerb side makes the kerb lanes squeeze into the next road's kerb lane, as at the end of an acceleration lane. Cars in the ending lane move over without slowing. See [Freeway merges](12-lanes-and-turn-arrows.md#freeway-merges). <!-- verified: src/sim/lanes.ts:104, src/sim/physics.ts:903-921 --> |
+| `edge-lane-drop` | Which side loses a lane where the next road has fewer. | Centre side (default), Kerb side (end of an on-ramp). | Kerb side makes the kerb lanes squeeze into the next road's kerb lane, as at the end of an acceleration lane. Cars in the ending lane move over without slowing. See [Freeway merges](12-lanes-and-turn-arrows.md#freeway-merges). <!-- verified: src/sim/lanes.ts:104, src/sim/physics.ts:920-939 --> |
 | `edge-arrows` | The arrow picker, per lane. | Left, Through, Right per lane. | A lane needs at least one arrow. Shown for 2 or more lanes. <!-- verified: src/app/ui/laneArrows.ts:56-75 --> See [lanes](12-lanes-and-turn-arrows.md). |
 | `edge-stops` | The stops list. | Up to 40 per road. | See below. <!-- verified: src/sim/stops.ts:79 --> |
 | `btn-remove-point` | Removes the selected bend point. | None. | Needs a bend point selected first. <!-- verified: src/app/ui/mapInput.ts:386-396 --> |
@@ -205,8 +205,8 @@ Other plan buttons: Earlier, Later, Remove (a phase); "Move to", "Take out", "Ad
 Dynamic ids `stop-kind-i`, `stop-pos-i`, `stop-dwell-i`, `stop-chance-i` and `stop-bay-i`. See [vehicle types and stops](13-vehicle-types-and-stops.md). <!-- verified: src/app/ui/stopsPanel.ts:100-140 -->
 
 - Kind: Taxi stop or Bus stop. Position is in metres from the road start.
-- Average time stopped: 5 to 300 s. Defaults 15 s (taxi) and 25 s (bus). <!-- verified: src/sim/params.ts:280-284 -->
-- Chance a vehicle stops: 0 to 100 per cent. Defaults 50 (taxi) and 100 (bus). <!-- verified: src/sim/params.ts:274 -->
+- Average time stopped: 5 to 300 s. Defaults 15 s (taxi) and 25 s (bus). <!-- verified: src/sim/params.ts:289-293 -->
+- Chance a vehicle stops: 0 to 100 per cent. Defaults 50 (taxi) and 100 (bus). <!-- verified: src/sim/params.ts:283 -->
 - Bay beside the road: ticked means the stopped vehicle does not block the lane.
 
 ## Importing roads from OpenStreetMap

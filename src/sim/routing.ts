@@ -18,6 +18,14 @@ export interface Route {
 
 export type TurnKind = 'through' | 'left' | 'right' | 'uturn';
 
+/** Radians, -pi to pi: the heading change from the end of `e` to the start of `f`, left positive. */
+export function headingChange(e: Edge, f: Edge): number {
+    let delta = edgeStartHeading(f) - edgeEndHeading(e);
+    while (delta > Math.PI) delta -= 2 * Math.PI;
+    while (delta <= -Math.PI) delta += 2 * Math.PI;
+    return delta;
+}
+
 /**
  * How a vehicle turns going from road `e` onto road `f` (which starts where `e` ends). Convention:
  * headings are radians anticlockwise from east, so a positive change is a turn to the left. A
@@ -30,9 +38,7 @@ export function classifyTurn(
     throughAngleDegrees: number = DEFAULT_PARAMS.routing.throughAngleDegrees
 ): TurnKind {
     if (f.endNode === e.startNode) return 'uturn';
-    let delta = edgeStartHeading(f) - edgeEndHeading(e);
-    while (delta > Math.PI) delta -= 2 * Math.PI;
-    while (delta <= -Math.PI) delta += 2 * Math.PI;
+    const delta = headingChange(e, f);
     const limit = (throughAngleDegrees * Math.PI) / 180;
     if (delta > limit) return 'left';
     if (delta < -limit) return 'right';
