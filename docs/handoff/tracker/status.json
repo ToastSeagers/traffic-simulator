@@ -548,8 +548,8 @@
   "Merged with ADV-12 (branch task/ADV-12-zip-capacity). Explained: the bend is limited at the split, and that limit is a model fault, painted lanes do nothing where every exit turns under 30 degrees, so nobody weaves. The case study now says the peak results and both scenarios must not be quoted. The fix is ADV-13."
  ],
  "ADV-12": [
-  "todo",
-  "Added 12 Dec 2026 from the ADV-10 report."
+  "done",
+  "Merged (branch task/ADV-12-zip-capacity). No model change: a queue zipping two abreast pulls away from a crawl, and a measured Dutch 4 to 3 lane drop loses about as much at the same queue speed (13% against 14.5%). The 16% test limit stays."
  ],
  "ADV-13": [
   "todo",
