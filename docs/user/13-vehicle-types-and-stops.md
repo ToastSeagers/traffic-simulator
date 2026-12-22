@@ -88,14 +88,14 @@ This happens on every map with taxis, even if you marked no stops. <!-- verified
 A hailed taxi stops as soon as it can brake comfortably. It stops in the kerb lane and not in the last 15 m of a road. A hail is never in a bay. Buses are never hailed. <!-- verified: src/sim/physics.ts:1143, src/sim/physics.ts:1151, src/sim/physics.ts:1098 -->
 A taxi creeping along in a queue does not act on a hail until it is moving faster than 2 m/s. <!-- verified: src/sim/physics.ts:1135 -->
 
-A vehicle only stops where the kerb lane suits its route. On a road with several lanes, a vehicle in another lane needs room to cross to the kerb. <!-- verified: src/sim/physics.ts:1107, src/sim/params.ts:320 --> It moves across only where it can brake safely behind the vehicle it would follow there, which may be standing at a stop itself. If there is no such gap it slows down to look for one, and if it still cannot get across in time it drives on and misses the stop, as a car can miss a turn. <!-- verified: src/sim/mobil.ts:285, src/sim/physics.ts:905, src/sim/physics.ts:1443 -->
+A vehicle only stops where the kerb lane suits its route. On a road with several lanes, a vehicle in another lane needs room to cross to the kerb. <!-- verified: src/sim/physics.ts:1107, src/sim/params.ts:320 --> It moves across only where it can brake safely behind the vehicle it would follow there, which may be standing at a stop itself. If there is no such gap it slows down to look for one, and if it still cannot get across in time it drives on and misses the stop, as a car can miss a turn. <!-- verified: src/sim/mobil.ts:285, src/sim/physics.ts:905, src/sim/physics.ts:1447 -->
 
 ## What a stop does to the traffic behind
 
 The vehicle waits for its [dwell time](glossary.md#dwell-time). The average is 15 s for a taxi and 25 s for a bus. The wait is never under 5 s, and it varies around the average. <!-- verified: src/sim/stops.ts:208, src/sim/params.ts:292 -->
 
 - **In the lane.** The stopped vehicle blocks the kerb lane. On a one-lane road everything behind waits. With two or more lanes, cars behind move over and pass on the right. <!-- verified: src/sim/stops.ts:202, src/sim/mobil.ts:247 -->
-- **In a bay.** The vehicle leaves the lane before it stops, so nobody waits for it. It rejoins when there is a safe gap. A bay costs the others nothing. <!-- verified: src/sim/physics.ts:1186, src/sim/physics.ts:1290, src/sim/stops.ts:204 -->
+- **In a bay.** The vehicle leaves the lane before it stops, so nobody waits for it. It rejoins when there is a safe gap. A bay costs the others nothing. <!-- verified: src/sim/physics.ts:1186, src/sim/physics.ts:1294, src/sim/stops.ts:204 -->
 
 After a run you see three extra figures:
 
@@ -103,7 +103,7 @@ After a run you see three extra figures:
 - **Time taxis and buses stood at stops.**
 - **Delay caused by stopped taxis and buses**: the time other vehicles spent stopped behind a vehicle standing in the lane.
 
-<!-- verified: src/app/ui/metricsText.ts:125, src/sim/physics.ts:1355 -->
+<!-- verified: src/app/ui/metricsText.ts:125, src/sim/physics.ts:1359 -->
 
 The dashboard and the Fast run also show finished vehicles, journey time and delay for each type. The CSV files have matching rows. See [the numbers](07-reference-numbers.md). <!-- verified: src/app/export/runExport.ts -->
 

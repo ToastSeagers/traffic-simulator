@@ -96,8 +96,9 @@ Decided by the agent on 22 December 2026, under the same standing instruction; t
 - **Only painted lanes count.** Where every exit turns less than 30 degrees, painted arrows are matched to the exits from left to right. A road nobody painted still lets any lane take any exit, so those maps do not change.
 - **Cars make room for each other before such a split** instead of being let through from the wrong lane or swapped in place at the line. Either would have hidden the jam, not modelled it.
 - **Two new guesses, labelled as guesses:** the last point where a car asks for room (150 m before the line) and how far back sorting starts when no merge comes first (400 m). They were set so the test weave flows, not from a count, and they affect the capacity of a weave.
-- **The Hospital Bend peak may be quoted as what the model says**, about 4,000 vehicles an hour with assumed demand, and never as a figure for the real road.
+- **The Hospital Bend peak may be quoted as what the model says**, about 4,700 vehicles an hour with assumed demand (4,000 before ADV-14), and never as a figure for the real road.
 - **A merge followed by a steep exit is left as it was**, so that maps without a shallow split stay the same.
+- **A car waiting to move over falls back no more than 2 m/s below the lane it wants (ADV-14).** Before, it slowed to a crawl and jammed its own lane. This puts the 600 m test weave 13% above the Highway Capacity Manual (it was 5%), and brings the short weave and Hospital Bend closer to it. The rule was kept because it removes a fault, and was not tuned to match.
 
 ## Still needs Toast
 

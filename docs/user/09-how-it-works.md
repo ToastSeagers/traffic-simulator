@@ -110,7 +110,7 @@ with the wanted gap `s* = s0 + v * T + v * dv / (2 * sqrt(A * B))`. <!-- verifie
 - At a steady 50 km/h (13.9 m/s) the wanted gap is about 2 + 1.2 x 13.9 = 19 m.
 - Braking is never harder than 9 m/s squared. <!-- verified: src/sim/idm.ts:37 -->
 - The turn speeds in the table are joined by straight lines between the points. A bend inside a road is taken at the square root of (2 x the radius), in m/s. <!-- verified: src/sim/params.ts:127 -->
-- The step is explicit: speed changes by acceleration times 0.1 s, then position by speed times 0.1 s. <!-- verified: src/sim/physics.ts:1440 -->
+- The step is explicit: speed changes by acceleration times 0.1 s, then position by speed times 0.1 s. <!-- verified: src/sim/physics.ts:1444 -->
 - Calibration can change the car's time gap `T`, its acceleration `A`, the mean speed factor and the start-up reaction for one map. See [calibration](28-calibration.md). <!-- verified: src/sim/behaviour.ts:39, src/sim/behaviour.ts:47 -->
 
 ## Trips, routes and arrivals
@@ -126,7 +126,7 @@ Two things follow, and both matter:
 - Cars do not change route when a road is jammed. They keep the route they were given. <!-- verified: src/sim/physics.ts:472, src/sim/physics.ts:480 -->
 - Every car on one trip takes the same route. There is no split between two roads.
 
-A car leaves the map only at its own exit point, never at an exit it happens to pass. <!-- verified: src/sim/physics.ts:1469 -->
+A car leaves the map only at its own exit point, never at an exit it happens to pass. <!-- verified: src/sim/physics.ts:1473 -->
 
 ### Waiting to enter
 
@@ -204,9 +204,9 @@ A plan can also have an [offset](glossary.md#offset), which starts the cycle par
 
 ### Red, amber and green for a car
 
-- On red, a car treats the line as a stopped car and stops behind it. <!-- verified: src/sim/physics.ts:1390 -->
+- On red, a car treats the line as a stopped car and stops behind it. <!-- verified: src/sim/physics.ts:1394 -->
 - On amber, a driver decides once. If they can stop before the line by braking at no more than 3.7 m/s squared, they stop. Otherwise they go through. <!-- verified: src/sim/physics.ts:553, src/sim/params.ts:149 -->
-- A driver who decided to go on amber carries on through the red that follows. <!-- verified: src/sim/physics.ts:1387 -->
+- A driver who decided to go on amber carries on through the red that follows. <!-- verified: src/sim/physics.ts:1391 -->
 - Lights work per move, so a protected right-turn arrow can be green while through traffic on the same road is red. <!-- verified: src/sim/signals.ts:91 -->
 
 ### Actuated lights
@@ -238,7 +238,7 @@ A new car takes the lane that suits its next turn and has the most room. <!-- ve
 
 Each lane has turn arrows. If you do not set them, the kerb lane is left or straight, middle lanes are straight only and the right-hand lane is straight or right. A single lane takes every move. The arrows are cut down to the turns the junction really has. <!-- verified: src/sim/lanes.ts:103, src/sim/laneConnections.ts:102 -->
 
-A car in a lane that cannot make its next turn does not go through. It treats the stop line as a stopped car and waits for a gap to move across. <!-- verified: src/sim/physics.ts:1396 -->
+A car in a lane that cannot make its next turn does not go through. It treats the stop line as a stopped car and waits for a gap to move across. <!-- verified: src/sim/physics.ts:1400 -->
 
 ### Lane groups
 
@@ -254,7 +254,7 @@ If the road out has fewer lanes than all the roads in together, the kerb-side ro
 
 An **acceleration lane** is a lane that ends on the kerb side. Set **Where a lane ends** to **Kerb side** on the road out of a merge and the kerb lanes squeeze into the kerb lane of the next road. <!-- verified: src/sim/lanes.ts:104-105, index.html#edge-lane-drop --> A car in the ending lane moves over without slowing down to look for a gap, and only where it need not brake hard itself, so it joins in turn at speed. <!-- verified: src/sim/physics.ts:920-939 -->
 
-**Weaving** is cars changing lane to get to the lane they need at the next split. On the roads after a merge, up to the next junction with two or more roads out, cars look up to 1,000 m ahead for the lane they need there and change early. <!-- verified: src/sim/params.ts:204, src/sim/physics.ts:758-764 --> At such a split, each exit's block of lanes leads into that exit side by side. <!-- verified: src/sim/lanes.ts:106-108 --> If every exit turns less than 30 degrees, painted arrows are matched to the exits from left to right, and cars that need each other's lane make room: the one behind follows the one ahead until the change is done. <!-- verified: src/sim/laneConnections.ts:44, src/sim/physics.ts:1235 --> With no arrows painted there, any lane may take any exit and nobody weaves, see [limits and known issues](10-limits-and-known-issues.md).
+**Weaving** is cars changing lane to get to the lane they need at the next split. On the roads after a merge, up to the next junction with two or more roads out, cars look up to 1,000 m ahead for the lane they need there and change early. <!-- verified: src/sim/params.ts:204, src/sim/physics.ts:758-764 --> At such a split, each exit's block of lanes leads into that exit side by side. <!-- verified: src/sim/lanes.ts:106-108 --> If every exit turns less than 30 degrees, painted arrows are matched to the exits from left to right, and cars that need each other's lane make room: the one behind follows the one ahead until the change is done. <!-- verified: src/sim/laneConnections.ts:44, src/sim/physics.ts:1236 --> With no arrows painted there, any lane may take any exit and nobody weaves, see [limits and known issues](10-limits-and-known-issues.md).
 
 A map with no merge marked, and no split with painted lanes where every exit turns less than 30 degrees, gives exactly the same results as before. <!-- verified: src/sim/merges.ts:98-108 -->
 
@@ -309,7 +309,7 @@ The "Cape Town typical" mix in the app is 80% cars, 12% taxis, 1% buses, 4% ligh
 You can mark taxi stops and bus stops on a road. A bus stops at every bus stop. A taxi stops at a marked stop half the time. It also stops for hails on any road that is not a motorway: on average 1.5 hails for every kilometre driven. <!-- verified: src/sim/params.ts:283, src/sim/params.ts:287, src/sim/stops.ts:169 -->
 A stopped vehicle waits, on average, 15 s (taxi) or 25 s (bus). The wait is never under 5 s. <!-- verified: src/sim/params.ts:289, src/sim/params.ts:293 -->
 
-A stop in the lane blocks the kerb lane. The cars behind queue, or pass on the right if there is a second lane. A stop in a bay lets the vehicle pull out of the lane and rejoin when there is a safe gap. <!-- verified: src/sim/physics.ts:1275, src/sim/physics.ts:1317 -->
+A stop in the lane blocks the kerb lane. The cars behind queue, or pass on the right if there is a second lane. A stop in a bay lets the vehicle pull out of the lane and rejoin when there is a safe gap. <!-- verified: src/sim/physics.ts:1279, src/sim/physics.ts:1321 -->
 A vehicle only stops where the kerb lane suits its route. <!-- verified: src/sim/physics.ts:1107 -->
 
 The hail rate and the dwell times are guesses to be tuned by calibration. <!-- verified: src/sim/params.ts:277 -->

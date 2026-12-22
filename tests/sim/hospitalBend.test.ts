@@ -53,4 +53,22 @@ describe('examples/hospital-bend.json', () => {
             expect(result.metrics.totals.entered).toBeGreaterThan(0);
         }
     });
+
+    // ADV-14: a car waiting to move over followed every car that passed it in a faster lane, slowed
+    // to a crawl and jammed its own lane. This run carried about 3,750 then and about 4,500 now.
+    it('the N2 alone, over capacity: cars waiting to move over do not jam the lane they are in', () => {
+        const file = JSON.parse(text) as { demand: { from: string; vehPerHour: number }[] };
+        const n2 = file.demand.filter((d) => d.from === 'node_66');
+        const total = n2.reduce((s, d) => s + d.vehPerHour, 0);
+        for (const d of n2) d.vehPerHour = (d.vehPerHour / total) * 6000;
+        const result = runSimulation({
+            projectText: JSON.stringify({ ...file, demand: n2 }),
+            scenarioId: null,
+            seed: 1,
+            warmupSeconds: 300,
+            durationSeconds: 900,
+        });
+        expect(result.metrics.gridlocked).toBe(false);
+        expect(result.metrics.window.throughputPerHour).toBeGreaterThan(4200);
+    });
 });

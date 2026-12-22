@@ -6,4 +6,4 @@ Load one with the Import button in the app, or from the Example maps list in the
 that its roads and lights are the same). The other example maps live in `public/examples/` and are
 written by `node scripts/make-examples.mjs`.
 
-`hospital-bend.json` is the ADV-08 study map (the inbound carriageway at Hospital Bend, Cape Town; illustrative demand). It loads and runs, but the model ignores the painted lanes at the split, so do not trust its figures at peak: see `docs/case-studies/hospital-bend.md`. `data/hospital-bend-osm-import.json` is the raw OpenStreetMap import it was built from (ODbL, OpenStreetMap contributors).
+`hospital-bend.json` is the ADV-08 study map (the inbound carriageway at Hospital Bend, Cape Town; illustrative demand). It loads and runs, but the demand is assumed, so its figures at peak are what the model says, not facts about the road: see `docs/case-studies/hospital-bend.md`. `data/hospital-bend-osm-import.json` is the raw OpenStreetMap import it was built from (ODbL, OpenStreetMap contributors).

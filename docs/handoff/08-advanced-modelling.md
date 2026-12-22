@@ -209,6 +209,14 @@ IDM and MOBIL values below are **starting values to verify**, taken from the lit
 - **Suggested model:** opus
 - **Depends on:** ADV-11
 
+### ADV-14 Explain the N2-only drop at Hospital Bend (added)
+- **What to change:** Left open by ADV-13. With only the N2 loaded, Hospital Bend passed 4,001 veh/h where it had passed 5,256. Trace why, and fix it if it is a fault.
+- **Files:** `src/sim/physics.ts`, `tests/sim/hospitalBend.test.ts`, `docs/design/merges.md`, `docs/case-studies/hospital-bend.md`, the limits and lanes pages
+- **Done when:** the cause is shown by switching parts of the model off, not guessed; any fault is fixed with a test that fails without the fix; the weaves do not lock up or overlap; maps without a painted shallow split are unchanged (bench digest); the case study is rerun.
+- **Size:** M
+- **Suggested model:** opus
+- **Depends on:** ADV-13
+
 ## Audit notes (things the review and task list miss)
 - **ADV-04 and ADV-05 touch the same file as the core rework and should not be started until CORE-04 has landed**, or they will conflict on `Vehicle` and `spawn`.
 - **A decision about vehicle width.** `renderer.js:129-142` draws cars 4 m wide (a half-width mistake). UX-04 fixes it; ADV-04 depends on it for taxis and buses to look right. Added to the pitfalls above; no new task.
