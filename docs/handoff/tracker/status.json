@@ -552,7 +552,7 @@
   "Merged (branch task/ADV-12-zip-capacity). No model change: a queue zipping two abreast pulls away from a crawl, and a measured Dutch 4 to 3 lane drop loses about as much at the same queue speed (13% against 14.5%). The 16% test limit stays."
  ],
  "ADV-13": [
-  "todo",
-  "Added 16 Dec 2026 from the ADV-11 finding."
+  "done",
+  "Merged to main in PR https://github.com/ToastSeagers/traffic-simulator/pull/134. Painted lanes count where every exit turns under 30 degrees, and cars make room for each other before the split. The 600 m weave serves 5,017 veh/h (HCM 4,800), no lock-ups or overlaps. Hospital Bend peak is now about 4,000 veh/h and a closed lane costs about 19%; quote it only as what the model says. Where cars start to make room is a guess. Not deployed yet."
  ]
 }
