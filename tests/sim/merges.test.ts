@@ -299,7 +299,9 @@ describe('lane drops (ADV-10)', () => {
         // removed the cut-ins at the joints of the plain road, which now carries what its spawn
         // point feeds (about 1,875 veh/h a lane, up 4.6%), while the drop, which ADV-10 had already
         // checked at its joint, did not move (seed 1: 4,878 against 5,640, 13.5% less; 10 seeds:
-        // 14.5%). Design merges.md section 10.
+        // 14.5%). ADV-12 traced the zip and left it, and this limit, alone: a real 4 to 3 drop with
+        // a queue at the same speed discharges about 13% below capacity (Yuan 2016, table 3.1).
+        // Design merges.md section 10.
         const plain = plainCapacity(3, 3);
         for (const kerbDrop of [false, true]) {
             const road = plainRoad(4, 3, kerbDrop);
@@ -321,7 +323,8 @@ describe('lane drops (ADV-10)', () => {
 describe('merges: a weave', () => {
     it('a 600 m four-lane weave with half the traffic crossing, saturated: within 15% of the HCM limit of 2,400/VR, every trip served alike', () => {
         // HCM weaving capacity limit for two weaving lanes c_W = 2,400 / VR; VR = 0.5 here, so
-        // 4,800 (design section 9).
+        // 4,800 (design section 9). ADV-11: not a real weave yet. Both exits turn less than 30
+        // degrees, so any lane may take either one (design section 10).
         const m = mergeMap({
             kerbLanes: 2,
             mainLanes: 2,

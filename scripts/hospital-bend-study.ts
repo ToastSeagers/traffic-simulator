@@ -87,7 +87,7 @@ if (mode === 'diag') {
     }
 }
 
-import { Graph, cachedEdgeLength, summarise } from '../src/sim';
+import { buildRunGraph, cachedEdgeLength, Graph, Simulation, summarise } from '../src/sim';
 
 type Trip = { from: string; to: string; vehPerHour: number; mix?: Record<string, number> };
 function withTrips(text: string, make: (trips: Trip[]) => Trip[]): string {
@@ -302,5 +302,108 @@ if (mode === 'scenarios') {
                     : `; minus base ${fmt(summarise(v.map((x, i) => x - base[k]![i]!)), 1)}`;
             console.log(`  ${k}: ${fmt(summarise(v), 1)}${diff}`);
         }
+    }
+}
+
+if (mode === 'trace') {
+    // ADV-11: why the lane closure costs no throughput. `trace [seeds] [measured seconds]`. Counts
+    // each vehicle at the merge line and again at its exit, and the vehicles standing between them.
+    const seconds = Number(args[2] ?? 1800);
+    const BEND = ['edge_13', 'edge_39', 'edge_49', 'edge_53'];
+    const ENTRY: Record<string, string> = { edge_50: 'N2', edge_44: 'M3', edge_65: 'ramp' };
+    const FIRST: Record<string, string> = { edge_50: 'N2', edge_44: 'M3', edge_59: 'ramp' };
+    const held = (n2: number, m3: number): string =>
+        withTrips(projectText, (trips) =>
+            trips.map((t) => {
+                const of = t.from === 'node_66' ? n2 / 3850 : t.from === 'node_61' ? m3 / 2800 : 1;
+                return { ...t, vehPerHour: Math.round(t.vehPerHour * of) };
+            })
+        );
+    const withLanes = (lanes: Record<string, number>): string => {
+        const g = JSON.parse(projectText) as {
+            edges: { id: string; laneCount?: number; laneArrows?: unknown[] }[];
+        };
+        for (const e of g.edges) {
+            const n = lanes[e.id];
+            if (n === undefined) continue;
+            e.laneCount = n;
+            if (e.laneArrows) e.laneArrows = e.laneArrows.slice(0, n);
+        }
+        return JSON.stringify(g);
+    };
+    const cases: [string, string, string | null][] = [
+        ['base', projectText, null],
+        ['one lane fewer', projectText, 'scenario_2'],
+        ['all lanes, N2 held to 2,461', held(2461, 2800), null],
+        ['all lanes, N2 held to 2,461 and M3 to 2,112', held(2461, 2112), null],
+        ['lane off edge_39 only', withLanes({ edge_39: 3 }), null],
+        ['lane off edge_49 and edge_53 only', withLanes({ edge_49: 4, edge_53: 4 }), null],
+        ['two lanes off edge_49 and edge_53', withLanes({ edge_49: 3, edge_53: 3 }), null],
+        ['two lanes off edge_39', withLanes({ edge_39: 2 }), null],
+    ];
+    let base: Record<string, number[]> = {};
+    for (const [name, text, scenarioId] of cases) {
+        const row: Record<string, number[]> = {};
+        const profile: Record<string, number[]> = {};
+        for (const seed of SEEDS) {
+            const graph = buildRunGraph(text, scenarioId);
+            const sim = new Simulation(graph, {
+                seed,
+                warmupSeconds: 300,
+                durationSeconds: seconds,
+            });
+            sim.init();
+            const { physics } = sim;
+            const { metrics } = physics;
+            const n: Record<string, number> = {};
+            const count = (k: string): void => void (n[k] = (n[k] ?? 0) + 1);
+            const crossed = metrics.onCrossed.bind(metrics);
+            metrics.onCrossed = (v, edge, ...rest) => {
+                if (ENTRY[edge.id]) count(`${ENTRY[edge.id]} line`);
+                crossed(v, edge, ...rest);
+            };
+            const completed = metrics.onCompleted.bind(metrics);
+            metrics.onCompleted = (v, ...rest) => {
+                count('done');
+                count(`done from ${FIRST[v.route[0]!]}`);
+                completed(v, ...rest);
+            };
+            const inBend = (): number =>
+                physics.vehicles.filter((v) => BEND.includes(v.edge.id)).length;
+            let before: Record<string, number> = {};
+            let atStart: Record<string, number> = {};
+            let bendAtStart = 0;
+            for (let s = 300; s <= 300 + seconds; s += 300) {
+                sim.runFor(300);
+                if (s === 300) [atStart, bendAtStart] = [{ ...n }, inBend()];
+                const five: Record<string, number> = {
+                    'N2 line': ((n['N2 line'] ?? 0) - (before['N2 line'] ?? 0)) * 12,
+                    'M3 line': ((n['M3 line'] ?? 0) - (before['M3 line'] ?? 0)) * 12,
+                    done: ((n.done ?? 0) - (before.done ?? 0)) * 12,
+                    'cars in the bend': inBend(),
+                    'waiting to enter': physics.getVehiclesWaitingToEnter(),
+                };
+                before = { ...n };
+                for (const [k, v] of Object.entries(five)) {
+                    (profile[k] ??= [])[s / 300 - 1] =
+                        (profile[k][s / 300 - 1] ?? 0) + v / SEEDS.length;
+                }
+            }
+            const keys = ['done', 'done from N2', 'done from M3', 'done from ramp'];
+            for (const k of [...keys, 'N2 line', 'M3 line', 'ramp line'])
+                (row[k] ??= []).push((((n[k] ?? 0) - (atStart[k] ?? 0)) * 3600) / seconds);
+            (row['bend filling/h'] ??= []).push(((inBend() - bendAtStart) * 3600) / seconds);
+        }
+        if (name === 'base') base = row;
+        console.log(`== ${name}`);
+        for (const [k, v] of Object.entries(row)) {
+            const diff = fmt(summarise(v.map((x, i) => x - base[k]![i]!)));
+            console.log(
+                `  ${k}: ${fmt(summarise(v))}${name === 'base' ? '' : `; minus base ${diff}`}`
+            );
+        }
+        console.log('  each 5 minutes from the start, warm-up first:');
+        for (const [k, v] of Object.entries(profile))
+            console.log(`    ${k}: ${v.map((x) => x.toFixed(0)).join(' ')}`);
     }
 }

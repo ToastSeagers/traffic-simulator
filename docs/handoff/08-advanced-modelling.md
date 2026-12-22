@@ -201,6 +201,14 @@ IDM and MOBIL values below are **starting values to verify**, taken from the lit
 - **Suggested model:** opus
 - **Depends on:** ADV-10
 
+### ADV-13 Make lanes count at a shallow split, with a weave that flows (added)
+- **What to change:** Found by ADV-11 on 16 December 2026 (`docs/design/merges.md`, "The weave is not a weave"). Where every exit of a split turns less than 30 degrees, as on most freeways, all exits count as "through", painted left and right arrows do nothing, any lane may take any exit and nobody weaves. Two parts, both needed: (1) tell the exits apart by their order round the junction when they are all "through", so painted lanes are kept; (2) a weave that does not lock up. With the lanes simply enforced in a scratch copy, cars for both exits stood side by side at the line, each waiting for the lane the other held, and Hospital Bend fell to about 290 trips an hour. Part 1 alone makes results worse, so do not merge it without part 2.
+- **Files:** `src/sim/routing.ts`, `src/sim/laneConnections.ts`, `src/sim/physics.ts`, `src/sim/mobil.ts`, `tests/sim/merges.test.ts`, `docs/design/merges.md`, `docs/case-studies/hospital-bend.md`, the limits and lanes pages
+- **Done when:** at a split with exits under 30 degrees each car takes its exit from a lane painted for it; the 600 m weave test really weaves, does not lock up over 10 seeds from 2,000 to 6,000 veh/h, and is within about 15% of the Highway Capacity Manual figure or the difference is explained; no overlaps; maps without such a split are unchanged (bench digest); Hospital Bend is rerun and says plainly whether its peak may be quoted.
+- **Size:** L
+- **Suggested model:** opus
+- **Depends on:** ADV-11
+
 ## Audit notes (things the review and task list miss)
 - **ADV-04 and ADV-05 touch the same file as the core rework and should not be started until CORE-04 has landed**, or they will conflict on `Vehicle` and `spawn`.
 - **A decision about vehicle width.** `renderer.js:129-142` draws cars 4 m wide (a half-width mistake). UX-04 fixes it; ADV-04 depends on it for taxis and buses to look right. Added to the pitfalls above; no new task.

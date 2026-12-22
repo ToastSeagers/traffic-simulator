@@ -3,7 +3,7 @@ title: "How the simulation works"
 audience: [resident, advocate, student, hobbyist]
 status: ready
 applies_to: "0.5"
-last_verified: 2026-12-12
+last_verified: 2026-12-16
 needs: []
 time: "14 min read"
 task: DOC-04
@@ -254,7 +254,7 @@ If the road out has fewer lanes than all the roads in together, the kerb-side ro
 
 An **acceleration lane** is a lane that ends on the kerb side. Set **Where a lane ends** to **Kerb side** on the road out of a merge and the kerb lanes squeeze into the kerb lane of the next road. <!-- verified: src/sim/lanes.ts:104-105, index.html#edge-lane-drop --> A car in the ending lane moves over without slowing down to look for a gap, and only where it need not brake hard itself, so it joins in turn at speed. <!-- verified: src/sim/physics.ts:903-921 -->
 
-**Weaving** is cars changing lane to get to the lane they need at the next split. On the roads after a merge, up to the next junction with two or more roads out, cars look up to 1,000 m ahead for the lane they need there and change early. <!-- verified: src/sim/params.ts:204, src/sim/physics.ts:756-762 --> At such a split, each exit's block of lanes leads into that exit side by side. <!-- verified: src/sim/lanes.ts:106-108 -->
+**Weaving** is cars changing lane to get to the lane they need at the next split. On the roads after a merge, up to the next junction with two or more roads out, cars look up to 1,000 m ahead for the lane they need there and change early. <!-- verified: src/sim/params.ts:204, src/sim/physics.ts:756-762 --> At such a split, each exit's block of lanes leads into that exit side by side. <!-- verified: src/sim/lanes.ts:106-108 --> If every exit turns less than 30 degrees, the painted lanes are ignored and nobody weaves, see [limits and known issues](10-limits-and-known-issues.md). <!-- verified: src/sim/routing.ts:27-40 -->
 
 A map with no merge marked gives exactly the same results as before. <!-- verified: src/sim/merges.ts:88-97 -->
 

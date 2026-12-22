@@ -381,7 +381,7 @@ The first minutes of a run, before the roads have filled with traffic, which are
 
 ## Weaving
 
-Cars changing lane to reach the lane they need at the next split, for example after joining a freeway from a ramp and leaving it soon after. In the app, cars after a merge look up to 1,000 m ahead and change early. See [how it works](09-how-it-works.md#merges-acceleration-lanes-and-weaving). <!-- verified: src/sim/params.ts:204 -->
+Cars changing lane to reach the lane they need at the next split, for example after joining a freeway from a ramp and leaving it soon after. In the app, cars after a merge look up to 1,000 m ahead and change early, but not where every exit turns less than 30 degrees. See [how it works](09-how-it-works.md#merges-acceleration-lanes-and-weaving). <!-- verified: src/sim/params.ts:204 -->
 
 ## Webster's formula
 

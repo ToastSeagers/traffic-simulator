@@ -63,7 +63,7 @@ A weaving section is the stretch between a merge and the next split, where traff
 - **Lanes at the split side by side.** At a split, `lanesInto` maps the lanes of the road in onto each exit from lane 0, so lanes 2 and 3 of a 4-lane road both led into lane 1 of a 2-lane through exit and zipped there; the first weave test jammed at the split even at 1,600 veh/h. On the road that ends a weave zone (`MergeTable.splits`), each exit's block of lanes (lowest to highest lane its arrows allow, `LaneBlock`) now leads into the exit side by side. Only after a merge, so unmarked splits are unchanged.
 - **No hold for it.** A vehicle that has not got across by the end of a road carries on and tries again on the next. Only at the split itself does ADV-03's hold apply (the line is an obstacle until it is in a lane its turn allows).
 - **The urgency rules** of ADV-02 (stronger braking allowed within 50 m of the line) use the distance to the split for a weave (`needBy` in `evaluateLaneChange`), so a weave far from the split is relaxed and gets urgent only near it. Slowing to find a gap is not used for a weave (section 6).
-- **A sharp exit slows the weave.** The test map first had a 45° left exit; cars slowing for it near the line held up the lanes beside them and the weave jammed. A 20° diverge, as freeways are built, flows. The turn speed limit (CORE-14) is right; the map was wrong.
+- **A sharp exit slows the weave.** The test map first had a 45° left exit; cars slowing for it near the line held up the lanes beside them and the weave jammed. A 20° diverge, as freeways are built, flows. The turn speed limit (CORE-14) is right; the map was wrong. **Wrong reading, found by ADV-11**: at 20° the exits are both "through", so the lanes were no longer enforced and nobody had to weave (section 10, "The weave is not a weave (ADV-11)").
 
 A weave zone exists only downstream of a marked merge, so unmarked maps are untouched.
 
@@ -123,7 +123,7 @@ Seed 1 alone (the test): 4 into 3 centre side 4,884 and kerb side 5,442 against 
 
 1. *Nobody left the ending lane on purpose.* A centre-side drop was not a needed change, only a zip at the end (`zipLeader`). Lane 3 carried 186 veh/h through the end; 666 veh/h changed into lane 2 within 20 m of the line, 31 cars moved from lane 2 into lane 3 there and 31 from lane 1 into lane 2 (MOBIL saw lane 3's own leader but not the cars zipping into it, so a nearly empty ending lane looked better), and each of those changes occupies two lanes for 2 s.
 2. *Cars cut in at the joint.* Lanes 0 and 1, which do not end, fell from about 1,700 to about 1,450 veh/h each. Cars that had just zipped into lane 2 moved left (the keep-left bias) a few metres past the joint, and the follower still on the road before was not checked (`neighboursIn` sees only the vehicle's own road), so it braked hard. On the road after the drop there were 348 lane changes in 10 minutes against 175 on a plain road. With lane changing switched off the same drop carried 5,274 against 5,646 for plain 3 lanes.
-3. *The zip itself.* Two lanes zipping into one carry about 1,500 veh/h at saturation in this model against about 1,890 for one lane, because the two queues stand side by side and each car must wait for the one ahead to pull a car's length clear before it can move (traced car by car). This is in line with what is seen on real roads, so it was left alone: the merging lane alone loses about 20%, which is about 7% of three lanes.
+3. *The zip itself.* Two lanes zipping into one carry about 1,500 veh/h at saturation in this model against about 1,890 for one lane, because the two queues stand side by side and each car must wait for the one ahead to pull a car's length clear before it can move (traced car by car). This is in line with what is seen on real roads (ADV-12 checked it, "The zip" below), so it was left alone: the merging lane alone loses about 20%, which is about 7% of three lanes.
 4. *The kerb-side drop only looked better.* Its cars already left the ending lane early (ADV-09), but the needed change checked only the follower, not the changer's own braking. A car moving fast in the empty ending lane cut in just behind a queue and drove into it: overlaps of up to 19 m (4 into 3) and 26 m (3 into 2) at saturation. The same happened at a centre-side drop once it, too, made cars leave early (an 8 cm overlap on the 3-into-1 test, `lanes.test.ts`).
 
 **What changed.** No new parameter and no value changed; three rules, all only on roads where lanes end or roads merge:
@@ -169,7 +169,62 @@ At Hospital Bend the M3's second lane ends 89 m after the merge (OpenStreetMap `
 
 Seed 1 alone (the tests): plain 3 lanes 5,640, 4 into 3 centre side 4,878 (13.5% less) and kerb side 5,742. The spread between seeds narrowed: plain 3 lanes now runs from 5,568 to 5,664 (5,226 to 5,604 before). Before the change the plain roads overlapped by up to 1.75 m (3 lanes) and the 2 + 2 into 3 merge by 2.5 m at some point in the 10 seeds; after it none of these cases overlaps.
 
-**What it means.** The plain roads gained because cars no longer cut in at the joints between the three pieces they are drawn in; they now carry what their spawn point feeds, about 1,870 veh/h a lane (`entrySpeedFraction`), so their true capacity may be higher still. The lane drops and the merge into fewer lanes did not gain: the joint into the narrower road was already checked by ADV-10, and the zip limits them. The 2 + 2 into 4 merge, with no lane lost, gained as plain 4 lanes did. So each drop now costs more against the plain road: the centre-side 4 into 3 by 14.5%, at the top of the published range (a few per cent to about 15%, above), and 3 into 2 and the 2 + 2 into 3 merge seam (both about 18%) above it. ADV-10's test of the 4 into 3 drop now asks for within 16% of plain 3 lanes (it was 12%), with this as the reason. Why a zip of two saturated lanes costs this much in the model, against what is seen on real roads, is the open question; it is listed in the guide's limits.
+**What it means.** The plain roads gained because cars no longer cut in at the joints between the three pieces they are drawn in; they now carry what their spawn point feeds, about 1,870 veh/h a lane (`entrySpeedFraction`), so their true capacity may be higher still. The lane drops and the merge into fewer lanes did not gain: the joint into the narrower road was already checked by ADV-10, and the zip limits them. The 2 + 2 into 4 merge, with no lane lost, gained as plain 4 lanes did. So each drop now costs more against the plain road: the centre-side 4 into 3 by 14.5%, at the top of the published range (a few per cent to about 15%, above), and 3 into 2 and the 2 + 2 into 3 merge seam (both about 18%) above it. ADV-10's test of the 4 into 3 drop now asks for within 16% of plain 3 lanes (it was 12%), with this as the reason. Why a zip of two saturated lanes costs this much in the model, against what is seen on real roads, was the open question; ADV-12 answered it (next).
+
+### The zip (ADV-12)
+
+Measured 16 December 2026 on `main` at `882bb75`. **No rule and no value changed**: the loss is the size that is measured on a real lane drop whose queue moves at the same speed. The figures of "Every joint (BUG-31)" were measured again and came out the same (10 seeds), and the thresholds in `tests/sim/merges.test.ts` stay: the 4 into 3 limit is still 16%.
+
+**What holds the zip back.** Two lanes into one (centre side, 400 m of two lanes, then one; seed 1 unless said), where nothing else is going on: 1,498 veh/h over 10 seeds against 1,884 for one plain lane.
+
+| Distance to the line | Mean speed | Mean acceleration |
+|---|---|---|
+| 200 to 40 m | 1.8 m/s (6.5 km/h), both lanes | 0 |
+| 30 to 20 m | 3.8 m/s | 1.26 m/s squared |
+| 20 to 10 m | 6.6 m/s | 1.41 |
+| 10 to 0 m | 8.5 m/s | 1.40 |
+| 100 m past the line | 17.3 m/s | 0.58 |
+
+The queue stands two abreast up to the start of the 30 m zip zone, where the other lane's gap starts to count in full and the two lanes become one file. Nothing before or after that point limits the flow. A car reaches it at 2.2 m/s and can only pull away once the car beside it has drawn a length and a gap ahead, with the 1.5 m/s squared the car has, so cars pass it every 2.40 s, against 1.91 s on the plain lane. The candidates in the brief, one by one:
+
+- **The alternation rule: no.** The 250 cars traced came from each lane in turn without one exception.
+- **The following distance behind a car that has just zipped in: no.** At the 30 m point the gap to it is 4.5 m on average, where `s0 + T v` asks for 4.7 m. Nobody hangs back.
+- **Projected gaps and lane changes: no.** With lane changing off the same road carries 1,500. The start-up reaction time makes no difference, as the queue never quite stops.
+- **Where the zip happens: no.** With the zone at 10, 60 or 100 m, cars cross the line at 5.6, 12.9 or 15.8 m/s and the flow is 1,494 each time: the same crawl and the same pull-away, somewhere else.
+- **Pulling away from a slow queue: yes.** With the car's acceleration `a` at 1.0, 1.5, 2.0 and 3.0 m/s squared the zip carries 1,230, 1,494, 1,716 and 2,010, while the plain lane stays at about 1,890. This is the bounded acceleration explanation of the capacity drop (Hattori and Wada 2025, after Jin 2017). It is one of four that Yuan (2016, section 1.3.3) lists; his own work puts more weight on drivers reacting more slowly as they leave a queue, which this model does not have.
+
+So a drop that has no queue loses nothing, and the loss depends on how slow the queue is. The kerb-side 4 into 3 shows both: in the three seeds whose queue moved at 48 to 56 km/h it carried 5,742 to 5,802 (no loss against plain 3 lanes, 5,623), and in the other seven, at 16 to 24 km/h, 4,692 to 5,340.
+
+**Against a real lane drop.** Yuan (2016, table 3.1 and figure 3.7) measured the discharge of a 4 to 3 lane drop (A4, The Hague) and an on-ramp (A12), three lanes downstream, against the speed in the queue: 5,220 veh/h at 6 to 7 km/h, 5,400 at 13 km/h, 5,700 to 6,000 at about 30 km/h. The line through the points is 5,000 + 29 times the speed in km/h. The thesis compares it with a handbook capacity of 6,300 veh/h for three lanes with 15% trucks, and calls the lowest end "almost a 25% capacity drop".
+
+| Case (10 seeds, saturated) | Queue speed, 100 to 200 m back | Model against its plain road | The Dutch line at that speed against 6,300 |
+|---|---|---|---|
+| 4 into 3, kerb side | 29 km/h | 6.9% less | 7% less |
+| 4 into 3, centre side | 17 km/h | 14.5% less | 13% less |
+| 3 into 2, kerb side | 17 km/h | 13.8% less | 13% less |
+| 2 + 2 into 3, marked merge | 15 km/h | 18.4% less | 14% less |
+| 3 into 2, centre side | 12 km/h | 18.6% less | 15% less |
+| 2 into 1, centre side | 6.5 km/h | 20.5% less | 18% less |
+
+The model is within 4 to 5 points everywhere and within 2 on the case that is like for like (4 into 3). Two more checks: the Highway Capacity Manual 2000 gave an average of 1,600 passenger cars an hour a lane for short-term work zones, defined as the mean queue discharge (as reported by the Missouri study below), and a 2 to 1 closure in Missouri discharged 1,199 (narrow lanes, 25% trucks), so 1,498 cars for 2 into 1 is not low. And earlier studies of active bottlenecks found drops of 3 to 18% (Yuan 2016, section 1.3.1, listing eight of them).
+
+**Caveats.** The plain road's figure is what the spawn point feeds, not a measured capacity, and the Dutch capacity is a handbook figure with trucks in it, so the two ratios are not the same thing. The line was fitted to three lanes; using it for one or two is an extrapolation.
+
+**One guess sets the size, and it was not tuned.** Beyond the zip zone the other lane's gap is stretched by one metre for each metre of distance. Nothing published gives that figure. If it were 0.5, cars would start to open gaps earlier and 2 into 1 would carry 1,630, 3 into 2 3,513, 4 into 3 5,375 (centre side) and the 2 + 2 into 3 merge 4,970; at 0.25, 1,741, 3,628, 5,501 and 5,201 (10 seeds each). At 0.5 the 4 into 3 drop would cost 4.4%, about a third of what the A4 shows at such queue speeds, so there is no case for it. Someone with a count of a real zip and the speed of its queue could settle it.
+
+**Overlaps.** Over the same 10 seeds (1 to 4 plain lanes, 2 into 1, 3 into 2, 3 into 1 and 4 into 3 on both sides, the merges and the ramp), no vehicle overlapped another in its lane or across a joint in line with it; the smallest gap was 1.2 m. One thing to know about the 2 + 2 into 3 seam: a car that changes into the seam lane in the last few metres does not look at the other road's seam lane, so it can reach the line beside a car that is just crossing from the other road, up to 3.9 m alongside. It then stops at the line until there is room (`routeVehicle`). It is not new and not fixed here.
+
+Sources, read 16 December 2026: Yuan, K. (2016), *Capacity drop on freeways: traffic dynamics, theory and modeling*, TRAIL thesis, TU Delft, `https://pure.tudelft.nl/ws/files/9248781/thesis_Kai_Yuan.pdf` (chapters 1 to 3 and the conclusions of 5); Hattori and Wada, *A second order model of capacity drop at expressway lane-drop bottlenecks*, `https://arxiv.org/abs/2509.12636` (which also measured an 8% drop at a merge in Osaka; Jin 2017 is quoted from it, not read directly); Missouri work zone capacity report, June 2011, `https://www.intrans.iastate.edu/wp-content/uploads/2018/08/MO_WZcapacity_finalreport_June2011.pdf`.
+
+### The weave is not a weave (ADV-11)
+
+Found 16 December 2026 while tracing the Hospital Bend lane closure (`docs/case-studies/hospital-bend.md`, "After ADV-11"). **Described, not fixed.**
+
+- **At a split whose exits both turn less than 30°, the painted lanes do nothing.** `classifyTurn` calls both exits "through" (`throughAngleDegrees`), so a "left" arrow has no road to go to, `effectiveArrows` lets that lane make every movement, and `laneMaskFor` returns every lane for both exits. No vehicle needs a lane at the split, `weaveLanes` asks for nothing, and each exit's block is the whole road, so several lanes zip into each exit's last lane at the line. Freeway diverges are nearly always shallower than 30°, so this is the usual case, after a merge or not.
+- **So the weave figures in this section do not measure a weave.** The test map's left exit turns 19.3°: every lane may take either exit. The 4,501 (600 m) and 4,485 veh/h (300 m) are what the zips at the split let through, and being within 15% of the HCM's 4,800 is a coincidence. The test stays, as a check that a merge and a split run together without starving a trip.
+- **With the lanes enforced, the weave locks up.** Forcing the masks in a scratch copy (two kerb lanes to the left exit, two to the through exit), the 600 m weave served 2,000 to 3,000 veh/h in most seeds, 936 to 2,598 at 4,000, and at most about 560 at 5,000 and over. The front vehicles stand at the line side by side, each needing a lane the other holds. This is the same jam ADV-09 saw with the 45° exit and put down to the turn speed.
+
+A fix needs both parts: exits told apart by their order round the junction (or by the arrows) when they are all "through", and a weave that does not block itself, for example by letting a vehicle take the wrong exit lane or swap places at the line. The first changes every map with a shallow split and painted lanes.
 
 ## 11. Dashboard approaches
 
