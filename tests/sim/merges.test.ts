@@ -323,7 +323,8 @@ describe('lane drops (ADV-10)', () => {
 describe('merges: a weave', () => {
     it('a 600 m four-lane weave with half the traffic crossing, saturated: within 15% of the HCM limit of 2,400/VR, every trip served alike', () => {
         // HCM weaving capacity limit for two weaving lanes c_W = 2,400 / VR; VR = 0.5 here, so
-        // 4,800 (design section 9).
+        // 4,800 (design section 9). ADV-11: not a real weave yet. Both exits turn less than 30
+        // degrees, so any lane may take either one (design section 10).
         const m = mergeMap({
             kerbLanes: 2,
             mainLanes: 2,

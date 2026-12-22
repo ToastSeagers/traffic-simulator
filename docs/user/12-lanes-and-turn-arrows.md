@@ -119,6 +119,8 @@ Cars in the ending lane move over without slowing down to look for a gap. They j
 
 On the roads after a merge, up to the next split (a junction with two or more roads out), cars look up to 1,000 m ahead for the lane they need there. They change lane early. <!-- verified: src/sim/params.ts:204, src/sim/physics.ts:756-762 --> At such a split, each exit's block of lanes leads into that exit side by side. <!-- verified: src/sim/lanes.ts:106-108 -->
 
+**This only works where an exit turns 30 degrees or more.** If every exit turns less, as on most freeways, the model sees them all as straight on, ignores left and right arrows there, and lets any lane take any exit. Nobody has to weave, so do not trust the capacity of such a split. <!-- verified: src/sim/routing.ts:27-40, src/sim/params.ts:181, docs/case-studies/hospital-bend.md --> See [limits and known issues](10-limits-and-known-issues.md).
+
 ### What to expect
 
 These figures come from the model's own tests at 80 km/h, for 10 minutes after a 5 minute warm-up, with one seed unless it says 10 runs. They show the model works as described. They are not measurements of a real freeway. <!-- verified: tests/sim/merges.test.ts, docs/design/merges.md -->
@@ -128,7 +130,7 @@ These figures come from the model's own tests at 80 km/h, for 10 minutes after a
 - Four lanes narrowing to three, saturated, carried about 15% less than a plain 3-lane road when the lane ends on the centre side and about 7% less on the kerb side, over 10 runs. The slower the queue at the drop, the less it lets through, because each car pulls away from a crawl. Measurements at a four-to-three drop and an on-ramp in the Netherlands give about 13% at the queue speed of the model's centre-side case and about 7% at that of the kerb-side case (Yuan 2016).
 - Two plus two lanes into three carried about 18% less than a plain 3-lane road over 10 runs, because the two seam lanes take turns into one. That is a few per cent more than the Dutch figures suggest.
 - An on-ramp of 800 veh/h with a kerb-side acceleration lane joined 2,600 veh/h on two lanes. Without the mark the ramp got under 400 veh/h. With it, over 85%.
-- A 600 m four-lane weave with half the traffic crossing carried about 4,500 veh/h at saturation, over 10 runs. That is within 15% of the Highway Capacity Manual weaving limit of 2,400 divided by the weaving ratio of 0.5, which is 4,800 passenger cars an hour.
+- A 600 m four-lane road between a merge and a split, with half the traffic crossing over, carried about 4,500 veh/h at saturation, over 10 runs. This is not a test of weaving: the exits turn less than 30 degrees, so any lane could take either exit.
 
 A map with no merge marked gives exactly the same results as before. Imported motorway and trunk junctions are marked for you. See [importing from OpenStreetMap](14-importing-from-openstreetmap.md). <!-- verified: src/osm/index.ts:53-58 -->
 
